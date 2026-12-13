@@ -1,24 +1,92 @@
-# DHAKA TRAFFIC GAME
+# DHAKA TRAFFIC 🛺
 
-Unity 2022.3 LTS (2022.3.50f1) · Android · 3D Dhaka open-world simulation (Rickshaw Driver + Traffic Police careers).
+Mobile-first 3D web game / PWA built with **Three.js + Vite** (+ Leaflet for the real map).
+Drive a Bangladeshi battery-powered three-wheeler through Dhaka-style traffic, negotiate fares,
+upgrade your rickshaw, or become a traffic police officer and run a busy intersection.
 
-## Status (honest)
-Only **Phase 1 foundation** exists: project structure, app icon, Splash → Main Menu → Career Selection, Bangla/English switch, save system (JSON + backup), Android settings, CI workflow.
-**Not built yet:** all gameplay (rickshaw driving, passengers, police signals, AI traffic, Dhaka map, weather, audio, garage, missions…), 3D models/animations, Bangla font asset.
-**Not verified:** this project has NOT been opened in Unity and no APK has been built.
+Developed by Md. Rezwanul Islam.
 
-## Open
-1. Unity Hub → Add → select this folder (install 2022.3.50f1 + Android Build Support).
-2. On first open, `Dhaka` menu runs automatically: applies app icon + Android settings. If scenes are missing run **Dhaka → Generate Phase 1 Scenes**.
-3. File → Build Settings → Android → Build.
+## Quick start
+
+```bash
+npm ci            # installs the exact versions in package-lock.json
+npm run dev       # http://localhost:5173
+npm run build     # production build -> dist/
+npm run preview   # serve dist/ locally
+```
+Requires Node 18+ (the GitHub workflow uses Node 20).
+
+## Deploy to GitHub Pages
+
+1. Create a GitHub repository and push the **contents of this folder to the repository root**
+   (`package.json`, `package-lock.json`, `index.html`, `vite.config.js`, `src/`, `public/`, `.github/workflows/` must be at the top level).
+2. In the repo go to **Settings → Pages → Build and deployment → Source: GitHub Actions**.
+3. Push to `main`. `.github/workflows/deploy.yml` runs `npm ci`, `npm run build` and deploys `dist/`.
+4. Open `https://<user>.github.io/<repo>/`.
+
+`vite.config.js` uses `base: './'`, so the game works from any repository sub-path.
+The earlier "Dependencies lock file is not found" error came from a missing `package-lock.json`;
+it is now committed and the workflow caches against it (`cache-dependency-path: package-lock.json`).
 
 ## App icon
-`Assets/Art/Icons/AppIcon.png` (1024², legacy + round), `AppIcon_Foreground/Background.png` (432², adaptive). Applied by `Assets/Editor/ProjectBootstrap.cs`.
 
-## GitHub
-`git init && git add . && git commit -m "init" && git remote add origin <url> && git push -u origin main`
-CI (`.github/workflows/android-build.yml`) needs repo secrets `UNITY_LICENSE`, `UNITY_EMAIL`, `UNITY_PASSWORD` (never commit them).
+`scripts/icon-source.png` is your supplied neon "DHAKA TRAFFIC GAME" artwork; it is only resized (never redrawn).
+`npm run icons` (needs Python + Pillow) regenerates `public/icons/*`: 192/512 PNG, maskable 192/512
+(artwork at 80% on dark navy), 180 Apple touch icon (same artwork, full square), favicon 32 + `favicon.ico`, and the in-game logo.
 
-## Known issues
-- Bangla text needs a Bangla-capable TextMeshPro font asset (e.g. Noto Sans Bengali, OFL) + shaping support; default font will not render it correctly.
-- Package ID `com.dhakatraffic.game` is a placeholder; change if needed.
+## What is in the game
+
+| Feature | Status |
+|---|---|
+| 3D battery-powered three-wheeler (blue frame, fringed floral roof, orange quilted bench, windshield, headlight, yellow springs, silver bumper) | Working (modelled from primitives, not an imported mesh) |
+| Chase camera, steering/accelerate/brake/reverse/horn, keyboard + touch buttons | Working |
+| Traffic (cars, buses, trucks, pedal rickshaws, motorbikes), obstacles (cones, handcarts, potholes), pedestrians, collisions, fines | Working |
+| Day/night cycle and weather-free lighting, headlight beam | Working |
+| Procedural sound effects + ambience (Web Audio, no audio files) | Working |
+| Passenger rides: choose pickup/destination, passenger offer, accept / counter / reject, boarding, drive, stop in drop-off zone, paid fare + tip − fines | Working |
+| Battery management (drain per metre, recharge in garage for money, battery-dead failure) | Working |
+| Garage: 7 upgrades × 5 levels with real stat effects; body/seat/roof colours; 5 accessories | Working. Visible on the model: colours, accessories, headlight level, side lamps (lighting ≥3), speed stripes (speed ≥3), battery LEDs (battery ≥3), brake calipers (brakes ≥2), grip colour (steering ≥3), spring size/colour (suspension) |
+| Career mode (12 missions), Challenge mode (5), Free Ride, Passenger Mission, Traffic Police | Working |
+| Difficulty Beginner → Expert (unlocked by completed rides: 0 / 3 / 10 / 25) | Working |
+| Objectives (no collision, satisfaction, time, battery) | Measured from the real trip; rewards only when they pass |
+| Achievements (10) | Evaluated from real stats |
+| Traffic Police: signals, pedestrians phase, red-light runners (tap to ticket), breakdowns (tap to tow), accidents, hourly + daily salary, 4 ranks, 6 infrastructure upgrades that change simulation parameters | Working (single intersection) |
+| Profile, wallet (daily income + transactions), settings, pause, game over, completion screens | Working |
+| Real map screen: 24 Dhaka landmarks on OpenStreetMap tiles, OSRM road route | Needs internet; falls back to a straight line + estimate |
+| PWA manifest + service worker (offline cache of the game files) | Working once deployed over HTTPS |
+
+## Honest limitations
+
+* **The map and the 3D world are separate.** The Map screen shows real coordinates and a real OSRM route.
+  The 3D drive is a *procedurally generated avenue* (illustrative scenery) whose length is scaled from the
+  real estimated distance. The 3D roads do **not** follow OpenStreetMap geometry, and the route line on the map is not what you drive.
+  During a ride the HUD only reports which real landmark is nearest to your progress along the straight line between the two places.
+* Landmark coordinates are typed in from general knowledge (`src/data/locations.js`), not downloaded from OSM. Please verify them before relying on them.
+* The driver starts at the pickup point (there is no separate "drive to the passenger" leg).
+* Only one police intersection exists; no multiplayer; no saved-game cloud sync (progress is in `localStorage`).
+* OSRM's public demo server and OSM tiles are used lightly for the map; for heavy use host your own or use a provider.
+* Performance was reasoned about (shared geometry, chunk recycling, quality setting) but not benchmarked on real phones.
+* Automated checks ran in a headless Chromium with software WebGL (see the build verification report delivered with the ZIP); real-device touch feel has not been tested.
+
+## Project layout
+
+```
+index.html  vite.config.js  package.json  package-lock.json
+public/      manifest.webmanifest, sw.js, favicon.ico, icons/
+scripts/     make-icons.py, icon-source.png
+src/main.js              app controller (screens, actions, game launch)
+src/core/                state (save), audio, controls, utils
+src/data/                locations (map), missions, vehicle upgrades
+src/game/                rickshawModel, world, traffic, driveGame, policeGame, negotiate, garageView, textures
+src/ui/                  screens (HTML templates), mapScreen (Leaflet)
+.github/workflows/deploy.yml
+```
+
+## Controls
+
+Keyboard: ←/→ or A/D steer · ↑/W accelerate · Space brake · ↓/S reverse · H horn · C change camera (chase / far / side view) · Esc pause.
+Touch: on-screen buttons. Drive on the **left** lanes; the oncoming lanes cost passenger satisfaction.
+
+## License
+
+MIT — see `LICENSE`.

@@ -1,0 +1,141 @@
+import * as THREE from 'three';
+import { roadTex, zebraTex, facadeTex, facadeLit, signTex, SIGN_COUNT, bannerTex } from './textures.js';
+import { rand, randInt, clamp, lerp } from '../core/util.js';
+
+// ILLUSTRATIVE 3D scenery: a procedurally generated two-way Dhaka-style avenue (lanes, median, sidewalks,
+// shops, trees, street lights). It is NOT built from OpenStreetMap geometry - see README.
+export const ROAD_HALF = 9;      // road spans x in [-9, 9]; lanes 3 m wide
+export const WALK_EDGE = 13;     // sidewalk outer edge
+export const LANES_SAME = [-7.5, -4.5, -1.5];   // direction of travel: -Z
+export const LANES_ONC = [1.5, 4.5, 7.5];       // oncoming: +Z
+const CHUNK = 60, NCHUNK = 8;
+
+// Time-of-day keyframes (t: 0=midnight, .25=dawn, .5=noon, .75=dusk)
+const KEYS = [
+  { t: 0.0, top: 0x050a1c, bot: 0x16224a, sun: 0x6a7fc0, si: 0.15, hemi: 0.35 },
+  { t: 0.25, top: 0x5d7fd0, bot: 0xffb27a, sun: 0xffc48a, si: 0.9, hemi: 0.7 },
+  { t: 0.5, top: 0x2f78d8, bot: 0xbfe0ff, sun: 0xffffff, si: 1.6, hemi: 1.0 },
+  { t: 0.75, top: 0x3b4f9a, bot: 0xff8a55, sun: 0xff9a60, si: 0.9, hemi: 0.65 },
+  { t: 1.0, top: 0x050a1c, bot: 0x16224a, sun: 0x6a7fc0, si: 0.15, hemi: 0.35 },
+];
+const mix = (a, b, t) => new THREE.Color(a).lerp(new THREE.Color(b), t);
+
+export class World {
+  constructor(scene, opts = {}) {
+    this.scene = scene; this.t = 0.5; this.night = 0;
+    this.hemi = new THREE.HemisphereLight(0xffffff, 0x555566, 1); scene.add(this.hemi);
+    this.sun = new THREE.DirectionalLight(0xffffff, 1.5); this.sun.position.set(30, 60, 20); scene.add(this.sun);
+    scene.fog = new THREE.Fog(0x9fc8ff, 60, 240);
+    // sky dome with vertical gradient
+    this.skyU = { top: { value: new THREE.Color() }, bot: { value: new THREE.Color() } };
+    this.sky = new THREE.Mesh(new THREE.SphereGeometry(400, 16, 12), new THREE.ShaderMaterial({
+      side: THREE.BackSide, depthWrite: false, fog: false, uniforms: this.skyU,
+      vertexShader: 'varying float h; void main(){ h = normalize(position).y; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
+      fragmentShader: 'uniform vec3 top; uniform vec3 bot; varying float h; void main(){ gl_FragColor = vec4(mix(bot, top, smoothstep(-0.05, 0.6, h)), 1.0);}',
+    }));
+    this.sky.renderOrder = -1; scene.add(this.sky);
+
+    const rt = roadTex(); rt.repeat.set(1, 600 / 24);
+    this.road = new THREE.Mesh(new THREE.PlaneGeometry(18, 600), new THREE.MeshStandardMaterial({ map: rt, roughness: 0.95 }));
+    this.road.rotation.x = -Math.PI / 2; scene.add(this.road);
+    this.ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 600), new THREE.MeshStandardMaterial({ color: 0x4d5a45, roughness: 1 }));
+    this.ground.rotation.x = -Math.PI / 2; this.ground.position.y = -0.02; scene.add(this.ground);
+    const walkMat = new THREE.MeshStandardMaterial({ color: 0xa8a49c, roughness: 0.9 });
+    this.walks = [-1, 1].map((s) => { const m = new THREE.Mesh(new THREE.BoxGeometry(WALK_EDGE - ROAD_HALF, 0.22, 600), walkMat); m.userData.s = s; scene.add(m); return m; });
+    this.median = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.45, 600), new THREE.MeshStandardMaterial({ color: 0x8d8d88, roughness: 0.9 })); scene.add(this.median);
+    this.zebras = [];
+
+    // shared chunk materials
+    this.bmats = [0, 1, 2, 3, 4, 5].map((i) => new THREE.MeshStandardMaterial({ map: facadeTex(i), emissive: 0xffffff, emissiveMap: facadeLit(i), emissiveIntensity: 0, roughness: 0.9 }));
+    this.smats = Array.from({ length: SIGN_COUNT }, (_, i) => new THREE.MeshBasicMaterial({ map: signTex(i), fog: true }));
+    this.lampMat = new THREE.MeshStandardMaterial({ color: 0xfff1c0, emissive: 0xffe08a, emissiveIntensity: 0 });
+    this.bgeo = new THREE.BoxGeometry(1, 1, 1); this.sgeo = new THREE.PlaneGeometry(5, 1.25);
+    this.poleMat = new THREE.MeshStandardMaterial({ color: 0x555a60 });
+    this.trunkMat = new THREE.MeshStandardMaterial({ color: 0x5b3b22 }); this.leafMat = new THREE.MeshStandardMaterial({ color: 0x2f7d32, roughness: 1 });
+    this.chunks = [];
+    for (let i = 0; i < NCHUNK; i++) { const c = this.makeChunk(); this.chunks.push(c); scene.add(c.group); }
+    this.reset(0);
+    this.markers = [];
+  }
+  makeChunk() {
+    const group = new THREE.Group(), blds = [], signs = [];
+    for (const s of [-1, 1]) for (let i = 0; i < 4; i++) {
+      const b = new THREE.Mesh(this.bgeo, this.bmats[0]); group.add(b); blds.push({ m: b, s, i });
+      const sg = new THREE.Mesh(this.sgeo, this.smats[0]); group.add(sg); signs.push({ m: sg, s, i });
+    }
+    const props = [];
+    for (const s of [-1, 1]) for (let i = 0; i < 2; i++) {
+      const lamp = new THREE.Group();
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 7, 6), this.poleMat); pole.position.y = 3.5; lamp.add(pole);
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.1, 0.1), this.poleMat); arm.position.set(-s * 0.7, 7, 0); lamp.add(arm);
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.15, 0.3), this.lampMat); head.position.set(-s * 1.3, 6.9, 0); lamp.add(head);
+      lamp.position.set(s * (ROAD_HALF + 0.8), 0, -10 - i * 30); group.add(lamp); props.push(lamp);
+      const tree = new THREE.Group();
+      const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.2, 2.5, 6), this.trunkMat); tr.position.y = 1.25; tree.add(tr);
+      const lf = new THREE.Mesh(new THREE.SphereGeometry(1.7, 8, 6), this.leafMat); lf.position.y = 3.6; tree.add(lf);
+      tree.position.set(s * (ROAD_HALF + 2.5), 0, -25 - i * 30); group.add(tree); props.push(tree);
+    }
+    return { group, blds, signs, props, z: 0 };
+  }
+  fillChunk(c, z) {
+    c.z = z; c.group.position.z = z;
+    for (const b of c.blds) {
+      const w = rand(8, 14), d = rand(10, 18), h = rand(10, 38);
+      b.m.material = this.bmats[randInt(0, 5)];
+      b.m.scale.set(d, h, w);
+      b.m.position.set(b.s * (WALK_EDGE + 1 + d / 2), h / 2, -b.i * 15 - 7.5);
+      b.m.scale.set(d, h, 13);
+    }
+    for (const s of c.signs) {
+      s.m.material = this.smats[randInt(0, SIGN_COUNT - 1)];
+      s.m.position.set(s.s * (WALK_EDGE + 0.1), 3 + rand(0, 1.5), -s.i * 15 - 7.5);
+      s.m.rotation.y = s.s < 0 ? Math.PI / 2 : -Math.PI / 2;
+    }
+  }
+  reset(pz) {
+    this.chunks.forEach((c, i) => this.fillChunk(c, pz + CHUNK - i * CHUNK));
+    this.follow(pz);
+  }
+  follow(pz) {
+    const snap = Math.round(pz / 24) * 24;
+    this.road.position.z = snap; this.ground.position.z = pz; this.median.position.set(0, 0.22, snap);
+    for (const w of this.walks) w.position.set(w.userData.s * (ROAD_HALF + (WALK_EDGE - ROAD_HALF) / 2), 0.11, snap);
+    this.sky.position.set(0, 0, pz);
+  }
+  update(pz, dt) {
+    this.follow(pz);
+    const minZ = Math.min(...this.chunks.map((c) => c.z));
+    for (const c of this.chunks) if (c.z - pz > CHUNK * 1.6) this.fillChunk(c, minZ - CHUNK);
+  }
+  /** t in [0,1): 0 midnight, 0.5 noon. */
+  setTime(t) {
+    this.t = t = ((t % 1) + 1) % 1;
+    let a = KEYS[0], b = KEYS[1];
+    for (let i = 0; i < KEYS.length - 1; i++) if (t >= KEYS[i].t && t <= KEYS[i + 1].t) { a = KEYS[i]; b = KEYS[i + 1]; }
+    const f = (t - a.t) / (b.t - a.t);
+    this.skyU.top.value.copy(mix(a.top, b.top, f)); this.skyU.bot.value.copy(mix(a.bot, b.bot, f));
+    this.scene.fog.color.copy(this.skyU.bot.value); this.scene.background = this.scene.fog.color;
+    this.sun.color.copy(mix(a.sun, b.sun, f)); this.sun.intensity = lerp(a.si, b.si, f);
+    this.hemi.intensity = lerp(a.hemi, b.hemi, f);
+    this.night = clamp((0.3 - Math.min(t, 1 - t) < 0 ? 0 : 1) * (1 - Math.min(1, Math.min(t, 1 - t) / 0.24)), 0, 1);
+    const nt = t > 0.5 ? clamp((t - 0.7) / 0.08, 0, 1) : clamp((0.3 - t) / 0.08, 0, 1);
+    this.night = nt;
+    this.bmats.forEach((m) => (m.emissiveIntensity = nt * 0.9)); this.lampMat.emissiveIntensity = nt * 2;
+    return nt;
+  }
+  /** Gantry across the left lanes with a banner, used for pickup and drop-off. */
+  addGantry(z, title, sub, color, zoneOn = true) {
+    const g = new THREE.Group();
+    const m = new THREE.MeshStandardMaterial({ color: 0xdddddd });
+    for (const x of [-9.4, 0]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 6.5, 8), m); p.position.set(x, 3.25, 0); g.add(p); }
+    const banner = new THREE.Mesh(new THREE.PlaneGeometry(9, 2.25), new THREE.MeshBasicMaterial({ map: bannerTex(title, sub, color), side: THREE.DoubleSide }));
+    banner.position.set(-4.7, 5.6, 0); g.add(banner);
+    const zone = new THREE.Mesh(new THREE.PlaneGeometry(9, 14), new THREE.MeshBasicMaterial({ color: new THREE.Color(color), transparent: true, opacity: 0.3, depthWrite: false }));
+    zone.rotation.x = -Math.PI / 2; zone.position.set(-4.7, 0.05, 0); if (zoneOn) g.add(zone);
+    g.position.z = z; this.scene.add(g); this.markers.push(g); return g;
+  }
+  addZebra(z) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(18, 4), new THREE.MeshBasicMaterial({ map: zebraTex(), transparent: true, depthWrite: false }));
+    m.rotation.x = -Math.PI / 2; m.rotation.z = Math.PI / 2; m.position.set(0, 0.03, z); this.scene.add(m); this.zebras.push(m);
+  }
+}

@@ -1,0 +1,85 @@
+// Persistent player state (localStorage) with safe fallbacks when storage is unavailable.
+import { todayKey } from './util.js';
+import { ACHIEVEMENTS } from '../data/missions.js';
+import { CUSTOMS } from '../data/vehicleData.js';
+
+const KEY = 'dhaka-traffic-save-v1';
+
+const defaults = () => ({
+  name: 'Driver',
+  wallet: 500,
+  battery: 100,
+  stats: { rides: 0, earned: 0, collisions: 0, perfect: 0, km: 0, places: [] },
+  upgrades: { motor: 0, battery: 0, speed: 0, brake: 0, suspension: 0, steering: 0, lighting: 0 },
+  custom: { body: 'blue', seat: 'orange', roof: 'green', acc: [] },
+  owned: ['body:blue', 'seat:orange', 'roof:green'],
+  missionsDone: {},
+  challengesDone: {},
+  achievements: {},
+  police: { points: 0, shifts: 0, tickets: 0, best: 0, infra: { signals: 0, markings: 0, crossings: 0, barriers: 0, signage: 0, management: 0 }, last: null },
+  daily: {},
+  log: [],
+  settings: { sound: true, volume: 0.7, quality: 'medium', cam: 'chase' },
+});
+
+function merge(base, saved) {
+  for (const k of Object.keys(base)) {
+    if (saved && saved[k] !== undefined) {
+      if (base[k] && typeof base[k] === 'object' && !Array.isArray(base[k]) && saved[k] && typeof saved[k] === 'object') merge(base[k], saved[k]);
+      else base[k] = saved[k];
+    }
+  }
+  return base;
+}
+
+class Store {
+  constructor() {
+    this.data = defaults();
+    try { const raw = localStorage.getItem(KEY); if (raw) merge(this.data, JSON.parse(raw)); } catch (e) { console.warn('Save load failed', e); }
+    this.listeners = [];
+  }
+  save() { try { localStorage.setItem(KEY, JSON.stringify(this.data)); } catch (e) { /* private mode: progress will not persist */ } this.listeners.forEach((f) => f(this.data)); }
+  onChange(f) { this.listeners.push(f); }
+  reset() { this.data = defaults(); this.save(); }
+  logTx(amount, reason) {
+    this.data.log.unshift({ t: Date.now(), amount, reason });
+    this.data.log.length = Math.min(this.data.log.length, 30);
+  }
+  earn(n, reason) {
+    n = Math.round(n); if (n <= 0) return;
+    this.data.wallet += n; this.data.stats.earned += n;
+    const k = todayKey(); this.data.daily[k] = (this.data.daily[k] || 0) + n;
+    const keys = Object.keys(this.data.daily).sort(); while (keys.length > 14) delete this.data.daily[keys.shift()];
+    this.logTx(n, reason); this.save();
+  }
+  spend(n, reason) {
+    if (this.data.wallet < n) return false;
+    this.data.wallet -= n; this.logTx(-n, reason); this.save(); return true;
+  }
+  todayIncome() { return this.data.daily[todayKey()] || 0; }
+  owns(key) { return this.data.owned.includes(key); }
+  buyCustom(cat, id) {
+    const item = CUSTOMS[cat].items.find((i) => i.id === id);
+    if (!item) return false;
+    const key = cat + ':' + id;
+    if (!this.owns(key)) {
+      if (!this.spend(item.price, 'Bought ' + item.name)) return false;
+      this.data.owned.push(key);
+    }
+    if (cat === 'acc') {
+      const a = this.data.custom.acc; const i = a.indexOf(id);
+      if (i >= 0) a.splice(i, 1); else a.push(id);
+    } else this.data.custom[cat] = id;
+    this.save(); return true;
+  }
+  /** Award newly unlocked achievements (+৳100 each); returns their names. */
+  checkAchievements() {
+    const out = [];
+    for (const a of ACHIEVEMENTS) {
+      if (!this.data.achievements[a.id] && a.test(this.data)) { this.data.achievements[a.id] = Date.now(); out.push(a.name); this.data.wallet += 100; this.logTx(100, 'Achievement: ' + a.name); }
+    }
+    if (out.length) this.save();
+    return out;
+  }
+}
+export const store = new Store();

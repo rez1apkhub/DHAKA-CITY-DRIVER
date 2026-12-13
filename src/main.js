@@ -1,0 +1,181 @@
+import * as THREE from 'three';
+import './style.css';
+import { store } from './core/state.js';
+import { audio } from './core/audio.js';
+import { bindKeyboard } from './core/controls.js';
+import { screens } from './ui/screens.js';
+import { mountMap, unmountMap } from './ui/mapScreen.js';
+import { GarageView } from './game/garageView.js';
+import { DriveGame } from './game/driveGame.js';
+import { PoliceGame, INFRA, infraCost } from './game/policeGame.js';
+import { createPassenger, counterOffer, startSatisfaction, fairFare } from './game/negotiate.js';
+import { byId, roadKm, gameMeters } from './data/locations.js';
+import { UPGRADES, upgradeCost } from './data/vehicleData.js';
+import { MISSIONS, CHALLENGES, RANKS, rankIndex } from './data/missions.js';
+import { round5, fmtMoney } from './core/util.js';
+
+const $ = (id) => document.getElementById(id);
+const data = store.data;
+const canvas = $('gl'), uiEl = $('ui'), hudEl = $('hud');
+
+/* ---------- renderer / loop ---------- */
+let renderer = null;
+try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); }
+catch (e) { $('boot').innerHTML = '<p>Sorry — WebGL is not available on this device/browser, so the 3D game cannot start.</p>'; throw e; }
+const pr = () => Math.min(devicePixelRatio || 1, { low: 1, medium: 1.5, high: 2 }[data.settings.quality] || 1.5);
+function resize() {
+  renderer.setPixelRatio(pr()); renderer.setSize(innerWidth, innerHeight, false);
+  const a = engine.active; if (!a) return;
+  if (a.fit) a.fit(innerWidth / innerHeight); else { a.camera.aspect = innerWidth / innerHeight; a.camera.updateProjectionMatrix(); }
+}
+const engine = { active: null, idle: false };
+let last = performance.now();
+function loop(now) {
+  requestAnimationFrame(loop);
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  const a = engine.active; if (!a || engine.idle) return;
+  a.update(dt); renderer.render(a.scene, a.camera);
+}
+addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 150));
+
+/* ---------- app controller ---------- */
+const app = {
+  data, setup: { pickup: 'shyamoli', dest: 'mohammadpur', diff: 0, tod: 0.5, mode: 'ride' }, screen: 'menu', params: {}, game: null, mode: 'menu',
+  garage: new GarageView(data), neg: null, brief: null, result: null, report: null, newAch: [], failReason: '', failInfo: {}, lastCfg: null,
+  go(name, params = {}) {
+    unmountMap(); this.screen = name; this.params = params;
+    if (name === 'map') engine.idle = true; else engine.idle = false;
+    if (!this.game) { engine.active = this.garage; this.garage.refresh(data); resize(); }
+    this.render(); if (name === 'map') mountMap(this);
+  },
+  render() {
+    const f = screens[this.screen]; uiEl.classList.remove('hidden');
+    uiEl.innerHTML = f({ d: data, p: this.params, app: this }); const s = uiEl.querySelector('.scroll, .gpanel .scroll'); if (s) s.scrollTop = 0;
+  },
+  toast(msg, kind = '') {
+    const t = document.createElement('div'); t.className = 'toast ' + kind; t.textContent = msg; $('toasts').appendChild(t);
+    setTimeout(() => t.remove(), 2600); while ($('toasts').children.length > 3) $('toasts').firstChild.remove();
+  },
+  /* --- shared launch/teardown --- */
+  clearGame() { if (this.game) { this.game.dispose(); this.game = null; } },
+  launch(cfg) {
+    if (cfg.kind !== 'free' && data.battery < 5) { this.toast('Battery too low — recharge in the Garage', 'bad'); return this.go('garage', { tab: 'charge' }); }
+    this.clearGame(); this.lastCfg = cfg; this.mode = 'drive'; uiEl.innerHTML = ''; uiEl.classList.add('hidden'); engine.idle = false;
+    const cb = { toast: (m, k) => this.toast(m, k), onPause: () => this.pause(), onFinish: (r) => this.finishRide(r), onFail: (reason, part) => this.failRide(reason, part) };
+    this.game = new DriveGame(data, cfg, cb, hudEl); engine.active = this.game; resize();
+  },
+  pause() {
+    if (!this.game || this.game.done) return;
+    if (this.screen === 'pause') return this.resume();
+    this.game.setPaused(true); this.screen = 'pause'; this.render();
+  },
+  resume() { if (!this.game) return; this.game.setPaused(false); this.screen = 'game'; uiEl.innerHTML = ''; uiEl.classList.add('hidden'); },
+  settleTrip(battery, collisions, fines) {
+    if (battery !== undefined) data.battery = Math.max(0, Math.min(100, Math.round(battery)));
+    data.stats.collisions += collisions; const paid = Math.min(data.wallet, fines || 0); if (paid > 0) store.spend(paid, 'Collision fines'); store.save(); return paid;
+  },
+  finishRide(r) {
+    this.clearGame(); const c = this.lastCfg;
+    data.battery = Math.max(0, Math.round(r.battery)); data.stats.rides++; data.stats.collisions += r.collisions; data.stats.km += +(roadKm(c.pickup, c.dest)).toFixed(1);
+    if (r.perfect) data.stats.perfect++; if (!data.stats.places.includes(c.dest.id)) data.stats.places.push(c.dest.id);
+    if (r.allOk && c.kind === 'ride' && c.id) data.missionsDone[c.id] = true;
+    if (r.allOk && c.kind === 'challenge') data.challengesDone[c.id] = true;
+    if (r.payout > 0) { store.earn(r.payout, (c.kind === 'ride' ? 'Ride: ' : 'Challenge: ') + c.title); audio.coin(); }
+    this.newAch = store.checkAchievements(); store.save(); this.result = r; this.mode = 'menu'; this.go('result');
+  },
+  failRide(reason, part) {
+    this.clearGame(); const g = part; const paid = this.settleTrip(this.lastBattery(g), g.collisions, g.fines);
+    this.failReason = reason; this.failInfo = { collisions: g.collisions, paid, elapsed: g.elapsed }; this.mode = 'menu'; this.go('gameover');
+  },
+  lastBattery(p) { return this.lastCfg.kind === 'free' ? undefined : data.battery - p.battUsed; },
+  quit() {
+    if (this.mode === 'police') { this.clearGame(); this.mode = 'menu'; return this.go('police'); }
+    const g = this.game, p = g.partial(), b = g.free ? undefined : g.battery; this.clearGame(); this.settleTrip(b, p.collisions, p.fines); this.mode = 'menu'; this.go('menu');
+  },
+  /* --- ride setup --- */
+  makeCfg(pickup, dest, extra) { const km = roadKm(pickup, dest); return { kind: 'ride', pickup, dest, meters: gameMeters(km), km, diff: this.setup.diff, tod: this.setup.tod, ...extra }; },
+  openNegotiation(cfg, mission) {
+    const p = createPassenger(cfg.km); this.neg = { p, cfg, mission, line: p.line, counter: round5(p.fair) }; this.go('negotiate');
+  },
+  startDrive(fare) {
+    const { p, cfg, mission } = this.neg;
+    this.launch({ ...cfg, title: mission ? mission.title : `${cfg.pickup.name} → ${cfg.dest.name}`, fare, trait: p.trait, startSat: startSatisfaction(fare, p.fair), obj: mission ? mission.obj : [], reward: mission ? mission.reward : 0, id: mission ? mission.id : null, passenger: p.name });
+  },
+};
+
+/* ---------- actions (buttons) ---------- */
+const A = {
+  setDiff: (el) => { app.setup.diff = +el.dataset.v; app.render(); },
+  setTod: (el) => { app.setup.tod = +el.dataset.v; app.render(); },
+  openSetup: (el) => { app.setup.mode = el.dataset.v; app.go('setup', { mode: el.dataset.v }); },
+  startFree: () => app.launch({ kind: 'free', title: 'Free Ride', diff: app.setup.diff, tod: app.setup.tod, obj: [] }),
+  requestPassenger: () => { const s = app.setup; app.openNegotiation(app.makeCfg(byId[s.pickup], byId[s.dest]), null); },
+  startMission: (el) => {
+    const m = MISSIONS.find((x) => x.id === el.dataset.v); app.setup.diff = m.diff; app.setup.tod = m.tod;
+    app.openNegotiation(app.makeCfg(byId[m.from], byId[m.to], { diff: m.diff, tod: m.tod }), m);
+  },
+  openChallenge: (el) => {
+    const c = CHALLENGES.find((x) => x.id === el.dataset.v), km = roadKm(byId[c.from], byId[c.to]);
+    app.brief = { ...c, kind: 'challenge', pickup: byId[c.from], dest: byId[c.to], km, meters: gameMeters(km) }; app.go('brief');
+  },
+  startChallenge: () => app.launch({ ...app.brief, fare: 0 }),
+  acceptOffer: () => app.startDrive(app.neg.p.offer),
+  cstep: (el) => { app.neg.counter = Math.max(5, app.neg.counter + +el.dataset.v); app.render(); },
+  sendCounter: () => {
+    const n = app.neg, res = counterOffer(n.p, n.counter); n.line = res.line;
+    if (res.result === 'accept') app.startDrive(res.fare);
+    else if (res.result === 'counter') { n.counter = Math.max(n.p.offer, Math.min(n.counter, n.p.offer + 20)); app.render(); }
+    else { app.toast('The passenger walked away.', 'bad'); app.go('modes'); }
+  },
+  rejectRide: () => { app.toast('Ride rejected.'); app.go('modes'); },
+  buyUp: (el) => {
+    const k = el.dataset.v, l = data.upgrades[k]; if (l >= UPGRADES[k].max) return;
+    if (store.spend(upgradeCost(k, l), 'Upgrade: ' + UPGRADES[k].name)) { data.upgrades[k]++; store.save(); app.garage.refresh(data); audio.coin(); store.checkAchievements().forEach((a) => app.toast('🎖 ' + a, 'good')); } else app.toast('Not enough money', 'bad');
+    app.render();
+  },
+  buyCustom: (el) => { if (store.buyCustom(el.dataset.cat, el.dataset.v)) { audio.click(); app.garage.refresh(data); } else app.toast('Not enough money', 'bad'); app.render(); },
+  recharge: () => { const cost = Math.ceil((100 - Math.round(data.battery)) * 0.6); if (store.spend(cost, 'Battery recharge')) { data.battery = 100; store.save(); audio.coin(); } app.render(); },
+  startPolice: () => {
+    app.clearGame(); app.mode = 'police'; uiEl.innerHTML = ''; uiEl.classList.add('hidden'); engine.idle = false;
+    const cb = { toast: (m, k) => app.toast(m, k), onPause: () => app.pause(), onFinish: (r) => finishShift(r) };
+    app.game = new PoliceGame(data, cb, hudEl, canvas); engine.active = app.game; resize();
+  },
+  buyInfra: (el) => { const k = el.dataset.v, l = data.police.infra[k]; if (l >= 5) return; if (store.spend(infraCost(k, l), 'City: ' + INFRA[k].name)) { data.police.infra[k]++; store.save(); audio.coin(); } else app.toast('Not enough money', 'bad'); app.render(); },
+  resume: () => app.resume(),
+  quit: () => app.quit(),
+  again: () => { const c = app.lastCfg; if (c.kind === 'challenge') app.go('missions', { tab: 'challenges' }); else if (c.id) app.go('missions', { tab: 'career' }); else app.go('setup', { mode: 'ride' }); },
+  retry: () => { const c = app.lastCfg; if (c.kind === 'ride') app.openNegotiation(c, c.id ? MISSIONS.find((m) => m.id === c.id) : null); else app.launch(c); },
+  resetAll: () => { if (confirm('Delete all progress?')) { store.reset(); location.reload(); } },
+};
+function finishShift(r) {
+  app.clearGame(); const P = data.police, before = rankIndex(P.points);
+  P.points += r.points; P.shifts++; P.tickets += r.tickets; P.best = Math.max(P.best, r.passed); P.last = { passed: r.passed, target: r.target, flowAvg: r.flowAvg, accidents: r.accidents, tickets: r.tickets };
+  const after = rankIndex(P.points); r.promoted = after > before; r.newRank = after; r.promoBonus = r.promoted ? 500 * after : 0;
+  store.earn(r.total + r.promoBonus, 'Police salary'); store.checkAchievements(); store.save(); app.report = r; app.mode = 'menu'; app.go('policeReport');
+}
+const C = {
+  setPickup: (el) => { app.setup.pickup = el.value; app.render(); }, setDest: (el) => { app.setup.dest = el.value; app.render(); },
+  setName: (el) => { data.name = el.value.trim().slice(0, 16) || 'Driver'; store.save(); },
+  setSound: (el) => { data.settings.sound = el.checked; audio.setEnabled(el.checked); store.save(); },
+  setVolume: (el) => { data.settings.volume = +el.value; audio.setVolume(+el.value); store.save(); },
+  setQuality: (el) => { data.settings.quality = el.value; store.save(); resize(); }, setCam: (el) => { data.settings.cam = el.value; store.save(); },
+};
+uiEl.addEventListener('click', (e) => {
+  audio.init(); const go = e.target.closest('[data-go]'), act = e.target.closest('[data-act]');
+  if (act && !act.disabled) { audio.click(); A[act.dataset.act] && A[act.dataset.act](act); }
+  else if (go && !go.disabled) { audio.click(); app.go(go.dataset.go, go.dataset.p ? JSON.parse(go.dataset.p) : {}); }
+});
+uiEl.addEventListener('change', (e) => { const c = e.target.closest('[data-change]'); if (c && C[c.dataset.change]) C[c.dataset.change](c); });
+addEventListener('pointerdown', () => audio.init(), { once: true });
+// drag to rotate the showroom rickshaw
+let dragX = null;
+canvas.addEventListener('pointerdown', (e) => { if (engine.active === app.garage) dragX = e.clientX; });
+addEventListener('pointermove', (e) => { if (dragX !== null && engine.active === app.garage) { app.garage.drag(e.clientX - dragX); dragX = e.clientX; } });
+addEventListener('pointerup', () => (dragX = null));
+bindKeyboard(() => app.pause());
+audio.setEnabled(data.settings.sound); audio.setVolume(data.settings.volume);
+
+app.go('menu'); resize(); requestAnimationFrame(loop);
+$('boot').remove();
+if (import.meta.env.PROD && 'serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register(import.meta.env.BASE_URL + 'sw.js').catch(() => {}));
+window.__dhaka = app; // handy for debugging in the browser console

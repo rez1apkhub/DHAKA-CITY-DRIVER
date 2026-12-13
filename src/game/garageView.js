@@ -1,0 +1,27 @@
+import * as THREE from 'three';
+import { buildRickshaw } from './rickshawModel.js';
+
+/** Showroom scene used behind the menu and garage screens: the player's own rickshaw on a turntable. */
+export class GarageView {
+  constructor(data) {
+    this.scene = new THREE.Scene(); this.scene.background = new THREE.Color(0x0b1d4d); this.scene.fog = new THREE.Fog(0x0b1d4d, 9, 22);
+    this.camera = new THREE.PerspectiveCamera(38, innerWidth / innerHeight, 0.1, 60);
+    this.scene.add(new THREE.HemisphereLight(0xcfe0ff, 0x223355, 1.1));
+    const key = new THREE.DirectionalLight(0xffffff, 2.2); key.position.set(4, 6, 5); this.scene.add(key);
+    const rim = new THREE.DirectionalLight(0x6fa0ff, 1.2); rim.position.set(-5, 3, -4); this.scene.add(rim);
+    this.turn = new THREE.Group(); this.scene.add(this.turn);
+    const disc = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.6, 0.12, 40), new THREE.MeshStandardMaterial({ color: 0x1b2a5c, metalness: 0.5, roughness: 0.4 })); disc.position.y = -0.06; this.scene.add(disc);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(2.4, 0.04, 8, 60), new THREE.MeshBasicMaterial({ color: 0xf6b30f })); ring.rotation.x = Math.PI / 2; this.scene.add(ring);
+    this.model = buildRickshaw(); this.model.apply(data); this.model.setLights(false); this.model.passenger.visible = false; this.turn.add(this.model.group);
+    this.rot = 0.6; this.auto = true; this.vw = innerWidth; this.vh = innerHeight; this.setCam();
+  }
+  setCam() {
+    const a = this.vw / this.vh, d = a < 1 ? 8.5 / Math.max(0.55, a) * 0.75 : 6.4;
+    this.camera.aspect = a; this.camera.position.set(0, 1.9 + (a < 1 ? 0.6 : 0), d); this.camera.lookAt(0, 0.9, 0);
+    this.camera.setViewOffset(this.vw, this.vh, 0, this.vh * (a < 1 ? 0.14 : 0.06), this.vw, this.vh); this.camera.updateProjectionMatrix();
+  }
+  fit(aspect) { this.vw = innerWidth; this.vh = innerHeight; this.setCam(); }
+  refresh(data) { this.model.apply(data); }
+  update(dt) { if (this.auto) this.rot += dt * 0.5; this.turn.rotation.y = this.rot; this.model.wheels.front.rotation.x += dt; }
+  drag(dx) { this.rot += dx * 0.01; this.auto = false; clearTimeout(this.t); this.t = setTimeout(() => (this.auto = true), 3000); }
+}
