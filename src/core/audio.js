@@ -1,54 +1,233 @@
-// Procedural sound (Web Audio) - no audio files needed. Starts after the first user gesture.
+// Layered Dhaka street soundscape using Web Audio.
+// Starts only after the player's first gesture; no remote audio requests or copyrighted recordings.
 class AudioSys {
-  constructor() { this.ctx = null; this.enabled = true; this.volume = 0.7; this.engineOn = false; this.ambOn = false; }
+  constructor() {
+    this.ctx = null;
+    this.enabled = true;
+    this.volume = 0.7;
+    this.cityVolume = 0.72;
+    this.motorVolume = 0.22;
+    this.engineOn = false;
+    this.ambOn = false;
+    this.eventTimer = null;
+    this.nextEvent = 0;
+  }
+
   init() {
     if (this.ctx) { this.ctx.resume && this.ctx.resume(); return; }
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
     try {
       this.ctx = new AC();
-      this.master = this.ctx.createGain(); this.master.connect(this.ctx.destination); this.apply();
-      const len = this.ctx.sampleRate * 2; this.noise = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
-      const d = this.noise.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
-      // engine hum
-      this.eng = this.ctx.createOscillator(); this.eng.type = 'sine';
-      this.engLP = this.ctx.createBiquadFilter(); this.engLP.type = 'lowpass'; this.engLP.frequency.value = 150;
-      this.engGain = this.ctx.createGain(); this.engGain.gain.value = 0;
-      this.eng.connect(this.engLP).connect(this.engGain).connect(this.master); this.eng.start();
-      // city ambience: filtered noise + random far horns
-      const src = this.ctx.createBufferSource(); src.buffer = this.noise; src.loop = true;
-      const bp = this.ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 500; bp.Q.value = 0.6;
-      this.ambGain = this.ctx.createGain(); this.ambGain.gain.value = 0;
-      src.connect(bp).connect(this.ambGain).connect(this.master); src.start();
-      this.ambTimer = setInterval(() => { if (this.ambOn && Math.random() < 0.10) this.horn(0.045 + Math.random() * 0.025, 0.14); }, 9000);
-    } catch (e) { this.ctx = null; }
+      this.master = this.ctx.createGain();
+      this.master.connect(this.ctx.destination);
+      this.apply();
+
+      const len = Math.floor(this.ctx.sampleRate * 3);
+      this.noise = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+      const data = this.noise.getChannelData(0);
+      // Brown-ish noise: softer low-frequency city/road texture, not a constant hiss.
+      let last = 0;
+      for (let i = 0; i < len; i++) {
+        const white = Math.random() * 2 - 1;
+        last = (last + 0.035 * white) / 1.035;
+        data[i] = last * 3.5;
+      }
+
+      // Quiet, low electric motor note. The previous brighter "shoooo" quality is removed.
+      this.eng = this.ctx.createOscillator();
+      this.eng.type = 'sine';
+      this.engLP = this.ctx.createBiquadFilter();
+      this.engLP.type = 'lowpass';
+      this.engLP.frequency.value = 95;
+      this.engGain = this.ctx.createGain();
+      this.engGain.gain.value = 0;
+      this.eng.connect(this.engLP).connect(this.engGain).connect(this.master);
+      this.eng.start();
+
+      // Separate city ambience bus.
+      this.cityBus = this.ctx.createGain();
+      this.cityBus.gain.value = 0;
+      this.cityBus.connect(this.master);
+
+      // Very soft low road bed, with no continuous mid/high-frequency hiss.
+      const bed = this.ctx.createBufferSource();
+      bed.buffer = this.noise;
+      bed.loop = true;
+      const bedLP = this.ctx.createBiquadFilter();
+      bedLP.type = 'lowpass';
+      bedLP.frequency.value = 190;
+      const bedGain = this.ctx.createGain();
+      bedGain.gain.value = 0.12;
+      bed.connect(bedLP).connect(bedGain).connect(this.cityBus);
+      bed.start();
+      this.roadBed = bedGain;
+
+      this.eventTimer = setInterval(() => {
+        if (!this.ambOn || !this.ctx || this.ctx.state !== 'running') return;
+        this.cityEvent();
+      }, 850);
+
+      this.ambience(this.ambOn);
+    } catch (e) {
+      console.warn('Audio initialization failed', e);
+      this.ctx = null;
+    }
   }
-  apply() { if (this.master) this.master.gain.value = this.enabled ? this.volume : 0; }
-  setEnabled(v) { this.enabled = v; this.apply(); }
-  setVolume(v) { this.volume = v; this.apply(); }
-  ambience(on) { this.ambOn = on; if (this.ambGain) this.ambGain.gain.value = on ? 0.018 : 0; }
-  engine(on) { this.engineOn = on; if (!on && this.engGain) this.engGain.gain.value = 0; }
+
+  apply() {
+    if (this.master) this.master.gain.setTargetAtTime(this.enabled ? this.volume : 0, this.ctx.currentTime, 0.08);
+    this.applyBuses();
+  }
+
+  applyBuses() {
+    if (!this.ctx) return;
+    if (this.cityBus) this.cityBus.gain.setTargetAtTime(this.ambOn ? this.cityVolume : 0, this.ctx.currentTime, 0.2);
+    if (this.engGain && !this.engineOn) this.engGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.12);
+  }
+
+  setEnabled(v) { this.enabled = !!v; this.apply(); }
+  setVolume(v) { this.volume = Math.max(0, Math.min(1, Number(v) || 0)); this.apply(); }
+  setCityVolume(v) { this.cityVolume = Math.max(0, Math.min(1, Number(v) || 0)); this.applyBuses(); }
+  setMotorVolume(v) { this.motorVolume = Math.max(0, Math.min(1, Number(v) || 0)); }
+
+  ambience(on) {
+    this.ambOn = !!on;
+    if (this.cityBus && this.ctx) this.cityBus.gain.setTargetAtTime(on ? this.cityVolume : 0, this.ctx.currentTime, 0.25);
+  }
+
+  engine(on) {
+    this.engineOn = !!on;
+    if (!on && this.engGain && this.ctx) this.engGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.12);
+  }
+
   setEngine(ratio, load) {
     if (!this.ctx || !this.engineOn) return;
-    this.eng.frequency.setTargetAtTime(30 + ratio * 28, this.ctx.currentTime, 0.28); this.engLP.frequency.setTargetAtTime(85 + ratio * 95, this.ctx.currentTime, 0.3);
-    this.engGain.gain.setTargetAtTime(0.0015 + 0.0035 * Math.min(1, ratio + load * 0.2), this.ctx.currentTime, 0.32);
+    const t = this.ctx.currentTime;
+    const r = Math.max(0, Math.min(1, ratio || 0));
+    this.eng.frequency.setTargetAtTime(25 + r * 17, t, 0.35);
+    this.engLP.frequency.setTargetAtTime(70 + r * 45, t, 0.35);
+    const target = (0.00045 + 0.00085 * Math.min(1, r + (load || 0) * 0.12)) * this.motorVolume;
+    this.engGain.gain.setTargetAtTime(target, t, 0.4);
   }
-  tone(f, dur, type = 'square', vol = 0.12, slide = 0) {
-    if (!this.ctx) return; const t = this.ctx.currentTime;
-    const o = this.ctx.createOscillator(), g = this.ctx.createGain(); o.type = type; o.frequency.setValueAtTime(f, t);
-    if (slide) o.frequency.linearRampToValueAtTime(f + slide, t + dur);
-    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g).connect(this.master); o.start(t); o.stop(t + dur + 0.02);
+
+  // One-shot sound with a gentle envelope and optional stereo position.
+  tone(f, dur, type = 'sine', vol = 0.08, slide = 0, destination = null, pan = 0) {
+    if (!this.ctx || !this.enabled) return;
+    const t = this.ctx.currentTime;
+    const o = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    const p = this.ctx.createStereoPanner ? this.ctx.createStereoPanner() : null;
+    o.type = type;
+    o.frequency.setValueAtTime(f, t);
+    if (slide) o.frequency.linearRampToValueAtTime(Math.max(30, f + slide), t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(Math.max(0.0001, vol), t + Math.min(0.035, dur * 0.2));
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g);
+    if (p) { p.pan.value = pan; g.connect(p).connect(destination || this.master); }
+    else g.connect(destination || this.master);
+    o.start(t);
+    o.stop(t + dur + 0.03);
   }
-  horn(vol = 0.5, dur = 0.28) { this.tone(360, dur, 'triangle', 0.065 * vol); this.tone(445, dur, 'sine', 0.045 * vol); }
+
+  noiseBurst(duration, volume, filterType, frequency, q = 0.7, pan = 0, destination = null) {
+    if (!this.ctx || !this.noise) return;
+    const t = this.ctx.currentTime;
+    const s = this.ctx.createBufferSource();
+    const f = this.ctx.createBiquadFilter();
+    const g = this.ctx.createGain();
+    s.buffer = this.noise;
+    f.type = filterType;
+    f.frequency.setValueAtTime(frequency, t);
+    f.Q.value = q;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(volume, t + Math.min(0.18, duration * 0.3));
+    g.gain.setTargetAtTime(0.0001, t + duration * 0.55, Math.max(0.04, duration * 0.12));
+    s.connect(f).connect(g);
+    if (this.ctx.createStereoPanner) {
+      const p = this.ctx.createStereoPanner();
+      p.pan.value = pan;
+      g.connect(p).connect(destination || this.cityBus);
+    } else g.connect(destination || this.cityBus);
+    s.start(t);
+    s.stop(t + duration + 0.15);
+  }
+
+  distantHorn() {
+    const pan = Math.random() * 1.6 - 0.8;
+    const base = [285, 330, 390, 440][Math.floor(Math.random() * 4)];
+    const dur = 0.16 + Math.random() * 0.34;
+    const vol = 0.018 + Math.random() * 0.018;
+    this.tone(base, dur, 'triangle', vol, Math.random() > 0.5 ? 12 : -8, this.cityBus, pan);
+    if (Math.random() > 0.55) this.tone(base * 1.22, dur * 0.8, 'sine', vol * 0.55, 0, this.cityBus, pan);
+  }
+
+  passingTraffic() {
+    const pan = Math.random() * 1.8 - 0.9;
+    const duration = 1.8 + Math.random() * 2.6;
+    const t = this.ctx.currentTime;
+    const s = this.ctx.createBufferSource();
+    const f = this.ctx.createBiquadFilter();
+    const g = this.ctx.createGain();
+    const p = this.ctx.createStereoPanner ? this.ctx.createStereoPanner() : null;
+    s.buffer = this.noise;
+    f.type = 'lowpass';
+    f.frequency.setValueAtTime(150, t);
+    f.frequency.linearRampToValueAtTime(520, t + duration * 0.45);
+    f.frequency.linearRampToValueAtTime(130, t + duration);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(0.028 + Math.random() * 0.012, t + duration * 0.45);
+    g.gain.setTargetAtTime(0.0001, t + duration * 0.55, duration * 0.12);
+    s.connect(f).connect(g);
+    if (p) { p.pan.value = pan; g.connect(p).connect(this.cityBus); }
+    else g.connect(this.cityBus);
+    s.start(t);
+    s.stop(t + duration + 0.2);
+  }
+
+  crowdMurmur() {
+    // Short, distant human-crowd texture: soft formant-like vowel tones + breathy noise.
+    const pan = Math.random() * 1.8 - 0.9;
+    const dur = 0.45 + Math.random() * 0.85;
+    const fundamental = 115 + Math.random() * 75;
+    const vol = 0.006 + Math.random() * 0.006;
+    this.tone(fundamental, dur, 'triangle', vol, Math.random() * 12 - 6, this.cityBus, pan);
+    this.tone(fundamental * (2.7 + Math.random() * 0.5), dur * 0.8, 'sine', vol * 0.45, 0, this.cityBus, pan);
+    this.noiseBurst(dur, 0.004, 'bandpass', 850 + Math.random() * 700, 0.45, pan, this.cityBus);
+  }
+
+  rickshawBell() {
+    const pan = Math.random() * 1.8 - 0.9;
+    this.tone(1480, 0.16, 'sine', 0.025, 0, this.cityBus, pan);
+    this.tone(1960, 0.22, 'sine', 0.018, 0, this.cityBus, pan);
+  }
+
+  cityEvent() {
+    if (!this.ctx || !this.ambOn || Math.random() > 0.42) return;
+    const r = Math.random();
+    if (r < 0.30) this.passingTraffic();
+    else if (r < 0.58) this.crowdMurmur();
+    else if (r < 0.82) this.distantHorn();
+    else if (r < 0.91) this.rickshawBell();
+    else this.noiseBurst(0.7 + Math.random() * 0.5, 0.007, 'bandpass', 1250, 0.55, Math.random() * 1.8 - 0.9);
+  }
+
+  horn(vol = 0.5, dur = 0.28) {
+    this.tone(360, dur, 'triangle', 0.12 * vol);
+    this.tone(445, dur, 'sine', 0.075 * vol);
+  }
+
   crash() {
-    if (!this.ctx) return; const t = this.ctx.currentTime;
-    const s = this.ctx.createBufferSource(); s.buffer = this.noise; const g = this.ctx.createGain();
-    const f = this.ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 900;
-    g.gain.setValueAtTime(0.35, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
-    s.connect(f).connect(g).connect(this.master); s.start(t); s.stop(t + 0.4); this.tone(90, 0.25, 'sine', 0.2, -40);
+    if (!this.ctx) return;
+    this.noiseBurst(0.32, 0.12, 'lowpass', 520, 0.8, 0, this.master);
+    this.tone(90, 0.25, 'sine', 0.12, -40);
   }
-  coin() { this.tone(880, 0.12, 'triangle', 0.12); setTimeout(() => this.tone(1320, 0.18, 'triangle', 0.12), 90); }
+
+  coin() {
+    this.tone(880, 0.12, 'triangle', 0.12);
+    setTimeout(() => this.tone(1320, 0.18, 'triangle', 0.12), 90);
+  }
   click() { this.tone(660, 0.05, 'triangle', 0.07); }
   warn() { this.tone(300, 0.15, 'sawtooth', 0.08); }
   whistle() { this.tone(2200, 0.18, 'sine', 0.1, 300); }

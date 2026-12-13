@@ -158,6 +158,8 @@ const C = {
   setName: (el) => { data.name = el.value.trim().slice(0, 16) || 'Driver'; store.save(); },
   setSound: (el) => { data.settings.sound = el.checked; audio.setEnabled(el.checked); store.save(); },
   setVolume: (el) => { data.settings.volume = +el.value; audio.setVolume(+el.value); store.save(); },
+  setCityVolume: (el) => { data.settings.cityVolume = +el.value; audio.setCityVolume(+el.value); store.save(); },
+  setMotorVolume: (el) => { data.settings.motorVolume = +el.value; audio.setMotorVolume(+el.value); store.save(); },
   setQuality: (el) => { data.settings.quality = el.value; store.save(); resize(); }, setCam: (el) => { data.settings.cam = el.value; store.save(); },
   setLanguage: (el) => { data.settings.language = el.value; store.save(); app.render(); },
 };
@@ -174,7 +176,7 @@ canvas.addEventListener('pointerdown', (e) => { if (engine.active === app.garage
 addEventListener('pointermove', (e) => { if (dragX !== null && engine.active === app.garage) { app.garage.drag(e.clientX - dragX); dragX = e.clientX; } });
 addEventListener('pointerup', () => (dragX = null));
 bindKeyboard(() => app.pause());
-audio.setEnabled(data.settings.sound); audio.setVolume(data.settings.volume);
+audio.setEnabled(data.settings.sound); audio.setVolume(data.settings.volume); audio.setCityVolume(data.settings.cityVolume ?? 0.72); audio.setMotorVolume(data.settings.motorVolume ?? 0.22);
 
 app.go('menu'); resize(); requestAnimationFrame(loop);
 $('boot').remove();

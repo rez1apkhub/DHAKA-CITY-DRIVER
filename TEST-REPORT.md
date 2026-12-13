@@ -44,3 +44,11 @@
 ## Verification for this follow-up patch
 - JavaScript syntax checks are required for every file under src; results are recorded in the delivery message.
 - Production build remains unverified unless `npm ci` and `npm run build` complete successfully.
+
+
+## Sound update
+- Removed the continuous mid-frequency filtered-noise hiss that could sound like a repetitive "shoooo".
+- Reduced the electric motor to a subtle low-frequency sine hum.
+- Added separate adjustable city ambience and motor volume settings.
+- Added procedurally scheduled traffic pass-bys, varied distant horns, crowd murmur textures and occasional rickshaw bells.
+- Audio is synthesized in Web Audio; it is not authentic field-recorded Dhaka ambience.

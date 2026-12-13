@@ -120,7 +120,10 @@ export const screens = {
   settings: ({ d }) => `<section class="screen panel">${head(isBn(d) ? 'সেটিংস' : 'Settings', d, 'menu')}<div class="scroll">
     <label class="field">Language / ভাষা<select data-change="setLanguage"><option value="en" ${d.settings.language !== 'bn' ? 'selected' : ''}>English</option><option value="bn" ${d.settings.language === 'bn' ? 'selected' : ''}>বাংলা</option></select></label>
     <label class="field row"><span>Sound</span><input type="checkbox" data-change="setSound" ${d.settings.sound ? 'checked' : ''} /></label>
-    <label class="field">Volume<input type="range" min="0" max="1" step="0.05" value="${d.settings.volume}" data-change="setVolume" /></label>
+    <label class="field">Overall volume<input type="range" min="0" max="1" step="0.05" value="${d.settings.volume}" data-change="setVolume" /></label>
+    <label class="field">Dhaka city ambience<input type="range" min="0" max="1" step="0.05" value="${d.settings.cityVolume ?? 0.72}" data-change="setCityVolume" /></label>
+    <label class="field">Rickshaw motor volume<input type="range" min="0" max="1" step="0.05" value="${d.settings.motorVolume ?? 0.22}" data-change="setMotorVolume" /></label>
+    <div class="card"><b>City soundscape</b><small>Traffic passing, distant horns, crowd murmur and occasional rickshaw bells are mixed separately from the motor.</small></div>
     <label class="field">Graphics quality<select data-change="setQuality">${['low', 'medium', 'high'].map((q) => `<option ${d.settings.quality === q ? 'selected' : ''}>${q}</option>`).join('')}</select></label>
     <label class="field">Driving camera<select data-change="setCam"><option value="chase" ${d.settings.cam === 'chase' ? 'selected' : ''}>Chase (close)</option><option value="far" ${d.settings.cam === 'far' ? 'selected' : ''}>Far</option><option value="side" ${d.settings.cam === 'side' ? 'selected' : ''}>Side view</option></select></label>
     <div class="card"><b>Controls</b><small>Keyboard: ←/→ or A/D steer · ↑/W accelerate · Space brake · ↓/S reverse · H horn · Esc pause</small><small>Touch: on-screen buttons.</small></div>

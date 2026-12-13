@@ -108,3 +108,8 @@ All JavaScript source files were checked with `node --check`. A local production
 
 ## City detail follow-up
 This update further improves procedural Dhaka street dressing: weathered apartment facades with balcony/window detail, roadside vendor stalls, parked two-wheelers, and fuller branching tree canopies. These remain real-time procedural Three.js assets; they are not photorealistic scans or a fully modelled real Dhaka district.
+
+
+## Dhaka street audio update
+
+The sound engine now uses a quieter low-frequency electric motor tone and a separate adjustable city ambience bus. The city layer schedules short, spatialized procedural events: passing-traffic swells, distant varied horns, soft crowd-murmur textures, occasional rickshaw bells and diffuse street activity. Settings now include independent overall, city ambience and motor volume sliders. This is synthesized Web Audio ambience, not field-recorded Dhaka audio; authentic recorded voices/traffic would require separately licensed audio assets.
