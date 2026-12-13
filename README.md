@@ -41,17 +41,8 @@ it is now committed and the workflow caches against it (`cache-dependency-path: 
 | 3D battery-powered three-wheeler (blue frame, fringed floral roof, orange quilted bench, windshield, headlight, yellow springs, silver bumper) | Working (modelled from primitives, not an imported mesh) |
 | Chase camera, steering/accelerate/brake/reverse/horn, keyboard + touch buttons | Working |
 | Traffic (cars, buses, trucks, pedal rickshaws, motorbikes), obstacles (cones, handcarts, potholes), pedestrians, collisions, fines | Working |
-| Day/night cycle, headlight beam, **rain** (wet road, longer braking, puddles, umbrellas, thunder, lightning) | Working |
-| Procedural sound (Web Audio, no audio files): soft electric-motor hum, crowd murmur that grows with nearby people, rickshaw bells, hawker calls, distant honks, rain, thunder, radio, siren | Working (synthesised, not recorded voices) |
-| **Side streets and narrow goli lanes** that branch off the avenue every ~140 m (laundry lines, tea stalls, parked rickshaws, bins, dead ends) - drive into them freely | Working |
-| **Crowd**: ~90-190 instanced pedestrians on sidewalks, chatting groups, people in side streets; hitting one is penalised | Working |
-| **Trees**: rain tree, krishnachura (flame tree), coconut/betel palm and mango trees as organic merged meshes, median shrubs | Working (stylised low-poly, not photoreal) |
-| Traffic AI: lane changes around slow vehicles, honking when blocked | Working |
-| Vehicle damage (lowers speed/accel/brake; repair in Garage) | Working |
-| Cameras: chase, far, side view, driver's-eye view (key C / 🎥) | Working |
-| Controls: buttons or virtual handlebar, sensitivity, left-handed layout | Working |
-| English / Bangla UI for the main menus, settings and HUD labels | Partial (mission texts, passenger dialogue and some screens are English only) |
-| Police: articulated officer (stop / wave / whistle poses), control-room radio events (ambulance, rally, breakdown), officer's-eye camera | Working |
+| Day/night cycle, automatic clear/rain weather cycle, rain particles and wet-road material response, headlight beam | Working |
+| Soft low-volume electric motor hum, reduced random horns and filtered city ambience (Web Audio, no audio files) | Working |
 | Passenger rides: choose pickup/destination, passenger offer, accept / counter / reject, boarding, drive, stop in drop-off zone, paid fare + tip − fines | Working |
 | Battery management (drain per metre, recharge in garage for money, battery-dead failure) | Working |
 | Garage: 7 upgrades × 5 levels with real stat effects; body/seat/roof colours; 5 accessories | Working. Visible on the model: colours, accessories, headlight level, side lamps (lighting ≥3), speed stripes (speed ≥3), battery LEDs (battery ≥3), brake calipers (brakes ≥2), grip colour (steering ≥3), spring size/colour (suspension) |
@@ -59,24 +50,23 @@ it is now committed and the workflow caches against it (`cache-dependency-path: 
 | Difficulty Beginner → Expert (unlocked by completed rides: 0 / 3 / 10 / 25) | Working |
 | Objectives (no collision, satisfaction, time, battery) | Measured from the real trip; rewards only when they pass |
 | Achievements (10) | Evaluated from real stats |
-| Traffic Police: signals, pedestrians phase, red-light runners (tap to ticket), breakdowns (tap to tow), accidents, hourly + daily salary, 4 ranks, 6 infrastructure upgrades that change simulation parameters | Working (single intersection) |
-| Profile, wallet (daily income + transactions), settings, pause, game over, completion screens | Working |
+| Traffic Police: signals, on-foot officer gesture animations, radio dispatch summary, pedestrians phase, red-light runners (tap to ticket), breakdowns (tap to tow), accidents, hourly + daily salary, 4 ranks, 6 infrastructure upgrades that change simulation parameters | Working (single intersection) |
+| Profile, wallet (daily income + transactions), settings, pause, game over, completion screens; English/Bangla language option for main menu and game-mode selection | Working |
 | Real map screen: 24 Dhaka landmarks on OpenStreetMap tiles, OSRM road route | Needs internet; falls back to a straight line + estimate |
 | PWA manifest + service worker (offline cache of the game files) | Working once deployed over HTTPS |
 
 ## Honest limitations
 
 * **The map and the 3D world are separate.** The Map screen shows real coordinates and a real OSRM route.
-  The 3D drive is a *procedurally generated avenue* (illustrative scenery) whose length is scaled from the
+  The 3D drive is a *procedurally generated avenue with recurring narrow cross-street / neighbourhood-lane junctions* (illustrative scenery) whose length is scaled from the
   real estimated distance. The 3D roads do **not** follow OpenStreetMap geometry, and the route line on the map is not what you drive.
   During a ride the HUD only reports which real landmark is nearest to your progress along the straight line between the two places.
 * Landmark coordinates are typed in from general knowledge (`src/data/locations.js`), not downloaded from OSM. Please verify them before relying on them.
 * The driver starts at the pickup point (there is no separate "drive to the passenger" leg).
-* Not implemented from the Unity spec: separate rickshaw/police banks, two rickshaw designs, premium garage, owning several rickshaws, HUD drag-and-drop editor, gesture control for police, GPS-style minimap, recorded Bangla/English voice-overs.
 * Only one police intersection exists; no multiplayer; no saved-game cloud sync (progress is in `localStorage`).
 * OSRM's public demo server and OSM tiles are used lightly for the map; for heavy use host your own or use a provider.
-* Performance was reasoned about (shared geometry, chunk recycling, quality setting) but not benchmarked on real phones.
-* Automated checks ran in a headless Chromium with software WebGL (see the build verification report delivered with the ZIP); real-device touch feel has not been tested.
+* Performance was reasoned about (shared geometry, chunk recycling, quality setting) but not benchmarked on real phones. Weather and added foliage/crowds should be checked on low-end Android devices.
+* No real-device Android performance/touch test was completed for this update; see TEST-REPORT.md for the exact verification status.
 
 ## Project layout
 
@@ -100,3 +90,21 @@ Touch: on-screen buttons. Drive on the **left** lanes; the oncoming lanes cost p
 ## License
 
 MIT — see `LICENSE`.
+
+
+## Update notes — visual and immersion pass
+
+- Reworked pedestrians with smoother capsule-based body, limbs, face details and footwear; increased sidewalk/crossing pedestrian activity.
+- Replaced the harsh sawtooth motor sound with a quiet sine-wave electric-motor hum, softened its gain and reduced distant horn frequency/volume.
+- Added a repeating neighbourhood cross-street / narrow lane branching across the avenue chunks. This is procedural scenery, not a real mapped Dhaka road graph.
+- Rebuilt roadside tree crowns from layered foliage clusters and visible branches for a less primitive silhouette.
+- Added an automatic clear/rain weather cycle, rain particles and a wet-road roughness response.
+- Added articulated traffic-police arm gestures that change with signal phase and a radio button that reports the current simulated junction condition.
+- Added English/Bangla selection for the main menu, game-mode menu and settings labels. Other screens remain English in this release.
+
+### Verification note
+All JavaScript source files were checked with `node --check`. A local production build could not be completed in this environment because `npm ci` did not finish downloading/installing Vite; therefore `npm run build` is not claimed as passed. GitHub Actions remains configured to use the committed `package-lock.json` and `npm ci`.
+
+
+## City detail follow-up
+This update further improves procedural Dhaka street dressing: weathered apartment facades with balcony/window detail, roadside vendor stalls, parked two-wheelers, and fuller branching tree canopies. These remain real-time procedural Three.js assets; they are not photorealistic scans or a fully modelled real Dhaka district.

@@ -52,11 +52,49 @@ export const flagTex = () => canvasTex('flag', 128, 80, (g, w, h) => {
 
 /** Window facade, colour index decides the wall tint; the matching emissive map lights random windows at night. */
 const WALLS = ['#c9b79c', '#b8c4cf', '#d8a47f', '#9fb59a', '#cfc8bd', '#b39ca0'];
-export const facadeTex = (i) => canvasTex('fac' + i, 128, 256, (g, w, h) => {
-  g.fillStyle = WALLS[i % WALLS.length]; g.fillRect(0, 0, w, h);
-  for (let n = 0; n < 400; n++) { g.fillStyle = `rgba(0,0,0,${rnd(0.02, 0.07)})`; g.fillRect(rnd(0, w), rnd(0, h), rnd(2, 8), rnd(2, 8)); }
-  g.fillStyle = '#2d3a4a';
-  for (let y = 12; y < h - 10; y += 28) for (let x = 10; x < w - 10; x += 30) { g.fillRect(x, y, 18, 16); g.fillStyle = 'rgba(255,255,255,0.15)'; g.fillRect(x, y, 18, 4); g.fillStyle = '#2d3a4a'; }
+export const facadeTex = (i) => canvasTex('fac' + i, 512, 512, (g, w, h) => {
+  const walls = ['#b9ad98', '#a99e8b', '#c5b9a4', '#8f9692', '#b7a28e', '#9daba8'];
+  const wall = walls[i % walls.length];
+  g.fillStyle = wall; g.fillRect(0, 0, w, h);
+  // Weathered plaster/concrete grain and subtle vertical staining.
+  for (let n = 0; n < 9500; n++) {
+    const v = Math.random() < 0.5 ? 0 : 255;
+    g.fillStyle = `rgba(${v},${v},${v},${rnd(0.008, 0.045)})`;
+    g.fillRect(rnd(0, w), rnd(0, h), rnd(1, 5), rnd(1, 5));
+  }
+  for (let x = 0; x < w; x += 128) {
+    g.fillStyle = 'rgba(50,43,35,0.09)'; g.fillRect(x, 0, 5, h);
+    g.fillStyle = 'rgba(255,255,255,0.10)'; g.fillRect(x + 5, 0, 3, h);
+  }
+  // Repeated apartment/shop windows with concrete reveals, glass reflections and balcony rails.
+  for (let row = 0; row < 5; row++) for (let col = 0; col < 4; col++) {
+    const x = 15 + col * 124 + rnd(-3, 3), y = 18 + row * 98 + rnd(-2, 2);
+    const ww = 76 + rnd(-5, 5), wh = 58 + rnd(-4, 4);
+    g.fillStyle = 'rgba(45,39,32,0.24)'; g.fillRect(x - 7, y - 7, ww + 14, wh + 16);
+    g.fillStyle = '#6c7475'; g.fillRect(x - 4, y - 4, ww + 8, wh + 8);
+    const grad = g.createLinearGradient(x, y, x + ww, y + wh);
+    grad.addColorStop(0, i % 2 ? '#526b79' : '#455b69');
+    grad.addColorStop(0.45, '#182c3b'); grad.addColorStop(1, '#71818a');
+    g.fillStyle = grad; g.fillRect(x, y, ww, wh);
+    g.fillStyle = 'rgba(220,232,230,0.32)'; g.fillRect(x + 5, y + 5, 5, wh - 10);
+    g.fillStyle = 'rgba(10,18,24,0.72)'; g.fillRect(x + ww * .49, y, 4, wh);
+    g.fillStyle = '#b6b0a4'; g.fillRect(x - 7, y + wh + 5, ww + 14, 7);
+    // Some windows have projecting balcony slabs and metal railings.
+    if ((row + col + i) % 3 !== 0) {
+      g.fillStyle = '#a59c8e'; g.fillRect(x - 9, y + wh + 12, ww + 18, 8);
+      g.fillStyle = '#454e50'; g.fillRect(x - 7, y + wh + 19, ww + 14, 3);
+      for (let k = 0; k < 8; k++) { g.fillStyle = '#5a6262'; g.fillRect(x + k * (ww / 8), y + wh + 15, 2, 9); }
+    }
+    // Occasional external AC compressor units.
+    if ((row * 7 + col * 3 + i) % 5 === 0) {
+      g.fillStyle = '#777d7b'; g.fillRect(x + ww - 5, y + wh + 22, 25, 18);
+      g.fillStyle = '#303a3e'; g.fillRect(x + ww, y + wh + 26, 13, 10);
+      g.strokeStyle = '#c4c5bd'; g.lineWidth = 2; g.strokeRect(x + ww - 5, y + wh + 22, 25, 18);
+    }
+  }
+  // Floor bands and a slightly darker ground-floor plinth.
+  g.fillStyle = 'rgba(70,62,52,0.22)'; g.fillRect(0, h - 16, w, 16);
+  g.fillStyle = 'rgba(255,255,255,0.12)'; g.fillRect(0, 0, w, 5);
 });
 export const facadeLit = (i) => canvasTex('lit' + i, 128, 256, (g, w, h) => {
   g.fillStyle = '#000'; g.fillRect(0, 0, w, h);

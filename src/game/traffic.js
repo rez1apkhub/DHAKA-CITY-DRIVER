@@ -1,9 +1,8 @@
 import * as THREE from 'three';
 import { rand, randInt, pick, clamp } from '../core/util.js';
-import { LANES_SAME, LANES_ONC } from './constants.js';
+import { LANES_SAME, LANES_ONC } from './world.js';
 import { makePerson } from './rickshawModel.js';
 import { carpetTex } from './textures.js';
-import { audio } from '../core/audio.js';
 
 // Traffic vehicles, obstacles and pedestrians for the driving game. All sizes in metres, front of every model = -Z.
 export const KINDS = {
@@ -65,13 +64,11 @@ export const OBS = {
   cone: { w: 0.6, l: 0.6, solid: true },
   cart: { w: 1.2, l: 2.0, solid: true },
   pothole: { w: 1.6, l: 1.6, solid: false },
-  puddle: { w: 2.4, l: 2.4, solid: false },
 };
 function makeObstacle(kind) {
   const g = new THREE.Group();
   if (kind === 'cone') { put(g, new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.7, 10), mat(0xff6a00)), 0, 0.35, 0); put(g, new THREE.Mesh(bx(0.5, 0.05, 0.5), mat(0x222222)), 0, 0.03, 0); }
   else if (kind === 'cart') { put(g, new THREE.Mesh(bx(1.1, 0.25, 1.9), mat(0x6b4a2b)), 0, 0.55, 0); put(g, new THREE.Mesh(bx(0.9, 0.7, 1.4), mat(pick([0xd9822b, 0x4fa36b, 0xcf4b4b]))), 0, 1.0, 0); wheel(g, -0.6, 0.3, 0.5, 0.3, 0.08); wheel(g, 0.6, 0.3, 0.5, 0.3, 0.08); }
-  else if (kind === 'puddle') { const m = new THREE.Mesh(new THREE.CircleGeometry(1.2, 16), new THREE.MeshStandardMaterial({ color: 0x35536e, roughness: 0.05, metalness: 0.6, transparent: true, opacity: 0.75 })); m.rotation.x = -Math.PI / 2; m.position.y = 0.05; g.add(m); }
   else { const m = new THREE.Mesh(new THREE.CircleGeometry(0.8, 14), mat(0x15161a, { roughness: 1 })); m.rotation.x = -Math.PI / 2; m.position.y = 0.04; g.add(m); }
   return g;
 }
@@ -80,7 +77,7 @@ export class Traffic {
   constructor(scene, diff, quality) {
     this.scene = scene; this.diff = diff;
     this.qm = { low: 0.6, medium: 0.85, high: 1 }[quality] ?? 0.85;
-    this.list = []; this.pedTimer = 0; this.stats = { passedPeds: 0 }; this.rain = 0; this.honkCool = 0;
+    this.list = []; this.pedTimer = 0; this.stats = { passedPeds: 0 };
   }
   get target() { return Math.round(this.diff.vehicles * this.qm); }
   /** Fill the road with traffic ahead before the trip starts. */
@@ -105,24 +102,24 @@ export class Traffic {
     this.list.push({ type: 'veh', kind, mesh, x, z, w: K.w, l: K.l, dir, cruise, speed: cruise });
   }
   spawnObstacle(pz) {
-    const kind = pick(this.rain > 0.3 ? ['cone', 'cart', 'pothole', 'puddle', 'puddle', 'puddle'] : ['cone', 'cone', 'cart', 'pothole', 'pothole']); const O = OBS[kind];
+    const kind = pick(['cone', 'cone', 'cart', 'pothole', 'pothole']); const O = OBS[kind];
     const z = pz - rand(120, 240); const x = pick([...LANES_SAME, ...LANES_SAME, ...LANES_ONC]) + rand(-0.8, 0.8);
     if (this.list.some((e) => Math.abs(e.x - x) < 2.5 && Math.abs(e.z - z) < 14)) return;
     const mesh = makeObstacle(kind); mesh.position.set(x, 0, z); this.scene.add(mesh);
     this.list.push({ type: 'obs', kind, mesh, x, z, w: O.w, l: O.l, solid: O.solid, speed: 0, dir: 0 });
   }
   spawnPed(pz) {
-    const left = Math.random() < 0.5, z = pz - rand(60, 130);
+    const left = Math.random() < 0.5, z = pz - rand(42, 118);
     const mesh = makePerson(pick([0x2a6f4e, 0xb23a5a, 0x335c99, 0xd0a020, 0x6b4a8a])); mesh.scale.setScalar(1.15);
     const x0 = left ? -11.2 : 11.2; mesh.position.set(x0, 0.2, z); mesh.rotation.y = left ? -Math.PI / 2 : Math.PI / 2; this.scene.add(mesh);
     this.list.push({ type: 'ped', kind: 'ped', mesh, x: x0, z, w: 0.6, l: 0.6, vx: (left ? 1 : -1) * rand(1.1, 1.6), speed: 0, dir: 0, t: Math.random() * 6 });
   }
   /** Advance AI. player = {x,z,speed,yaw}. */
   update(dt, p) {
-    this.honkCool -= dt; const n = this.list.filter((e) => e.type === 'veh').length, o = this.list.filter((e) => e.type === 'obs').length;
+    const n = this.list.filter((e) => e.type === 'veh').length, o = this.list.filter((e) => e.type === 'obs').length;
     if (n < this.target && Math.random() < 3 * dt) this.spawnVehicle(p.z);
     if (o < Math.round(this.diff.obstacles * this.qm) && Math.random() < 2 * dt) this.spawnObstacle(p.z);
-    this.pedTimer += dt; if (this.pedTimer > 1 / Math.max(0.01, this.diff.ped * this.qm)) { this.pedTimer = 0; this.spawnPed(p.z); }
+    this.pedTimer += dt; if (this.pedTimer > 1 / Math.max(0.01, this.diff.ped * this.qm * 2.25)) { this.pedTimer = 0; this.spawnPed(p.z); }
     const pvz = -p.speed * Math.cos(p.yaw);
     for (let i = this.list.length - 1; i >= 0; i--) {
       const e = this.list[i];
@@ -137,11 +134,6 @@ export class Traffic {
           const d = (p.z - e.z) * e.dir;
           if (d > 0) { const g = d - (e.l + 2.6) / 2; if (g < gap) { gap = g; ls = Math.max(0, pvz * e.dir); } }
         }
-        e.lcCool = (e.lcCool || 0) - dt; if (e.targetX === undefined) e.targetX = e.x;
-        if (Math.abs(e.targetX - e.x) < 0.05 && e.lcCool <= 0 && gap < 9 && e.cruise - ls > 1.5) this.tryLane(e, p);
-        if (Math.abs(e.targetX - e.x) > 0.001) { const dx = clamp(e.targetX - e.x, -1.8 * dt, 1.8 * dt); e.x += dx; e.mesh.position.x = e.x; e.mesh.rotation.y = (e.dir > 0 ? Math.PI : 0) + e.dir * Math.sign(e.targetX - e.x) * 0.12; } else if (e.targetX !== undefined) e.mesh.rotation.y = e.dir > 0 ? Math.PI : 0;
-        e.blockedT = gap < 3 && e.speed < 0.5 ? (e.blockedT || 0) + dt : Math.min(0, e.blockedT || 0);
-        if (e.blockedT > 2.2 && this.honkCool <= 0) { audio.honkAt(Math.hypot(e.x - p.x, e.z - p.z), e.kind === 'bus' ? 'bus' : e.kind === 'bike' ? 'bike' : 'car'); e.blockedT = -Math.random() * 4; this.honkCool = 0.35; }
         let target = e.cruise;
         if (gap < 2.5 + e.speed * 1.2) target = gap < 2.2 ? 0 : clamp(ls + (gap - 2.5) * 0.8, 0, e.cruise);
         e.speed += clamp(target - e.speed, -9 * dt, 2.5 * dt);
@@ -153,16 +145,6 @@ export class Traffic {
         else if (e.z - p.z > 40) this.remove(i);
       } else if (e.z - p.z > 40) this.remove(i);
     }
-  }
-  /** try to move a slowed vehicle into a free adjacent lane */
-  tryLane(e, p) {
-    const lanes = e.dir < 0 ? LANES_SAME : LANES_ONC; let cur = lanes[0]; for (const l of lanes) if (Math.abs(l - e.x) < Math.abs(cur - e.x)) cur = l;
-    const opts = lanes.filter((l) => Math.abs(Math.abs(l - cur) - 3) < 0.1); opts.sort(() => Math.random() - 0.5);
-    for (const lane of opts) {
-      const busy = this.list.some((o) => o !== e && !(o.type === 'obs' && !o.solid) && Math.abs(o.x - lane) < 2 && Math.abs(o.z - e.z) < (e.l + o.l) / 2 + 12) || (Math.abs(p.x - lane) < 2 && Math.abs(p.z - e.z) < e.l / 2 + 10);
-      if (!busy) { e.targetX = lane; e.lcCool = 7; return; }
-    }
-    e.lcCool = 2;
   }
   remove(i) { const e = this.list[i]; this.scene.remove(e.mesh); this.list.splice(i, 1); }
   /** Collision against the player (3 circles along the heading). Returns list of hit events. */

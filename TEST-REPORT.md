@@ -31,3 +31,16 @@
 - Character and vehicle models are still procedural low-poly meshes, not photorealistic imported assets.
 - Weather is a lightweight rain effect; no puddle simulation or full seasonal weather system.
 - No real-device Android performance/touch test was completed for this update.
+
+
+## Visual/Audio follow-up patch (this update)
+- Reworked procedural building facade textures at 512x512 with weathered plaster grain, framed reflective windows, balcony slabs/rails, and occasional external AC compressor units.
+- Rebuilt roadside tree silhouettes with exposed roots, branching limbs, and overlapping foliage clusters in varied muted greens.
+- Added roadside vendor kiosks, awnings, crates, and parked two-wheeler silhouettes on chunked streets.
+- Increased pedestrian spawn cadence by approximately 36% while retaining the existing pedestrian crossing simulation.
+- Reduced electric motor hum gain and frequency range; reduced ambient horn frequency/volume and softened horn timbre.
+- Bumped service-worker cache from v2 to v3 so the new static assets/code can replace cached resources.
+
+## Verification for this follow-up patch
+- JavaScript syntax checks are required for every file under src; results are recorded in the delivery message.
+- Production build remains unverified unless `npm ci` and `npm run build` complete successfully.

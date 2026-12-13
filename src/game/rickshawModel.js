@@ -14,11 +14,19 @@ const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness
 
 export function makePerson(shirt = 0x2a6f4e, legs = true) {
   const g = new THREE.Group();
-  const skin = std(0xc68b5f, { roughness: 0.8 });
-  const torso = new THREE.Mesh(cyl(0.17, 0.46, 10), std(shirt, { roughness: 0.9 })); torso.position.y = 0.55; g.add(torso);
-  const head = new THREE.Mesh(sph(0.11), skin); head.position.y = 0.92; g.add(head);
-  const hair = new THREE.Mesh(sph(0.115), std(0x1a1410)); hair.position.set(0, 0.96, 0.01); hair.scale.set(1, 0.7, 1); g.add(hair);
-  if (legs) for (const x of [-0.07, 0.07]) { const l = new THREE.Mesh(box(0.12, 0.34, 0.14), std(0x2b2f45)); l.position.set(x, 0.17, 0); g.add(l); }
+  const skin = std(0xc68b5f, { roughness: 0.86 });
+  const cloth = std(shirt, { roughness: 0.92 });
+  const trouser = std(0x303442, { roughness: 0.95 });
+  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.16, 0.28, 4, 10), cloth); torso.position.y = 0.62; g.add(torso);
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.06, 0.1, 10), skin); neck.position.y = 0.86; g.add(neck);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.115, 18, 14), skin); head.position.y = 1.0; g.add(head);
+  const hair = new THREE.Mesh(new THREE.SphereGeometry(0.118, 16, 10), std(0x1a1410)); hair.position.set(0, 1.055, 0.012); hair.scale.set(1, 0.62, 1); g.add(hair);
+  // Subtle ears, nose and eyes keep faces readable at gameplay camera distance.
+  for (const x of [-0.105, 0.105]) { const ear = new THREE.Mesh(new THREE.SphereGeometry(0.027, 8, 6), skin); ear.position.set(x, 0.99, 0); g.add(ear); }
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 6), skin); nose.position.set(0, 0.985, -0.105); g.add(nose);
+  for (const x of [-0.042, 0.042]) { const eye = new THREE.Mesh(new THREE.SphereGeometry(0.012, 8, 6), std(0x211b18)); eye.position.set(x, 1.015, -0.101); g.add(eye); }
+  for (const x of [-0.205, 0.205]) { const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.052, 0.28, 3, 8), cloth); arm.position.set(x, 0.59, 0); arm.rotation.z = x < 0 ? -0.16 : 0.16; g.add(arm); const hand = new THREE.Mesh(new THREE.SphereGeometry(0.052, 10, 8), skin); hand.position.set(x * 1.08, 0.39, 0); g.add(hand); }
+  if (legs) for (const x of [-0.075, 0.075]) { const l = new THREE.Mesh(new THREE.CapsuleGeometry(0.058, 0.25, 3, 8), trouser); l.position.set(x, 0.2, 0); g.add(l); const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.07, 0.19), std(0x29231e)); shoe.position.set(x, 0.045, -0.025); g.add(shoe); }
   return g;
 }
 
@@ -145,7 +153,7 @@ export function buildRickshaw() {
   battLED.visible = false; root.add(battLED);
 
   const model = {
-    group: root, driver, pivot, wheels: { front: wf, rl: wl, rr: wr }, passenger, spot, headMat: head.material, mats: m, acc, sideLamps, stripes, battLED, caliper, springs, grips,
+    group: root, pivot, wheels: { front: wf, rl: wl, rr: wr }, passenger, spot, headMat: head.material, mats: m, acc, sideLamps, stripes, battLED, caliper, springs, grips,
     /** Apply saved upgrades + customisation to the 3D model (visible effects). */
     apply(data) {
       const c = data.custom, u = data.upgrades;
