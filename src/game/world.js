@@ -36,7 +36,8 @@ export class World {
     this.sky.renderOrder = -1; scene.add(this.sky);
 
     const rt = roadTex(); rt.repeat.set(1, 600 / 24);
-    this.road = new THREE.Mesh(new THREE.PlaneGeometry(18, 600), new THREE.MeshStandardMaterial({ map: rt, roughness: 0.95 }));
+    this.roadMat = new THREE.MeshStandardMaterial({ map: rt, roughness: 0.95, metalness: 0.02 });
+    this.road = new THREE.Mesh(new THREE.PlaneGeometry(18, 600), this.roadMat);
     this.road.rotation.x = -Math.PI / 2; scene.add(this.road);
     this.ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 600), new THREE.MeshStandardMaterial({ color: 0x4d5a45, roughness: 1 }));
     this.ground.rotation.x = -Math.PI / 2; this.ground.position.y = -0.02; scene.add(this.ground);
@@ -53,6 +54,11 @@ export class World {
     this.poleMat = new THREE.MeshStandardMaterial({ color: 0x555a60 });
     this.trunkMat = new THREE.MeshStandardMaterial({ color: 0x5b3b22 }); this.leafMat = new THREE.MeshStandardMaterial({ color: 0x2f7d32, roughness: 1 });
     this.chunks = [];
+    this.weather = 'clear'; this.weatherClock = 0; this.rainClock = 0;
+    const rainGeo = new THREE.BufferGeometry(); const rainPos = new Float32Array(420 * 3);
+    for (let i = 0; i < 420; i++) { rainPos[i*3] = (Math.random()-0.5)*34; rainPos[i*3+1] = Math.random()*22; rainPos[i*3+2] = -Math.random()*100; }
+    rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
+    this.rain = new THREE.Points(rainGeo, new THREE.PointsMaterial({ color: 0xb8d8ee, size: 0.075, transparent: true, opacity: 0.0, depthWrite: false })); scene.add(this.rain);
     for (let i = 0; i < NCHUNK; i++) { const c = this.makeChunk(); this.chunks.push(c); scene.add(c.group); }
     this.reset(0);
     this.markers = [];
@@ -71,10 +77,19 @@ export class World {
       const head = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.15, 0.3), this.lampMat); head.position.set(-s * 1.3, 6.9, 0); lamp.add(head);
       lamp.position.set(s * (ROAD_HALF + 0.8), 0, -10 - i * 30); group.add(lamp); props.push(lamp);
       const tree = new THREE.Group();
-      const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.2, 2.5, 6), this.trunkMat); tr.position.y = 1.25; tree.add(tr);
-      const lf = new THREE.Mesh(new THREE.SphereGeometry(1.7, 8, 6), this.leafMat); lf.position.y = 3.6; tree.add(lf);
+      const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.34, 3.8, 10), this.trunkMat); tr.position.y = 1.9; tree.add(tr);
+      for (let b = 0; b < 4; b++) { const br = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.11, 1.65, 7), this.trunkMat); br.position.set((b%2?1:-1)*0.55, 3.05 + (b%2)*0.25, (b<2?0.25:-0.25)); br.rotation.z = (b%2?1:-1)*0.62; tree.add(br); }
+      const crownMat = this.leafMat;
+      for (const [x,y,z,r] of [[0,4.15,0,1.25],[-.82,3.85,.1,.9],[.82,3.95,-.12,.95],[0,4.55,-.65,.9],[0,3.7,.72,.82],[-.38,4.65,.45,.72],[.45,4.55,.4,.78]]) { const lf = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), crownMat); lf.position.set(x,y,z); lf.scale.y = 0.78; tree.add(lf); }
       tree.position.set(s * (ROAD_HALF + 2.5), 0, -25 - i * 30); group.add(tree); props.push(tree);
     }
+    // Narrow cross-street / neighbourhood lane branches off the main avenue every chunk.
+    const sideRoad = new THREE.Mesh(new THREE.PlaneGeometry(44, 7.5), new THREE.MeshStandardMaterial({ color: 0x34383b, roughness: 0.98 }));
+    sideRoad.rotation.x = -Math.PI / 2; sideRoad.position.set(0, 0.012, -CHUNK/2); group.add(sideRoad);
+    const alleyWalkMat = new THREE.MeshStandardMaterial({ color: 0x918f87, roughness: 0.95 });
+    for (const x of [-22.4, 22.4]) { const sw = new THREE.Mesh(new THREE.PlaneGeometry(44, 1.2), alleyWalkMat); sw.rotation.x = -Math.PI/2; sw.position.set(x,0.035,-CHUNK/2); group.add(sw); }
+    const dashMat = new THREE.MeshBasicMaterial({ color: 0xd9c88b });
+    for (let x=-17; x<=17; x+=5) { const dash = new THREE.Mesh(new THREE.PlaneGeometry(2.2,.11), dashMat); dash.rotation.x=-Math.PI/2; dash.position.set(x,.025,-CHUNK/2); group.add(dash); }
     return { group, blds, signs, props, z: 0 };
   }
   fillChunk(c, z) {
@@ -104,6 +119,13 @@ export class World {
   }
   update(pz, dt) {
     this.follow(pz);
+    this.weatherClock += dt; this.rainClock += dt;
+    if (this.weatherClock > 48) { this.weatherClock = 0; this.weather = this.weather === 'clear' ? 'rain' : 'clear'; }
+    const raining = this.weather === 'rain'; this.rain.material.opacity += ((raining ? 0.42 : 0) - this.rain.material.opacity) * Math.min(1, dt * 0.7);
+    this.roadMat.roughness += ((raining ? 0.48 : 0.95) - this.roadMat.roughness) * Math.min(1, dt * 0.25);
+    const a = this.rain.geometry.attributes.position;
+    if (raining) { for (let i=0;i<a.count;i++) { a.array[i*3+1] -= 17*dt; a.array[i*3+2] += 2*dt; if (a.array[i*3+1] < 0) { a.array[i*3+1] = 16+Math.random()*6; a.array[i*3+2] = -Math.random()*90; } } a.needsUpdate = true; }
+    this.rain.position.z = pz;
     const minZ = Math.min(...this.chunks.map((c) => c.z));
     for (const c of this.chunks) if (c.z - pz > CHUNK * 1.6) this.fillChunk(c, minZ - CHUNK);
   }

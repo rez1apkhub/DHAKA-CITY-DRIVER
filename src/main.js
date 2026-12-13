@@ -159,6 +159,7 @@ const C = {
   setSound: (el) => { data.settings.sound = el.checked; audio.setEnabled(el.checked); store.save(); },
   setVolume: (el) => { data.settings.volume = +el.value; audio.setVolume(+el.value); store.save(); },
   setQuality: (el) => { data.settings.quality = el.value; store.save(); resize(); }, setCam: (el) => { data.settings.cam = el.value; store.save(); },
+  setLanguage: (el) => { data.settings.language = el.value; store.save(); app.render(); },
 };
 uiEl.addEventListener('click', (e) => {
   audio.init(); const go = e.target.closest('[data-go]'), act = e.target.closest('[data-act]');

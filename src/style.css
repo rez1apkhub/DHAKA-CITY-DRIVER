@@ -88,7 +88,7 @@ input[type=checkbox]{width:24px;height:24px}
 .ctl{width:min(72px,16.5vw);height:min(72px,16.5vw);border-radius:22px;background:rgba(10,20,55,.7);border:2px solid #fff4;font-size:22px;font-weight:800;touch-action:none}
 .ctl.big{width:min(92px,21vw);height:min(92px,21vw);background:rgba(11,122,62,.85);font-size:24px}.ctl.sm{width:52px;height:52px;font-size:20px;border-radius:16px;position:absolute;right:0;bottom:calc(100% + 10px)}
 .ctl.on{background:var(--gold);color:#3a2600;transform:scale(.95)}
-.police-ctl{position:absolute;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));display:flex;gap:10px;pointer-events:auto}
+.police-ctl{position:absolute;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));display:flex;gap:8px;pointer-events:auto}.police-ctl .sigbtn{min-width:0;font-size:21px}.police-ctl .sigbtn span{font-size:11px}.sigbtn.radio{background:rgba(10,65,76,.86)}
 .sigbtn{flex:1;height:78px;border-radius:18px;background:rgba(10,20,55,.78);border:2px solid #fff4;font-size:24px;display:flex;flex-direction:column;align-items:center;justify-content:center}.sigbtn span{font-size:13px;font-weight:800}
 .sigbtn.on{background:#1e9d52;border-color:#fff}.sigbtn.ped.on{background:#2a6fd6}
 .hud-stats .chip{pointer-events:none}.flow i{transition:width .3s}

@@ -119,7 +119,7 @@ export class Traffic {
     const n = this.list.filter((e) => e.type === 'veh').length, o = this.list.filter((e) => e.type === 'obs').length;
     if (n < this.target && Math.random() < 3 * dt) this.spawnVehicle(p.z);
     if (o < Math.round(this.diff.obstacles * this.qm) && Math.random() < 2 * dt) this.spawnObstacle(p.z);
-    this.pedTimer += dt; if (this.pedTimer > 1 / Math.max(0.01, this.diff.ped * this.qm)) { this.pedTimer = 0; this.spawnPed(p.z); }
+    this.pedTimer += dt; if (this.pedTimer > 1 / Math.max(0.01, this.diff.ped * this.qm * 1.65)) { this.pedTimer = 0; this.spawnPed(p.z); }
     const pvz = -p.speed * Math.cos(p.yaw);
     for (let i = this.list.length - 1; i >= 0; i--) {
       const e = this.list[i];

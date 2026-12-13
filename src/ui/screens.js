@@ -6,6 +6,7 @@ import { fairFare } from '../game/negotiate.js';
 import { fmtMoney, fmtTime, esc } from '../core/util.js';
 
 // Each screen is a function (ctx) => HTML string. Buttons use data-go="screen" or data-act="action".
+const isBn = (d) => d.settings?.language === 'bn';
 const TODS = [['Morning', 0.3], ['Noon', 0.5], ['Evening', 0.72], ['Night', 0.02]];
 const back = (to = 'menu', p = '') => `<button class="back" data-go="${to}" ${p}>←</button>`;
 const head = (title, d, to) => `<header class="bar-top">${back(to)}<h2>${title}</h2><div class="wallet-chip">${fmtMoney(d.wallet)}</div></header>`;
@@ -22,23 +23,23 @@ export const screens = {
     <div class="wallet-chip top-right">${fmtMoney(d.wallet)}</div>
     <div class="menu-bottom">
       <img class="logo" src="icons/logo-384.png" alt="DHAKA TRAFFIC" width="120" height="120" />
-      <button class="btn big" data-go="modes">▶ PLAY</button>
+      <button class="btn big" data-go="modes">▶ ${isBn(d) ? 'খেলা শুরু' : 'PLAY'}</button>
       <div class="grid2">
-        <button class="btn alt" data-go="garage">🔧 Garage</button><button class="btn alt" data-go="missions">🎯 Missions</button>
-        <button class="btn alt" data-go="map">🗺️ Map</button><button class="btn alt" data-go="profile">👤 Profile</button>
-        <button class="btn alt" data-go="wallet">💰 Wallet</button><button class="btn alt" data-go="settings">⚙️ Settings</button>
+        <button class="btn alt" data-go="garage">🔧 ${isBn(d) ? 'গ্যারেজ' : 'Garage'}</button><button class="btn alt" data-go="missions">🎯 ${isBn(d) ? 'মিশন' : 'Missions'}</button>
+        <button class="btn alt" data-go="map">🗺️ ${isBn(d) ? 'মানচিত্র' : 'Map'}</button><button class="btn alt" data-go="profile">👤 ${isBn(d) ? 'প্রোফাইল' : 'Profile'}</button>
+        <button class="btn alt" data-go="wallet">💰 ${isBn(d) ? 'ওয়ালেট' : 'Wallet'}</button><button class="btn alt" data-go="settings">⚙️ ${isBn(d) ? 'সেটিংস' : 'Settings'}</button>
       </div>
       <p class="credit">Developed by Md. Rezwanul Islam</p>
     </div>
   </section>`,
 
   modes: ({ d }) => `
-  <section class="screen panel">${head('Game Modes', d, 'menu')}
+  <section class="screen panel">${head(isBn(d) ? 'গেম মোড' : 'Game Modes', d, 'menu')}
     <div class="scroll">
-      <button class="mode" data-go="missions" data-p='{"tab":"career"}'><span>🏆</span><div><b>Career Mode</b><small>12 story missions with objectives and rewards</small></div></button>
-      <button class="mode" data-act="openSetup" data-v="free"><span>🛺</span><div><b>Free Ride</b><small>Cruise the avenue — no passengers, no pressure</small></div></button>
-      <button class="mode" data-act="openSetup" data-v="ride"><span>🧍</span><div><b>Passenger Mission</b><small>Pick a route, negotiate the fare, deliver safely</small></div></button>
-      <button class="mode" data-go="police"><span>👮</span><div><b>Traffic Police</b><small>Run an intersection, earn a salary, upgrade the city</small></div></button>
+      <button class="mode" data-go="missions" data-p='{"tab":"career"}'><span>🏆</span><div><b>${isBn(d) ? 'ক্যারিয়ার মোড' : 'Career Mode'}</b><small>${isBn(d) ? 'লক্ষ্য ও পুরস্কারসহ ১২টি গল্পভিত্তিক মিশন' : '12 story missions with objectives and rewards'}</small></div></button>
+      <button class="mode" data-act="openSetup" data-v="free"><span>🛺</span><div><b>${isBn(d) ? 'মুক্ত ভ্রমণ' : 'Free Ride'}</b><small>${isBn(d) ? 'যাত্রী ছাড়াই শহরের রাস্তায় ঘুরুন' : 'Cruise the avenue — no passengers, no pressure'}</small></div></button>
+      <button class="mode" data-act="openSetup" data-v="ride"><span>🧍</span><div><b>${isBn(d) ? 'যাত্রী মিশন' : 'Passenger Mission'}</b><small>${isBn(d) ? 'ভাড়া ঠিক করে যাত্রীকে নিরাপদে পৌঁছে দিন' : 'Pick a route, negotiate the fare, deliver safely'}</small></div></button>
+      <button class="mode" data-go="police"><span>👮</span><div><b>${isBn(d) ? 'ট্রাফিক পুলিশ' : 'Traffic Police'}</b><small>${isBn(d) ? 'মোড় নিয়ন্ত্রণ করুন, বেতন ও পুরস্কার অর্জন করুন' : 'Run an intersection, earn a salary, upgrade the city'}</small></div></button>
       <button class="mode" data-go="missions" data-p='{"tab":"challenges"}'><span>⚡</span><div><b>Challenge Mode</b><small>Timed, no-collision and efficiency challenges</small></div></button>
     </div></section>`,
 
@@ -116,7 +117,8 @@ export const screens = {
       <h4>Recent transactions</h4>${d.log.length ? d.log.slice(0, 15).map((t) => `<div class="kv card"><span>${esc(t.reason)}</span><b class="${t.amount < 0 ? 'bad' : 'good'}">${t.amount < 0 ? '−' : '+'}${fmtMoney(Math.abs(t.amount))}</b></div>`).join('') : '<p class="note">Nothing yet.</p>'}</div></section>`;
   },
 
-  settings: ({ d }) => `<section class="screen panel">${head('Settings', d, 'menu')}<div class="scroll">
+  settings: ({ d }) => `<section class="screen panel">${head(isBn(d) ? 'সেটিংস' : 'Settings', d, 'menu')}<div class="scroll">
+    <label class="field">Language / ভাষা<select data-change="setLanguage"><option value="en" ${d.settings.language !== 'bn' ? 'selected' : ''}>English</option><option value="bn" ${d.settings.language === 'bn' ? 'selected' : ''}>বাংলা</option></select></label>
     <label class="field row"><span>Sound</span><input type="checkbox" data-change="setSound" ${d.settings.sound ? 'checked' : ''} /></label>
     <label class="field">Volume<input type="range" min="0" max="1" step="0.05" value="${d.settings.volume}" data-change="setVolume" /></label>
     <label class="field">Graphics quality<select data-change="setQuality">${['low', 'medium', 'high'].map((q) => `<option ${d.settings.quality === q ? 'selected' : ''}>${q}</option>`).join('')}</select></label>

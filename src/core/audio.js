@@ -11,8 +11,8 @@ class AudioSys {
       const len = this.ctx.sampleRate * 2; this.noise = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
       const d = this.noise.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
       // engine hum
-      this.eng = this.ctx.createOscillator(); this.eng.type = 'sawtooth';
-      this.engLP = this.ctx.createBiquadFilter(); this.engLP.type = 'lowpass'; this.engLP.frequency.value = 400;
+      this.eng = this.ctx.createOscillator(); this.eng.type = 'sine';
+      this.engLP = this.ctx.createBiquadFilter(); this.engLP.type = 'lowpass'; this.engLP.frequency.value = 150;
       this.engGain = this.ctx.createGain(); this.engGain.gain.value = 0;
       this.eng.connect(this.engLP).connect(this.engGain).connect(this.master); this.eng.start();
       // city ambience: filtered noise + random far horns
@@ -20,18 +20,18 @@ class AudioSys {
       const bp = this.ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 500; bp.Q.value = 0.6;
       this.ambGain = this.ctx.createGain(); this.ambGain.gain.value = 0;
       src.connect(bp).connect(this.ambGain).connect(this.master); src.start();
-      setInterval(() => { if (this.ambOn && Math.random() < 0.6) this.horn(0.25 + Math.random() * 0.2, 0.3); }, 4500);
+      this.ambTimer = setInterval(() => { if (this.ambOn && Math.random() < 0.22) this.horn(0.10 + Math.random() * 0.08, 0.18); }, 9000);
     } catch (e) { this.ctx = null; }
   }
   apply() { if (this.master) this.master.gain.value = this.enabled ? this.volume : 0; }
   setEnabled(v) { this.enabled = v; this.apply(); }
   setVolume(v) { this.volume = v; this.apply(); }
-  ambience(on) { this.ambOn = on; if (this.ambGain) this.ambGain.gain.value = on ? 0.06 : 0; }
+  ambience(on) { this.ambOn = on; if (this.ambGain) this.ambGain.gain.value = on ? 0.035 : 0; }
   engine(on) { this.engineOn = on; if (!on && this.engGain) this.engGain.gain.value = 0; }
   setEngine(ratio, load) {
     if (!this.ctx || !this.engineOn) return;
-    this.eng.frequency.value = 55 + ratio * 110; this.engLP.frequency.value = 300 + ratio * 700;
-    this.engGain.gain.value = 0.035 + 0.05 * Math.min(1, ratio + load * 0.4);
+    this.eng.frequency.setTargetAtTime(38 + ratio * 42, this.ctx.currentTime, 0.18); this.engLP.frequency.setTargetAtTime(120 + ratio * 150, this.ctx.currentTime, 0.2);
+    this.engGain.gain.setTargetAtTime(0.004 + 0.009 * Math.min(1, ratio + load * 0.25), this.ctx.currentTime, 0.2);
   }
   tone(f, dur, type = 'square', vol = 0.12, slide = 0) {
     if (!this.ctx) return; const t = this.ctx.currentTime;
