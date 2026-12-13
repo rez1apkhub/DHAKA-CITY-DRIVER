@@ -11,6 +11,7 @@ export const KINDS = {
   truck: { w: 2.4, l: 7.5, v: [4, 6.5] },
   rickshaw: { w: 1.2, l: 2.6, v: [2.5, 4] },
   bike: { w: 0.8, l: 1.9, v: [6, 10] },
+  cng: { w: 1.35, l: 2.7, v: [3.5, 6] },
 };
 const geoC = {}, matC = {};
 const bx = (w, h, d) => (geoC[`${w},${h},${d}`] ??= new THREE.BoxGeometry(w, h, d));
@@ -51,6 +52,22 @@ export function makeVehicle(kind) {
     const hood = put(g, new THREE.Mesh(bx(1.0, 0.9, 1.0), new THREE.MeshStandardMaterial({ map: carpetTex(), roughness: 0.8 })), 0, 1.15, 0.35); hood.rotation.x = -0.15;
     wheel(g, -0.5, 0.36, 0.7, 0.36, 0.08); wheel(g, 0.5, 0.36, 0.7, 0.36, 0.08); wheel(g, 0, 0.36, -0.95, 0.36, 0.08);
     const p = makePerson(pick([0x3a7d44, 0x9b3d3d, 0x335c99])); p.position.set(0, 0.55, -0.75); g.add(p);
+  } else if (kind === 'cng') { // Bangladesh-style green auto-rickshaw
+    const green = mat(0x159447, { roughness: 0.58, metalness: 0.16 });
+    const deepGreen = mat(0x08723a, { roughness: 0.7 });
+    const cabin = put(g, new THREE.Mesh(bx(1.28, 1.15, 1.72), green), 0, 1.18, 0.05);
+    put(g, new THREE.Mesh(bx(1.18, 0.08, 1.65), deepGreen), 0, 1.82, 0.05);
+    put(g, new THREE.Mesh(bx(1.12, 0.72, 0.035), mat(0x9ac9d2, { transparent: true, opacity: 0.48, roughness: 0.12 })), 0, 1.25, -0.84);
+    for (const side of [-1, 1]) {
+      put(g, new THREE.Mesh(bx(0.035, 0.68, 1.15), mat(0x123d2a)), side * 0.66, 1.25, 0.05);
+      put(g, new THREE.Mesh(bx(0.04, 0.58, 0.7), mat(0x8cc7ce, { transparent: true, opacity: 0.35 })), side * 0.685, 1.28, -0.12);
+      wheel(g, side * 0.72, 0.34, -0.72, 0.31, 0.12);
+      wheel(g, side * 0.72, 0.34, 0.72, 0.31, 0.12);
+    }
+    wheel(g, 0, 0.34, -1.18, 0.29, 0.12);
+    put(g, new THREE.Mesh(bx(1.1, 0.12, 0.12), mat(0xe9d9a8)), 0, 0.62, -0.98);
+    for (const side of [-1, 1]) put(g, new THREE.Mesh(bx(0.16, 0.12, 0.06), headM), side * 0.42, 0.86, -0.88);
+    const driver = makePerson(0x344b72, false); driver.position.set(0, 0.58, -0.38); driver.scale.setScalar(0.82); g.add(driver);
   } else { // bike
     put(g, new THREE.Mesh(bx(0.35, 0.5, 1.2), mat(pick([0x222222, 0xaa2222, 0x2255aa]))), 0, 0.7, 0);
     wheel(g, 0, 0.32, -0.7, 0.32, 0.12); wheel(g, 0, 0.32, 0.7, 0.32, 0.12);
@@ -79,7 +96,7 @@ export class Traffic {
     this.qm = { low: 0.6, medium: 0.85, high: 1 }[quality] ?? 0.85;
     this.list = []; this.pedTimer = 0; this.stats = { passedPeds: 0 };
   }
-  get target() { return Math.round(this.diff.vehicles * this.qm); }
+  get target() { return Math.round(this.diff.vehicles * this.qm * 1.22); }
   /** Fill the road with traffic ahead before the trip starts. */
   prime(pz) { for (let i = 0; i < this.target * 1.6; i++) if (this.list.length < this.target) this.spawnVehicle(pz, false, true); for (let i = 0; i < 5; i++) this.spawnObstacle(pz); }
   clear() { for (const e of this.list) this.scene.remove(e.mesh); this.list.length = 0; }
@@ -92,7 +109,7 @@ export class Traffic {
     return null;
   }
   spawnVehicle(pz, behind = false, near = false) {
-    const kind = pick(['car', 'car', 'car', 'bus', 'truck', 'rickshaw', 'rickshaw', 'bike']);
+    const kind = pick(['car', 'car', 'bus', 'truck', 'rickshaw', 'rickshaw', 'bike', 'cng', 'cng', 'cng']);
     const K = KINDS[kind], onc = Math.random() < 0.38; const dir = onc ? 1 : -1;
     const z = pz + (behind ? rand(40, 70) : -(near ? rand(25, 200) : rand(150, 240)));
     const x = this.lanePicked(dir, z, K.w, K.l); if (x === null) return;
@@ -112,14 +129,14 @@ export class Traffic {
     const left = Math.random() < 0.5, z = pz - rand(42, 118);
     const mesh = makePerson(pick([0x2a6f4e, 0xb23a5a, 0x335c99, 0xd0a020, 0x6b4a8a])); mesh.scale.setScalar(1.15);
     const x0 = left ? -11.2 : 11.2; mesh.position.set(x0, 0.2, z); mesh.rotation.y = left ? -Math.PI / 2 : Math.PI / 2; this.scene.add(mesh);
-    this.list.push({ type: 'ped', kind: 'ped', mesh, x: x0, z, w: 0.6, l: 0.6, vx: (left ? 1 : -1) * rand(1.1, 1.6), speed: 0, dir: 0, t: Math.random() * 6 });
+    this.list.push({ type: 'ped', kind: 'ped', mesh, x: x0, z, w: 0.6, l: 0.6, vx: (left ? 1 : -1) * rand(1.0, 1.75), speed: 0, dir: 0, t: Math.random() * 6 });
   }
   /** Advance AI. player = {x,z,speed,yaw}. */
   update(dt, p) {
     const n = this.list.filter((e) => e.type === 'veh').length, o = this.list.filter((e) => e.type === 'obs').length;
     if (n < this.target && Math.random() < 3 * dt) this.spawnVehicle(p.z);
     if (o < Math.round(this.diff.obstacles * this.qm) && Math.random() < 2 * dt) this.spawnObstacle(p.z);
-    this.pedTimer += dt; if (this.pedTimer > 1 / Math.max(0.01, this.diff.ped * this.qm * 2.25)) { this.pedTimer = 0; this.spawnPed(p.z); }
+    this.pedTimer += dt; if (this.pedTimer > 1 / Math.max(0.01, this.diff.ped * this.qm * 3.0)) { this.pedTimer = 0; this.spawnPed(p.z); }
     const pvz = -p.speed * Math.cos(p.yaw);
     for (let i = this.list.length - 1; i >= 0; i--) {
       const e = this.list[i];

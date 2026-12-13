@@ -52,3 +52,13 @@
 - Added separate adjustable city ambience and motor volume settings.
 - Added procedurally scheduled traffic pass-bys, varied distant horns, crowd murmur textures and occasional rickshaw bells.
 - Audio is synthesized in Web Audio; it is not authentic field-recorded Dhaka ambience.
+
+
+## Dhaka City Traffic Expansion (current delivery)
+- Added a recognizable green CNG auto-rickshaw model to ambient traffic.
+- Increased ambient traffic target by 22% while preserving quality and difficulty scaling.
+- Increased pedestrian crossing cadence and varied pedestrian crossing speed.
+- Added zebra markings and curb-ramp geometry at generated cross-street junctions.
+- Bumped service-worker cache to `dhaka-traffic-v5-city` to force refresh of deployed assets.
+- JavaScript syntax and archive integrity checks are performed for this delivery.
+- Production build must be confirmed by the repository's GitHub Actions workflow; no claim of a successful local production build is made unless `npm run build` passes.

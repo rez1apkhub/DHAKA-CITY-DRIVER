@@ -113,3 +113,11 @@ This update further improves procedural Dhaka street dressing: weathered apartme
 ## Dhaka street audio update
 
 The sound engine now uses a quieter low-frequency electric motor tone and a separate adjustable city ambience bus. The city layer schedules short, spatialized procedural events: passing-traffic swells, distant varied horns, soft crowd-murmur textures, occasional rickshaw bells and diffuse street activity. Settings now include independent overall, city ambience and motor volume sliders. This is synthesized Web Audio ambience, not field-recorded Dhaka audio; authentic recorded voices/traffic would require separately licensed audio assets.
+
+
+## Dhaka City Traffic Expansion
+- Added a procedural Bangladesh-style green CNG auto-rickshaw to ambient traffic.
+- Increased ambient vehicle population by about 22% while retaining difficulty and quality scaling.
+- Increased pedestrian crossing frequency and varied crossing pace.
+- Added zebra crossing markings and curb-ramp details at generated neighbourhood cross-street junctions.
+- This is still a procedural illustrative 3D city; it is not a geographically accurate 3D reconstruction of Dhaka.

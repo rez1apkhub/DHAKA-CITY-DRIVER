@@ -122,6 +122,21 @@ export class World {
     for (const x of [-22.4, 22.4]) { const sw = new THREE.Mesh(new THREE.PlaneGeometry(44, 1.2), alleyWalkMat); sw.rotation.x = -Math.PI/2; sw.position.set(x,0.035,-CHUNK/2); group.add(sw); }
     const dashMat = new THREE.MeshBasicMaterial({ color: 0xd9c88b });
     for (let x=-17; x<=17; x+=5) { const dash = new THREE.Mesh(new THREE.PlaneGeometry(2.2,.11), dashMat); dash.rotation.x=-Math.PI/2; dash.position.set(x,.025,-CHUNK/2); group.add(dash); }
+    // Raised-looking zebra crossing at each cross-street junction.
+    const junctionStripe = new THREE.MeshBasicMaterial({ color: 0xe8e8df });
+    for (let x=-8.1; x<=8.1; x+=1.8) {
+      const stripe = new THREE.Mesh(new THREE.PlaneGeometry(1.05, .34), junctionStripe);
+      stripe.rotation.x = -Math.PI / 2;
+      stripe.position.set(x, .031, -CHUNK / 2 - .15);
+      group.add(stripe);
+    }
+    // Short curb ramps visually connect the main sidewalks to the side street.
+    const rampMat = new THREE.MeshStandardMaterial({ color: 0xaaa79e, roughness: .95 });
+    for (const side of [-1, 1]) {
+      const ramp = new THREE.Mesh(new THREE.BoxGeometry(1.25, .08, 2.4), rampMat);
+      ramp.position.set(side * 12.55, .075, -CHUNK / 2);
+      group.add(ramp);
+    }
 
     // Small roadside vendor kiosks and parked two-wheelers add Dhaka street-life detail.
     const kioskM = new THREE.MeshStandardMaterial({ color: 0x9b6b3d, roughness: 0.88 });
