@@ -13,20 +13,46 @@ const sph = (r) => geo(`s${r}`, () => new THREE.SphereGeometry(r, 12, 8));
 const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.55, metalness: 0.1, ...o });
 
 export function makePerson(shirt = 0x2a6f4e, legs = true) {
+  // Reusable low-poly human with more natural proportions, layered clothing and articulated limbs.
   const g = new THREE.Group();
-  const skin = std(0xc68b5f, { roughness: 0.86 });
-  const cloth = std(shirt, { roughness: 0.92 });
-  const trouser = std(0x303442, { roughness: 0.95 });
-  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.16, 0.28, 4, 10), cloth); torso.position.y = 0.62; g.add(torso);
-  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.06, 0.1, 10), skin); neck.position.y = 0.86; g.add(neck);
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.115, 18, 14), skin); head.position.y = 1.0; g.add(head);
-  const hair = new THREE.Mesh(new THREE.SphereGeometry(0.118, 16, 10), std(0x1a1410)); hair.position.set(0, 1.055, 0.012); hair.scale.set(1, 0.62, 1); g.add(hair);
-  // Subtle ears, nose and eyes keep faces readable at gameplay camera distance.
-  for (const x of [-0.105, 0.105]) { const ear = new THREE.Mesh(new THREE.SphereGeometry(0.027, 8, 6), skin); ear.position.set(x, 0.99, 0); g.add(ear); }
-  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 6), skin); nose.position.set(0, 0.985, -0.105); g.add(nose);
-  for (const x of [-0.042, 0.042]) { const eye = new THREE.Mesh(new THREE.SphereGeometry(0.012, 8, 6), std(0x211b18)); eye.position.set(x, 1.015, -0.101); g.add(eye); }
-  for (const x of [-0.205, 0.205]) { const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.052, 0.28, 3, 8), cloth); arm.position.set(x, 0.59, 0); arm.rotation.z = x < 0 ? -0.16 : 0.16; g.add(arm); const hand = new THREE.Mesh(new THREE.SphereGeometry(0.052, 10, 8), skin); hand.position.set(x * 1.08, 0.39, 0); g.add(hand); }
-  if (legs) for (const x of [-0.075, 0.075]) { const l = new THREE.Mesh(new THREE.CapsuleGeometry(0.058, 0.25, 3, 8), trouser); l.position.set(x, 0.2, 0); g.add(l); const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.07, 0.19), std(0x29231e)); shoe.position.set(x, 0.045, -0.025); g.add(shoe); }
+  const skin = std(0xb97850, { roughness: 0.9 });
+  const cloth = std(shirt, { roughness: 0.94 });
+  const trouser = std(0x292d35, { roughness: 0.98 });
+  const shoeMat = std(0x211d1a, { roughness: 0.95 });
+  const hairMat = std(0x171311, { roughness: 1 });
+  const add = (parent, mesh, x, y, z) => { mesh.position.set(x, y, z); parent.add(mesh); return mesh; };
+  // Torso and neck
+  const torso = add(g, new THREE.Mesh(new THREE.CapsuleGeometry(0.17, 0.34, 5, 12), cloth), 0, 0.72, 0);
+  torso.scale.set(1.0, 1.04, 0.78);
+  add(g, new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.065, 0.12, 10), skin), 0, 0.98, 0);
+  // Collar and shirt hem provide a little garment structure.
+  add(g, new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.055, 0.13), std(0xd9d1c2)), 0, 0.91, -0.02);
+  add(g, new THREE.Mesh(new THREE.BoxGeometry(0.29, 0.035, 0.12), cloth), 0, 0.49, 0);
+  // Head, ears, nose, eyes and hair. Face points toward -Z.
+  const head = add(g, new THREE.Mesh(new THREE.SphereGeometry(0.125, 18, 14), skin), 0, 1.13, -0.015);
+  head.scale.set(0.94, 1.12, 0.92);
+  const hair = add(g, new THREE.Mesh(new THREE.SphereGeometry(0.13, 16, 10), hairMat), 0, 1.19, 0.015);
+  hair.scale.set(1.02, 0.62, 1.0);
+  add(g, new THREE.Mesh(new THREE.SphereGeometry(0.026, 8, 6), skin), -0.12, 1.12, 0);
+  add(g, new THREE.Mesh(new THREE.SphereGeometry(0.026, 8, 6), skin), 0.12, 1.12, 0);
+  add(g, new THREE.Mesh(new THREE.SphereGeometry(0.018, 8, 6), skin), 0, 1.115, -0.119);
+  for (const x of [-0.045, 0.045]) add(g, new THREE.Mesh(new THREE.SphereGeometry(0.012, 8, 6), std(0x181513)), x, 1.145, -0.108);
+  // Articulated arms with sleeves, forearms and hands.
+  const arms = [], legsOut = [];
+  for (const x of [-0.205, 0.205]) {
+    const pivot = new THREE.Group(); pivot.position.set(x, 0.86, 0); g.add(pivot);
+    const upper = add(pivot, new THREE.Mesh(new THREE.CapsuleGeometry(0.058, 0.2, 4, 8), cloth), 0, -0.14, 0);
+    const fore = add(pivot, new THREE.Mesh(new THREE.CapsuleGeometry(0.043, 0.16, 4, 8), skin), 0, -0.34, -0.005);
+    add(pivot, new THREE.Mesh(new THREE.SphereGeometry(0.048, 10, 8), skin), 0, -0.445, -0.015);
+    arms.push(pivot);
+  }
+  if (legs) for (const x of [-0.078, 0.078]) {
+    const pivot = new THREE.Group(); pivot.position.set(x, 0.48, 0.015); g.add(pivot);
+    add(pivot, new THREE.Mesh(new THREE.CapsuleGeometry(0.064, 0.27, 4, 8), trouser), 0, -0.17, 0);
+    add(pivot, new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.075, 0.22), shoeMat), 0, -0.35, -0.045);
+    legsOut.push(pivot);
+  }
+  g.userData.walkParts = { arms, legs: legsOut, torso };
   return g;
 }
 
@@ -153,7 +179,7 @@ export function buildRickshaw() {
   battLED.visible = false; root.add(battLED);
 
   const model = {
-    group: root, pivot, wheels: { front: wf, rl: wl, rr: wr }, passenger, spot, headMat: head.material, mats: m, acc, sideLamps, stripes, battLED, caliper, springs, grips,
+    group: root, pivot, wheels: { front: wf, rl: wl, rr: wr }, driver, passenger, spot, headMat: head.material, mats: m, acc, sideLamps, stripes, battLED, caliper, springs, grips,
     /** Apply saved upgrades + customisation to the 3D model (visible effects). */
     apply(data) {
       const c = data.custom, u = data.upgrades;

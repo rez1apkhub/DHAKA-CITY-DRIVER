@@ -157,7 +157,14 @@ export class Traffic {
         e.z += e.dir * e.speed * dt; e.mesh.position.z = e.z;
         if ((e.dir < 0 && e.z - p.z > 90) || (e.dir > 0 && e.z - p.z > 70)) this.remove(i);
       } else if (e.type === 'ped') {
-        e.x += e.vx * dt; e.t += dt * 6; e.mesh.position.x = e.x; e.mesh.position.y = 0.2 + Math.abs(Math.sin(e.t)) * 0.05;
+        e.x += e.vx * dt; e.t += dt * 6; e.mesh.position.x = e.x; e.mesh.position.y = 0.2 + Math.abs(Math.sin(e.t)) * 0.035;
+        const walk = e.mesh.userData.walkParts;
+        if (walk) {
+          const swing = Math.sin(e.t) * 0.48;
+          if (walk.legs.length) { walk.legs[0].rotation.x = swing; walk.legs[1].rotation.x = -swing; }
+          walk.arms[0].rotation.x = -swing * 0.72; walk.arms[1].rotation.x = swing * 0.72;
+          walk.torso.rotation.z = Math.sin(e.t * 0.5) * 0.025;
+        }
         if (Math.abs(e.x) > 11.6 && e.x * e.vx > 0 && Math.abs(e.x) > 11.3 && e.t > 8) this.remove(i);
         else if (e.z - p.z > 40) this.remove(i);
       } else if (e.z - p.z > 40) this.remove(i);

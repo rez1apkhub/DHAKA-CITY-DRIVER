@@ -108,9 +108,10 @@ export class World {
       // Irregular overlapping foliage clusters with natural silhouette and varied green tones.
       for (let k = 0; k < 26; k++) {
         const a = k * 2.39996, ring = 0.35 + (k % 4) * 0.19;
-        const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.68 + (k % 5) * 0.075, 12, 9), leafMats[k % leafMats.length]);
+        const leaf = new THREE.Mesh(new THREE.IcosahedronGeometry(0.66 + (k % 5) * 0.075, 1), leafMats[k % leafMats.length]);
         leaf.position.set(Math.cos(a) * ring, 3.75 + Math.sin(k * 1.71) * 0.62, Math.sin(a) * ring * 0.78);
-        leaf.scale.set(1.0 + (k % 3) * 0.08, 0.78 + (k % 4) * 0.05, 0.88 + (k % 2) * 0.1);
+        leaf.scale.set(1.12 + (k % 3) * 0.1, 0.82 + (k % 4) * 0.07, 0.92 + (k % 2) * 0.12);
+        leaf.rotation.set(Math.sin(k * 1.7) * 0.22, a, Math.cos(k * 0.9) * 0.18);
         tree.add(leaf);
       }
       tree.position.set(s * (ROAD_HALF + 2.5), 0, -25 - i * 30); group.add(tree); props.push(tree);
@@ -136,6 +137,55 @@ export class World {
       const ramp = new THREE.Mesh(new THREE.BoxGeometry(1.25, .08, 2.4), rampMat);
       ramp.position.set(side * 12.55, .075, -CHUNK / 2);
       group.add(ramp);
+    }
+
+    // Ground-floor Dhaka retail fronts: glass display, rolling shutter, sign fascia, awning and stock.
+    const shopGlass = new THREE.MeshStandardMaterial({ color: 0x42616a, roughness: 0.22, metalness: 0.12, transparent: true, opacity: 0.78 });
+    const shutterMat = new THREE.MeshStandardMaterial({ color: 0x788080, roughness: 0.82, metalness: 0.22 });
+    const shopFrame = new THREE.MeshStandardMaterial({ color: 0x3d4545, roughness: 0.8 });
+    const shopColors = [0x167c68, 0xb24c32, 0x245b91, 0xb18a2e, 0x6b477f, 0x8b4d2c];
+    for (const side of [-1, 1]) for (let si = 0; si < 2; si++) {
+      const shop = new THREE.Group();
+      const zc = -8 - si * 30;
+      const color = shopColors[(si + (side > 0 ? 2 : 0) + Math.floor(Math.random() * 3)) % shopColors.length];
+      const trim = new THREE.MeshStandardMaterial({ color, roughness: 0.72 });
+      // Two shop bays: one glazed display, one ribbed rolling shutter.
+      const glassBay = new THREE.Mesh(new THREE.BoxGeometry(0.075, 1.65, 4.55), shopGlass);
+      glassBay.position.set(0, 1.35, -2.45); shop.add(glassBay);
+      const shutter = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.62, 4.45), shutterMat);
+      shutter.position.set(0, 1.32, 2.45); shop.add(shutter);
+      for (let yy = 0.58; yy < 2.1; yy += 0.16) {
+        const rib = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.025, 4.38), shopFrame);
+        rib.position.set(0.052, yy, 2.45); shop.add(rib);
+      }
+      // Strong concrete columns and lintel frame each bay.
+      for (const zz of [-4.9, 0, 4.9]) {
+        const col = new THREE.Mesh(new THREE.BoxGeometry(0.22, 3.35, 0.22), new THREE.MeshStandardMaterial({ color: 0xb4aa98, roughness: 0.95 }));
+        col.position.set(0.04, 1.72, zz); shop.add(col);
+      }
+      const lintel = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.28, 10.0), new THREE.MeshStandardMaterial({ color: 0xaaa08f, roughness: 0.95 }));
+      lintel.position.set(0.03, 2.95, 0); shop.add(lintel);
+      // Coloured fascia and projecting weather awning.
+      const fascia = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.72, 9.5), trim); fascia.position.set(0.08, 3.35, 0); shop.add(fascia);
+      const awning = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.13, 9.7), trim); awning.position.set(0.55, 2.72, 0); shop.add(awning);
+      for (const zz of [-4.55, 4.55]) {
+        const brace = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 0.06), shopFrame); brace.position.set(0.82, 2.55, zz); shop.add(brace);
+      }
+      // Display shelves and colourful packaged goods behind the glass.
+      const shelfMat = new THREE.MeshStandardMaterial({ color: 0x6b5138, roughness: 0.9 });
+      for (let shelf = 0; shelf < 2; shelf++) {
+        const board = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.07, 3.7), shelfMat); board.position.set(-0.08, 0.95 + shelf * 0.48, -2.45); shop.add(board);
+        for (let item = 0; item < 7; item++) {
+          const pack = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.2 + (item % 2) * 0.06, 0.28), new THREE.MeshStandardMaterial({ color: [0xe2b33c, 0x2d8d68, 0xc94b3e, 0x4e75a8][(item + shelf) % 4], roughness: 0.8 }));
+          pack.position.set(-0.12, 1.1 + shelf * 0.48, -4.0 + item * 0.52); shop.add(pack);
+        }
+      }
+      // Hanging warm shop light under the canopy.
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), new THREE.MeshStandardMaterial({ color: 0xffe5a3, emissive: 0xffc45c, emissiveIntensity: 0.45 }));
+      bulb.position.set(0.32, 2.55, 0); shop.add(bulb);
+      shop.position.set(side * (WALK_EDGE + 0.02), 0, zc);
+      shop.rotation.y = side < 0 ? Math.PI : 0;
+      group.add(shop); props.push(shop);
     }
 
     // Small roadside vendor kiosks and parked two-wheelers add Dhaka street-life detail.

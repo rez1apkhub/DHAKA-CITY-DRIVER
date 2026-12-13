@@ -126,3 +126,10 @@ The sound engine now uses a quieter low-frequency electric motor tone and a sepa
 ## Driver View camera update
 
 A first-person Driver View is available from the in-game camera button and Settings > Driving camera. The camera sits at the driver's eye line, follows steering direction, and uses a wider field of view for forward road visibility. Camera cycle: Chase (close) → Far chase → Side → Driver → Chase. The service-worker cache version was incremented so deployed clients fetch the updated app files.
+
+## Dhaka street realism update (December 2026)
+
+- Reworked pedestrian figures with more natural body proportions, layered clothing, face details, articulated arms/legs and a visible walking gait.
+- Added ground-floor retail frontage modules to the procedural street chunks: glazed display bays, ribbed rolling shutters, concrete columns, coloured fascia, projecting awnings, shelves, packaged goods and warm shop lights.
+- Changed roadside tree foliage clusters to faceted, irregular icosahedral forms with varied rotations/scales to reduce the repeated lollipop-like silhouette.
+- These are procedural real-time 3D assets, not photogrammetry or scanned real people/buildings/trees. Appearance depends on device GPU and camera distance.

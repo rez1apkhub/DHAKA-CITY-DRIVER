@@ -162,20 +162,33 @@ export class DriveGame {
   }
   updateCamera(dt, snap) {
     const p = this.p, mode = this.data.settings.cam, far = mode === 'far';
-    // First-person camera sits at the driver's eye position inside the rickshaw.
+    // First-person camera: place the eye point ahead of the driver's head, just
+    // behind the windscreen. Hide the driver mesh in this mode so the head/body
+    // can never intersect the camera or obscure the road on narrow mobile screens.
     if (mode === 'driver') {
+      this.model.driver.visible = false;
       const yaw = p.yaw;
-      const eye = new THREE.Vector3(p.x - Math.sin(yaw) * 0.48, 1.58, p.z - Math.cos(yaw) * 0.48);
-      const target = new THREE.Vector3(p.x - Math.sin(yaw) * 0.48 - Math.sin(yaw) * 18, 1.42, p.z - Math.cos(yaw) * 0.48 - Math.cos(yaw) * 18);
-      this.camPos.lerp(eye, snap ? 1 : Math.min(1, 12 * dt));
+      const forward = 0.78; // driver's face is ~0.39 m forward of the vehicle origin
+      const eye = new THREE.Vector3(
+        p.x - Math.sin(yaw) * forward,
+        1.68,
+        p.z - Math.cos(yaw) * forward
+      );
+      const target = new THREE.Vector3(
+        eye.x - Math.sin(yaw) * 22,
+        1.62,
+        eye.z - Math.cos(yaw) * 22
+      );
+      this.camPos.lerp(eye, snap ? 1 : Math.min(1, 14 * dt));
       this.camera.position.copy(this.camPos);
       this.camera.lookAt(target);
-      this.camera.fov = 76 + clamp(p.speed, 0, 16) * 0.18;
+      this.camera.fov = 72 + clamp(p.speed, 0, 16) * 0.14;
       this.camera.updateProjectionMatrix();
       this.shake = Math.max(0, this.shake - dt * 3);
-      if (this.shake > 0) this.camera.position.y += (Math.random() - 0.5) * this.shake * 0.12;
+      if (this.shake > 0) this.camera.position.y += (Math.random() - 0.5) * this.shake * 0.08;
       return;
     }
+    this.model.driver.visible = true;
     if (this.data.settings.cam === 'side') { // side-on trial view: camera beside the rickshaw, road runs left-to-right
       const tgt = new THREE.Vector3(Math.min(p.x + 9, 12.5), 2.3, p.z - 1.2);
       this.camPos.lerp(tgt, snap ? 1 : Math.min(1, 8 * dt)); this.camera.position.copy(this.camPos);
