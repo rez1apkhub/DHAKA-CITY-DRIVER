@@ -9,6 +9,7 @@ const defaults = () => ({
   name: 'Driver',
   wallet: 500,
   battery: 100,
+  damage: 0,
   stats: { rides: 0, earned: 0, collisions: 0, perfect: 0, km: 0, places: [] },
   upgrades: { motor: 0, battery: 0, speed: 0, brake: 0, suspension: 0, steering: 0, lighting: 0 },
   custom: { body: 'blue', seat: 'orange', roof: 'green', acc: [] },
@@ -19,7 +20,7 @@ const defaults = () => ({
   police: { points: 0, shifts: 0, tickets: 0, best: 0, infra: { signals: 0, markings: 0, crossings: 0, barriers: 0, signage: 0, management: 0 }, last: null },
   daily: {},
   log: [],
-  settings: { sound: true, volume: 0.7, quality: 'medium', cam: 'chase', language: 'en' },
+  settings: { sound: true, volume: 0.7, quality: 'medium', cam: 'chase', lang: 'en', ctl: 'buttons', lefty: false, sens: 1, weather: 'auto' },
 });
 
 function merge(base, saved) {

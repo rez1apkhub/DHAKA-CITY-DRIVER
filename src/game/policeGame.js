@@ -5,6 +5,7 @@ import { facadeTex, zebraTex } from './textures.js';
 import { audio } from '../core/audio.js';
 import { RANKS, rankIndex } from '../data/missions.js';
 import { rand, pick, clamp, fmtMoney } from '../core/util.js';
+import { t } from '../core/i18n.js';
 
 // Traffic Police mode: the player runs one 4-way intersection. Signals, pedestrians, red-light runners,
 // breakdowns and crashes are all simulated; infrastructure upgrades change real simulation parameters.
@@ -37,8 +38,8 @@ export class PoliceGame {
     this.sig = { cur: 'NS', next: null, timer: 0, last: 'NS', prev: 'NS' };
     this.t = 0; this.paused = false; this.done = false; this.flow = 0.8; this.hudT = 0; this.sampleT = 0; this.hour = 0; this.earned = 0; this.spawnT = APP.map(() => rand(0, 2));
     this.pedSpawnT = APP.map(() => rand(2, 8)); this.busy = [false, false, false, false]; this.msgT = 0; this.gridT = 0;
-    this.s = { passed: 0, tickets: 0, tows: 0, accidents: 0, runners: 0, jay: 0, pedsDone: 0, wrong: 0, flowSum: 0, flowN: 0, ticketPay: 0 };
-    this.target = 55 + 12 * this.rank; this.ray = new THREE.Raycaster();
+    this.s = { amb: 0, ambLate: 0, radio: 0, passed: 0, tickets: 0, tows: 0, accidents: 0, runners: 0, jay: 0, pedsDone: 0, wrong: 0, flowSum: 0, flowN: 0, ticketPay: 0 };
+    this.target = 55 + 12 * this.rank; this.ray = new THREE.Raycaster(); this.cam = 'top'; this.rally = 0; this.radioShow = 0; this.radioT = rand(10, 16); this.radioLog = '';
     this.onPtr = (e) => this.pointer(e); canvas.addEventListener('pointerdown', this.onPtr);
     this.buildHud(); this.fit(innerWidth / innerHeight); audio.ambience(true);
   }
@@ -68,17 +69,19 @@ export class PoliceGame {
       const h = rand(8, 22), w = rand(12, 20), m = new THREE.MeshStandardMaterial({ map: facadeTex((i + (sx > 0 ? 1 : 0) + (sz > 0 ? 2 : 0)) % 6), roughness: 0.9 });
       const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, w), m); b.position.set(sx * (14 + i * 18 + w / 2), h / 2, sz * (14 + (i % 2) * 12 + w / 2)); S.add(b);
     }
-    // officer on a podium
-    this.officer = new THREE.Group();
-    const pod = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.9, 0.4, 14), std(0xdddddd)); pod.position.y = 0.2; this.officer.add(pod);
-    const person = makePerson(0xeeeeee); person.position.y = 0.4; person.scale.setScalar(1.6); this.officer.add(person);
-    this.armL = new THREE.Group(); this.armR = new THREE.Group();
-    this.armL.position.set(-0.22, 1.55, 0); this.armR.position.set(0.22, 1.55, 0); this.officer.add(this.armL, this.armR);
-    const sleeve = std(0xe8edf2), skin = std(0xb9825b);
-    for (const [arm, side] of [[this.armL,-1],[this.armR,1]]) { const upper = new THREE.Mesh(new THREE.CylinderGeometry(.065,.08,.48,8), sleeve); upper.position.set(side*.12,-.22,0); upper.rotation.z = side*.48; arm.add(upper); const hand = new THREE.Mesh(new THREE.SphereGeometry(.075,10,8), skin); hand.position.set(side*.25,-.43,0); arm.add(hand); }
-    const radio = new THREE.Mesh(new THREE.BoxGeometry(.12,.2,.07), std(0x202a32)); radio.position.set(.22,1.15,-.12); this.officer.add(radio);
-    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.22, 0.12, 10), std(0x2244aa)); cap.position.y = 2.0; this.officer.add(cap);
-    S.add(this.officer);
+    // officer on foot at the centre: uniform, hi-vis vest, cap, articulated arms (stop / wave / whistle)
+    this.officer = new THREE.Group(); const O = this.officer, mk = (g, c, o = {}) => new THREE.Mesh(g, std(c, o));
+    const pod = mk(new THREE.CylinderGeometry(0.9, 1.0, 0.35, 16), 0xdddddd); pod.position.y = 0.17; O.add(pod);
+    const body = new THREE.Group(); body.position.y = 0.35; body.scale.setScalar(1.55); O.add(body); this.officerBody = body;
+    for (const x of [-0.09, 0.09]) { const l = mk(new THREE.BoxGeometry(0.15, 0.75, 0.17), 0x1d2a4a); l.position.set(x, 0.38, 0); body.add(l); const sh = mk(new THREE.BoxGeometry(0.17, 0.08, 0.28), 0x111111); sh.position.set(x, 0.04, 0.04); body.add(sh); }
+    const torso = mk(new THREE.BoxGeometry(0.44, 0.6, 0.26), 0x2f58b0); torso.position.y = 1.05; body.add(torso);
+    const vest = mk(new THREE.BoxGeometry(0.46, 0.5, 0.28), 0xb8ff1a, { emissive: 0x4a6a00, emissiveIntensity: 0.4 }); vest.position.y = 1.07; body.add(vest);
+    const band = mk(new THREE.BoxGeometry(0.47, 0.06, 0.29), 0xeeeeee); band.position.y = 0.95; body.add(band);
+    const belt = mk(new THREE.BoxGeometry(0.46, 0.07, 0.28), 0x151515); belt.position.y = 0.76; body.add(belt);
+    const head = mk(new THREE.SphereGeometry(0.13, 12, 8), 0xc68b5f); head.position.y = 1.5; body.add(head); this.officerHead = head;
+    const cap = mk(new THREE.CylinderGeometry(0.15, 0.16, 0.1, 12), 0x16264d); cap.position.y = 1.62; body.add(cap); const peak = mk(new THREE.BoxGeometry(0.2, 0.02, 0.12), 0x111111); peak.position.set(0, 1.58, 0.14); body.add(peak);
+    this.arms = [-1, 1].map((sd) => { const pv = new THREE.Group(); pv.position.set(sd * 0.28, 1.3, 0); const upper = mk(new THREE.CylinderGeometry(0.06, 0.055, 0.6, 8), 0x2f58b0); upper.position.y = -0.3; pv.add(upper); const glove = mk(new THREE.SphereGeometry(0.07, 8, 6), 0xf2f2f2); glove.position.y = -0.62; pv.add(glove); body.add(pv); return pv; });
+    S.add(O);
   }
   fit(aspect) {
     const d = aspect < 1 ? 40 / Math.max(0.5, aspect) : 46; this.camera.aspect = aspect;
@@ -88,14 +91,14 @@ export class PoliceGame {
     this.hudEl.innerHTML = `
     <div class="hud-top"><div class="hud-chip"><b id="p-clock">08:00</b><small>shift</small></div>
       <div class="hud-mid"><div class="route"><span id="p-rank"></span><div class="bar flow"><i id="p-flow"></i></div><span>Flow</span></div><div class="near" id="p-near"></div></div>
-      <button class="hud-btn" id="h-pause" aria-label="Pause">⏸</button></div>
+      <button class="hud-btn" id="h-cam" aria-label="Camera">🎥</button><button class="hud-btn" id="h-pause" aria-label="Pause">⏸</button></div>
+    <div class="radio" id="p-radio"></div>
     <div class="hud-stats"><div class="chip">🚗 <b id="p-passed"></b></div><div class="chip">🎫 <b id="p-tix"></b></div><div class="chip">💥 <b id="p-acc"></b></div><div class="chip">🚶 <b id="p-ped"></b></div><div class="chip">৳ <b id="p-earn"></b></div></div>
     <div id="h-msg" class="hud-msg"></div>
-    <div class="police-ctl"><button class="sigbtn" data-sig="NS">⬆⬇<span>N–S GO</span></button><button class="sigbtn ped" data-sig="PED">🚶<span>WALK</span></button><button class="sigbtn" data-sig="EW">⬅➡<span>E–W GO</span></button><button class="sigbtn radio" id="p-radio">📻<span>RADIO</span></button></div>`;
+    <div class="police-ctl"><button class="sigbtn" data-sig="NS">⬆⬇<span>${t('nsGo')}</span></button><button class="sigbtn ped" data-sig="PED">🚶<span>${t('walk')}</span></button><button class="sigbtn" data-sig="EW">⬅➡<span>${t('ewGo')}</span></button></div>`;
     this.hudEl.classList.add('on'); this.$ = (id) => this.hudEl.querySelector('#' + id);
     this.hudEl.querySelectorAll('[data-sig]').forEach((b) => (b.onclick = () => { audio.whistle(); this.request(b.dataset.sig); }));
-    this.$('h-pause').onclick = () => this.cb.onPause();
-    this.$('p-radio').onclick = () => { const crash = this.V.find(v => v.crashed), stalled = this.V.find(v => v.stalled && !v.towing), waiting = this.peds.filter(p => p.state === 'wait').length; const call = crash ? 'Control Room: collision at the junction. Keep the crossing clear.' : stalled ? 'Unit 7: vehicle breakdown reported. Arrange safe recovery.' : waiting > 2 ? 'Control Room: pedestrians waiting. Prepare the WALK phase.' : 'Control Room: maintain lane discipline and keep the junction clear.'; this.msg('📻 ' + call, 3600); audio.whistle(); };
+    this.$('h-pause').onclick = () => this.cb.onPause(); this.$('h-cam').onclick = () => { this.cam = this.cam === 'top' ? 'officer' : 'top'; this.msg(this.cam === 'top' ? 'Overview camera' : 'Officer’s view', 1200); };
     this.$('p-rank').textContent = RANKS[this.rank].name; this.msgEl = this.$('h-msg');
   }
   msg(t, ms = 1800) { this.msgEl.textContent = t; this.msgEl.classList.add('show'); this.msgT = ms / 1000; }
@@ -119,7 +122,7 @@ export class PoliceGame {
     dt = Math.min(dt, 0.05);
     if (!this.paused && !this.done) {
       this.t += dt; this.msgT -= dt; if (this.msgT < 0) this.msgEl.classList.remove('show');
-      this.updateSignal(dt); this.spawn(dt); this.stepVehicles(dt); this.stepPeds(dt); this.crashCheck();
+      this.updateSignal(dt); this.radioUpdate(dt); this.spawn(dt); this.stepVehicles(dt); this.stepPeds(dt); this.crashCheck();
       const hours = (this.t / SHIFT_LEN) * 8, clockH = 8 + hours;
       const newHour = Math.floor(hours); if (newHour > this.hour) { this.hour = newHour; this.payHour(); }
       this.sampleT += dt; if (this.sampleT > 0.5) { this.sampleT = 0; this.sampleFlow(); }
@@ -129,23 +132,39 @@ export class PoliceGame {
     this.visuals(dt);
     this.hudT += dt; if (this.hudT > 0.15) { this.hudT = 0; this.updateHud(); }
   }
-  rush() { const h = 8 + (this.t / SHIFT_LEN) * 8; return (h >= 9 && h < 11) || (h >= 14 && h < 16) ? 1.4 : 1; }
+  /** Control-room radio: every message creates a real event that must be handled. */
+  radioUpdate(dt) {
+    this.rally -= dt; this.radioT -= dt; const el = this.$('p-radio');
+    if (el && this.radioShow > 0) { this.radioShow -= dt; if (this.radioShow <= 0) el.classList.remove('on'); }
+    if (this.radioT > 0) return; this.radioT = rand(22, 34);
+    const ev = pick(['ambulance', 'ambulance', 'rally', 'breakdown']), a = pick(APP), name = { N: 'North', S: 'South', E: 'East', W: 'West' }[a.id];
+    let text = '';
+    if (ev === 'ambulance') { const v = this.spawnVehicle(a, 'car'); if (v) { v.amb = true; v.violator = false; v.stallAt = null; v.v0 = 9.5 * this.P.flowMul; v.speed = 7; v.beacon.material.color.setHex(0x2288ff); for (const m of v.mesh.children.slice(0, 2)) { m.material = m.material.clone(); m.material.color.setHex(0xf4f4f4); } this.amb = v; audio.siren(5); } text = `📻 Control: ambulance coming from the ${name} — give it a green light!`; }
+    else if (ev === 'rally') { this.rally = 25; text = `📻 Control: rally near the ${name} road — heavy traffic expected for a while.`; }
+    else { const v = this.spawnVehicle(a, 'car'); if (v) { v.stallAt = -30; } text = `📻 Control: vehicle breakdown on the ${name} arm — send a tow (tap the amber car).`; }
+    this.s.radio++; audio.radio(); if (el) { el.textContent = text; el.classList.add('on'); this.radioShow = 7; }
+  }
+  rush() { const h = 8 + (this.t / SHIFT_LEN) * 8; return ((h >= 9 && h < 11) || (h >= 14 && h < 16) ? 1.4 : 1) * (this.rally > 0 ? 1.7 : 1); }
   spawn(dt) {
     const rate = (0.15 + 0.02 * this.rank) * this.rush() * ({ low: 0.7, medium: 0.9, high: 1 }[this.data.settings.quality] ?? 0.9);
     APP.forEach((a, i) => {
       this.spawnT[i] -= dt; if (this.spawnT[i] > 0) return; this.spawnT[i] = rand(0.6, 1.4) / rate;
       const q = this.V.filter((v) => v.a === a);
       if (q.some((v) => v.s - v.l / 2 < -62)) { this.gridT += 1; return; }
-      const kind = pick(['car', 'car', 'car', 'car', 'rickshaw', 'rickshaw', 'bus', 'bike', 'bike']), K = KINDS[kind];
-      const mesh = makeVehicle(kind), id = this.nextId++; mesh.userData.vid = id;
-      const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.35, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff0000 })); beacon.position.y = (kind === 'bus' ? 3.6 : 2.2); beacon.visible = false; mesh.add(beacon);
-      const v0 = { car: 8, rickshaw: 4.8, bus: 6.2, bike: 8.5 }[kind] * this.P.flowMul;
-      const v = { id, a, kind, mesh, beacon, s: -75, l: K.l, w: K.w, speed: v0 * 0.7, v0, violator: false, cited: false, crossed: false, stalled: false, stallAt: null, crashed: false, crashT: 0, towT: 0, counted: false, ran: false };
+      const v = this.spawnVehicle(a);
       if (Math.random() < 0.07 * this.P.violMul * this.rush()) v.violator = true;
-      else if (kind !== 'bike' && Math.random() < 0.035 * this.P.stallMul) v.stallAt = rand(-40, -24);
-      this.V.push(v); this.scene.add(mesh);
+      else if (v.kind !== 'bike' && Math.random() < 0.035 * this.P.stallMul) v.stallAt = rand(-40, -24);
     });
   }
+  spawnVehicle(a, forceKind) {
+    const kind = forceKind || pick(['car', 'car', 'car', 'car', 'rickshaw', 'rickshaw', 'bus', 'bike', 'bike']), K = KINDS[kind];
+    const mesh = makeVehicle(kind), id = this.nextId++; mesh.userData.vid = id;
+    const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.35, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff0000 })); beacon.position.y = (kind === 'bus' ? 3.6 : 2.2); beacon.visible = false; mesh.add(beacon);
+    const v0 = { car: 8, rickshaw: 4.8, bus: 6.2, bike: 8.5 }[kind] * this.P.flowMul;
+    const v = { id, a, kind, mesh, beacon, s: -75, l: K.l, w: K.w, speed: v0 * 0.7, v0, violator: false, cited: false, crossed: false, stalled: false, stallAt: null, crashed: false, crashT: 0, towT: 0, counted: false, ran: false };
+    this.V.push(v); this.scene.add(mesh); return v;
+  }
+
   stepVehicles(dt) {
     const sig = this.sig, P = this.P;
     const boxBlocked = this.V.some((v) => v.crashed);
@@ -173,7 +192,8 @@ export class PoliceGame {
     }
     for (let i = this.V.length - 1; i >= 0; i--) {
       const v = this.V[i];
-      if (!v.counted && v.s - v.l / 2 > 8) { v.counted = true; this.s.passed++; }
+      if (v.amb && !v.crossed && v.speed < 0.5 && (v.ambWait = (v.ambWait || 0) + dt) > 12 && !v.ambLate) { v.ambLate = true; this.s.ambLate++; this.cb.toast('Ambulance delayed! −score', 'bad'); audio.warn(); }
+      if (!v.counted && v.s - v.l / 2 > 8) { v.counted = true; this.s.passed++; if (v.amb) { this.s.amb++; this.s.ticketPay += 100; this.cb.toast('Ambulance cleared +৳100', 'good'); audio.coin(); } }
       if (v.s > 75 || (v.crashed && v.crashT <= 0) || (v.towT <= 0 && v.towing)) { if (v.towing) { this.s.tows++; this.s.ticketPay += 30; this.cb.toast('Vehicle towed +৳30', 'good'); audio.coin(); } this.scene.remove(v.mesh); this.V.splice(i, 1); }
     }
   }
@@ -193,8 +213,8 @@ export class PoliceGame {
     APP.forEach((a, i) => {
       this.pedSpawnT[i] -= dt;
       if (this.pedSpawnT[i] <= 0) {
-        this.pedSpawnT[i] = rand(4, 9);
-        if (this.peds.filter((p) => p.arm === i && p.state === 'wait').length < 7) {
+        this.pedSpawnT[i] = rand(7, 16);
+        if (this.peds.filter((p) => p.arm === i && p.state === 'wait').length < 4) {
           const mesh = makePerson(pick([0x2a6f4e, 0xb23a5a, 0x335c99, 0xd0a020, 0x6b4a8a])); mesh.scale.setScalar(1.3); this.scene.add(mesh);
           this.peds.push({ mesh, arm: i, state: 'wait', u: 7.6 + Math.random() * 0.6, wait: 0, home: 7.6 + Math.random() * 0.6 });
         }
@@ -253,13 +273,22 @@ export class PoliceGame {
       const green = sig.cur === a.g, yellow = sig.cur === 'RED' && sig.prev === a.g && sig.timer > this.P.clearT - 0.9;
       a.lampMats[0].emissiveIntensity = !green && !yellow ? 2 : 0.05; a.lampMats[1].emissiveIntensity = yellow ? 2 : 0.05; a.lampMats[2].emissiveIntensity = green ? 2 : 0.05;
     }
+    // officer poses: green phases = both arms held out sideways to stop the crossing traffic; WALK = one arm beckons pedestrians
     const target = sig.cur === 'NS' ? 0 : sig.cur === 'EW' ? Math.PI / 2 : this.officer.rotation.y;
     this.officer.rotation.y += (target - this.officer.rotation.y) * Math.min(1, 6 * dt);
-    // Clear, readable on-foot traffic-police gestures: extend the arm toward the released approach.
-    const phase = sig.cur; const leftTarget = phase === 'NS' ? -1.05 : phase === 'EW' ? -0.25 : -0.75;
-    const rightTarget = phase === 'EW' ? 1.05 : phase === 'NS' ? 0.25 : 0.75;
-    this.armL.rotation.z += (leftTarget - this.armL.rotation.z) * Math.min(1, 4*dt);
-    this.armR.rotation.z += (rightTarget - this.armR.rotation.z) * Math.min(1, 4*dt);
+    const t = this.t, [aL, aR] = this.arms; let tzL = 0.12, tzR = -0.12, txR = 0;
+    if (sig.cur === 'NS' || sig.cur === 'EW') { tzL = Math.PI / 2; tzR = -Math.PI / 2; }
+    else if (sig.cur === 'PED') { tzL = 0.1; tzR = -1.4; txR = Math.sin(t * 6) * 0.7; }
+    else { tzL = Math.PI / 2; tzR = -Math.PI / 2; }
+    aL.rotation.z += (tzL - aL.rotation.z) * Math.min(1, 8 * dt); aR.rotation.z += (tzR - aR.rotation.z) * Math.min(1, 8 * dt); aR.rotation.x += (txR - aR.rotation.x) * Math.min(1, 10 * dt);
+    this.officerHead.rotation.y = Math.sin(t * 0.8) * 0.5;
+    // camera: overview or officer's own eyes (looks toward the busiest approach)
+    if (this.cam === 'officer') {
+      let best = APP[0], bq = -1; for (const a of APP) { const q = this.V.filter((v) => v.a === a && v.speed < 1).length; if (q > bq) { bq = q; best = a; } }
+      const tp = pos(best, -22, LANE_U); this.look = this.look || new THREE.Vector3(tp.x, 1.2, tp.z); this.look.lerp(new THREE.Vector3(tp.x, 1.2, tp.z), Math.min(1, 1.5 * dt));
+      this.camera.position.set(0, 2.55, 0); this.camera.lookAt(this.look); if (this.camera.fov !== 70) { this.camera.fov = 70; this.camera.updateProjectionMatrix(); }
+    } else if (this.camera.fov !== 42) { this.camera.fov = 42; this.camera.updateProjectionMatrix(); this.fit(this.camera.aspect); }
+    this.officerHead.visible = this.cam !== 'officer'; this.officerBody.visible = this.cam !== 'officer';
   }
   updateHud() {
     if (this.disposed || !this.hudEl.querySelector('#p-clock')) return;
@@ -268,7 +297,7 @@ export class PoliceGame {
     $('p-flow').style.width = Math.round(this.flow * 100) + '%'; $('p-flow').style.background = this.flow > 0.6 ? '#2bd36b' : this.flow > 0.3 ? '#f2c230' : '#ff4a4a';
     $('p-passed').textContent = `${this.s.passed}/${this.target}`; $('p-tix').textContent = this.s.tickets; $('p-acc').textContent = this.s.accidents;
     $('p-ped').textContent = this.peds.filter((p) => p.state === 'wait').length; $('p-earn').textContent = Math.round(this.earned);
-    const hint = this.V.some((v) => v.violator && !v.cited && !v.crossed) ? '🔴 Red-flashing car approaching: TAP it to ticket!' : this.V.some((v) => v.stalled && !v.towing) ? '🟠 Amber-flashing car broke down: TAP to tow' : sig.cur === 'RED' ? 'All red…' : sig.cur === 'PED' ? 'Pedestrians crossing' : sig.cur === 'NS' ? 'North–South traffic moving' : 'East–West traffic moving';
+    const hint = this.V.some((v) => v.amb && !v.counted) ? '🚑 Ambulance approaching — give its road GREEN now!' : this.V.some((v) => v.violator && !v.cited && !v.crossed) ? '🔴 Red-flashing car approaching: TAP it to ticket!' : this.V.some((v) => v.stalled && !v.towing) ? '🟠 Amber-flashing car broke down: TAP to tow' : sig.cur === 'RED' ? 'All red…' : sig.cur === 'PED' ? 'Pedestrians crossing' : sig.cur === 'NS' ? 'North–South traffic moving' : 'East–West traffic moving';
     $('p-near').textContent = hint;
     this.hudEl.querySelectorAll('[data-sig]').forEach((b) => b.classList.toggle('on', b.dataset.sig === sig.cur || b.dataset.sig === sig.next));
   }
@@ -277,7 +306,7 @@ export class PoliceGame {
     const s = this.s, rank = this.rank, flowAvg = s.flowN ? s.flowSum / s.flowN : this.flow;
     const bonusThru = s.passed >= this.target ? 150 * (rank + 1) : 0, bonusSafe = s.accidents === 0 ? 100 * (rank + 1) : 0;
     const total = Math.round(this.earned + s.ticketPay + bonusThru + bonusSafe);
-    const points = Math.max(0, Math.round(s.passed * 0.5 + s.tickets * 6 + s.tows * 4 + flowAvg * 60 - s.accidents * 40 - s.runners * 8 - s.jay * 2 - s.wrong * 3));
+    const points = Math.max(0, Math.round(s.passed * 0.5 + s.tickets * 6 + s.tows * 4 + flowAvg * 60 - s.accidents * 40 - s.runners * 8 - s.jay * 2 - s.wrong * 3 + s.amb * 10 - s.ambLate * 10));
     this.cb.onFinish({ hourly: Math.round(this.earned), ticketPay: s.ticketPay, bonusThru, bonusSafe, total, points, flowAvg, target: this.target, ...s, rank });
   }
 }

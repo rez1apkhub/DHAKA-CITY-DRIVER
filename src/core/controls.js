@@ -1,5 +1,5 @@
 // Unified keyboard + touch input. Touch buttons are any element with data-ctl="left|right|gas|brake|rev|horn".
-export const input = { left: 0, right: 0, gas: 0, brake: 0, rev: 0, horn: 0 };
+export const input = { left: 0, right: 0, gas: 0, brake: 0, rev: 0, horn: 0, axis: 0, axisOn: false };
 const KEYS = {
   ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right',
   ArrowUp: 'gas', KeyW: 'gas', ArrowDown: 'rev', KeyS: 'rev', KeyC: 'cam', Space: 'brake', KeyH: 'horn',

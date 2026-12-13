@@ -1,6 +1,6 @@
 :root{--navy:#0b1d4d;--navy2:#142a6b;--gold:#f6b30f;--green:#0b7a3e;--red:#d6212f;--glass:rgba(10,20,55,.82);--txt:#f4f7ff;--mut:#a9b6dd}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;overflow:hidden;background:var(--navy);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--navy);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Bengali","Kalpurush","Nirmala UI",Vrinda,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
 #app{position:fixed;inset:0}
 #gl{position:absolute;inset:0;width:100%;height:100%;display:block}
 #boot{position:fixed;inset:0;background:var(--navy);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:99;gap:8px;text-align:center;padding:20px}
@@ -88,10 +88,18 @@ input[type=checkbox]{width:24px;height:24px}
 .ctl{width:min(72px,16.5vw);height:min(72px,16.5vw);border-radius:22px;background:rgba(10,20,55,.7);border:2px solid #fff4;font-size:22px;font-weight:800;touch-action:none}
 .ctl.big{width:min(92px,21vw);height:min(92px,21vw);background:rgba(11,122,62,.85);font-size:24px}.ctl.sm{width:52px;height:52px;font-size:20px;border-radius:16px;position:absolute;right:0;bottom:calc(100% + 10px)}
 .ctl.on{background:var(--gold);color:#3a2600;transform:scale(.95)}
-.police-ctl{position:absolute;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));display:flex;gap:8px;pointer-events:auto}.police-ctl .sigbtn{min-width:0;font-size:21px}.police-ctl .sigbtn span{font-size:11px}.sigbtn.radio{background:rgba(10,65,76,.86)}
+.police-ctl{position:absolute;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));display:flex;gap:10px;pointer-events:auto}
 .sigbtn{flex:1;height:78px;border-radius:18px;background:rgba(10,20,55,.78);border:2px solid #fff4;font-size:24px;display:flex;flex-direction:column;align-items:center;justify-content:center}.sigbtn span{font-size:13px;font-weight:800}
 .sigbtn.on{background:#1e9d52;border-color:#fff}.sigbtn.ped.on{background:#2a6fd6}
 .hud-stats .chip{pointer-events:none}.flow i{transition:width .3s}
 #toasts{position:fixed;top:calc(130px + env(safe-area-inset-top));left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;z-index:50}
 .toast{background:#0d2056ee;border:1px solid #fff4;padding:8px 14px;border-radius:12px;font-size:14px;font-weight:600;max-width:88vw;text-align:center}.toast.bad{background:#8e1220ee}.toast.good{background:#0b6a35ee}
 @media (orientation:landscape) and (max-height:520px){.ctl{width:62px;height:62px}.ctl.big{width:78px;height:78px}.hud-stats{top:auto;bottom:90px;flex-direction:row}.gpanel{height:62%;width:50%;margin-left:auto;border-radius:20px 0 0 0}.hud-msg{top:25%}.sigbtn{height:60px}}
+
+.wheel{width:min(150px,36vw);height:min(150px,36vw);border-radius:50%;background:rgba(10,20,55,.55);border:3px solid #fff4;display:flex;align-items:center;justify-content:center;touch-action:none;pointer-events:auto}
+.wheel-in{width:82%;height:82%;border-radius:50%;border:10px solid #e0e6f5;position:relative;transition:transform .12s}
+.wheel-in::before{content:"";position:absolute;left:50%;top:50%;width:90%;height:10px;background:#e0e6f5;transform:translate(-50%,-50%)}
+.wheel-in::after{content:"";position:absolute;left:50%;top:50%;width:10px;height:48%;background:#e0e6f5;transform:translate(-50%,0)}
+.wheel-in i{position:absolute;left:50%;top:-6px;width:14px;height:14px;background:var(--gold);border-radius:50%;transform:translateX(-50%);z-index:2}
+#hud.lefty .ctl-left{left:auto;right:8px}#hud.lefty .ctl-right{right:auto;left:8px;flex-direction:row-reverse}#hud.lefty .ctl.sm{right:auto;left:0}
+.radio{position:absolute;bottom:calc(104px + env(safe-area-inset-bottom));left:10px;right:10px;background:#0b3a7acc;border:1px solid #7fb4ff;border-radius:10px;padding:7px 10px;font-size:13px;opacity:0;transition:opacity .3s;pointer-events:none;text-align:center}.radio.on{opacity:1}

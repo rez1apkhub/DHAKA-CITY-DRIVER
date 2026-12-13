@@ -76,7 +76,7 @@ const app = {
   },
   finishRide(r) {
     this.clearGame(); const c = this.lastCfg;
-    data.battery = Math.max(0, Math.round(r.battery)); data.stats.rides++; data.stats.collisions += r.collisions; data.stats.km += +(roadKm(c.pickup, c.dest)).toFixed(1);
+    data.battery = Math.max(0, Math.round(r.battery)); data.damage = Math.round(r.damage || 0); data.stats.rides++; data.stats.collisions += r.collisions; data.stats.km += +(roadKm(c.pickup, c.dest)).toFixed(1);
     if (r.perfect) data.stats.perfect++; if (!data.stats.places.includes(c.dest.id)) data.stats.places.push(c.dest.id);
     if (r.allOk && c.kind === 'ride' && c.id) data.missionsDone[c.id] = true;
     if (r.allOk && c.kind === 'challenge') data.challengesDone[c.id] = true;
@@ -84,13 +84,13 @@ const app = {
     this.newAch = store.checkAchievements(); store.save(); this.result = r; this.mode = 'menu'; this.go('result');
   },
   failRide(reason, part) {
-    this.clearGame(); const g = part; const paid = this.settleTrip(this.lastBattery(g), g.collisions, g.fines);
+    this.clearGame(); const g = part; data.damage = Math.round(g.damage || data.damage || 0); const paid = this.settleTrip(this.lastBattery(g), g.collisions, g.fines);
     this.failReason = reason; this.failInfo = { collisions: g.collisions, paid, elapsed: g.elapsed }; this.mode = 'menu'; this.go('gameover');
   },
   lastBattery(p) { return this.lastCfg.kind === 'free' ? undefined : data.battery - p.battUsed; },
   quit() {
     if (this.mode === 'police') { this.clearGame(); this.mode = 'menu'; return this.go('police'); }
-    const g = this.game, p = g.partial(), b = g.free ? undefined : g.battery; this.clearGame(); this.settleTrip(b, p.collisions, p.fines); this.mode = 'menu'; this.go('menu');
+    const g = this.game, p = g.partial(), b = g.free ? undefined : g.battery; if (!g.free) data.damage = Math.round(g.damage); this.clearGame(); this.settleTrip(b, p.collisions, p.fines); this.mode = 'menu'; this.go('menu');
   },
   /* --- ride setup --- */
   makeCfg(pickup, dest, extra) { const km = roadKm(pickup, dest); return { kind: 'ride', pickup, dest, meters: gameMeters(km), km, diff: this.setup.diff, tod: this.setup.tod, ...extra }; },
@@ -106,6 +106,8 @@ const app = {
 /* ---------- actions (buttons) ---------- */
 const A = {
   setDiff: (el) => { app.setup.diff = +el.dataset.v; app.render(); },
+  setWx: (el) => { data.settings.weather = el.dataset.v; store.save(); app.render(); },
+  repair: () => { const cost = Math.ceil((data.damage || 0) * 3); if (cost > 0 && store.spend(cost, 'Rickshaw repair')) { data.damage = 0; store.save(); audio.coin(); } app.render(); },
   setTod: (el) => { app.setup.tod = +el.dataset.v; app.render(); },
   openSetup: (el) => { app.setup.mode = el.dataset.v; app.go('setup', { mode: el.dataset.v }); },
   startFree: () => app.launch({ kind: 'free', title: 'Free Ride', diff: app.setup.diff, tod: app.setup.tod, obj: [] }),
@@ -156,10 +158,11 @@ function finishShift(r) {
 const C = {
   setPickup: (el) => { app.setup.pickup = el.value; app.render(); }, setDest: (el) => { app.setup.dest = el.value; app.render(); },
   setName: (el) => { data.name = el.value.trim().slice(0, 16) || 'Driver'; store.save(); },
+  setLang: (el) => { data.settings.lang = el.value; store.save(); app.render(); },
+  setCtl: (el) => { data.settings.ctl = el.value; store.save(); }, setSens: (el) => { data.settings.sens = +el.value; store.save(); }, setLefty: (el) => { data.settings.lefty = el.checked; store.save(); }, setWx2: (el) => { data.settings.weather = el.value; store.save(); },
   setSound: (el) => { data.settings.sound = el.checked; audio.setEnabled(el.checked); store.save(); },
   setVolume: (el) => { data.settings.volume = +el.value; audio.setVolume(+el.value); store.save(); },
   setQuality: (el) => { data.settings.quality = el.value; store.save(); resize(); }, setCam: (el) => { data.settings.cam = el.value; store.save(); },
-  setLanguage: (el) => { data.settings.language = el.value; store.save(); app.render(); },
 };
 uiEl.addEventListener('click', (e) => {
   audio.init(); const go = e.target.closest('[data-go]'), act = e.target.closest('[data-act]');
