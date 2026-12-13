@@ -121,3 +121,8 @@ The sound engine now uses a quieter low-frequency electric motor tone and a sepa
 - Increased pedestrian crossing frequency and varied crossing pace.
 - Added zebra crossing markings and curb-ramp details at generated neighbourhood cross-street junctions.
 - This is still a procedural illustrative 3D city; it is not a geographically accurate 3D reconstruction of Dhaka.
+
+
+## Driver View camera update
+
+A first-person Driver View is available from the in-game camera button and Settings > Driving camera. The camera sits at the driver's eye line, follows steering direction, and uses a wider field of view for forward road visibility. Camera cycle: Chase (close) → Far chase → Side → Driver → Chase. The service-worker cache version was incremented so deployed clients fetch the updated app files.

@@ -67,7 +67,12 @@ export class DriveGame {
     bindTouch(this.hudEl); this.$('h-pause').onclick = () => this.cb.onPause(); this.$('h-cam').onclick = () => this.cycleCam();
     this.refs = { speed: this.$('h-speed'), batt: this.$('h-batt'), sat: this.$('h-sat'), fare: this.$('h-fare'), time: this.$('h-time'), rem: this.$('h-rem'), prog: this.$('h-prog'), near: this.$('h-near'), msg: this.$('h-msg') };
   }
-  cycleCam() { const o = ['chase', 'far', 'side'], st = this.data.settings; st.cam = o[(o.indexOf(st.cam) + 1) % 3]; this.updateCamera(1, true); this.msg('Camera: ' + { chase: 'Chase', far: 'Far', side: 'Side view' }[st.cam], 1200); }
+  cycleCam() {
+    const o = ['chase', 'far', 'side', 'driver'], st = this.data.settings;
+    st.cam = o[(o.indexOf(st.cam) + 1) % o.length];
+    this.updateCamera(1, true);
+    this.msg('Camera: ' + { chase: 'Chase view', far: 'Far chase view', side: 'Side view', driver: 'Driver view' }[st.cam], 1400);
+  }
   msg(t, ms = 1800) { this.refs.msg.textContent = t; this.refs.msg.classList.add('show'); this.msgT = ms / 1000; }
   setPaused(v) { this.paused = v; if (v) { releaseAll(); audio.engine(false); } else audio.engine(true); }
   dispose() {
@@ -156,7 +161,21 @@ export class DriveGame {
     this.cb.toast(`${kind === 'barrier' ? 'Hit the median' : 'Collision'}! −৳${fine}`, 'bad'); this.msg('💥 Collision!');
   }
   updateCamera(dt, snap) {
-    const p = this.p, far = this.data.settings.cam === 'far';
+    const p = this.p, mode = this.data.settings.cam, far = mode === 'far';
+    // First-person camera sits at the driver's eye position inside the rickshaw.
+    if (mode === 'driver') {
+      const yaw = p.yaw;
+      const eye = new THREE.Vector3(p.x - Math.sin(yaw) * 0.48, 1.58, p.z - Math.cos(yaw) * 0.48);
+      const target = new THREE.Vector3(p.x - Math.sin(yaw) * 0.48 - Math.sin(yaw) * 18, 1.42, p.z - Math.cos(yaw) * 0.48 - Math.cos(yaw) * 18);
+      this.camPos.lerp(eye, snap ? 1 : Math.min(1, 12 * dt));
+      this.camera.position.copy(this.camPos);
+      this.camera.lookAt(target);
+      this.camera.fov = 76 + clamp(p.speed, 0, 16) * 0.18;
+      this.camera.updateProjectionMatrix();
+      this.shake = Math.max(0, this.shake - dt * 3);
+      if (this.shake > 0) this.camera.position.y += (Math.random() - 0.5) * this.shake * 0.12;
+      return;
+    }
     if (this.data.settings.cam === 'side') { // side-on trial view: camera beside the rickshaw, road runs left-to-right
       const tgt = new THREE.Vector3(Math.min(p.x + 9, 12.5), 2.3, p.z - 1.2);
       this.camPos.lerp(tgt, snap ? 1 : Math.min(1, 8 * dt)); this.camera.position.copy(this.camPos);
