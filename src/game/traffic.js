@@ -3,7 +3,6 @@ import { rand, randInt, pick, clamp } from '../core/util.js';
 import { LANES_SAME, LANES_ONC } from './world.js';
 import { makePerson } from './rickshawModel.js';
 import { carpetTex } from './textures.js';
-import { applyPBR } from './pbr.js';
 
 // Traffic vehicles, obstacles and pedestrians for the driving game. All sizes in metres, front of every model = -Z.
 export const KINDS = {
@@ -17,7 +16,7 @@ export const KINDS = {
 const geoC = {}, matC = {};
 const bx = (w, h, d) => (geoC[`${w},${h},${d}`] ??= new THREE.BoxGeometry(w, h, d));
 const cy = (r, h) => (geoC[`c${r},${h}`] ??= new THREE.CylinderGeometry(r, r, h, 10));
-const mat = (c, o = {}) => { const key = c + JSON.stringify(o); if (matC[key]) return matC[key]; const m = new THREE.MeshStandardMaterial({ color: c, roughness: 0.6, ...o }); if (!o.transparent && !o.emissive) applyPBR(m, (o.roughness ?? 0.6) > 0.88 ? 'rubber' : 'paint', (o.roughness ?? 0.6) > 0.88 ? 0.012 : 0.008); return (matC[key] = m); };
+const mat = (c, o = {}) => (matC[c + JSON.stringify(o)] ??= new THREE.MeshStandardMaterial({ color: c, roughness: 0.6, ...o }));
 const CAR_COLS = [0xd8d8d8, 0x222831, 0x9b1c1c, 0x1c4e9b, 0xf0f0f0, 0x6b6b6b, 0xe0b020];
 const BUS_COLS = [0xe8c020, 0xc83030, 0x2e8b57, 0x2f6fd0];
 const dark = mat(0x151a22, { roughness: 0.2, metalness: 0.4 });
@@ -165,7 +164,6 @@ export class Traffic {
           if (walk.legs.length) { walk.legs[0].rotation.x = swing; walk.legs[1].rotation.x = -swing; }
           walk.arms[0].rotation.x = -swing * 0.72; walk.arms[1].rotation.x = swing * 0.72;
           walk.torso.rotation.z = Math.sin(e.t * 0.5) * 0.025;
-          if (walk.head) walk.head.rotation.z = Math.sin(e.t * 0.7) * 0.014;
         }
         if (Math.abs(e.x) > 11.6 && e.x * e.vx > 0 && Math.abs(e.x) > 11.3 && e.t > 8) this.remove(i);
         else if (e.z - p.z > 40) this.remove(i);

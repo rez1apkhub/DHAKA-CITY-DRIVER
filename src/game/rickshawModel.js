@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import { CUSTOMS } from '../data/vehicleData.js';
 import { seatTex, fringeTex, carpetTex, flagTex } from './textures.js';
-import { applyPBR } from './pbr.js';
 
 // Battery-powered Bangladeshi three-wheeler ("easy bike"), built from primitives and modelled on the
 // supplied reference: blue frame, floral/fringed roof, orange quilted bench, windshield, headlight,
@@ -16,9 +15,9 @@ const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness
 export function makePerson(shirt = 0x2a6f4e, legs = true) {
   // Reusable low-poly human with more natural proportions, layered clothing and articulated limbs.
   const g = new THREE.Group();
-  const skin = applyPBR(std(0xb97850, { roughness: 0.9 }), 'paint', 0.006);
-  const cloth = applyPBR(std(shirt, { roughness: 0.94 }), 'fabric', 0.018);
-  const trouser = applyPBR(std(0x292d35, { roughness: 0.98 }), 'fabric', 0.014);
+  const skin = std(0xb97850, { roughness: 0.9 });
+  const cloth = std(shirt, { roughness: 0.94 });
+  const trouser = std(0x292d35, { roughness: 0.98 });
   const shoeMat = std(0x211d1a, { roughness: 0.95 });
   const hairMat = std(0x171311, { roughness: 1 });
   const add = (parent, mesh, x, y, z) => { mesh.position.set(x, y, z); parent.add(mesh); return mesh; };
@@ -30,9 +29,9 @@ export function makePerson(shirt = 0x2a6f4e, legs = true) {
   add(g, new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.055, 0.13), std(0xd9d1c2)), 0, 0.91, -0.02);
   add(g, new THREE.Mesh(new THREE.BoxGeometry(0.29, 0.035, 0.12), cloth), 0, 0.49, 0);
   // Head, ears, nose, eyes and hair. Face points toward -Z.
-  const head = add(g, new THREE.Mesh(new THREE.SphereGeometry(0.125, 24, 18), skin), 0, 1.13, -0.015);
+  const head = add(g, new THREE.Mesh(new THREE.SphereGeometry(0.125, 18, 14), skin), 0, 1.13, -0.015);
   head.scale.set(0.94, 1.12, 0.92);
-  const hair = add(g, new THREE.Mesh(new THREE.SphereGeometry(0.13, 22, 16), hairMat), 0, 1.19, 0.015);
+  const hair = add(g, new THREE.Mesh(new THREE.SphereGeometry(0.13, 16, 10), hairMat), 0, 1.19, 0.015);
   hair.scale.set(1.02, 0.62, 1.0);
   add(g, new THREE.Mesh(new THREE.SphereGeometry(0.026, 8, 6), skin), -0.12, 1.12, 0);
   add(g, new THREE.Mesh(new THREE.SphereGeometry(0.026, 8, 6), skin), 0.12, 1.12, 0);
@@ -53,19 +52,19 @@ export function makePerson(shirt = 0x2a6f4e, legs = true) {
     add(pivot, new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.075, 0.22), shoeMat), 0, -0.35, -0.045);
     legsOut.push(pivot);
   }
-  g.userData.walkParts = { arms, legs: legsOut, torso, head };
+  g.userData.walkParts = { arms, legs: legsOut, torso };
   return g;
 }
 
 export function buildRickshaw() {
   const root = new THREE.Group();
   const m = {
-    body: applyPBR(new THREE.MeshPhysicalMaterial({ color: 0x173d86, metalness: 0.48, roughness: 0.34, clearcoat: 0.62, clearcoatRoughness: 0.24 }), 'paint', 0.012),
-    seat: applyPBR(std(0xe0701f, { map: seatTex(), roughness: 0.86 }), 'fabric', 0.02),
+    body: std(0x1236b8, { metalness: 0.35, roughness: 0.35 }),
+    seat: std(0xe0701f, { map: seatTex(), roughness: 0.7 }),
     fringe: std(0x8cf03a, { map: fringeTex(), transparent: true, alphaTest: 0.4, side: THREE.DoubleSide }),
-    roofTop: std(0x18233c, { roughness: 0.72, metalness: 0.08 }),
+    roofTop: std(0x14215a, { roughness: 0.6 }),
     chrome: std(0xcfd6dc, { metalness: 0.7, roughness: 0.35 }),
-    black: applyPBR(std(0x111111, { roughness: 0.94 }), 'rubber', 0.018),
+    black: std(0x111111, { roughness: 0.9 }),
     glass: std(0xdff5ff, { transparent: true, opacity: 0.055, roughness: 0.015, metalness: 0, depthWrite: false, side: THREE.DoubleSide }),
     spring: std(0xf2c230, { metalness: 0.4 }),
     lamp: std(0xfff3c0, { emissive: 0xffe9a0, emissiveIntensity: 0.4 }),

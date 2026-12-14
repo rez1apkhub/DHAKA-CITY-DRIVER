@@ -2,7 +2,6 @@ import * as THREE from 'three';
 import { roadTex, zebraTex, facadeTex, facadeLit, signTex, SIGN_COUNT, bannerTex } from './textures.js';
 import { rand, randInt, clamp, lerp } from '../core/util.js';
 import { makePerson } from './rickshawModel.js';
-import { applyPBR } from './pbr.js';
 
 // ILLUSTRATIVE 3D scenery: a procedurally generated two-way Dhaka-style avenue (lanes, median, sidewalks,
 // shops, trees, street lights). It is NOT built from OpenStreetMap geometry - see README.
@@ -10,6 +9,20 @@ export const ROAD_HALF = 9;      // road spans x in [-9, 9]; lanes 3 m wide
 export const WALK_EDGE = 13;     // sidewalk outer edge
 export const LANES_SAME = [-7.5, -4.5, -1.5];   // direction of travel: -Z
 export const LANES_ONC = [1.5, 4.5, 7.5];       // oncoming: +Z
+
+function roadRibbon(points, width, material) {
+  const curve = new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(p[0], 0.018, p[1])));
+  const samples = curve.getPoints(28), verts = [], indices = [];
+  for (let i = 0; i < samples.length; i++) {
+    const a = samples[Math.max(0, i - 1)], b = samples[Math.min(samples.length - 1, i + 1)];
+    const dx = b.x - a.x, dz = b.z - a.z, len = Math.hypot(dx, dz) || 1;
+    const nx = -dz / len, nz = dx / len;
+    verts.push(samples[i].x + nx * width / 2, 0.018, samples[i].z + nz * width / 2, samples[i].x - nx * width / 2, 0.018, samples[i].z - nz * width / 2);
+    if (i < samples.length - 1) { const k = i * 2; indices.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3)); g.setIndex(indices); g.computeVertexNormals();
+  return new THREE.Mesh(g, material);
+}
 const CHUNK = 60, NCHUNK = 8;
 
 // Time-of-day keyframes (t: 0=midnight, .25=dawn, .5=noon, .75=dusk)
@@ -37,12 +50,9 @@ function storefrontSign(label, color) {
 export class World {
   constructor(scene, opts = {}) {
     this.scene = scene; this.t = 0.5; this.night = 0;
-    this.hemi = new THREE.HemisphereLight(0xdce8f2, 0x48413a, 0.82); scene.add(this.hemi);
-    this.sun = new THREE.DirectionalLight(0xfff1dc, 2.15); this.sun.position.set(-24, 42, -18);
-    this.sun.castShadow = true; this.sun.shadow.mapSize.set(1024, 1024);
-    this.sun.shadow.camera.left = -34; this.sun.shadow.camera.right = 34; this.sun.shadow.camera.top = 46; this.sun.shadow.camera.bottom = -46;
-    this.sun.shadow.camera.near = 1; this.sun.shadow.camera.far = 120; this.sun.shadow.bias = -0.00025; scene.add(this.sun);
-    scene.fog = new THREE.Fog(0xa9b7bf, 90, 300);
+    this.hemi = new THREE.HemisphereLight(0xffffff, 0x555566, 1); scene.add(this.hemi);
+    this.sun = new THREE.DirectionalLight(0xffffff, 1.5); this.sun.position.set(30, 60, 20); scene.add(this.sun);
+    scene.fog = new THREE.Fog(0x9fc8ff, 60, 240);
     // sky dome with vertical gradient
     this.skyU = { top: { value: new THREE.Color() }, bot: { value: new THREE.Color() } };
     this.sky = new THREE.Mesh(new THREE.SphereGeometry(400, 16, 12), new THREE.ShaderMaterial({
@@ -53,18 +63,18 @@ export class World {
     this.sky.renderOrder = -1; scene.add(this.sky);
 
     const rt = roadTex(); rt.repeat.set(1, 600 / 24);
-    this.roadMat = applyPBR(new THREE.MeshStandardMaterial({ map: rt, roughness: 0.94, metalness: 0.015 }), 'asphalt', 0.055);
+    this.roadMat = new THREE.MeshStandardMaterial({ map: rt, roughness: 0.95, metalness: 0.02 });
     this.road = new THREE.Mesh(new THREE.PlaneGeometry(18, 600), this.roadMat);
     this.road.rotation.x = -Math.PI / 2; scene.add(this.road);
-    this.ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 600), applyPBR(new THREE.MeshStandardMaterial({ color: 0x4d5a45, roughness: 1 }), 'concrete', 0.045));
+    this.ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 600), new THREE.MeshStandardMaterial({ color: 0x4d5a45, roughness: 1 }));
     this.ground.rotation.x = -Math.PI / 2; this.ground.position.y = -0.02; scene.add(this.ground);
-    const walkMat = applyPBR(new THREE.MeshStandardMaterial({ color: 0xa8a49c, roughness: 0.92 }), 'concrete', 0.045);
+    const walkMat = new THREE.MeshStandardMaterial({ color: 0xa8a49c, roughness: 0.9 });
     this.walks = [-1, 1].map((s) => { const m = new THREE.Mesh(new THREE.BoxGeometry(WALK_EDGE - ROAD_HALF, 0.22, 600), walkMat); m.userData.s = s; scene.add(m); return m; });
     this.median = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.45, 600), new THREE.MeshStandardMaterial({ color: 0x8d8d88, roughness: 0.9 })); scene.add(this.median);
     this.zebras = [];
 
     // shared chunk materials
-    this.bmats = [0, 1, 2, 3, 4, 5].map((i) => applyPBR(new THREE.MeshStandardMaterial({ map: facadeTex(i), emissive: 0xffffff, emissiveMap: facadeLit(i), emissiveIntensity: 0, roughness: 0.94, metalness: 0.015 }), 'concrete', 0.028));
+    this.bmats = [0, 1, 2, 3, 4, 5].map((i) => new THREE.MeshStandardMaterial({ map: facadeTex(i), emissive: 0xffffff, emissiveMap: facadeLit(i), emissiveIntensity: 0, roughness: 0.9 }));
     this.smats = Array.from({ length: SIGN_COUNT }, (_, i) => new THREE.MeshBasicMaterial({ map: signTex(i), fog: true }));
     this.lampMat = new THREE.MeshStandardMaterial({ color: 0xfff1c0, emissive: 0xffe08a, emissiveIntensity: 0 });
     this.bgeo = new THREE.BoxGeometry(1, 1, 1); this.sgeo = new THREE.PlaneGeometry(5, 1.25);
@@ -81,7 +91,7 @@ export class World {
     this.markers = [];
   }
   makeChunk() {
-    const group = new THREE.Group(), blds = [], signs = [], pedestrians = [];
+    const group = new THREE.Group(), blds = [], signs = [], pedestrians = [], waiters = [];
     for (const s of [-1, 1]) for (let i = 0; i < 4; i++) {
       const b = new THREE.Mesh(this.bgeo, this.bmats[0]); group.add(b); blds.push({ m: b, s, i });
       const sg = new THREE.Mesh(this.sgeo, this.smats[0]); group.add(sg); signs.push({ m: sg, s, i });
@@ -94,8 +104,8 @@ export class World {
       const head = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.15, 0.3), this.lampMat); head.position.set(-s * 1.3, 6.9, 0); lamp.add(head);
       lamp.position.set(s * (ROAD_HALF + 0.8), 0, -10 - i * 30); group.add(lamp); props.push(lamp);
       const tree = new THREE.Group();
-      const bark = applyPBR(new THREE.MeshStandardMaterial({ color: 0x59402e, roughness: 1 }), 'bark', 0.06);
-      const barkLight = applyPBR(new THREE.MeshStandardMaterial({ color: 0x79563a, roughness: 1 }), 'bark', 0.05);
+      const bark = new THREE.MeshStandardMaterial({ color: 0x59402e, roughness: 1 });
+      const barkLight = new THREE.MeshStandardMaterial({ color: 0x79563a, roughness: 1 });
       const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.34, 4.1, 12), bark);
       trunk.position.y = 2.05; tree.add(trunk);
       // Exposed roots and branching limbs make the roadside trees less like lollipops.
@@ -136,6 +146,16 @@ export class World {
     // Narrow cross-street / neighbourhood lane branches off the main avenue every chunk.
     const sideRoad = new THREE.Mesh(new THREE.PlaneGeometry(44, 7.5), new THREE.MeshStandardMaterial({ color: 0x34383b, roughness: 0.98 }));
     sideRoad.rotation.x = -Math.PI / 2; sideRoad.position.set(0, 0.012, -CHUNK/2); group.add(sideRoad);
+    // Winding neighbourhood roads: alternating left/right branches with uneven shoulders.
+    const alleyMat = new THREE.MeshStandardMaterial({ color: 0x292d30, roughness: 0.99 });
+    const side = (Math.floor(Math.random() * 2) ? 1 : -1);
+    const winding = roadRibbon([[side * 8.2, -5], [side * 11, -13], [side * 15, -22], [side * 14, -34], [side * 20, -49], [side * 22, -59]], 5.4, alleyMat);
+    group.add(winding);
+    const brokenMat = new THREE.MeshStandardMaterial({ color: 0x171a1b, roughness: 1 });
+    for (let j = 0; j < 5; j++) {
+      const patch = new THREE.Mesh(new THREE.CircleGeometry(rand(0.25, 0.55), 9), brokenMat);
+      patch.rotation.x = -Math.PI / 2; patch.position.set(side * rand(10, 20), 0.035, -rand(12, 55)); patch.scale.set(1.7, 0.65, 1); group.add(patch);
+    }
     const alleyWalkMat = new THREE.MeshStandardMaterial({ color: 0x918f87, roughness: 0.95 });
     for (const x of [-22.4, 22.4]) { const sw = new THREE.Mesh(new THREE.PlaneGeometry(44, 1.2), alleyWalkMat); sw.rotation.x = -Math.PI/2; sw.position.set(x,0.035,-CHUNK/2); group.add(sw); }
     const dashMat = new THREE.MeshBasicMaterial({ color: 0xd9c88b });
@@ -263,10 +283,17 @@ export class World {
       group.add(person);
       pedestrians.push({ mesh: person, phase: rand(0, Math.PI * 2), baseX: person.position.x, baseZ: person.position.z, side, pace: rand(0.7, 1.15) });
     }
-    return { group, blds, signs, props, pedestrians, z: 0 };
+    // A waiting passenger on the footpath. The raised right arm waves at passing rickshaws.
+    const waiter = makePerson(0xd18a24);
+    waiter.position.set(side * 10.7, 0.02, -38);
+    waiter.rotation.y = side < 0 ? Math.PI / 2 : -Math.PI / 2;
+    if (waiter.userData.walkParts?.arms?.[1]) waiter.userData.walkParts.arms[1].rotation.z = -2.0;
+    group.add(waiter); waiters.push({ mesh: waiter, used: false, phase: rand(0, 6.28), side });
+    return { group, blds, signs, props, pedestrians, waiters, z: 0 };
   }
   fillChunk(c, z) {
     c.z = z; c.group.position.z = z;
+    for (const w of (c.waiters || [])) { w.used = false; w.mesh.visible = true; }
     for (const b of c.blds) {
       const w = rand(8, 14), d = rand(10, 18), h = rand(10, 38);
       b.m.material = this.bmats[randInt(0, 5)];
@@ -308,11 +335,17 @@ export class World {
         if (walk.legs.length) { walk.legs[0].rotation.x = swing; walk.legs[1].rotation.x = -swing; }
         walk.arms[0].rotation.x = -swing * 0.65; walk.arms[1].rotation.x = swing * 0.65;
         walk.torso.rotation.z = Math.sin(ped.phase * 0.5) * 0.018;
-        if (walk.head) walk.head.rotation.z = Math.sin(ped.phase * 0.7) * 0.012;
       }
       ped.mesh.position.z = ped.baseZ + Math.sin(ped.phase * 0.18) * 2.1;
       ped.mesh.position.x = ped.baseX + Math.sin(ped.phase * 0.11) * 0.18;
       ped.mesh.position.y = 0.02 + Math.abs(Math.sin(ped.phase)) * 0.018;
+    }
+    for (const chunk of this.chunks) for (const w of (chunk.waiters || [])) {
+      if (w.used) continue;
+      w.phase += dt * 4.2;
+      const arms = w.mesh.userData.walkParts?.arms;
+      if (arms?.[1]) { arms[1].rotation.z = -2.0 + Math.sin(w.phase) * 0.18; arms[1].rotation.x = Math.sin(w.phase * 0.7) * 0.12; }
+      w.mesh.position.y = 0.02 + Math.abs(Math.sin(w.phase)) * 0.025;
     }
     const minZ = Math.min(...this.chunks.map((c) => c.z));
     for (const c of this.chunks) if (c.z - pz > CHUNK * 1.6) this.fillChunk(c, minZ - CHUNK);

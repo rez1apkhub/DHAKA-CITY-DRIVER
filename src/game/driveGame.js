@@ -6,7 +6,8 @@ import { input, bindTouch, releaseAll } from '../core/controls.js';
 import { audio } from '../core/audio.js';
 import { vehicleStats } from '../data/vehicleData.js';
 import { DIFFICULTIES } from '../data/missions.js';
-import { interpolate, nearestLocation } from '../data/locations.js';
+import { interpolate, nearestLocation, LOCATIONS, roadKm, gameMeters } from '../data/locations.js';
+import { createPassenger, counterOffer, fairFare } from './negotiate.js';
 import { clamp, fmtTime, fmtMoney, esc } from '../core/util.js';
 
 // Camera-mounted first-person cockpit: visible handlebars, instrument pod and dashboard.
@@ -76,13 +77,10 @@ export class DriveGame {
     this.traffic = new Traffic(this.scene, this.diff, data.settings.quality);
     this.p = { x: -4.5, z: 0, yaw: 0, speed: 0 }; this.steer = 0; this.battery = data.battery; this.battStart = data.battery;
     this.elapsed = 0; this.sat = cfg.startSat ?? 100; this.collisions = 0; this.fines = 0; this.hitCd = 0; this.potCd = 0; this.shake = 0;
-    // Arcade layer: reward precise, risky overtakes without encouraging collisions.
-    this.score = 0; this.combo = 0; this.comboTimer = 0; this.nearMisses = 0; this.bestCombo = 0; this.lastEvent = 'Stay alert — traffic is unpredictable';
-    this.phase = this.free ? 'drive' : 'boarding'; this.phaseT = 0; this.stopT = 0; this.paused = false; this.done = false; this.hudT = 0; this.wrongSide = false;
+    this.phase = this.free ? 'drive' : 'boarding'; this.phaseT = 0; this.stopT = 0;
+    this.waiter = null; this.waiterScan = 0; this.passengerRoute = null; this.dialog = null; this.dialogOpen = false; this.freeTrips = 0; this.paused = false; this.done = false; this.hudT = 0; this.wrongSide = false;
     this.limit = timeLimitFor(cfg); this.expected = this.free ? 0 : cfg.meters / 6 + 15; this.tod = cfg.tod ?? 0.5; this.msgT = 0;
     this.world.setTime(this.tod); this.traffic.prime(0);
-    // Real-time shadow receivers/casters: restrained to the user's High quality setting.
-    if (data.settings.quality === 'high') this.scene.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     this.world.addGantry(3, 'PICKUP', cfg.pickup ? cfg.pickup.name : 'Free Ride', '#1e7a3c', false);
     if (!this.free) this.world.addGantry(-this.L, 'DROP-OFF', cfg.dest.name, '#b3162a');
     for (let z = -110; z > -Math.min(this.L, 3600); z -= 150) this.world.addZebra(z);
@@ -94,20 +92,20 @@ export class DriveGame {
     this.hudEl.innerHTML = `
     <div class="hud-top">
       <div class="hud-chip speed"><b id="h-speed">0</b><small>km/h</small></div>
-      <div class="hud-mid">${this.free ? '<div class="near" id="h-near">Free ride — explore the avenue</div>' : `<div class="route"><span>${esc(c.pickup.name)}</span><div class="bar"><i id="h-prog"></i></div><span>${esc(c.dest.name)}</span></div><div class="near" id="h-near"></div>`}</div>
+      <div class="hud-mid">${this.free ? '<div class="near" id="h-near">Explore Dhaka • Find passengers on the roadside</div>' : `<div class="route"><span>${esc(c.pickup.name)}</span><div class="bar"><i id="h-prog"></i></div><span>${esc(c.dest.name)}</span></div><div class="near" id="h-near"></div>`}</div>
       <button class="hud-btn" id="h-cam" aria-label="Camera">🎥</button><button class="hud-btn" id="h-pause" aria-label="Pause">⏸</button>
     </div>
     <div class="hud-stats">
-      ${this.free ? '' : '<div class="chip" title="Battery">🔋 <b id="h-batt"></b></div><div class="chip" title="Satisfaction">😊 <b id="h-sat"></b></div><div class="chip" title="Fare">৳ <b id="h-fare"></b></div><div class="chip" title="Time">⏱ <b id="h-time"></b></div><div class="chip" title="Remaining">📍 <b id="h-rem"></b></div>'}
+      ${this.free ? '<div class="chip">🧍 <b id="h-passengers">0</b> rides</div><div class="chip">৳ <b id="h-earned">0</b></div>' : '<div class="chip" title="Battery">🔋 <b id="h-batt"></b></div><div class="chip" title="Satisfaction">😊 <b id="h-sat"></b></div><div class="chip" title="Fare">৳ <b id="h-fare"></b></div><div class="chip" title="Time">⏱ <b id="h-time"></b></div><div class="chip" title="Remaining">📍 <b id="h-rem"></b></div>'}
       ${this.free ? '<div class="chip">📏 <b id="h-rem">0 m</b></div><div class="chip">🕒 <b id="h-time">0:00</b></div>' : ''}
     </div>
-    <div class="arcade-strip"><span>⭐ SCORE <b id="h-score">0</b></span><span>⚡ COMBO <b id="h-combo">x0</b></span><span>🚦 <b id="h-event">READY</b></span></div><div id="h-msg" class="hud-msg"></div>
+    <div id="h-msg" class="hud-msg"></div>
     <div class="ctl-left"><button class="ctl" data-ctl="left" aria-label="Left">◀</button><button class="ctl" data-ctl="right" aria-label="Right">▶</button></div>
     <div class="ctl-right"><button class="ctl sm" data-ctl="horn" aria-label="Horn">📯</button><button class="ctl" data-ctl="rev">REV</button><button class="ctl" data-ctl="brake">BRAKE</button><button class="ctl big" data-ctl="gas">GO</button></div>`;
     this.hudEl.classList.add('on');
     this.$ = (id) => this.hudEl.querySelector('#' + id);
     bindTouch(this.hudEl); this.$('h-pause').onclick = () => this.cb.onPause(); this.$('h-cam').onclick = () => this.cycleCam();
-    this.refs = { speed: this.$('h-speed'), batt: this.$('h-batt'), sat: this.$('h-sat'), fare: this.$('h-fare'), time: this.$('h-time'), rem: this.$('h-rem'), prog: this.$('h-prog'), near: this.$('h-near'), msg: this.$('h-msg'), score: this.$('h-score'), combo: this.$('h-combo'), event: this.$('h-event') };
+    this.refs = { speed: this.$('h-speed'), passengers: this.$('h-passengers'), earned: this.$('h-earned'), batt: this.$('h-batt'), sat: this.$('h-sat'), fare: this.$('h-fare'), time: this.$('h-time'), rem: this.$('h-rem'), prog: this.$('h-prog'), near: this.$('h-near'), msg: this.$('h-msg') };
   }
   cycleCam() {
     const o = ['chase', 'far', 'side', 'driver'], st = this.data.settings;
@@ -121,7 +119,7 @@ export class DriveGame {
     this.hudEl.classList.remove('on'); this.hudEl.innerHTML = ''; audio.engine(false); audio.ambience(false); releaseAll(); this.traffic.clear();
   }
   fail(reason) { if (this.done) return; this.done = true; audio.engine(false); this.cb.onFail(reason, this.partial()); }
-  partial() { return { title: this.cfg.title, elapsed: this.elapsed, collisions: this.collisions, sat: Math.round(this.sat), battUsed: this.battStart - this.battery, fines: this.fines, kind: this.cfg.kind, score: this.score, nearMisses: this.nearMisses, bestCombo: this.bestCombo }; }
+  partial() { return { title: this.cfg.title, elapsed: this.elapsed, collisions: this.collisions, sat: Math.round(this.sat), battUsed: this.battStart - this.battery, fines: this.fines, kind: this.cfg.kind }; }
 
   update(dt) {
     dt = Math.min(dt, 0.05);
@@ -129,10 +127,9 @@ export class DriveGame {
     if (!this.paused && !this.done) {
       this.elapsed += dt; this.msgT -= dt; if (this.msgT < 0) this.refs.msg.classList.remove('show');
       this.hitCd -= dt; this.potCd -= dt;
-      this.comboTimer -= dt; if (this.comboTimer <= 0) this.combo = 0;
       if (this.phase === 'boarding') { this.phaseT += dt; if (this.phaseT > 1.4) { this.phase = 'drive'; this.msg('Go! Drive safely 🛺'); } }
       const live = this.phase === 'drive';
-      const on = (k) => (live ? input[k] : 0);
+      const on = (k) => (live && !this.dialogOpen ? input[k] : 0);
       const battOk = this.free || this.battery > 0;
       this.steer += ((on('left') - on('right')) - this.steer) * Math.min(1, 8 * dt);
       const maxS = battOk ? st.maxSpeed : 0;
@@ -145,8 +142,8 @@ export class DriveGame {
       p.yaw += yr * dt; if (Math.abs(this.steer) < 0.05) p.yaw -= p.yaw * Math.min(1, 1.6 * dt); p.yaw = clamp(p.yaw, -0.7, 0.7);
       p.x += -Math.sin(p.yaw) * p.speed * dt; p.z += -Math.cos(p.yaw) * p.speed * dt;
       // sidewalk: slow + rattle; hard limit at the shop fronts
-      if (Math.abs(p.x) > ROAD_HALF + 0.4) { p.speed *= 1 - Math.min(1, 1.3 * dt); this.shake = Math.max(this.shake, 0.12 * st.bump); }
-      p.x = clamp(p.x, -(WALK_EDGE - 0.8), WALK_EDGE - 0.8);
+      if (Math.abs(p.x) > ROAD_HALF + 0.4) { p.speed *= 1 - Math.min(1, (Math.abs(p.x) > 13 ? 2.1 : 1.3) * dt); this.shake = Math.max(this.shake, 0.12 * st.bump); }
+      p.x = clamp(p.x, -22.5, 22.5);
       // median barrier
       if (Math.abs(p.x) < 1.0) {
         const s = p.x < 0 ? -1 : 1; p.x = s * 1.0;
@@ -156,17 +153,8 @@ export class DriveGame {
       // traffic + collisions
       this.traffic.update(dt, p);
       for (const h of this.traffic.collide(p)) this.hit(h.rel, h.kind);
-      // Near-miss scoring: close, clean passes earn points and build a short combo chain.
-      for (const e of this.traffic.list) {
-        if (e.type !== 'veh' || e.nearScored || Math.abs(p.speed) < 3.2) continue;
-        const longitudinal = Math.abs(e.z - p.z);
-        const lateral = Math.abs(e.x - p.x);
-        if (longitudinal < (e.l / 2 + 1.35) && lateral > 1.05 && lateral < 2.45) {
-          e.nearScored = true; this.nearMisses++; this.combo = Math.min(8, this.combo + 1); this.bestCombo = Math.max(this.bestCombo, this.combo);
-          this.comboTimer = 4.2; const award = 20 + this.combo * 8; this.score += award;
-          this.lastEvent = `NEAR MISS +${award}`; this.msg(`⚡ NEAR MISS! +${award} · COMBO x${this.combo}`, 1250);
-        }
-      }
+      if (this.free && !this.passengerRoute && !this.dialogOpen) this.scanPassengers(dt);
+      if (this.passengerRoute) this.updatePassengerTrip(dt);
       // wrong side of the road (oncoming lanes)
       this.wrongSide = p.x > 0.5 && p.x < ROAD_HALF + 0.4 && live && !this.free;
       if (this.wrongSide) this.sat -= (this.cfg.trait === 'gentle' ? 2.5 : 1.4) * dt;
@@ -202,6 +190,92 @@ export class DriveGame {
     if (this.cockpit && this.cockpit.userData.handlebar) this.cockpit.userData.handlebar.rotation.z = -this.steer * 0.18;
     this.updateCamera(dt);
     this.hudT += dt; if (this.hudT > 0.1) { this.hudT = 0; this.updateHud(); }
+  }
+  scanPassengers(dt) {
+    this.waiterScan -= dt; if (this.waiterScan > 0 || Math.abs(this.p.speed) > 0.7) return;
+    this.waiterScan = 0.25;
+    let nearest = null, best = 3.1;
+    for (const chunk of this.world.chunks) for (const w of (chunk.waiters || [])) {
+      if (w.used) continue;
+      const wx = w.mesh.position.x, wz = chunk.group.position.z + w.mesh.position.z;
+      const d = Math.hypot(this.p.x - wx, this.p.z - wz);
+      if (d < best) { best = d; nearest = { ref: w, chunk, worldZ: wz }; }
+    }
+    if (nearest) this.openRoadsidePassenger(nearest);
+    else if (this.msgT <= 0) this.refs.near.textContent = 'Explore the lanes • Look for a waiting passenger 🧍';
+  }
+  speakBangla(text) {
+    try { if ('speechSynthesis' in window) { window.speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'bn-BD'; u.rate = 1.02; u.pitch = 1.08; window.speechSynthesis.speak(u); } } catch {}
+  }
+  openRoadsidePassenger(waiter) {
+    if (Math.abs(this.p.speed) > 1.0) { this.msg('ধীরে থামুন—যাত্রীকে ডাকুন!'); return; }
+    this.p.speed = 0; this.waiter = waiter; this.dialogOpen = true;
+    const choices = LOCATIONS.filter(x => x.id !== 'shyamoli').sort(() => Math.random() - 0.5).slice(0, 7);
+    const destination = choices[Math.floor(Math.random() * choices.length)];
+    this.dialog = { step: 'destination', destination, passenger: createPassenger(1.5), counter: 0, choices };
+    this.renderPassengerDialog();
+    this.msg('🗣️ এই মামা, যাবেন?'); this.speakBangla('এই মামা, যাবেন?');
+  }
+  renderPassengerDialog() {
+    const d = this.dialog; if (!d) return;
+    let body = '';
+    if (d.step === 'destination') {
+      body = `<div class="ride-dialog-title">🛺 আপনি: “মামা, কই যাবেন?”</div><label class="ride-dialog-label">যাত্রীর গন্তব্য</label><select id="ride-destination" class="ride-dialog-select">${d.choices.map(x => `<option value="${x.id}" ${x.id === d.destination.id ? 'selected' : ''}>${x.name}</option>`).join('')}</select><div class="ride-dialog-actions"><button id="ride-cancel" class="ride-dialog-btn secondary">এখন যাব না</button><button id="ride-quote" class="ride-dialog-btn primary">ভাড়া বলুন</button></div>`;
+    } else {
+      body = `<div class="ride-dialog-title">🧍 যাত্রী: “${esc(d.destination.name)} যাব।”</div><div class="ride-dialog-fare">দূরত্ব ${d.km.toFixed(1)} কিমি · ন্যায্য ভাড়া ৳${d.fair}<br><small>যাত্রী বলছে: ৳${d.passenger.offer} দিতে পারব</small></div><div class="ride-dialog-counter"><button id="ride-minus" class="ride-dialog-btn secondary">−৳৫</button><b>আপনার ভাড়া: ৳<span id="ride-counter-value">${d.counter}</span></b><button id="ride-plus" class="ride-dialog-btn secondary">+৳৫</button></div><div class="ride-dialog-actions"><button id="ride-cancel" class="ride-dialog-btn secondary">না, যাব না</button><button id="ride-negotiate" class="ride-dialog-btn primary">দরদাম করুন</button></div><div class="ride-dialog-line">${esc(d.line || 'ভাড়া ঠিক করুন, মামা!')}</div>`;
+    }
+    let panel = this.hudEl.querySelector('#roadside-ride-dialog');
+    if (!panel) { panel = document.createElement('div'); panel.id = 'roadside-ride-dialog'; panel.className = 'ride-dialog'; this.hudEl.appendChild(panel); }
+    panel.innerHTML = `<div class="ride-dialog-card">${body}</div>`;
+    panel.querySelector('#ride-cancel').onclick = () => this.closePassengerDialog(true);
+    if (d.step === 'destination') {
+      panel.querySelector('#ride-quote').onclick = () => {
+        const id = panel.querySelector('#ride-destination').value; d.destination = LOCATIONS.find(x => x.id === id) || d.destination;
+        d.km = roadKm(LOCATIONS.find(x => x.id === 'shyamoli'), d.destination); d.fair = fairFare(d.km);
+        d.passenger = createPassenger(d.km); d.counter = Math.max(20, Math.round(d.fair / 5) * 5); d.step = 'fare'; d.line = 'মামা, এত দূর যাব—ভাড়া একটু কমান!'; this.speakBangla(`মামা, ${d.destination.name} যাব।`); this.renderPassengerDialog();
+      };
+    } else {
+      const val = panel.querySelector('#ride-counter-value');
+      panel.querySelector('#ride-minus').onclick = () => { d.counter = Math.max(20, d.counter - 5); val.textContent = d.counter; };
+      panel.querySelector('#ride-plus').onclick = () => { d.counter += 5; val.textContent = d.counter; };
+      panel.querySelector('#ride-negotiate').onclick = () => {
+        const res = counterOffer(d.passenger, d.counter); d.line = res.line;
+        if (res.result === 'leave') { this.closePassengerDialog(true); this.msg('যাত্রী চলে গেল—আরেকজন খুঁজুন।'); }
+        else if (res.result === 'counter') { d.counter = Math.max(20, Math.round((d.counter + d.passenger.offer) / 2 / 5) * 5); this.renderPassengerDialog(); }
+        else this.confirmPassengerRide(res.fare);
+      };
+    }
+  }
+  closePassengerDialog(markUsed = false) {
+    const panel = this.hudEl.querySelector('#roadside-ride-dialog'); if (panel) panel.remove();
+    if (markUsed && this.waiter?.ref) { this.waiter.ref.used = true; this.waiter.ref.mesh.visible = false; }
+    this.dialogOpen = false; this.dialog = null; this.waiter = null;
+  }
+  confirmPassengerRide(fare) {
+    const d = this.dialog; if (!d) return;
+    if (this.waiter?.ref) { this.waiter.ref.used = true; this.waiter.ref.mesh.visible = false; }
+    const panel = this.hudEl.querySelector('#roadside-ride-dialog'); if (panel) panel.remove();
+    this.dialogOpen = false; this.dialog = null; this.model.passenger.visible = true;
+    const km = d.km || 1.5, meters = gameMeters(km);
+    this.passengerRoute = { destination: d.destination, fare, meters, startZ: this.p.z, elapsed: 0, expected: meters / 5.5 + 20, sat: 100, name: d.passenger.name };
+    this.L = meters; this.stopT = 0; this.freeTrips++; this.refs.near.textContent = `যাত্রী উঠেছে • গন্তব্য ${d.destination.name}`;
+    this.msg(`ভাড়া ঠিক ৳${fare} • ${d.destination.name} চলুন!`, 2400);
+  }
+  updatePassengerTrip(dt) {
+    const r = this.passengerRoute; if (!r) return;
+    r.elapsed += dt;
+    if (this.collisions > 0) r.sat = Math.max(0, 100 - this.collisions * 12 - this.fines * 0.08);
+    const progress = Math.max(0, Math.min(1, Math.abs(this.p.z - r.startZ) / r.meters));
+    if (progress >= 1 && Math.abs(this.p.speed) < 1.8) this.stopT += dt; else this.stopT = 0;
+    if (this.stopT > 1.0) {
+      const bonus = r.sat >= 90 ? Math.round(r.fare * 0.12) : 0;
+      const payout = Math.max(0, r.fare + bonus - Math.min(this.fines, r.fare));
+      if (this.cb.onFarePaid) this.cb.onFarePaid(payout, r.destination.name);
+      this.model.passenger.visible = false; this.passengerRoute = null; this.L = 1e9; this.stopT = 0;
+      this.refs.passengers.textContent = this.freeTrips; this.refs.earned.textContent = (Number(this.refs.earned.textContent) || 0) + payout;
+      this.refs.near.textContent = `যাত্রী পৌঁছে গেছে • ৳${payout} আয়`; this.msg(`গন্তব্যে পৌঁছেছেন! ভাড়া ৳${payout} পেয়েছেন 🎉`, 3200);
+    }
+    if (r.elapsed > r.expected * 1.8) { r.sat = Math.max(0, r.sat - dt * 2); if (r.sat <= 0) { this.model.passenger.visible = false; this.passengerRoute = null; this.L = 1e9; this.msg('যাত্রী বিরক্ত হয়ে নেমে গেছেন!'); } }
   }
   hit(rel, kind) {
     const st = this.stats, tm = this.cfg.trait === 'gentle' ? 1.6 : 1;
@@ -268,11 +342,8 @@ export class DriveGame {
   updateHud() {
     const r = this.refs, p = this.p;
     r.speed.textContent = Math.round(Math.abs(p.speed) * 3.6);
-    if (r.score) r.score.textContent = String(this.score);
-    if (r.combo) r.combo.textContent = 'x' + this.combo;
-    if (r.event) r.event.textContent = this.lastEvent;
     r.time.textContent = this.limit ? fmtTime(this.limit - this.elapsed) : fmtTime(this.elapsed);
-    if (this.free) { r.rem.textContent = Math.round(-p.z) + ' m'; return; }
+    if (this.free) { if (this.passengerRoute) { const left = Math.max(0, this.passengerRoute.meters - Math.abs(p.z - this.passengerRoute.startZ)); r.rem.textContent = Math.round(left) + ' m'; r.near.textContent = `গন্তব্য: ${this.passengerRoute.destination.name} • ${Math.round(left)} মিটার বাকি • থামুন`; } else r.rem.textContent = Math.round(-p.z) + ' m'; return; }
     r.batt.textContent = Math.round(this.battery) + '%'; r.sat.textContent = Math.round(this.sat) + '%'; r.fare.textContent = this.cfg.fare ?? this.cfg.reward ?? 0;
     const rem = Math.max(0, this.L + p.z); r.rem.textContent = Math.round(rem) + ' m';
     const prog = clamp(-p.z / this.L, 0, 1); r.prog.style.width = prog * 100 + '%';
@@ -284,15 +355,13 @@ export class DriveGame {
     if (this.done) return; this.done = true; audio.engine(false);
     const used = this.battStart - this.battery;
     const t = { collisions: this.collisions, sat: Math.round(this.sat), elapsed: this.elapsed, battUsed: used, meters: this.L };
-    const arcadeBonus = Math.floor(this.score * 0.35);
     const objectives = evaluateObjectives(this.cfg.obj || [], t), allOk = objectives.every((o) => o.ok);
     const r = { kind: this.cfg.kind, title: this.cfg.title, pickup: this.cfg.pickup, dest: this.cfg.dest, id: this.cfg.id, elapsed: this.elapsed, sat: t.sat, collisions: this.collisions, fines: this.fines, battUsed: used, battery: this.battery, meters: this.L, objectives, allOk, fare: 0, tip: 0, reward: 0, payout: 0 };
     if (this.cfg.kind === 'ride') {
       r.fare = this.cfg.fare; r.tip = t.sat >= 90 ? Math.round(r.fare * 0.15) : t.sat >= 75 ? Math.round(r.fare * 0.05) : 0;
       r.reward = allOk ? this.cfg.reward || 0 : 0; r.payout = Math.max(0, r.fare + r.tip - this.fines) + r.reward;
     } else { r.reward = allOk ? this.cfg.reward : 0; r.payout = r.reward; }
-    r.arcadeScore = this.score; r.nearMisses = this.nearMisses; r.bestCombo = this.bestCombo;
-    r.payout += arcadeBonus; r.perfect = this.collisions === 0 && t.sat >= 90;
+    r.perfect = this.collisions === 0 && t.sat >= 90;
     this.cb.onFinish(r);
   }
 }
