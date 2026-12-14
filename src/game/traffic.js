@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { rand, randInt, pick, clamp } from '../core/util.js';
-import { LANES_SAME, LANES_ONC } from './world.js';
+import { LANES_SAME, LANES_ONC, roadCenterX, roadYaw } from './world.js';
 import { makePerson } from './rickshawModel.js';
 import { carpetTex } from './textures.js';
 
@@ -98,7 +98,7 @@ export class Traffic {
   }
   get target() { return Math.round(this.diff.vehicles * this.qm * 1.22); }
   /** Fill the road with traffic ahead before the trip starts. */
-  prime(pz) { for (let i = 0; i < this.target * 1.6; i++) if (this.list.length < this.target) this.spawnVehicle(pz, false, true); for (let i = 0; i < 5; i++) this.spawnObstacle(pz); }
+  prime(pz) { for (let i = 0; i < this.target * 1.6; i++) if (this.list.length < this.target) this.spawnVehicle(pz, false, true); for (let i = 0; i < 4; i++) this.spawnObstacle(pz, -4.5); }
   clear() { for (const e of this.list) this.scene.remove(e.mesh); this.list.length = 0; }
   lanePicked(dir, z, w, l) {
     const lanes = dir < 0 ? LANES_SAME : LANES_ONC;
@@ -113,29 +113,32 @@ export class Traffic {
     const K = KINDS[kind], onc = Math.random() < 0.38; const dir = onc ? 1 : -1;
     const z = pz + (behind ? rand(40, 70) : -(near ? rand(25, 200) : rand(150, 240)));
     const x = this.lanePicked(dir, z, K.w, K.l); if (x === null) return;
-    const mesh = makeVehicle(kind); if (onc) mesh.rotation.y = Math.PI;
-    mesh.position.set(x, 0, z); this.scene.add(mesh);
+    const mesh = makeVehicle(kind); mesh.rotation.y = roadYaw(z) + (onc ? Math.PI : 0);
+    mesh.position.set(roadCenterX(z) + x, 0, z); this.scene.add(mesh);
     const cruise = rand(K.v[0], K.v[1]) * this.diff.speedMul;
     this.list.push({ type: 'veh', kind, mesh, x, z, w: K.w, l: K.l, dir, cruise, speed: cruise });
   }
-  spawnObstacle(pz) {
+  spawnObstacle(pz, playerX = -4.5) {
     const kind = pick(['cone', 'cone', 'cart', 'pothole', 'pothole']); const O = OBS[kind];
-    const z = pz - rand(120, 240); const x = pick([...LANES_SAME, ...LANES_SAME, ...LANES_ONC]) + rand(-0.8, 0.8);
+    const z = pz - rand(120, 240);
+    // Keep the driver's current lane clear; hazards remain visible in adjacent lanes.
+    const safeLanes = [...LANES_SAME, ...LANES_ONC].filter(lane => Math.abs(lane - playerX) >= 2.35);
+    const x = pick(safeLanes) + rand(-0.45, 0.45);
     if (this.list.some((e) => Math.abs(e.x - x) < 2.5 && Math.abs(e.z - z) < 14)) return;
-    const mesh = makeObstacle(kind); mesh.position.set(x, 0, z); this.scene.add(mesh);
+    const mesh = makeObstacle(kind); mesh.position.set(roadCenterX(z) + x, 0, z); mesh.rotation.y = roadYaw(z); this.scene.add(mesh);
     this.list.push({ type: 'obs', kind, mesh, x, z, w: O.w, l: O.l, solid: O.solid, speed: 0, dir: 0 });
   }
   spawnPed(pz) {
     const left = Math.random() < 0.5, z = pz - rand(42, 118);
     const mesh = makePerson(pick([0x2a6f4e, 0xb23a5a, 0x335c99, 0xd0a020, 0x6b4a8a])); mesh.scale.setScalar(1.15);
-    const x0 = left ? -11.2 : 11.2; mesh.position.set(x0, 0.2, z); mesh.rotation.y = left ? -Math.PI / 2 : Math.PI / 2; this.scene.add(mesh);
+    const x0 = left ? -11.2 : 11.2; mesh.position.set(roadCenterX(z) + x0, 0.2, z); mesh.rotation.y = left ? -Math.PI / 2 : Math.PI / 2; this.scene.add(mesh);
     this.list.push({ type: 'ped', kind: 'ped', mesh, x: x0, z, w: 0.6, l: 0.6, vx: (left ? 1 : -1) * rand(1.0, 1.75), speed: 0, dir: 0, t: Math.random() * 6 });
   }
   /** Advance AI. player = {x,z,speed,yaw}. */
   update(dt, p) {
     const n = this.list.filter((e) => e.type === 'veh').length, o = this.list.filter((e) => e.type === 'obs').length;
     if (n < this.target && Math.random() < 3 * dt) this.spawnVehicle(p.z);
-    if (o < Math.round(this.diff.obstacles * this.qm) && Math.random() < 2 * dt) this.spawnObstacle(p.z);
+    if (o < Math.round(this.diff.obstacles * this.qm) && Math.random() < 2 * dt) this.spawnObstacle(p.z, p.x);
     this.pedTimer += dt; if (this.pedTimer > 1 / Math.max(0.01, this.diff.ped * this.qm * 3.0)) { this.pedTimer = 0; this.spawnPed(p.z); }
     const pvz = -p.speed * Math.cos(p.yaw);
     for (let i = this.list.length - 1; i >= 0; i--) {
@@ -154,10 +157,10 @@ export class Traffic {
         let target = e.cruise;
         if (gap < 2.5 + e.speed * 1.2) target = gap < 2.2 ? 0 : clamp(ls + (gap - 2.5) * 0.8, 0, e.cruise);
         e.speed += clamp(target - e.speed, -9 * dt, 2.5 * dt);
-        e.z += e.dir * e.speed * dt; e.mesh.position.z = e.z;
+        e.z += e.dir * e.speed * dt; e.mesh.position.set(roadCenterX(e.z) + e.x, 0, e.z); e.mesh.rotation.y = roadYaw(e.z) + (e.dir > 0 ? Math.PI : 0);
         if ((e.dir < 0 && e.z - p.z > 90) || (e.dir > 0 && e.z - p.z > 70)) this.remove(i);
       } else if (e.type === 'ped') {
-        e.x += e.vx * dt; e.t += dt * 6; e.mesh.position.x = e.x; e.mesh.position.y = 0.2 + Math.abs(Math.sin(e.t)) * 0.035;
+        e.x += e.vx * dt; e.t += dt * 6; e.mesh.position.x = roadCenterX(e.z) + e.x; e.mesh.position.y = 0.2 + Math.abs(Math.sin(e.t)) * 0.035;
         const walk = e.mesh.userData.walkParts;
         if (walk) {
           const swing = Math.sin(e.t) * 0.48;
@@ -171,9 +174,25 @@ export class Traffic {
     }
   }
   remove(i) { const e = this.list[i]; this.scene.remove(e.mesh); this.list.splice(i, 1); }
+  /** Award once when a vehicle passes close enough to be tense but without contact. */
+  nearMiss(p) {
+    const events = [];
+    for (const e of this.list) {
+      if (e.type !== 'veh') continue;
+      const longitudinal = Math.abs(e.z - p.z);
+      const lateral = Math.abs(e.x - p.x) - (e.w / 2 + 0.72);
+      const passed = (e.dir < 0 && e.z > p.z - 1.2) || (e.dir > 0 && e.z < p.z + 1.2);
+      if (!e.nearMissAwarded && longitudinal < (e.l / 2 + 1.8) && lateral > 0.12 && lateral < 1.5 && passed) {
+        e.nearMissAwarded = true; events.push({ gap: lateral, kind: e.kind });
+      }
+    }
+    return events;
+  }
+
   /** Collision against the player (3 circles along the heading). Returns list of hit events. */
   collide(p, cooldownOk) {
-    const f = { x: -Math.sin(p.yaw), z: -Math.cos(p.yaw) }, pts = [-1.1, 0, 1.1].map((k) => ({ x: p.x + f.x * k, z: p.z + f.z * k })), r = 0.62, hits = [];
+    const worldYaw = p.yaw + roadYaw(p.z);
+    const f = { x: -Math.sin(worldYaw), z: -Math.cos(worldYaw) }, pts = [-1.1, 0, 1.1].map((k) => ({ x: p.x + f.x * k, z: p.z + f.z * k })), r = 0.62, hits = [];
     for (let i = this.list.length - 1; i >= 0; i--) {
       const e = this.list[i]; if (Math.abs(e.z - p.z) > e.l / 2 + 4) continue;
       const hx = e.w / 2, hz = e.l / 2; let pushed = false;

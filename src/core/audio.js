@@ -213,10 +213,12 @@ class AudioSys {
     else this.noiseBurst(0.7 + Math.random() * 0.5, 0.007, 'bandpass', 1250, 0.55, Math.random() * 1.8 - 0.9);
   }
 
-  horn(vol = 0.85, dur = 0.22) {
-    this.tone(420, dur, 'square', 0.16 * vol);
-    this.tone(520, dur * 0.92, 'triangle', 0.12 * vol);
-    this.tone(630, dur * 0.72, 'sine', 0.055 * vol);
+  horn(vol = 1, dur = 0.28) {
+    // Clear, layered two-tone road horn; resume a suspended context on the user's press.
+    if (this.ctx?.state === 'suspended') this.ctx.resume().catch(() => {});
+    this.tone(410, dur, 'sawtooth', 0.19 * vol);
+    this.tone(500, dur, 'square', 0.12 * vol);
+    this.tone(615, dur * 0.72, 'triangle', 0.045 * vol);
   }
 
   crash() {

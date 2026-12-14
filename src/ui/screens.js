@@ -140,7 +140,7 @@ export const screens = {
     if (r.reward || (r.objectives || []).length) rows.push(['Objective reward', fmtMoney(r.reward)]);
     return `<section class="screen overlay"><div class="dialog wide"><h2>${r.kind === 'challenge' && !r.allOk ? '❌ Challenge Failed' : '🎉 Trip Complete!'}</h2><p class="sub">${esc(r.title)}</p>
       ${rows.map(([a, b]) => `<div class="kv"><span>${a}</span><b>${b}</b></div>`).join('')}<div class="kv total"><span>Earned</span><b>${fmtMoney(r.payout)}</b></div>
-      <div class="kv"><span>Satisfaction</span><b>${r.sat}%</b></div><div class="kv"><span>Collisions</span><b>${r.collisions}</b></div><div class="kv"><span>Time</span><b>${fmtTime(r.elapsed)}</b></div><div class="kv"><span>Battery used</span><b>${Math.round(r.battUsed)}%</b></div>
+      <div class="kv"><span>Driving score</span><b>⭐ ${r.score || 0} pts (${r.nearMisses || 0} near-misses)</b></div><div class="kv"><span>Satisfaction</span><b>${r.sat}%</b></div><div class="kv"><span>Collisions</span><b>${r.collisions}</b></div><div class="kv"><span>Time</span><b>${fmtTime(r.elapsed)}</b></div><div class="kv"><span>Battery used</span><b>${Math.round(r.battUsed)}%</b></div>
       ${r.objectives.length ? `<h4>Objectives</h4>${r.objectives.map((o) => `<div class="obj ${o.ok ? 'ok' : 'no'}">${o.ok ? '✔' : '✖'} ${esc(o.text)}</div>`).join('')}` : ''}
       ${app.newAch.length ? `<div class="card"><b>🎖 Achievement unlocked!</b>${app.newAch.map((a) => `<small>${esc(a)} (+৳100)</small>`).join('')}</div>` : ''}
       <button class="btn big green" data-act="again">↻ Another ride</button><button class="btn alt" data-go="garage">🔧 Garage</button><button class="btn alt" data-go="menu">🏠 Menu</button></div></section>`;

@@ -10,6 +10,27 @@ export const WALK_EDGE = 13;     // sidewalk outer edge
 export const LANES_SAME = [-7.5, -4.5, -1.5];   // direction of travel: -Z
 export const LANES_ONC = [1.5, 4.5, 7.5];       // oncoming: +Z
 
+// Shared centerline: gentle bends and tighter S-curves in the main drivable road.
+export const roadCenterX = (z) => 3.2 * Math.sin(z / 145) + 1.15 * Math.sin(z / 48);
+export const roadYaw = (z) => Math.atan((3.2 / 145) * Math.cos(z / 145) + (1.15 / 48) * Math.cos(z / 48));
+
+function curvedStrip(width, material, centerZ, span = 600, y = 0.018) {
+  const positions = [], uvs = [], indices = [];
+  const steps = 300;
+  const baseX = roadCenterX(centerZ);
+  for (let i = 0; i <= steps; i++) {
+    const localZ = -span / 2 + span * i / steps, globalZ = centerZ + localZ;
+    const x = roadCenterX(globalZ) - baseX;
+    const dx = roadCenterX(globalZ + 0.5) - roadCenterX(globalZ - 0.5);
+    const dz = 1, len = Math.hypot(dx, dz), nx = dz / len, nz = -dx / len;
+    positions.push(x + nx * width / 2, y, localZ + nz * width / 2, x - nx * width / 2, y, localZ - nz * width / 2);
+    uvs.push(0, i / 8, 1, i / 8);
+    if (i < steps) { const k = i * 2; indices.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
+  }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2)); geo.setIndex(indices); geo.computeVertexNormals();
+  return new THREE.Mesh(geo, material);
+}
+
 function roadRibbon(points, width, material) {
   const curve = new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(p[0], 0.018, p[1])));
   const samples = curve.getPoints(28), verts = [], indices = [];
@@ -74,13 +95,12 @@ export class World {
 
     const rt = roadTex(); rt.repeat.set(1, 600 / 24);
     this.roadMat = new THREE.MeshStandardMaterial({ map: rt, roughness: 0.95, metalness: 0.02 });
-    this.road = new THREE.Mesh(new THREE.PlaneGeometry(18, 600), this.roadMat);
-    this.road.rotation.x = -Math.PI / 2; scene.add(this.road);
+    this.road = curvedStrip(18, this.roadMat, 0, 600, 0.018); scene.add(this.road);
     this.ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 600), new THREE.MeshStandardMaterial({ color: 0x4d5a45, roughness: 1 }));
     this.ground.rotation.x = -Math.PI / 2; this.ground.position.y = -0.02; scene.add(this.ground);
     const walkMat = new THREE.MeshStandardMaterial({ color: 0xa8a49c, roughness: 0.9 });
-    this.walks = [-1, 1].map((s) => { const m = new THREE.Mesh(new THREE.BoxGeometry(WALK_EDGE - ROAD_HALF, 0.22, 600), walkMat); m.userData.s = s; scene.add(m); return m; });
-    this.median = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.45, 600), new THREE.MeshStandardMaterial({ color: 0x8d8d88, roughness: 0.9 })); scene.add(this.median);
+    this.walks = [-1, 1].map((s) => { const m = curvedStrip(WALK_EDGE - ROAD_HALF, walkMat, 0, 600, 0.11); m.userData.s = s; scene.add(m); return m; });
+    this.median = curvedStrip(0.7, new THREE.MeshStandardMaterial({ color: 0x8d8d88, roughness: 0.9 }), 0, 600, 0.22); scene.add(this.median);
     this.zebras = [];
 
     // shared chunk materials
@@ -91,7 +111,7 @@ export class World {
     this.poleMat = new THREE.MeshStandardMaterial({ color: 0x555a60 });
     this.trunkMat = new THREE.MeshStandardMaterial({ color: 0x5b3b22 }); this.leafMat = new THREE.MeshStandardMaterial({ color: 0x2f7d32, roughness: 1 });
     this.chunks = [];
-    this.weather = 'clear'; this.weatherClock = 0; this.rainClock = 0;
+    this.weather = 'clear'; this.weatherClock = 0; this.rainClock = 0; this.stripSnap = null;
     const rainGeo = new THREE.BufferGeometry(); const rainPos = new Float32Array(420 * 3);
     for (let i = 0; i < 420; i++) { rainPos[i*3] = (Math.random()-0.5)*34; rainPos[i*3+1] = Math.random()*22; rainPos[i*3+2] = -Math.random()*100; }
     rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
@@ -325,7 +345,7 @@ export class World {
     return { group, blds, signs, props, pedestrians, waiters, z: 0 };
   }
   fillChunk(c, z) {
-    c.z = z; c.group.position.z = z;
+    c.z = z; c.group.position.set(roadCenterX(z), 0, z);
     for (const w of (c.waiters || [])) { w.used = false; w.mesh.visible = true; }
     for (const b of c.blds) {
       const w = rand(8, 14), d = rand(10, 18), h = rand(10, 38);
@@ -346,9 +366,15 @@ export class World {
   }
   follow(pz) {
     const snap = Math.round(pz / 24) * 24;
-    this.road.position.z = snap; this.ground.position.z = pz; this.median.position.set(0, 0.22, snap);
-    for (const w of this.walks) w.position.set(w.userData.s * (ROAD_HALF + (WALK_EDGE - ROAD_HALF) / 2), 0.11, snap);
-    this.sky.position.set(0, 0, pz);
+    // Rebuild curved strips around the moving player so the road keeps its bend over long runs.
+    if (this.stripSnap !== snap) {
+      const rebuild = (mesh, width, y, side = 0) => { const old = mesh.geometry; mesh.geometry = curvedStrip(width, mesh.material, snap, 600, y).geometry; old.dispose(); mesh.position.set(roadCenterX(snap) + side, 0, snap); };
+      rebuild(this.road, 18, 0.018); rebuild(this.median, 0.7, 0.22);
+      for (const w of this.walks) rebuild(w, WALK_EDGE - ROAD_HALF, 0.11, w.userData.s * (ROAD_HALF + (WALK_EDGE - ROAD_HALF) / 2));
+      this.stripSnap = snap;
+    }
+    this.ground.position.set(roadCenterX(pz), -0.02, pz);
+    this.sky.position.set(roadCenterX(pz), 0, pz);
   }
   update(pz, dt) {
     this.follow(pz);
@@ -408,7 +434,7 @@ export class World {
     banner.position.set(-4.7, 5.6, 0); g.add(banner);
     const zone = new THREE.Mesh(new THREE.PlaneGeometry(9, 14), new THREE.MeshBasicMaterial({ color: new THREE.Color(color), transparent: true, opacity: 0.3, depthWrite: false }));
     zone.rotation.x = -Math.PI / 2; zone.position.set(-4.7, 0.05, 0); if (zoneOn) g.add(zone);
-    g.position.z = z; this.scene.add(g); this.markers.push(g); return g;
+    g.position.set(roadCenterX(z), 0, z); g.rotation.y = roadYaw(z); this.scene.add(g); this.markers.push(g); return g;
   }
   addDestinationBeacon(z,name) {
     const g=new THREE.Group();
@@ -416,10 +442,10 @@ export class World {
     const pole=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,3.4,12),new THREE.MeshBasicMaterial({color:0x2bff91,transparent:true,opacity:.8}));pole.position.set(-4.5,1.7,0);g.add(pole);
     const beacon=new THREE.Mesh(new THREE.OctahedronGeometry(.58,1),new THREE.MeshStandardMaterial({color:0xcaffdc,emissive:0x20ff86,emissiveIntensity:2.2,roughness:.2}));beacon.position.set(-4.5,3.8,0);g.add(beacon);
     const board=roadsideBoard('DESTINATION',name);board.scale.setScalar(.72);board.position.set(4.8,0,0);g.add(board);
-    g.position.z=z;this.scene.add(g);this.markers.push(g);return g;
+    g.position.set(roadCenterX(z),0,z);g.rotation.y=roadYaw(z);this.scene.add(g);this.markers.push(g);return g;
   }
   addZebra(z) {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(18, 4), new THREE.MeshBasicMaterial({ map: zebraTex(), transparent: true, depthWrite: false }));
-    m.rotation.x = -Math.PI / 2; m.rotation.z = Math.PI / 2; m.position.set(0, 0.03, z); this.scene.add(m); this.zebras.push(m);
+    m.rotation.x = -Math.PI / 2; m.rotation.z = Math.PI / 2; m.position.set(roadCenterX(z), 0.03, z); m.rotation.y = roadYaw(z); this.scene.add(m); this.zebras.push(m);
   }
 }
