@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { roadTex, zebraTex, facadeTex, facadeLit, signTex, SIGN_COUNT, bannerTex } from './textures.js';
 import { rand, randInt, clamp, lerp } from '../core/util.js';
+import { makePerson } from './rickshawModel.js';
 
 // ILLUSTRATIVE 3D scenery: a procedurally generated two-way Dhaka-style avenue (lanes, median, sidewalks,
 // shops, trees, street lights). It is NOT built from OpenStreetMap geometry - see README.
@@ -64,7 +65,7 @@ export class World {
     this.markers = [];
   }
   makeChunk() {
-    const group = new THREE.Group(), blds = [], signs = [];
+    const group = new THREE.Group(), blds = [], signs = [], pedestrians = [];
     for (const s of [-1, 1]) for (let i = 0; i < 4; i++) {
       const b = new THREE.Mesh(this.bgeo, this.bmats[0]); group.add(b); blds.push({ m: b, s, i });
       const sg = new THREE.Mesh(this.sgeo, this.smats[0]); group.add(sg); signs.push({ m: sg, s, i });
@@ -213,7 +214,19 @@ export class World {
       const handle = new THREE.Mesh(new THREE.BoxGeometry(.48,.045,.05),this.poleMat); handle.position.set(0,.78,-.42); bike.add(handle);
       bike.position.set(side*(WALK_EDGE-3.2),0,-CHUNK/2+17); group.add(bike);
     }
-    return { group, blds, signs, props, z: 0 };
+
+    // Sidewalk pedestrians: two per chunk, walking parallel to traffic so the
+    // sidewalks feel occupied without placing every pedestrian in the road.
+    const pedestrianShirts = [0x2a6f4e, 0xb23a5a, 0x335c99, 0xd0a020, 0x6b4a8a, 0x8b5a35];
+    for (const side of [-1, 1]) {
+      const person = makePerson(pedestrianShirts[randInt(0, pedestrianShirts.length - 1)]);
+      person.scale.setScalar(rand(0.88, 1.02));
+      person.position.set(side * rand(10.2, 11.9), 0.02, -rand(13, 48));
+      person.rotation.y = side < 0 ? 0 : Math.PI;
+      group.add(person);
+      pedestrians.push({ mesh: person, phase: rand(0, Math.PI * 2), baseX: person.position.x, baseZ: person.position.z, side, pace: rand(0.7, 1.15) });
+    }
+    return { group, blds, signs, props, pedestrians, z: 0 };
   }
   fillChunk(c, z) {
     c.z = z; c.group.position.z = z;
@@ -249,6 +262,20 @@ export class World {
     const a = this.rain.geometry.attributes.position;
     if (raining) { for (let i=0;i<a.count;i++) { a.array[i*3+1] -= 17*dt; a.array[i*3+2] += 2*dt; if (a.array[i*3+1] < 0) { a.array[i*3+1] = 16+Math.random()*6; a.array[i*3+2] = -Math.random()*90; } } a.needsUpdate = true; }
     this.rain.position.z = pz;
+    // Subtle, continuous walking cycle and short sidewalk pacing loop.
+    for (const chunk of this.chunks) for (const ped of chunk.pedestrians || []) {
+      ped.phase += dt * 5.2 * ped.pace;
+      const walk = ped.mesh.userData.walkParts;
+      if (walk) {
+        const swing = Math.sin(ped.phase) * 0.34;
+        if (walk.legs.length) { walk.legs[0].rotation.x = swing; walk.legs[1].rotation.x = -swing; }
+        walk.arms[0].rotation.x = -swing * 0.65; walk.arms[1].rotation.x = swing * 0.65;
+        walk.torso.rotation.z = Math.sin(ped.phase * 0.5) * 0.018;
+      }
+      ped.mesh.position.z = ped.baseZ + Math.sin(ped.phase * 0.18) * 2.1;
+      ped.mesh.position.x = ped.baseX + Math.sin(ped.phase * 0.11) * 0.18;
+      ped.mesh.position.y = 0.02 + Math.abs(Math.sin(ped.phase)) * 0.018;
+    }
     const minZ = Math.min(...this.chunks.map((c) => c.z));
     for (const c of this.chunks) if (c.z - pz > CHUNK * 1.6) this.fillChunk(c, minZ - CHUNK);
   }
