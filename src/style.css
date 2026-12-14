@@ -113,3 +113,5 @@ input[type=checkbox]{width:24px;height:24px}
 .career-strip{background:rgba(8,24,38,.88);border:1px solid #54c5ad66;border-radius:12px;padding:9px;color:#e1fff5;font-size:12px;text-align:center;margin-top:8px}
 .advanced-status{position:absolute;top:112px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#102b3de8;color:#e4fff8;border:1px solid #54c5ad66;border-radius:20px;padding:5px 12px;font-size:12px;pointer-events:none;z-index:3}
 .rain-overlay{display:none;position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(110deg,transparent 0 29px,#c7e7ff30 30px,transparent 32px 63px);background-size:180px 220px;animation:monsoon .35s linear infinite;opacity:.55}.rain-overlay.active{display:block}@keyframes monsoon{to{background-position:-80px 220px}}
+.ride-dialog{top:auto;bottom:16%;transform:translateX(-50%);width:min(86vw,370px)}
+.ride-dialog-card{background:rgba(15,27,35,.94)}

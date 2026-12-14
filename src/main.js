@@ -118,8 +118,8 @@ const A = {
   setDiff: (el) => { app.setup.diff = +el.dataset.v; app.render(); },
   setTod: (el) => { app.setup.tod = +el.dataset.v; app.render(); },
   openSetup: (el) => { app.setup.mode = el.dataset.v; app.go('setup', { mode: el.dataset.v }); },
-  startFree: () => app.launch({ kind: 'free', title: 'Free Ride', diff: app.setup.diff, tod: app.setup.tod, obj: [] }),
-  requestPassenger: () => { const s = app.setup; app.openNegotiation(app.makeCfg(byId[s.pickup], byId[s.dest]), null); },
+  startFree: () => app.launch({ kind: 'free', title: 'Free Ride', pickup: byId[app.setup.pickup], diff: app.setup.diff, tod: app.setup.tod, obj: [] }),
+  requestPassenger: () => { const s = app.setup; app.launch({kind:'free',title:'Roadside Passenger Career',pickup:byId[s.pickup],diff:s.diff,tod:s.tod,obj:[]}); },
   startMission: (el) => {
     const m = MISSIONS.find((x) => x.id === el.dataset.v); app.setup.diff = m.diff; app.setup.tod = m.tod;
     app.openNegotiation(app.makeCfg(byId[m.from], byId[m.to], { diff: m.diff, tod: m.tod }), m);

@@ -38,8 +38,8 @@ export const screens = {
   <section class="screen panel">${head(isBn(d) ? 'গেম মোড' : 'Game Modes', d, 'menu')}
     <div class="scroll">
       <button class="mode" data-go="missions" data-p='{"tab":"career"}'><span>🏆</span><div><b>${isBn(d) ? 'ক্যারিয়ার মোড' : 'Career Mode'}</b><small>${isBn(d) ? 'লক্ষ্য ও পুরস্কারসহ ১২টি গল্পভিত্তিক মিশন' : '12 story missions with objectives and rewards'}</small></div></button>
-      <button class="mode" data-act="openSetup" data-v="free"><span>🛺</span><div><b>${isBn(d) ? 'মুক্ত ভ্রমণ' : 'Free Ride'}</b><small>${isBn(d) ? 'যাত্রী ছাড়াই শহরের রাস্তায় ঘুরুন' : 'Cruise the avenue — no passengers, no pressure'}</small></div></button>
-      <button class="mode" data-act="openSetup" data-v="ride"><span>🧍</span><div><b>${isBn(d) ? 'যাত্রী মিশন' : 'Passenger Mission'}</b><small>${isBn(d) ? 'ভাড়া ঠিক করে যাত্রীকে নিরাপদে পৌঁছে দিন' : 'Pick a route, negotiate the fare, deliver safely'}</small></div></button>
+      <button class="mode" data-act="openSetup" data-v="free"><span>🛺</span><div><b>${isBn(d) ? 'মুক্ত ভ্রমণ' : 'Free Ride'}</b><small>${isBn(d) ? 'রাস্তার যাত্রী তুলুন, ভাড়া আয় করুন' : 'Find real roadside passengers • earn fares • survive traffic'}</small></div></button>
+      <button class="mode" data-act="openSetup" data-v="ride"><span>🧍</span><div><b>${isBn(d) ? 'যাত্রী মিশন' : 'Passenger Mission'}</b><small>${isBn(d) ? 'ভাড়া ঠিক করে যাত্রীকে নিরাপদে পৌঁছে দিন' : 'Start in your chosen area and pick up passengers on the street'}</small></div></button>
       <button class="mode" data-go="police"><span>👮</span><div><b>${isBn(d) ? 'ট্রাফিক পুলিশ' : 'Traffic Police'}</b><small>${isBn(d) ? 'মোড় নিয়ন্ত্রণ করুন, বেতন ও পুরস্কার অর্জন করুন' : 'Run an intersection, earn a salary, upgrade the city'}</small></div></button>
       <button class="mode" data-go="missions" data-p='{"tab":"challenges"}'><span>⚡</span><div><b>Challenge Mode</b><small>Timed, no-collision and efficiency challenges</small></div></button>
     </div></section>`,
@@ -52,11 +52,10 @@ export const screens = {
       info = `<div class="card info"><div class="kv"><span>Real road distance (estimate)</span><b>${km.toFixed(1)} km</b></div><div class="kv"><span>Playable 3D trip</span><b>${m} m</b></div><div class="kv"><span>Standard fare</span><b>${fmtMoney(fairFare(km))}</b></div><div class="kv"><span>Approx. battery use</span><b>~${Math.round(m * 0.02 * vehicleStats(d.upgrades).energyFactor)}%</b></div><p class="note">Battery now: ${Math.round(d.battery)}%</p></div>`;
     }
     return `<section class="screen panel">${head(free ? 'Free Ride' : 'Passenger Mission', d, 'modes')}<div class="scroll">
-      ${free ? '' : `<label class="field">Pickup<select data-change="setPickup">${locOpts(s.pickup)}</select></label>
-      <label class="field">Destination<select data-change="setDest">${locOpts(s.dest)}</select></label>`}
-      <h4>Difficulty</h4>${diffChips(d, s.diff)}<h4>Time of day</h4>${todChips(s.tod)}${info}
-      <button class="btn big green" data-act="${free ? 'startFree' : 'requestPassenger'}" ${!free && s.pickup === s.dest ? 'disabled' : ''}>${free ? '🛺 Start Free Ride' : '📞 Find a Passenger'}</button>
-      ${!free && s.pickup === s.dest ? '<p class="note bad">Pickup and destination must differ.</p>' : ''}</div></section>`;
+      <label class="field">Where do you want to start?<select data-change="setPickup">${locOpts(s.pickup)}</select></label>
+      <h4>Difficulty</h4>${diffChips(d, s.diff)}<h4>Time of day</h4>${todChips(s.tod)}
+      <button class="btn big green" data-act="${free ? 'startFree' : 'requestPassenger'}" >${free ? '🛺 Start Free Ride' : '🛺 Find passengers on the road'}</button>
+      </div></section>`;
   },
 
   negotiate: ({ d, app }) => {

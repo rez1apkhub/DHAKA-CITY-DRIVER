@@ -1,0 +1,6 @@
+# V14 — Roadside Career & Traffic Pressure
+Based on V13. Stronger procedural S curves, rear traffic spawning, a subset of late-braking drivers, rear horn warnings, selected starting area used in fare calculations, destination chosen by passenger, roadside stop requirement, simple boarding movement, timed safe-delivery bonus and origin updated after delivery. Standard Rickshaw Free Ride and Passenger Mission menu now both enter roadside career; fixed story missions retain their existing flow. PWA cache version changed.
+
+Limitations: districts are logical origins on a shared procedural corridor, not distinct geographically accurate connected maps. Boarding is a simple interpolated movement, not skeletal animation. Fare negotiation still uses a compact on-screen control and optional browser speech. Not every vehicle crashes; late-braking subset can. No live WebGL or Android test performed. npm build failed because Vite is not installed. Seven Node logic tests passed and all source JS syntax checks passed; tests do not prove runtime integration.
+
+Manual checks after deployment: choose Nilkhet, stop in middle lane for rear traffic, check impact/damage, drive around S bends, stop on left next to waving NPC, negotiate, watch boarding, deliver before timer, verify next fare origin. Clear old service worker if old version appears.

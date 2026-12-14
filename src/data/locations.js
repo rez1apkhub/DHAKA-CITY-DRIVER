@@ -2,6 +2,7 @@
 // (entered from general knowledge, NOT fetched from OpenStreetMap at build time - verify
 // before using for navigation). The Map screen draws them on OpenStreetMap tiles.
 export const LOCATIONS = [
+  { id: 'nilkhet', name: 'Nilkhet', lat: 23.7336, lng: 90.3859 },
   { id: 'shyamoli', name: 'Shyamoli', lat: 23.7745, lng: 90.3654 },
   { id: 'mohammadpur', name: 'Mohammadpur', lat: 23.7581, lng: 90.3593 },
   { id: 'asad-gate', name: 'Asad Gate', lat: 23.7676, lng: 90.3722 },

@@ -11,8 +11,8 @@ export const LANES_SAME = [-7.5, -4.5, -1.5];   // direction of travel: -Z
 export const LANES_ONC = [1.5, 4.5, 7.5];       // oncoming: +Z
 
 // Shared centerline: gentle bends and tighter S-curves in the main drivable road.
-export const roadCenterX = (z) => 3.2 * Math.sin(z / 145) + 1.15 * Math.sin(z / 48);
-export const roadYaw = (z) => Math.atan((3.2 / 145) * Math.cos(z / 145) + (1.15 / 48) * Math.cos(z / 48));
+export { center as roadCenterX, yaw as roadYaw } from '../core/roadplay.js';
+import { center as roadCenterX, yaw as roadYaw } from '../core/roadplay.js';
 
 function curvedStrip(width, material, centerZ, span = 600, y = 0.018) {
   const positions = [], uvs = [], indices = [];
@@ -337,7 +337,7 @@ export class World {
 
     // A waiting passenger on the footpath. The raised right arm waves at passing rickshaws.
     const waiter = makePerson(0xd18a24);
-    const waiterSide = Math.random() < 0.5 ? -1 : 1;
+    const waiterSide = -1;
     waiter.position.set(waiterSide * 10.7, 0.02, -38);
     waiter.rotation.y = waiterSide < 0 ? Math.PI / 2 : -Math.PI / 2;
     if (waiter.userData.walkParts?.arms?.[1]) waiter.userData.walkParts.arms[1].rotation.z = -2.0;
@@ -346,7 +346,8 @@ export class World {
   }
   fillChunk(c, z) {
     c.z = z; c.group.position.set(roadCenterX(z), 0, z);
-    for (const w of (c.waiters || [])) { w.used = false; w.mesh.visible = true; }
+    for (const child of c.group.children) { if (child.userData.baseX === undefined) child.userData.baseX = child.position.x; child.position.x = child.userData.baseX + roadCenterX(z + child.position.z) - roadCenterX(z); }
+    for (const w of (c.waiters || [])) { w.used = false; w.mesh.visible = true; w.mesh.position.z = -38; w.mesh.position.y = .02; w.mesh.position.x = -10.7 + roadCenterX(z+w.mesh.position.z)-roadCenterX(z); }
     for (const b of c.blds) {
       const w = rand(8, 14), d = rand(10, 18), h = rand(10, 38);
       b.m.material = this.bmats[randInt(0, 5)];
@@ -396,7 +397,7 @@ export class World {
         walk.torso.rotation.z = Math.sin(ped.phase * 0.5) * 0.018;
       }
       ped.mesh.position.z = ped.baseZ + Math.sin(ped.phase * 0.18) * 2.1;
-      ped.mesh.position.x = ped.baseX + Math.sin(ped.phase * 0.11) * 0.18;
+      ped.mesh.position.x = ped.baseX + roadCenterX(chunk.z+ped.mesh.position.z)-roadCenterX(chunk.z) + Math.sin(ped.phase * 0.11) * 0.18;
       ped.mesh.position.y = 0.02 + Math.abs(Math.sin(ped.phase)) * 0.018;
     }
     for (const chunk of this.chunks) for (const w of (chunk.waiters || [])) {

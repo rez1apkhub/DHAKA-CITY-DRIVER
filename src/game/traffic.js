@@ -1,3 +1,4 @@
+import { lateBrake } from '../core/roadplay.js';
 import * as THREE from 'three';
 import { rand, randInt, pick, clamp } from '../core/util.js';
 import { LANES_SAME, LANES_ONC, roadCenterX, roadYaw } from './world.js';
@@ -121,13 +122,13 @@ export class Traffic {
   }
   spawnVehicle(pz, behind = false, near = false) {
     const kind = pick(['car', 'car', 'bus', 'truck', 'rickshaw', 'rickshaw', 'bike', 'cng', 'cng', 'cng']);
-    const K = KINDS[kind], onc = Math.random() < 0.38; const dir = onc ? 1 : -1;
+    const K = KINDS[kind], onc = !behind && Math.random() < 0.38; const dir = onc ? 1 : -1;
     const z = pz + (behind ? rand(40, 70) : -(near ? rand(25, 200) : rand(150, 240)));
     const x = this.lanePicked(dir, z, K.w, K.l); if (x === null) return;
     const mesh = makeVehicle(kind); mesh.rotation.y = roadYaw(z) + (onc ? Math.PI : 0);
     mesh.position.set(roadCenterX(z) + x, 0, z); this.scene.add(mesh);
     const cruise = rand(K.v[0], K.v[1]) * this.diff.speedMul;
-    this.list.push({ type: 'veh', kind, mesh, x, z, w: K.w, l: K.l, dir, cruise, speed: cruise });
+    this.list.push({ type: 'veh', kind, mesh, x, z, w: K.w, l: K.l, dir, cruise, speed: cruise, impatient: Math.random() < .35 });
   }
   spawnObstacle(pz, playerX = -4.5) {
     const kind = pick(['cone', 'cone', 'cart', 'pothole', 'pothole']); const O = OBS[kind];
@@ -148,14 +149,16 @@ export class Traffic {
   /** Advance AI. player = {x,z,speed,yaw}. */
   update(dt, p) {
     const n = this.list.filter((e) => e.type === 'veh').length, o = this.list.filter((e) => e.type === 'obs').length;
-    if (n < this.target && Math.random() < 3 * dt) this.spawnVehicle(p.z);
+    if (n < this.target && Math.random() < 3 * dt) this.spawnVehicle(p.z, Math.random() < .55);
     if (o < Math.round(this.diff.obstacles * this.qm) && Math.random() < 2 * dt) this.spawnObstacle(p.z, p.x);
+    this.rearTimer = (this.rearTimer || 0) + dt;
+    if (this.rearTimer > 7) { this.rearTimer = 0; if (this.list.length < this.target + 5) this.spawnVehicle(p.z, true); }
     this.pedTimer += dt; if (this.pedTimer > 1 / Math.max(0.01, this.diff.ped * this.qm * 3.0)) { this.pedTimer = 0; this.spawnPed(p.z); }
     const pvz = -p.speed * Math.cos(p.yaw);
     for (let i = this.list.length - 1; i >= 0; i--) {
       const e = this.list[i];
       if (e.type === 'veh') {
-        let gap = 1e9, ls = e.cruise;
+        let gap = 1e9, ls = e.cruise, playerAhead = false;
         for (const o2 of this.list) {
           if (o2 === e || (o2.type === 'obs' && !o2.solid) || Math.abs(o2.x - e.x) > (e.w + o2.w) / 2 + 0.3) continue;
           const d = (o2.z - e.z) * e.dir; if (d <= 0) continue;
@@ -163,11 +166,12 @@ export class Traffic {
         }
         if (Math.abs(p.x - e.x) < (e.w + 1.3) / 2 + 0.4) {
           const d = (p.z - e.z) * e.dir;
-          if (d > 0) { const g = d - (e.l + 2.6) / 2; if (g < gap) { gap = g; ls = Math.max(0, pvz * e.dir); } }
+          if (d > 0) { const g = d - (e.l + 2.6) / 2; if (g < gap) { gap = g; ls = Math.max(0, pvz * e.dir); playerAhead = true; } }
         }
         let target = e.cruise;
         if (gap < 2.5 + e.speed * 1.2) target = gap < 2.2 ? 0 : clamp(ls + (gap - 2.5) * 0.8, 0, e.cruise);
-        e.speed += clamp(target - e.speed, -9 * dt, 2.5 * dt);
+        if (playerAhead && e.impatient && Math.abs(p.speed)<1) target = lateBrake(gap,e.speed,e.cruise);
+        e.speed += clamp(target - e.speed, -(playerAhead && e.impatient ? 2.4 : 9) * dt, 2.5 * dt);
         e.z += e.dir * e.speed * dt; e.mesh.position.set(roadCenterX(e.z) + e.x, 0, e.z); e.mesh.rotation.y = roadYaw(e.z) + (e.dir > 0 ? Math.PI : 0);
         if ((e.dir < 0 && e.z - p.z > 90) || (e.dir > 0 && e.z - p.z > 70)) this.remove(i);
       } else if (e.type === 'ped') {
@@ -212,7 +216,7 @@ export class Traffic {
         let dx = c.x - cx, dz = c.z - cz, d = Math.hypot(dx, dz);
         if (d >= r) continue;
         if (e.type === 'obs' && !e.solid) { hits.push({ e, kind: 'pothole', rel: p.speed }); this.remove(i); pushed = true; break; }
-        if (d < 1e-4) { dx = c.x - e.x; dz = 0.0001; d = Math.hypot(dx, dz); }
+        if (d < 1e-4) { dx = 0; dz = c.z >= e.z ? 1 : -1; d = 1; }
         p.x += (dx / d) * (r - d); p.z += (dz / d) * (r - d);
         const evz = e.type === 'veh' ? e.dir * e.speed : 0, evx = e.type === 'ped' ? e.vx : 0;
         const rel = Math.hypot(-p.speed * Math.cos(p.yaw) * 1 - evz, p.speed * Math.sin(p.yaw) * -1 - evx);

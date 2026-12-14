@@ -139,3 +139,6 @@ See [ADVANCED-UPDATE.md](ADVANCED-UPDATE.md) for changes, validation and known l
 
 ## V13 3D city update
 See [CITY3D-UPDATE.md](CITY3D-UPDATE.md) for changes and verification limits.
+
+## V14 update
+See [V14-ROADPLAY.md](V14-ROADPLAY.md) for changes, limitations and manual test steps.
