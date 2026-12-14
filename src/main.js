@@ -1,3 +1,4 @@
+import { repairCost } from './core/advanced.js';
 import * as THREE from 'three';
 import './style.css';
 import { store } from './core/state.js';
@@ -57,14 +58,14 @@ const app = {
     setTimeout(() => t.remove(), 2600); while ($('toasts').children.length > 3) $('toasts').firstChild.remove();
   },
   /* --- shared launch/teardown --- */
-  clearGame() { if (this.game) { this.game.dispose(); this.game = null; } },
+  clearGame() { if (this.game) { if (this.mode === "drive") { data.condition = this.game.condition; store.save(); } this.game.dispose(); this.game = null; } },
   launch(cfg) {
     if (cfg.kind !== 'free' && data.battery < 5) { this.toast('Battery too low — recharge in the Garage', 'bad'); return this.go('garage', { tab: 'charge' }); }
     this.clearGame(); this.lastCfg = cfg; this.mode = 'drive'; uiEl.innerHTML = ''; uiEl.classList.add('hidden'); engine.idle = false;
     const cb = { toast: (m, k) => this.toast(m, k), onPause: () => this.pause(), onFinish: (r) => this.finishRide(r), onFail: (reason, part) => this.failRide(reason, part), onFarePaid: (amount, destination) => { if (amount > 0) { store.earn(amount, `Roadside passenger: ${destination}`); data.stats.rides++; store.save(); audio.coin(); this.toast(`যাত্রা সম্পন্ন! +৳${amount}`, 'good'); } } };
     try {
       const nextGame = new DriveGame(data, cfg, cb, hudEl);
-      this.game = nextGame; engine.active = nextGame; resize();
+      this.screen = "game"; this.game = nextGame; engine.active = nextGame; resize();
     } catch (error) {
       console.error('[DHAKA TRAFFIC] Game launch failed:', error);
       this.clearGame(); engine.active = this.garage; this.mode = 'menu';
@@ -143,13 +144,14 @@ const A = {
     app.render();
   },
   buyCustom: (el) => { if (store.buyCustom(el.dataset.cat, el.dataset.v)) { audio.click(); app.garage.refresh(data); } else app.toast('Not enough money', 'bad'); app.render(); },
+  repair: () => { const cost = repairCost(data.condition); if (cost > 0 && store.spend(cost, 'Workshop repair')) { data.condition = 100; store.save(); audio.coin(); } app.render(); },
   recharge: () => { const cost = Math.ceil((100 - Math.round(data.battery)) * 0.6); if (store.spend(cost, 'Battery recharge')) { data.battery = 100; store.save(); audio.coin(); } app.render(); },
   startPolice: () => {
     app.clearGame(); app.mode = 'police'; uiEl.innerHTML = ''; uiEl.classList.add('hidden'); engine.idle = false;
     const cb = { toast: (m, k) => app.toast(m, k), onPause: () => app.pause(), onFinish: (r) => finishShift(r) };
-    app.game = new PoliceGame(data, cb, hudEl, canvas); engine.active = app.game; resize();
+    app.screen = "game"; app.game = new PoliceGame(data, cb, hudEl, canvas); engine.active = app.game; resize();
   },
-  buyInfra: (el) => { const k = el.dataset.v, l = data.police.infra[k]; if (l >= 5) return; if (store.spend(infraCost(k, l), 'City: ' + INFRA[k].name)) { data.police.infra[k]++; store.save(); audio.coin(); } else app.toast('Not enough money', 'bad'); app.render(); },
+  buyInfra: (el) => { const k = el.dataset.v, l = data.police.infra[k]; if (l >= 5) return; if (store.policeSpend(infraCost(k, l))) { data.police.infra[k]++; store.save(); audio.coin(); } else app.toast('Not enough money', 'bad'); app.render(); },
   resume: () => app.resume(),
   quit: () => app.quit(),
   again: () => { const c = app.lastCfg; if (c.kind === 'challenge') app.go('missions', { tab: 'challenges' }); else if (c.id) app.go('missions', { tab: 'career' }); else app.go('setup', { mode: 'ride' }); },
@@ -160,7 +162,7 @@ function finishShift(r) {
   app.clearGame(); const P = data.police, before = rankIndex(P.points);
   P.points += r.points; P.shifts++; P.tickets += r.tickets; P.best = Math.max(P.best, r.passed); P.last = { passed: r.passed, target: r.target, flowAvg: r.flowAvg, accidents: r.accidents, tickets: r.tickets };
   const after = rankIndex(P.points); r.promoted = after > before; r.newRank = after; r.promoBonus = r.promoted ? 500 * after : 0;
-  store.earn(r.total + r.promoBonus, 'Police salary'); store.checkAchievements(); store.save(); app.report = r; app.mode = 'menu'; app.go('policeReport');
+  store.policeEarn(r.total + r.promoBonus); store.checkAchievements(); store.save(); app.report = r; app.mode = 'menu'; app.go('policeReport');
 }
 const C = {
   setPickup: (el) => { app.setup.pickup = el.value; app.render(); }, setDest: (el) => { app.setup.dest = el.value; app.render(); },

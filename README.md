@@ -133,3 +133,6 @@ A first-person Driver View is available from the in-game camera button and Setti
 - Added ground-floor retail frontage modules to the procedural street chunks: glazed display bays, ribbed rolling shutters, concrete columns, coloured fascia, projecting awnings, shelves, packaged goods and warm shop lights.
 - Changed roadside tree foliage clusters to faceted, irregular icosahedral forms with varied rotations/scales to reduce the repeated lollipop-like silhouette.
 - These are procedural real-time 3D assets, not photogrammetry or scanned real people/buildings/trees. Appearance depends on device GPU and camera distance.
+
+## Advanced update
+See [ADVANCED-UPDATE.md](ADVANCED-UPDATE.md) for changes, validation and known limitations.

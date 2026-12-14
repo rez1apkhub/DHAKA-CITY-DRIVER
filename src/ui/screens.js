@@ -1,3 +1,4 @@
+import { repairCost, driverRank } from '../core/advanced.js';
 import { LOCATIONS, byId, roadKm, gameMeters } from '../data/locations.js';
 import { UPGRADES, CUSTOMS, upgradeCost, vehicleStats } from '../data/vehicleData.js';
 import { DIFFICULTIES, MISSIONS, CHALLENGES, ACHIEVEMENTS, RANKS, rankIndex } from '../data/missions.js';
@@ -29,7 +30,7 @@ export const screens = {
         <button class="btn alt" data-go="map">🗺️ ${isBn(d) ? 'মানচিত্র' : 'Map'}</button><button class="btn alt" data-go="profile">👤 ${isBn(d) ? 'প্রোফাইল' : 'Profile'}</button>
         <button class="btn alt" data-go="wallet">💰 ${isBn(d) ? 'ওয়ালেট' : 'Wallet'}</button><button class="btn alt" data-go="settings">⚙️ ${isBn(d) ? 'সেটিংস' : 'Settings'}</button>
       </div>
-      <p class="credit">Developed by Md. Rezwanul Islam</p>
+      <div class="career-strip">${driverRank(d.stats)} · Rickshaw ${fmtMoney(d.wallet)} · Police ${fmtMoney(d.police.wallet)}</div><p class="credit">Developed by Md. Rezwanul Islam</p>
     </div>
   </section>`,
 
@@ -93,10 +94,11 @@ export const screens = {
 
   garage: ({ d, p, app }) => {
     const tab = p.tab || 'perf', st = vehicleStats(d.upgrades);
-    const tabs = `<div class="tabs">${[['perf', 'Performance'], ['custom', 'Customize'], ['charge', 'Battery']].map(([k, n]) => `<button class="${tab === k ? 'sel' : ''}" data-go="garage" data-p='{"tab":"${k}"}'>${n}</button>`).join('')}</div>`;
+    const tabs = `<div class="tabs">${[['perf', 'Performance'], ['custom', 'Customize'], ['charge', 'Battery'], ['repair', 'Workshop']].map(([k, n]) => `<button class="${tab === k ? 'sel' : ''}" data-go="garage" data-p='{"tab":"${k}"}'>${n}</button>`).join('')}</div>`;
     let body = '';
     if (tab === 'perf') body = Object.entries(UPGRADES).map(([k, u]) => { const l = d.upgrades[k], max = l >= u.max, cost = upgradeCost(k, l); return `<div class="card up"><div class="ico">${u.icon}</div><div class="grow"><b>${u.name}</b> <span class="stars">${stars(l)}</span><small>${u.desc}</small><small class="eff">Now: ${u.effect(l)}${max ? '' : ` → ${u.effect(l + 1)}`}</small></div><button class="btn sm ${d.wallet >= cost ? 'gold' : 'alt'}" data-act="buyUp" data-v="${k}" ${max ? 'disabled' : ''}>${max ? 'MAX' : fmtMoney(cost)}</button></div>`; }).join('');
     else if (tab === 'custom') body = Object.entries(CUSTOMS).map(([cat, c]) => `<h4>${c.name}</h4><div class="swatches">${c.items.map((i) => { const owned = d.owned.includes(cat + ':' + i.id), eq = cat === 'acc' ? d.custom.acc.includes(i.id) : d.custom[cat] === i.id; return `<button class="sw ${eq ? 'sel' : ''}" data-act="buyCustom" data-cat="${cat}" data-v="${i.id}">${i.color !== undefined ? `<i style="background:#${i.color.toString(16).padStart(6, '0')}"></i>` : '<i class="acc">✨</i>'}<span>${i.name}</span><small>${eq ? (cat === 'acc' ? 'ON — tap to remove' : 'Equipped') : owned ? 'Owned' : fmtMoney(i.price)}</small></button>`; }).join('')}</div>`).join('');
+    else if (tab === 'repair') { const cost = repairCost(d.condition); body = `<div class="card info"><b>Vehicle condition</b><div class="huge">${Math.round(d.condition)}%</div><div class="battbar"><i style="width:${d.condition}%"></i></div><small>Damage reduces speed and acceleration. Repair restores performance.</small></div><button class="btn big green" data-act="repair" ${!cost || d.wallet < cost ? 'disabled' : ''}>Repair — ${fmtMoney(cost)}</button>`; }
     else { const missing = 100 - Math.round(d.battery), cost = Math.ceil(missing * 0.6); body = `<div class="card info"><div class="kv"><span>Battery</span><b>${Math.round(d.battery)}%</b></div><div class="battbar"><i style="width:${d.battery}%"></i></div><div class="kv"><span>Max speed</span><b>${Math.round(st.maxSpeed * 3.6)} km/h</b></div><div class="kv"><span>Energy efficiency</span><b>${Math.round((1 / st.energyFactor) * 100)}%</b></div></div><button class="btn big green" data-act="recharge" ${missing <= 0 || d.wallet < cost ? 'disabled' : ''}>🔌 Recharge to 100% — ${fmtMoney(cost)}</button>${d.wallet < cost ? '<p class="note bad">Not enough money — complete a ride first.</p>' : ''}`; }
     return `<section class="screen garage"><header class="bar-top">${back('menu')}<h2>Garage</h2><div class="wallet-chip">${fmtMoney(d.wallet)}</div></header><div class="gpanel">${tabs}<div class="scroll">${body}</div></div></section>`;
   },
@@ -152,13 +154,13 @@ export const screens = {
 
   police: ({ d }) => {
     const ri = rankIndex(d.police.points), rk = RANKS[ri], nx = RANKS[ri + 1], P = d.police, l = P.last;
-    return `<section class="screen panel">${head('Traffic Police', d, 'modes')}<div class="scroll">
+    return `<section class="screen panel">${head('Traffic Police', {...d, wallet:P.wallet}, 'modes')}<div class="scroll">
       <div class="card info"><div class="kv"><span>Rank</span><b>${rk.name}</b></div><div class="kv"><span>Base hourly pay</span><b>${fmtMoney(rk.hourly)}/hr</b></div><div class="kv"><span>Career points</span><b>${P.points}${nx ? ` / ${nx.points}` : ' (max)'}</b></div><div class="battbar"><i style="width:${nx ? Math.min(100, ((P.points - rk.points) / (nx.points - rk.points)) * 100) : 100}%"></i></div><div class="kv"><span>Shifts · tickets issued</span><b>${P.shifts} · ${P.tickets}</b></div></div>
       <div class="card"><b>How it works</b><small>Switch the signal with N–S / E–W / WALK. Tap red-flashing cars to ticket them, amber cars to tow. Keep flow high, avoid accidents and illegal crossings. A shift lasts 3 minutes (08:00–16:00).</small></div>
       <button class="btn big green" data-act="startPolice">👮 Start Shift</button>
       ${l ? `<div class="card info"><b>Last shift</b><div class="kv"><span>Vehicles passed</span><b>${l.passed}/${l.target}</b></div><div class="kv"><span>Average flow</span><b>${Math.round(l.flowAvg * 100)}%</b></div><div class="kv"><span>Accidents · tickets</span><b>${l.accidents} · ${l.tickets}</b></div></div>` : ''}
-      <h4>Improve the city (uses your wallet)</h4>
-      ${Object.entries(INFRA).map(([k, u]) => { const lv = P.infra[k], max = lv >= 5, cost = infraCost(k, lv); return `<div class="card up"><div class="ico">${u.icon}</div><div class="grow"><b>${u.name}</b> <span class="stars">${stars(lv)}</span><small>${u.desc}</small><small class="eff">Now: ${u.effect(lv)}${max ? '' : ` → ${u.effect(lv + 1)}`}</small></div><button class="btn sm ${d.wallet >= cost ? 'gold' : 'alt'}" data-act="buyInfra" data-v="${k}" ${max ? 'disabled' : ''}>${max ? 'MAX' : fmtMoney(cost)}</button></div>`; }).join('')}</div></section>`;
+      <h4>Improve the city (uses police bank)</h4>
+      ${Object.entries(INFRA).map(([k, u]) => { const lv = P.infra[k], max = lv >= 5, cost = infraCost(k, lv); return `<div class="card up"><div class="ico">${u.icon}</div><div class="grow"><b>${u.name}</b> <span class="stars">${stars(lv)}</span><small>${u.desc}</small><small class="eff">Now: ${u.effect(lv)}${max ? '' : ` → ${u.effect(lv + 1)}`}</small></div><button class="btn sm ${P.wallet >= cost ? 'gold' : 'alt'}" data-act="buyInfra" data-v="${k}" ${max ? 'disabled' : ''}>${max ? 'MAX' : fmtMoney(cost)}</button></div>`; }).join('')}</div></section>`;
   },
 
   policeReport: ({ app }) => {
