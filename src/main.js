@@ -23,9 +23,12 @@ let renderer = null;
 try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.12;
+  renderer.toneMappingExposure = 1.08;
+  renderer.useLegacyLights = false;
+  renderer.info.autoReset = true;
   renderer.shadowMap.enabled = data.settings.quality === 'high';
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.setClearColor(0x8fa2ad, 1);
 }
 catch (e) { $('boot').innerHTML = '<p>Sorry — WebGL is not available on this device/browser, so the 3D game cannot start.</p>'; throw e; }
 const pr = () => Math.min(devicePixelRatio || 1, { low: 1, medium: 1.5, high: 2 }[data.settings.quality] || 1.5);

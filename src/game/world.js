@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { roadTex, zebraTex, facadeTex, facadeLit, signTex, SIGN_COUNT, bannerTex } from './textures.js';
 import { rand, randInt, clamp, lerp } from '../core/util.js';
 import { makePerson } from './rickshawModel.js';
+import { applyPBR } from './pbr.js';
 
 // ILLUSTRATIVE 3D scenery: a procedurally generated two-way Dhaka-style avenue (lanes, median, sidewalks,
 // shops, trees, street lights). It is NOT built from OpenStreetMap geometry - see README.
@@ -52,18 +53,18 @@ export class World {
     this.sky.renderOrder = -1; scene.add(this.sky);
 
     const rt = roadTex(); rt.repeat.set(1, 600 / 24);
-    this.roadMat = new THREE.MeshStandardMaterial({ map: rt, roughness: 0.95, metalness: 0.02 });
+    this.roadMat = applyPBR(new THREE.MeshStandardMaterial({ map: rt, roughness: 0.94, metalness: 0.015 }), 'asphalt', 0.055);
     this.road = new THREE.Mesh(new THREE.PlaneGeometry(18, 600), this.roadMat);
     this.road.rotation.x = -Math.PI / 2; scene.add(this.road);
-    this.ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 600), new THREE.MeshStandardMaterial({ color: 0x4d5a45, roughness: 1 }));
+    this.ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 600), applyPBR(new THREE.MeshStandardMaterial({ color: 0x4d5a45, roughness: 1 }), 'concrete', 0.045));
     this.ground.rotation.x = -Math.PI / 2; this.ground.position.y = -0.02; scene.add(this.ground);
-    const walkMat = new THREE.MeshStandardMaterial({ color: 0xa8a49c, roughness: 0.9 });
+    const walkMat = applyPBR(new THREE.MeshStandardMaterial({ color: 0xa8a49c, roughness: 0.92 }), 'concrete', 0.045);
     this.walks = [-1, 1].map((s) => { const m = new THREE.Mesh(new THREE.BoxGeometry(WALK_EDGE - ROAD_HALF, 0.22, 600), walkMat); m.userData.s = s; scene.add(m); return m; });
     this.median = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.45, 600), new THREE.MeshStandardMaterial({ color: 0x8d8d88, roughness: 0.9 })); scene.add(this.median);
     this.zebras = [];
 
     // shared chunk materials
-    this.bmats = [0, 1, 2, 3, 4, 5].map((i) => new THREE.MeshStandardMaterial({ map: facadeTex(i), emissive: 0xffffff, emissiveMap: facadeLit(i), emissiveIntensity: 0, roughness: 0.96, metalness: 0.015 }));
+    this.bmats = [0, 1, 2, 3, 4, 5].map((i) => applyPBR(new THREE.MeshStandardMaterial({ map: facadeTex(i), emissive: 0xffffff, emissiveMap: facadeLit(i), emissiveIntensity: 0, roughness: 0.94, metalness: 0.015 }), 'concrete', 0.028));
     this.smats = Array.from({ length: SIGN_COUNT }, (_, i) => new THREE.MeshBasicMaterial({ map: signTex(i), fog: true }));
     this.lampMat = new THREE.MeshStandardMaterial({ color: 0xfff1c0, emissive: 0xffe08a, emissiveIntensity: 0 });
     this.bgeo = new THREE.BoxGeometry(1, 1, 1); this.sgeo = new THREE.PlaneGeometry(5, 1.25);
@@ -93,8 +94,8 @@ export class World {
       const head = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.15, 0.3), this.lampMat); head.position.set(-s * 1.3, 6.9, 0); lamp.add(head);
       lamp.position.set(s * (ROAD_HALF + 0.8), 0, -10 - i * 30); group.add(lamp); props.push(lamp);
       const tree = new THREE.Group();
-      const bark = new THREE.MeshStandardMaterial({ color: 0x59402e, roughness: 1 });
-      const barkLight = new THREE.MeshStandardMaterial({ color: 0x79563a, roughness: 1 });
+      const bark = applyPBR(new THREE.MeshStandardMaterial({ color: 0x59402e, roughness: 1 }), 'bark', 0.06);
+      const barkLight = applyPBR(new THREE.MeshStandardMaterial({ color: 0x79563a, roughness: 1 }), 'bark', 0.05);
       const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.34, 4.1, 12), bark);
       trunk.position.y = 2.05; tree.add(trunk);
       // Exposed roots and branching limbs make the roadside trees less like lollipops.
@@ -307,6 +308,7 @@ export class World {
         if (walk.legs.length) { walk.legs[0].rotation.x = swing; walk.legs[1].rotation.x = -swing; }
         walk.arms[0].rotation.x = -swing * 0.65; walk.arms[1].rotation.x = swing * 0.65;
         walk.torso.rotation.z = Math.sin(ped.phase * 0.5) * 0.018;
+        if (walk.head) walk.head.rotation.z = Math.sin(ped.phase * 0.7) * 0.012;
       }
       ped.mesh.position.z = ped.baseZ + Math.sin(ped.phase * 0.18) * 2.1;
       ped.mesh.position.x = ped.baseX + Math.sin(ped.phase * 0.11) * 0.18;
