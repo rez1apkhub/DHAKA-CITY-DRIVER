@@ -73,6 +73,17 @@ export function makeVehicle(kind) {
     wheel(g, 0, 0.32, -0.7, 0.32, 0.12); wheel(g, 0, 0.32, 0.7, 0.32, 0.12);
     const p = makePerson(pick([0x444466, 0x884444]), false); p.position.set(0, 0.65, 0.1); p.scale.setScalar(0.85); g.add(p);
   }
+  if (kind === 'bus' || kind === 'truck' || kind === 'car') {
+    const front = kind === 'bus' ? -5.04 : kind === 'truck' ? -3.74 : -2.12;
+    const width = K.w;
+    put(g,new THREE.Mesh(bx(width*.62,.19,.045),mat(0x22292d)),0,.63,front);
+    put(g,new THREE.Mesh(bx(.42,.13,.055),mat(0xe4e8d9)),0,.48,front-.035);
+    for(const side of [-1,1]) {
+      put(g,new THREE.Mesh(bx(.12,.08,.3),mat(0x343c40)),side*(width/2+.08),kind==='bus'?2.2:1.3,front+.55);
+      if(kind==='bus') for(let i=0;i<6;i++) put(g,new THREE.Mesh(bx(.035,.92,.075),mat(0xb4b9b6)),side*1.27,2.1,-3.8+i*1.45);
+    }
+    if(kind==='bus') {put(g,new THREE.Mesh(bx(1.9,.26,.05),mat(0x183d30,{emissive:0x135c32,emissiveIntensity:.6})),0,2.76,front);}
+  }
   g.userData = { w: K.w, l: K.l };
   return g;
 }

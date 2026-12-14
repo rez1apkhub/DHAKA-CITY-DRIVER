@@ -376,11 +376,11 @@ export class World {
     this.ground.position.set(roadCenterX(pz), -0.02, pz);
     this.sky.position.set(roadCenterX(pz), 0, pz);
   }
-  update(pz, dt) {
+  update(pz, dt, weather) {
     this.follow(pz);
     this.weatherClock += dt; this.rainClock += dt;
     if (this.weatherClock > 48) { this.weatherClock = 0; this.weather = this.weather === 'clear' ? 'rain' : 'clear'; }
-    const raining = this.weather === 'rain'; this.rain.material.opacity += ((raining ? 0.42 : 0) - this.rain.material.opacity) * Math.min(1, dt * 0.7);
+    const raining = weather ? !!weather.rain : this.weather === 'rain'; this.rain.material.opacity += ((raining ? 0.42 : 0) - this.rain.material.opacity) * Math.min(1, dt * 0.7);
     this.roadMat.roughness += ((raining ? 0.48 : 0.95) - this.roadMat.roughness) * Math.min(1, dt * 0.25);
     const a = this.rain.geometry.attributes.position;
     if (raining) { for (let i=0;i<a.count;i++) { a.array[i*3+1] -= 17*dt; a.array[i*3+2] += 2*dt; if (a.array[i*3+1] < 0) { a.array[i*3+1] = 16+Math.random()*6; a.array[i*3+2] = -Math.random()*90; } } a.needsUpdate = true; }
@@ -406,8 +406,8 @@ export class World {
       if (arms?.[1]) { arms[1].rotation.z = -2.0 + Math.sin(w.phase) * 0.18; arms[1].rotation.x = Math.sin(w.phase * 0.7) * 0.12; }
       w.mesh.position.y = 0.02 + Math.abs(Math.sin(w.phase)) * 0.025;
     }
-    const minZ = Math.min(...this.chunks.map((c) => c.z));
-    for (const c of this.chunks) if (c.z - pz > CHUNK * 1.6) this.fillChunk(c, minZ - CHUNK);
+    for (const c of this.chunks) if (c.z - pz > CHUNK * 1.6) this.fillChunk(c, Math.min(...this.chunks.map(v => v.z)) - CHUNK);
+    for (const c of this.chunks) if (pz - c.z > CHUNK * 6.5) this.fillChunk(c, Math.max(...this.chunks.map(v => v.z)) + CHUNK);
   }
   /** t in [0,1): 0 midnight, 0.5 noon. */
   setTime(t) {

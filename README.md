@@ -136,3 +136,6 @@ A first-person Driver View is available from the in-game camera button and Setti
 
 ## Advanced update
 See [ADVANCED-UPDATE.md](ADVANCED-UPDATE.md) for changes, validation and known limitations.
+
+## V13 3D city update
+See [CITY3D-UPDATE.md](CITY3D-UPDATE.md) for changes and verification limits.

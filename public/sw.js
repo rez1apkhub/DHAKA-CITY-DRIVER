@@ -1,5 +1,5 @@
 // Minimal offline cache: same-origin GET requests only (map tiles / routing are never cached).
-const CACHE = 'dhaka-traffic-v12-advanced';
+const CACHE = 'dhaka-traffic-v13-city3d';
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', 'manifest.webmanifest', 'icons/icon-192.png'])).catch(() => {}));
   self.skipWaiting();
