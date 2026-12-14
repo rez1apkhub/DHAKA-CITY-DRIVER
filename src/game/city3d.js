@@ -13,11 +13,11 @@ export class City3D {
       for(const x of [-2.1,2.1]) this.box(g,x,9.1,0,.22,.65,30,0x777e80);
       for(const x of [-.85,.85]) this.box(g,x,9,0,.09,.1,30,0x353d42);
       for(const s of [-1,1]) {
-        this.box(g,s*12.5,.14,0,.35,.12,29,0x555d60);
-        for(let j=0;j<3;j++) this.box(g,s*12.5,.21,-10+j*10,.38,.04,.65,0x252d31);
-        this.box(g,s*12.5,4.2,0,.13,8.4,.13,0x666b69);
-        this.box(g,s*12.5,7.9,0,1.6,.13,.13,0x666b69);
-        for(const dx of [-.55,.55]) this.box(g,s*12.5+dx,7.8,0,.035,.035,30,0x252b2e);
+        this.box(g,s*19,.14,0,.35,.12,29,0x555d60);
+        for(let j=0;j<3;j++) this.box(g,s*19,.21,-10+j*10,.38,.04,.65,0x252d31);
+        this.box(g,s*19,4.2,0,.13,8.4,.13,0x666b69);
+        this.box(g,s*19,7.9,0,1.6,.13,.13,0x666b69);
+        for(const dx of [-.55,.55]) this.box(g,s*19+dx,7.8,0,.035,.035,30,0x252b2e);
       }
     }
     this.train = new THREE.Group(); this.root.add(this.train);
@@ -35,6 +35,6 @@ export class City3D {
     for(let i=0;i<count;i++){const m=new THREE.Mesh(pg,pm);m.rotation.x=-Math.PI/2;m.scale.set(.55+(i%3)*.3,1.1+(i%4)*.45,1);this.root.add(m);this.puddles.push(m);}
   }
   box(g,x,y,z,w,h,d,color){if(!this.mats.has(color))this.mats.set(color,new THREE.MeshStandardMaterial({color,roughness:.78}));const m=new THREE.Mesh(this.geo,this.mats.get(color));m.position.set(x,y,z);m.scale.set(w,h,d);g.add(m);return m;}
-  update(z,dt,rain){this.time+=dt;const snap=Math.round(z/30)*30;this.sections.forEach((g,i)=>{const p=snap+60-i*30;g.position.set(this.center(p),0,p);});const tz=snap+65-(((this.time*13+snap)%185+185)%185);this.train.position.set(this.center(tz),0,tz);this.train.visible=tz<z+55&&tz>z-120;this.puddles.forEach((m,i)=>{const p=snap+25-i*9;m.position.set(this.center(p)+(i%2?1:-1)*(7.2+(i%3)*.25),.035,p);m.visible=!!rain;});}
+  update(z,dt,rain){this.time+=dt;const snap=Math.round(z/30)*30;this.sections.forEach((g,i)=>{const p=snap+60-i*30;g.position.set(this.center(p),0,p);g.rotation.y=Math.atan((this.center(p+.5)-this.center(p-.5)));});const tz=snap+65-(((this.time*13+snap)%185+185)%185);this.train.position.set(this.center(tz),0,tz);this.train.visible=tz<z+55&&tz>z-120;this.puddles.forEach((m,i)=>{const p=snap+25-i*9;m.position.set(this.center(p)+(i%2?1:-1)*(7.2+(i%3)*.25),.035,p);m.visible=!!rain;});}
   dispose(){const geometries=new Set(),materials=new Set();this.root.traverse(o=>{if(o.geometry)geometries.add(o.geometry);if(o.material)materials.add(o.material);});geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());this.root.removeFromParent();}
 }

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { roadTex, zebraTex, facadeTex, facadeLit, signTex, SIGN_COUNT, bannerTex } from './textures.js';
 import { rand, randInt, clamp, lerp } from '../core/util.js';
+import { safeFront } from '../core/roadSafety.js';
 import { makePerson } from './rickshawModel.js';
 
 // ILLUSTRATIVE 3D scenery: a procedurally generated two-way Dhaka-style avenue (lanes, median, sidewalks,
@@ -22,9 +23,9 @@ function curvedStrip(width, material, centerZ, span = 600, y = 0.018) {
     const localZ = -span / 2 + span * i / steps, globalZ = centerZ + localZ;
     const x = roadCenterX(globalZ) - baseX;
     const dx = roadCenterX(globalZ + 0.5) - roadCenterX(globalZ - 0.5);
-    const dz = 1, len = Math.hypot(dx, dz), nx = dz / len, nz = -dx / len;
+    const nx = 1, nz = 0; // same lateral coordinate as vehicle AI
     positions.push(x + nx * width / 2, y, localZ + nz * width / 2, x - nx * width / 2, y, localZ - nz * width / 2);
-    uvs.push(0, i / 8, 1, i / 8);
+    uvs.push(0, i / steps, 1, i / steps);
     if (i < steps) { const k = i * 2; indices.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
   }
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2)); geo.setIndex(indices); geo.computeVertexNormals();
@@ -173,42 +174,7 @@ export class World {
       }
       tree.position.set(s * (ROAD_HALF + 2.5), 0, -25 - i * 30); group.add(tree); props.push(tree);
     }
-    // Replace the straight cross-street with two visibly curved, driveable local roads.
-    const alleyMat = new THREE.MeshStandardMaterial({ color: 0x292d30, roughness: .99 });
-    const brokenMat = new THREE.MeshStandardMaterial({ color: 0x171a1b, roughness: 1 });
-    const branches = [
-      [[-8.5,-8],[-11,-15],[-16,-22],[-14,-31],[-20,-42],[-25,-57]],
-      [[8.5,-8],[11,-15],[16,-22],[14,-31],[20,-42],[25,-57]],
-    ];
-    for(const path of branches){
-      group.add(roadRibbon(path,6.2,alleyMat));
-      for(let j=1;j<path.length-1;j++){
-        const [x,z]=path[j];const patch=new THREE.Mesh(new THREE.CircleGeometry(.48+(j%2)*.18,9),brokenMat);
-        patch.rotation.x=-Math.PI/2;patch.position.set(x+(j%2?.55:-.45),.043,z+1);patch.scale.set(1.8,.75,1);group.add(patch);
-      }
-      const edge=new THREE.MeshBasicMaterial({color:0xb9a978});
-      for(let j=0;j<path.length-1;j+=2){const [x,z]=path[j];const dash=new THREE.Mesh(new THREE.BoxGeometry(.08,.018,1.0),edge);dash.position.set(x,.052,z);group.add(dash);}
-    }
-    const alleyWalkMat = new THREE.MeshStandardMaterial({ color: 0x918f87, roughness: 0.95 });
-    for (const x of [-22.4, 22.4]) { const sw = new THREE.Mesh(new THREE.PlaneGeometry(44, 1.2), alleyWalkMat); sw.rotation.x = -Math.PI/2; sw.position.set(x,0.035,-CHUNK/2); group.add(sw); }
-    const dashMat = new THREE.MeshBasicMaterial({ color: 0xd9c88b });
-    for (let x=-17; x<=17; x+=5) { const dash = new THREE.Mesh(new THREE.PlaneGeometry(2.2,.11), dashMat); dash.rotation.x=-Math.PI/2; dash.position.set(x,.025,-CHUNK/2); group.add(dash); }
-    // Raised-looking zebra crossing at each cross-street junction.
-    const junctionStripe = new THREE.MeshBasicMaterial({ color: 0xe8e8df });
-    for (let x=-8.1; x<=8.1; x+=1.8) {
-      const stripe = new THREE.Mesh(new THREE.PlaneGeometry(1.05, .34), junctionStripe);
-      stripe.rotation.x = -Math.PI / 2;
-      stripe.position.set(x, .031, -CHUNK / 2 - .15);
-      group.add(stripe);
-    }
-    // Short curb ramps visually connect the main sidewalks to the side street.
-    const rampMat = new THREE.MeshStandardMaterial({ color: 0xaaa79e, roughness: .95 });
-    for (const side of [-1, 1]) {
-      const ramp = new THREE.Mesh(new THREE.BoxGeometry(1.25, .08, 2.4), rampMat);
-      ramp.position.set(side * 12.55, .075, -CHUNK / 2);
-      group.add(ramp);
-    }
-
+    // No decorative branch roads: only the currently navigable corridor is shown.
     // Ground-floor Dhaka retail fronts: glass display, rolling shutter, sign fascia, awning and stock.
     const shopGlass = new THREE.MeshStandardMaterial({ color: 0x42616a, roughness: 0.22, metalness: 0.12, transparent: true, opacity: 0.78 });
     const shutterMat = new THREE.MeshStandardMaterial({ color: 0x788080, roughness: 0.82, metalness: 0.22 });
@@ -269,7 +235,7 @@ export class World {
       // Hanging warm shop light under the canopy.
       const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), new THREE.MeshStandardMaterial({ color: 0xffe5a3, emissive: 0xffc45c, emissiveIntensity: 0.45 }));
       bulb.position.set(0.32, 2.55, 0); shop.add(bulb);
-      shop.position.set(side * (WALK_EDGE + 0.02), 0, zc);
+      shop.position.set(side * (WALK_EDGE + 5), 0, zc);
       shop.rotation.y = side < 0 ? Math.PI : 0;
       group.add(shop); props.push(shop);
     }
@@ -295,14 +261,14 @@ export class World {
         crate.position.set(-.8+(q%2)*.45,1.12,.35+Math.floor(q/2)*.35); stall.add(crate);
       }
       const scale = new THREE.Mesh(new THREE.BoxGeometry(.22,.12,.18), new THREE.MeshStandardMaterial({ color: 0x9aa5a8, metalness: .45, roughness: .35 })); scale.position.set(.88,1.12,.2); stall.add(scale);
-      stall.position.set(side*(WALK_EDGE-2.0),0,-CHUNK/2+12); stall.rotation.y = side < 0 ? .06 : Math.PI-.06; group.add(stall);
+      stall.position.set(side*(WALK_EDGE+2.0),0,-CHUNK/2+12); stall.rotation.y = side < 0 ? .06 : Math.PI-.06; group.add(stall);
       // parked bicycle / motorbike silhouette by the shop front
       const bike = new THREE.Group();
       const wheelMat = new THREE.MeshStandardMaterial({ color:0x17191b, roughness:.95 });
       for (const z of [-.48,.48]) { const wh = new THREE.Mesh(new THREE.TorusGeometry(.23,.045,7,14),wheelMat); wh.position.set(0,.25,z); bike.add(wh); }
       const frame = new THREE.Mesh(new THREE.BoxGeometry(.08,.48,.72),new THREE.MeshStandardMaterial({color:0x276b91,metalness:.35,roughness:.55})); frame.position.y=.48; bike.add(frame);
       const handle = new THREE.Mesh(new THREE.BoxGeometry(.48,.045,.05),this.poleMat); handle.position.set(0,.78,-.42); bike.add(handle);
-      bike.position.set(side*(WALK_EDGE-3.2),0,-CHUNK/2+17); group.add(bike);
+      bike.position.set(side*(WALK_EDGE+1.0),0,-CHUNK/2+17); group.add(bike);
     }
 
     // A clear local-market sign makes the vendor strip read as a roadside bazaar.
@@ -352,12 +318,14 @@ export class World {
       const w = rand(8, 14), d = rand(10, 18), h = rand(10, 38);
       b.m.material = this.bmats[randInt(0, 5)];
       b.m.scale.set(d, h, w);
-      b.m.position.set(b.s * (WALK_EDGE + 1 + d / 2), h / 2, -b.i * 15 - 7.5);
+      const bz = -b.i * 15 - 7.5;
+      b.m.position.set(safeFront(z+bz,13,b.s)-roadCenterX(z)+b.s*d/2,h/2,bz);
       b.m.scale.set(d, h, 13);
     }
     for (const s of c.signs) {
       s.m.material = this.smats[randInt(0, SIGN_COUNT - 1)];
-      s.m.position.set(s.s * (WALK_EDGE + 0.1), 3 + rand(0, 1.5), -s.i * 15 - 7.5);
+      const sz=-s.i*15-7.5;
+      s.m.position.set(safeFront(z+sz,13,s.s)-roadCenterX(z)-s.s*.1,3+rand(0,1.5),sz);
       s.m.rotation.y = s.s < 0 ? Math.PI / 2 : -Math.PI / 2;
     }
   }

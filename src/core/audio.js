@@ -213,6 +213,19 @@ class AudioSys {
     else this.noiseBurst(0.7 + Math.random() * 0.5, 0.007, 'bandpass', 1250, 0.55, Math.random() * 1.8 - 0.9);
   }
 
+  setHorn(on) {
+    if (!on) {
+      if(this.heldHorn){const h=this.heldHorn;this.heldHorn=null;const t=this.ctx.currentTime;h.gain.gain.setTargetAtTime(0,t,.025);h.oscs.forEach(o=>o.stop(t+.15));} return;
+    }
+    if(this.heldHorn || !this.ctx || !this.master) return;
+    if(this.ctx.state==='suspended') this.ctx.resume().catch(()=>{});
+    const t=this.ctx.currentTime, gain=this.ctx.createGain(), filter=this.ctx.createBiquadFilter();
+    filter.type='lowpass';filter.frequency.value=1800;gain.gain.value=0;filter.connect(gain).connect(this.master);
+    const oscs=[385,465].map(f=>{const o=this.ctx.createOscillator();o.type='sawtooth';o.frequency.value=f;o.connect(filter);o.start();return o;});
+    gain.gain.setTargetAtTime(.17,t,.035);this.heldHorn={gain,oscs};
+    oscs[0].onended=()=>{filter.disconnect();gain.disconnect();};
+  }
+
   horn(vol = 1, dur = 0.28) {
     // Clear, layered two-tone road horn; resume a suspended context on the user's press.
     if (this.ctx?.state === 'suspended') this.ctx.resume().catch(() => {});
