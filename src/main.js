@@ -62,7 +62,16 @@ const app = {
     if (cfg.kind !== 'free' && data.battery < 5) { this.toast('Battery too low — recharge in the Garage', 'bad'); return this.go('garage', { tab: 'charge' }); }
     this.clearGame(); this.lastCfg = cfg; this.mode = 'drive'; uiEl.innerHTML = ''; uiEl.classList.add('hidden'); engine.idle = false;
     const cb = { toast: (m, k) => this.toast(m, k), onPause: () => this.pause(), onFinish: (r) => this.finishRide(r), onFail: (reason, part) => this.failRide(reason, part), onFarePaid: (amount, destination) => { if (amount > 0) { store.earn(amount, `Roadside passenger: ${destination}`); data.stats.rides++; store.save(); audio.coin(); this.toast(`যাত্রা সম্পন্ন! +৳${amount}`, 'good'); } } };
-    this.game = new DriveGame(data, cfg, cb, hudEl); engine.active = this.game; resize();
+    try {
+      const nextGame = new DriveGame(data, cfg, cb, hudEl);
+      this.game = nextGame; engine.active = nextGame; resize();
+    } catch (error) {
+      console.error('[DHAKA TRAFFIC] Game launch failed:', error);
+      this.clearGame(); engine.active = this.garage; this.mode = 'menu';
+      hudEl.classList.remove('on'); hudEl.innerHTML = '';
+      uiEl.classList.remove('hidden');
+      uiEl.innerHTML = `<section class="screen overlay"><div class="dialog"><h2>Game could not start</h2><p class="sub">A startup error occurred. Please return to the menu and try again.</p><p class="note">${String(error?.message || error).replace(/[<>&"']/g, ch => ({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&#39;'}[ch]))}</p><button class="btn big green" data-go="menu">Return to Menu</button></div></section>`;
+    }
   },
   pause() {
     if (!this.game || this.game.done) return;

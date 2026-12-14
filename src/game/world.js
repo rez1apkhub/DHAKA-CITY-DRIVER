@@ -321,7 +321,7 @@ export class World {
     waiter.position.set(waiterSide * 10.7, 0.02, -38);
     waiter.rotation.y = waiterSide < 0 ? Math.PI / 2 : -Math.PI / 2;
     if (waiter.userData.walkParts?.arms?.[1]) waiter.userData.walkParts.arms[1].rotation.z = -2.0;
-    group.add(waiter); waiters.push({ mesh: waiter, used: false, phase: rand(0, 6.28), side });
+    group.add(waiter); waiters.push({ mesh: waiter, used: false, phase: rand(0, 6.28), side: waiterSide });
     return { group, blds, signs, props, pedestrians, waiters, z: 0 };
   }
   fillChunk(c, z) {
