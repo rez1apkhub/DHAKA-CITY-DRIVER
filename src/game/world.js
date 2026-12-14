@@ -36,9 +36,12 @@ function storefrontSign(label, color) {
 export class World {
   constructor(scene, opts = {}) {
     this.scene = scene; this.t = 0.5; this.night = 0;
-    this.hemi = new THREE.HemisphereLight(0xffffff, 0x555566, 1); scene.add(this.hemi);
-    this.sun = new THREE.DirectionalLight(0xffffff, 1.5); this.sun.position.set(30, 60, 20); scene.add(this.sun);
-    scene.fog = new THREE.Fog(0x9fc8ff, 60, 240);
+    this.hemi = new THREE.HemisphereLight(0xdce8f2, 0x48413a, 0.82); scene.add(this.hemi);
+    this.sun = new THREE.DirectionalLight(0xfff1dc, 2.15); this.sun.position.set(-24, 42, -18);
+    this.sun.castShadow = true; this.sun.shadow.mapSize.set(1024, 1024);
+    this.sun.shadow.camera.left = -34; this.sun.shadow.camera.right = 34; this.sun.shadow.camera.top = 46; this.sun.shadow.camera.bottom = -46;
+    this.sun.shadow.camera.near = 1; this.sun.shadow.camera.far = 120; this.sun.shadow.bias = -0.00025; scene.add(this.sun);
+    scene.fog = new THREE.Fog(0xa9b7bf, 90, 300);
     // sky dome with vertical gradient
     this.skyU = { top: { value: new THREE.Color() }, bot: { value: new THREE.Color() } };
     this.sky = new THREE.Mesh(new THREE.SphereGeometry(400, 16, 12), new THREE.ShaderMaterial({
@@ -60,7 +63,7 @@ export class World {
     this.zebras = [];
 
     // shared chunk materials
-    this.bmats = [0, 1, 2, 3, 4, 5].map((i) => new THREE.MeshStandardMaterial({ map: facadeTex(i), emissive: 0xffffff, emissiveMap: facadeLit(i), emissiveIntensity: 0, roughness: 0.9 }));
+    this.bmats = [0, 1, 2, 3, 4, 5].map((i) => new THREE.MeshStandardMaterial({ map: facadeTex(i), emissive: 0xffffff, emissiveMap: facadeLit(i), emissiveIntensity: 0, roughness: 0.96, metalness: 0.015 }));
     this.smats = Array.from({ length: SIGN_COUNT }, (_, i) => new THREE.MeshBasicMaterial({ map: signTex(i), fog: true }));
     this.lampMat = new THREE.MeshStandardMaterial({ color: 0xfff1c0, emissive: 0xffe08a, emissiveIntensity: 0 });
     this.bgeo = new THREE.BoxGeometry(1, 1, 1); this.sgeo = new THREE.PlaneGeometry(5, 1.25);

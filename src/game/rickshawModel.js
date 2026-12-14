@@ -59,10 +59,10 @@ export function makePerson(shirt = 0x2a6f4e, legs = true) {
 export function buildRickshaw() {
   const root = new THREE.Group();
   const m = {
-    body: std(0x1236b8, { metalness: 0.35, roughness: 0.35 }),
+    body: std(0x173d86, { metalness: 0.42, roughness: 0.48 }),
     seat: std(0xe0701f, { map: seatTex(), roughness: 0.7 }),
     fringe: std(0x8cf03a, { map: fringeTex(), transparent: true, alphaTest: 0.4, side: THREE.DoubleSide }),
-    roofTop: std(0x14215a, { roughness: 0.6 }),
+    roofTop: std(0x18233c, { roughness: 0.72, metalness: 0.08 }),
     chrome: std(0xcfd6dc, { metalness: 0.7, roughness: 0.35 }),
     black: std(0x111111, { roughness: 0.9 }),
     glass: std(0xdff5ff, { transparent: true, opacity: 0.055, roughness: 0.015, metalness: 0, depthWrite: false, side: THREE.DoubleSide }),

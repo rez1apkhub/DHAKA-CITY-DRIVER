@@ -76,9 +76,13 @@ export class DriveGame {
     this.traffic = new Traffic(this.scene, this.diff, data.settings.quality);
     this.p = { x: -4.5, z: 0, yaw: 0, speed: 0 }; this.steer = 0; this.battery = data.battery; this.battStart = data.battery;
     this.elapsed = 0; this.sat = cfg.startSat ?? 100; this.collisions = 0; this.fines = 0; this.hitCd = 0; this.potCd = 0; this.shake = 0;
+    // Arcade layer: reward precise, risky overtakes without encouraging collisions.
+    this.score = 0; this.combo = 0; this.comboTimer = 0; this.nearMisses = 0; this.bestCombo = 0; this.lastEvent = 'Stay alert — traffic is unpredictable';
     this.phase = this.free ? 'drive' : 'boarding'; this.phaseT = 0; this.stopT = 0; this.paused = false; this.done = false; this.hudT = 0; this.wrongSide = false;
     this.limit = timeLimitFor(cfg); this.expected = this.free ? 0 : cfg.meters / 6 + 15; this.tod = cfg.tod ?? 0.5; this.msgT = 0;
     this.world.setTime(this.tod); this.traffic.prime(0);
+    // Real-time shadow receivers/casters: restrained to the user's High quality setting.
+    if (data.settings.quality === 'high') this.scene.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     this.world.addGantry(3, 'PICKUP', cfg.pickup ? cfg.pickup.name : 'Free Ride', '#1e7a3c', false);
     if (!this.free) this.world.addGantry(-this.L, 'DROP-OFF', cfg.dest.name, '#b3162a');
     for (let z = -110; z > -Math.min(this.L, 3600); z -= 150) this.world.addZebra(z);
@@ -97,13 +101,13 @@ export class DriveGame {
       ${this.free ? '' : '<div class="chip" title="Battery">🔋 <b id="h-batt"></b></div><div class="chip" title="Satisfaction">😊 <b id="h-sat"></b></div><div class="chip" title="Fare">৳ <b id="h-fare"></b></div><div class="chip" title="Time">⏱ <b id="h-time"></b></div><div class="chip" title="Remaining">📍 <b id="h-rem"></b></div>'}
       ${this.free ? '<div class="chip">📏 <b id="h-rem">0 m</b></div><div class="chip">🕒 <b id="h-time">0:00</b></div>' : ''}
     </div>
-    <div id="h-msg" class="hud-msg"></div>
+    <div class="arcade-strip"><span>⭐ SCORE <b id="h-score">0</b></span><span>⚡ COMBO <b id="h-combo">x0</b></span><span>🚦 <b id="h-event">READY</b></span></div><div id="h-msg" class="hud-msg"></div>
     <div class="ctl-left"><button class="ctl" data-ctl="left" aria-label="Left">◀</button><button class="ctl" data-ctl="right" aria-label="Right">▶</button></div>
     <div class="ctl-right"><button class="ctl sm" data-ctl="horn" aria-label="Horn">📯</button><button class="ctl" data-ctl="rev">REV</button><button class="ctl" data-ctl="brake">BRAKE</button><button class="ctl big" data-ctl="gas">GO</button></div>`;
     this.hudEl.classList.add('on');
     this.$ = (id) => this.hudEl.querySelector('#' + id);
     bindTouch(this.hudEl); this.$('h-pause').onclick = () => this.cb.onPause(); this.$('h-cam').onclick = () => this.cycleCam();
-    this.refs = { speed: this.$('h-speed'), batt: this.$('h-batt'), sat: this.$('h-sat'), fare: this.$('h-fare'), time: this.$('h-time'), rem: this.$('h-rem'), prog: this.$('h-prog'), near: this.$('h-near'), msg: this.$('h-msg') };
+    this.refs = { speed: this.$('h-speed'), batt: this.$('h-batt'), sat: this.$('h-sat'), fare: this.$('h-fare'), time: this.$('h-time'), rem: this.$('h-rem'), prog: this.$('h-prog'), near: this.$('h-near'), msg: this.$('h-msg'), score: this.$('h-score'), combo: this.$('h-combo'), event: this.$('h-event') };
   }
   cycleCam() {
     const o = ['chase', 'far', 'side', 'driver'], st = this.data.settings;
@@ -117,7 +121,7 @@ export class DriveGame {
     this.hudEl.classList.remove('on'); this.hudEl.innerHTML = ''; audio.engine(false); audio.ambience(false); releaseAll(); this.traffic.clear();
   }
   fail(reason) { if (this.done) return; this.done = true; audio.engine(false); this.cb.onFail(reason, this.partial()); }
-  partial() { return { title: this.cfg.title, elapsed: this.elapsed, collisions: this.collisions, sat: Math.round(this.sat), battUsed: this.battStart - this.battery, fines: this.fines, kind: this.cfg.kind }; }
+  partial() { return { title: this.cfg.title, elapsed: this.elapsed, collisions: this.collisions, sat: Math.round(this.sat), battUsed: this.battStart - this.battery, fines: this.fines, kind: this.cfg.kind, score: this.score, nearMisses: this.nearMisses, bestCombo: this.bestCombo }; }
 
   update(dt) {
     dt = Math.min(dt, 0.05);
@@ -125,6 +129,7 @@ export class DriveGame {
     if (!this.paused && !this.done) {
       this.elapsed += dt; this.msgT -= dt; if (this.msgT < 0) this.refs.msg.classList.remove('show');
       this.hitCd -= dt; this.potCd -= dt;
+      this.comboTimer -= dt; if (this.comboTimer <= 0) this.combo = 0;
       if (this.phase === 'boarding') { this.phaseT += dt; if (this.phaseT > 1.4) { this.phase = 'drive'; this.msg('Go! Drive safely 🛺'); } }
       const live = this.phase === 'drive';
       const on = (k) => (live ? input[k] : 0);
@@ -151,6 +156,17 @@ export class DriveGame {
       // traffic + collisions
       this.traffic.update(dt, p);
       for (const h of this.traffic.collide(p)) this.hit(h.rel, h.kind);
+      // Near-miss scoring: close, clean passes earn points and build a short combo chain.
+      for (const e of this.traffic.list) {
+        if (e.type !== 'veh' || e.nearScored || Math.abs(p.speed) < 3.2) continue;
+        const longitudinal = Math.abs(e.z - p.z);
+        const lateral = Math.abs(e.x - p.x);
+        if (longitudinal < (e.l / 2 + 1.35) && lateral > 1.05 && lateral < 2.45) {
+          e.nearScored = true; this.nearMisses++; this.combo = Math.min(8, this.combo + 1); this.bestCombo = Math.max(this.bestCombo, this.combo);
+          this.comboTimer = 4.2; const award = 20 + this.combo * 8; this.score += award;
+          this.lastEvent = `NEAR MISS +${award}`; this.msg(`⚡ NEAR MISS! +${award} · COMBO x${this.combo}`, 1250);
+        }
+      }
       // wrong side of the road (oncoming lanes)
       this.wrongSide = p.x > 0.5 && p.x < ROAD_HALF + 0.4 && live && !this.free;
       if (this.wrongSide) this.sat -= (this.cfg.trait === 'gentle' ? 2.5 : 1.4) * dt;
@@ -252,6 +268,9 @@ export class DriveGame {
   updateHud() {
     const r = this.refs, p = this.p;
     r.speed.textContent = Math.round(Math.abs(p.speed) * 3.6);
+    if (r.score) r.score.textContent = String(this.score);
+    if (r.combo) r.combo.textContent = 'x' + this.combo;
+    if (r.event) r.event.textContent = this.lastEvent;
     r.time.textContent = this.limit ? fmtTime(this.limit - this.elapsed) : fmtTime(this.elapsed);
     if (this.free) { r.rem.textContent = Math.round(-p.z) + ' m'; return; }
     r.batt.textContent = Math.round(this.battery) + '%'; r.sat.textContent = Math.round(this.sat) + '%'; r.fare.textContent = this.cfg.fare ?? this.cfg.reward ?? 0;
@@ -265,13 +284,15 @@ export class DriveGame {
     if (this.done) return; this.done = true; audio.engine(false);
     const used = this.battStart - this.battery;
     const t = { collisions: this.collisions, sat: Math.round(this.sat), elapsed: this.elapsed, battUsed: used, meters: this.L };
+    const arcadeBonus = Math.floor(this.score * 0.35);
     const objectives = evaluateObjectives(this.cfg.obj || [], t), allOk = objectives.every((o) => o.ok);
     const r = { kind: this.cfg.kind, title: this.cfg.title, pickup: this.cfg.pickup, dest: this.cfg.dest, id: this.cfg.id, elapsed: this.elapsed, sat: t.sat, collisions: this.collisions, fines: this.fines, battUsed: used, battery: this.battery, meters: this.L, objectives, allOk, fare: 0, tip: 0, reward: 0, payout: 0 };
     if (this.cfg.kind === 'ride') {
       r.fare = this.cfg.fare; r.tip = t.sat >= 90 ? Math.round(r.fare * 0.15) : t.sat >= 75 ? Math.round(r.fare * 0.05) : 0;
       r.reward = allOk ? this.cfg.reward || 0 : 0; r.payout = Math.max(0, r.fare + r.tip - this.fines) + r.reward;
     } else { r.reward = allOk ? this.cfg.reward : 0; r.payout = r.reward; }
-    r.perfect = this.collisions === 0 && t.sat >= 90;
+    r.arcadeScore = this.score; r.nearMisses = this.nearMisses; r.bestCombo = this.bestCombo;
+    r.payout += arcadeBonus; r.perfect = this.collisions === 0 && t.sat >= 90;
     this.cb.onFinish(r);
   }
 }
