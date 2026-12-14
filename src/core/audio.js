@@ -191,7 +191,7 @@ class AudioSys {
     const pan = Math.random() * 1.8 - 0.9;
     const dur = 0.45 + Math.random() * 0.85;
     const fundamental = 115 + Math.random() * 75;
-    const vol = 0.006 + Math.random() * 0.006;
+    const vol = 0.009 + Math.random() * 0.008;
     this.tone(fundamental, dur, 'triangle', vol, Math.random() * 12 - 6, this.cityBus, pan);
     this.tone(fundamental * (2.7 + Math.random() * 0.5), dur * 0.8, 'sine', vol * 0.45, 0, this.cityBus, pan);
     this.noiseBurst(dur, 0.004, 'bandpass', 850 + Math.random() * 700, 0.45, pan, this.cityBus);
@@ -204,18 +204,19 @@ class AudioSys {
   }
 
   cityEvent() {
-    if (!this.ctx || !this.ambOn || Math.random() > 0.42) return;
+    if (!this.ctx || !this.ambOn || Math.random() > 0.64) return;
     const r = Math.random();
-    if (r < 0.30) this.passingTraffic();
+    if (r < 0.25) this.passingTraffic();
     else if (r < 0.58) this.crowdMurmur();
     else if (r < 0.82) this.distantHorn();
-    else if (r < 0.91) this.rickshawBell();
+    else if (r < 0.93) this.rickshawBell();
     else this.noiseBurst(0.7 + Math.random() * 0.5, 0.007, 'bandpass', 1250, 0.55, Math.random() * 1.8 - 0.9);
   }
 
-  horn(vol = 0.5, dur = 0.28) {
-    this.tone(360, dur, 'triangle', 0.12 * vol);
-    this.tone(445, dur, 'sine', 0.075 * vol);
+  horn(vol = 0.85, dur = 0.22) {
+    this.tone(420, dur, 'square', 0.16 * vol);
+    this.tone(520, dur * 0.92, 'triangle', 0.12 * vol);
+    this.tone(630, dur * 0.72, 'sine', 0.055 * vol);
   }
 
   crash() {

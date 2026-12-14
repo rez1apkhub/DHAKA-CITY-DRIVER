@@ -47,6 +47,16 @@ function storefrontSign(label, color) {
 }
 
 
+function roadsideBoard(label, sub='') {
+  const g=new THREE.Group(), poleMat=new THREE.MeshStandardMaterial({color:0x737b7c,metalness:.55,roughness:.45});
+  for(const x of [-1.15,1.15]){const pole=new THREE.Mesh(new THREE.CylinderGeometry(.055,.07,3.3,8),poleMat);pole.position.set(x,1.65,0);g.add(pole);}
+  const board=new THREE.Mesh(new THREE.BoxGeometry(2.9,1.05,.13),new THREE.MeshStandardMaterial({color:0x075b37,roughness:.65}));board.position.set(0,2.95,0);g.add(board);
+  const c=document.createElement('canvas');c.width=768;c.height=260;const ctx=c.getContext('2d');ctx.fillStyle='#075b37';ctx.fillRect(0,0,768,260);ctx.strokeStyle='#f5e9b8';ctx.lineWidth=12;ctx.strokeRect(9,9,750,242);
+  ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 72px Arial';ctx.fillText(label.toUpperCase(),384,105);if(sub){ctx.font='bold 34px Arial';ctx.fillStyle='#ffe39a';ctx.fillText(sub,384,190);}
+  const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;const face=new THREE.Mesh(new THREE.PlaneGeometry(2.8,.95),new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide}));face.position.set(0,2.95,.075);g.add(face);return g;
+}
+
+
 export class World {
   constructor(scene, opts = {}) {
     this.scene = scene; this.t = 0.5; this.night = 0;
@@ -143,18 +153,21 @@ export class World {
       }
       tree.position.set(s * (ROAD_HALF + 2.5), 0, -25 - i * 30); group.add(tree); props.push(tree);
     }
-    // Narrow cross-street / neighbourhood lane branches off the main avenue every chunk.
-    const sideRoad = new THREE.Mesh(new THREE.PlaneGeometry(44, 7.5), new THREE.MeshStandardMaterial({ color: 0x34383b, roughness: 0.98 }));
-    sideRoad.rotation.x = -Math.PI / 2; sideRoad.position.set(0, 0.012, -CHUNK/2); group.add(sideRoad);
-    // Winding neighbourhood roads: alternating left/right branches with uneven shoulders.
-    const alleyMat = new THREE.MeshStandardMaterial({ color: 0x292d30, roughness: 0.99 });
-    const side = (Math.floor(Math.random() * 2) ? 1 : -1);
-    const winding = roadRibbon([[side * 8.2, -5], [side * 11, -13], [side * 15, -22], [side * 14, -34], [side * 20, -49], [side * 22, -59]], 5.4, alleyMat);
-    group.add(winding);
+    // Replace the straight cross-street with two visibly curved, driveable local roads.
+    const alleyMat = new THREE.MeshStandardMaterial({ color: 0x292d30, roughness: .99 });
     const brokenMat = new THREE.MeshStandardMaterial({ color: 0x171a1b, roughness: 1 });
-    for (let j = 0; j < 5; j++) {
-      const patch = new THREE.Mesh(new THREE.CircleGeometry(rand(0.25, 0.55), 9), brokenMat);
-      patch.rotation.x = -Math.PI / 2; patch.position.set(side * rand(10, 20), 0.035, -rand(12, 55)); patch.scale.set(1.7, 0.65, 1); group.add(patch);
+    const branches = [
+      [[-8.5,-8],[-11,-15],[-16,-22],[-14,-31],[-20,-42],[-25,-57]],
+      [[8.5,-8],[11,-15],[16,-22],[14,-31],[20,-42],[25,-57]],
+    ];
+    for(const path of branches){
+      group.add(roadRibbon(path,6.2,alleyMat));
+      for(let j=1;j<path.length-1;j++){
+        const [x,z]=path[j];const patch=new THREE.Mesh(new THREE.CircleGeometry(.48+(j%2)*.18,9),brokenMat);
+        patch.rotation.x=-Math.PI/2;patch.position.set(x+(j%2?.55:-.45),.043,z+1);patch.scale.set(1.8,.75,1);group.add(patch);
+      }
+      const edge=new THREE.MeshBasicMaterial({color:0xb9a978});
+      for(let j=0;j<path.length-1;j+=2){const [x,z]=path[j];const dash=new THREE.Mesh(new THREE.BoxGeometry(.08,.018,1.0),edge);dash.position.set(x,.052,z);group.add(dash);}
     }
     const alleyWalkMat = new THREE.MeshStandardMaterial({ color: 0x918f87, roughness: 0.95 });
     for (const x of [-22.4, 22.4]) { const sw = new THREE.Mesh(new THREE.PlaneGeometry(44, 1.2), alleyWalkMat); sw.rotation.x = -Math.PI/2; sw.position.set(x,0.035,-CHUNK/2); group.add(sw); }
@@ -262,7 +275,7 @@ export class World {
         crate.position.set(-.8+(q%2)*.45,1.12,.35+Math.floor(q/2)*.35); stall.add(crate);
       }
       const scale = new THREE.Mesh(new THREE.BoxGeometry(.22,.12,.18), new THREE.MeshStandardMaterial({ color: 0x9aa5a8, metalness: .45, roughness: .35 })); scale.position.set(.88,1.12,.2); stall.add(scale);
-      stall.position.set(side*(WALK_EDGE-1.3),0,-CHUNK/2+12); stall.rotation.y = side < 0 ? .06 : Math.PI-.06; group.add(stall);
+      stall.position.set(side*(WALK_EDGE-2.0),0,-CHUNK/2+12); stall.rotation.y = side < 0 ? .06 : Math.PI-.06; group.add(stall);
       // parked bicycle / motorbike silhouette by the shop front
       const bike = new THREE.Group();
       const wheelMat = new THREE.MeshStandardMaterial({ color:0x17191b, roughness:.95 });
@@ -271,6 +284,10 @@ export class World {
       const handle = new THREE.Mesh(new THREE.BoxGeometry(.48,.045,.05),this.poleMat); handle.position.set(0,.78,-.42); bike.add(handle);
       bike.position.set(side*(WALK_EDGE-3.2),0,-CHUNK/2+17); group.add(bike);
     }
+
+    // A clear local-market sign makes the vendor strip read as a roadside bazaar.
+    const marketBoard = roadsideBoard('DHAKA BAZAAR', 'FRUIT • TEA • GROCERY');
+    marketBoard.position.set(14.1, 0, -CHUNK / 2 + 11); marketBoard.scale.setScalar(.68); group.add(marketBoard); props.push(marketBoard);
 
     // Sidewalk pedestrians: two per chunk, walking parallel to traffic so the
     // sidewalks feel occupied without placing every pedestrian in the road.
@@ -283,10 +300,26 @@ export class World {
       group.add(person);
       pedestrians.push({ mesh: person, phase: rand(0, Math.PI * 2), baseX: person.position.x, baseZ: person.position.z, side, pace: rand(0.7, 1.15) });
     }
+    // Direction boards and regulatory signs: readable landmarks rather than racing gates.
+    const areaNames=['SHYAMOLI','KALLYANPUR','MIRPUR 10','MOHAMMADPUR','AGARGAON','DHANMONDI'];
+    const direction=roadsideBoard(areaNames[randInt(0,areaNames.length-1)],'← KEEP LEFT →');direction.position.set(-11.8,0,-CHUNK/2-4);group.add(direction);props.push(direction);
+    const signPole=new THREE.Group();const sp=new THREE.Mesh(new THREE.CylinderGeometry(.045,.055,2.5,8),this.poleMat);sp.position.y=1.25;signPole.add(sp);
+    const face=new THREE.Mesh(new THREE.CircleGeometry(.48,24),new THREE.MeshStandardMaterial({color:0xffffff}));face.position.set(0,2.35,.02);face.rotation.y=Math.PI/2;signPole.add(face);
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(.43,.075,8,24),new THREE.MeshStandardMaterial({color:0xd51f2a}));ring.position.copy(face.position);ring.rotation.y=Math.PI/2;signPole.add(ring);
+    const bar=new THREE.Mesh(new THREE.BoxGeometry(.06,.09,.72),new THREE.MeshBasicMaterial({color:0xd51f2a}));bar.position.set(0,2.35,.08);signPole.add(bar);signPole.position.set(10.8,0,-CHUNK/2-2);group.add(signPole);props.push(signPole);
+
+    // Roadside traffic constable with reflective vest and stop gesture.
+    const officer=makePerson(0x263e73);officer.scale.setScalar(1.08);officer.position.set(12.0,.02,-CHUNK/2+2);officer.rotation.y=-Math.PI/2;
+    const arms=officer.userData.walkParts?.arms||[];if(arms[0])arms[0].rotation.z=-1.0;if(arms[1])arms[1].rotation.z=1.15;
+    const vest=new THREE.Mesh(new THREE.BoxGeometry(.34,.42,.22),new THREE.MeshStandardMaterial({color:0xe4c72d,roughness:.8}));vest.position.set(0,.76,-.015);officer.add(vest);group.add(officer);props.push(officer);
+    const barrier=new THREE.Mesh(new THREE.BoxGeometry(2.4,.12,.16),new THREE.MeshStandardMaterial({color:0xf0e8d2}));barrier.position.set(13.1,.72,-CHUNK/2+5);group.add(barrier);props.push(barrier);
+    const stripe=new THREE.Mesh(new THREE.BoxGeometry(2.42,.13,.17),new THREE.MeshStandardMaterial({color:0xd32e28}));stripe.position.copy(barrier.position);stripe.rotation.z=.12;group.add(stripe);props.push(stripe);
+
     // A waiting passenger on the footpath. The raised right arm waves at passing rickshaws.
     const waiter = makePerson(0xd18a24);
-    waiter.position.set(side * 10.7, 0.02, -38);
-    waiter.rotation.y = side < 0 ? Math.PI / 2 : -Math.PI / 2;
+    const waiterSide = Math.random() < 0.5 ? -1 : 1;
+    waiter.position.set(waiterSide * 10.7, 0.02, -38);
+    waiter.rotation.y = waiterSide < 0 ? Math.PI / 2 : -Math.PI / 2;
     if (waiter.userData.walkParts?.arms?.[1]) waiter.userData.walkParts.arms[1].rotation.z = -2.0;
     group.add(waiter); waiters.push({ mesh: waiter, used: false, phase: rand(0, 6.28), side });
     return { group, blds, signs, props, pedestrians, waiters, z: 0 };
@@ -376,6 +409,14 @@ export class World {
     const zone = new THREE.Mesh(new THREE.PlaneGeometry(9, 14), new THREE.MeshBasicMaterial({ color: new THREE.Color(color), transparent: true, opacity: 0.3, depthWrite: false }));
     zone.rotation.x = -Math.PI / 2; zone.position.set(-4.7, 0.05, 0); if (zoneOn) g.add(zone);
     g.position.z = z; this.scene.add(g); this.markers.push(g); return g;
+  }
+  addDestinationBeacon(z,name) {
+    const g=new THREE.Group();
+    const ring=new THREE.Mesh(new THREE.RingGeometry(2.2,2.65,48),new THREE.MeshBasicMaterial({color:0x27f08b,transparent:true,opacity:.9,side:THREE.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.set(-4.5,.08,0);g.add(ring);
+    const pole=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,3.4,12),new THREE.MeshBasicMaterial({color:0x2bff91,transparent:true,opacity:.8}));pole.position.set(-4.5,1.7,0);g.add(pole);
+    const beacon=new THREE.Mesh(new THREE.OctahedronGeometry(.58,1),new THREE.MeshStandardMaterial({color:0xcaffdc,emissive:0x20ff86,emissiveIntensity:2.2,roughness:.2}));beacon.position.set(-4.5,3.8,0);g.add(beacon);
+    const board=roadsideBoard('DESTINATION',name);board.scale.setScalar(.72);board.position.set(4.8,0,0);g.add(board);
+    g.position.z=z;this.scene.add(g);this.markers.push(g);return g;
   }
   addZebra(z) {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(18, 4), new THREE.MeshBasicMaterial({ map: zebraTex(), transparent: true, depthWrite: false }));

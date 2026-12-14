@@ -39,6 +39,13 @@ function buildDriverCockpit() {
     const end = new THREE.Mesh(new THREE.SphereGeometry(0.058, 12, 8), mat(0x24282b)); end.position.set(x + (x < 0 ? -0.11 : 0.11), 0, 0); bar.add(end);
   }
   bar.position.set(0, -0.43, -0.9); g.add(bar); g.userData.handlebar = bar;
+  // Forearms and hands visibly hold both steering grips in driver view.
+  const sleeve=mat(0x3d4f70,.05,.88), skin=mat(0xb97850,.02,.9);
+  for(const side of [-1,1]){
+    const arm=new THREE.Mesh(new THREE.CylinderGeometry(.075,.095,.62,10),sleeve);arm.position.set(side*.38,-.66,-.56);arm.rotation.z=side*.48;arm.rotation.x=-.52;g.add(arm);
+    const hand=new THREE.Mesh(new THREE.SphereGeometry(.105,12,10),skin);hand.scale.set(1.1,.78,1.25);hand.position.set(side*.49,-.44,-.88);g.add(hand);
+    const thumb=new THREE.Mesh(new THREE.SphereGeometry(.045,10,8),skin);thumb.position.set(side*.43,-.48,-.80);g.add(thumb);
+  }
   // Small brake levers
   for (const x of [-0.38, 0.38]) {
     const lever = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.25, 8), trim);
@@ -82,7 +89,7 @@ export class DriveGame {
     this.limit = timeLimitFor(cfg); this.expected = this.free ? 0 : cfg.meters / 6 + 15; this.tod = cfg.tod ?? 0.5; this.msgT = 0;
     this.world.setTime(this.tod); this.traffic.prime(0);
     this.world.addGantry(3, 'PICKUP', cfg.pickup ? cfg.pickup.name : 'Free Ride', '#1e7a3c', false);
-    if (!this.free) this.world.addGantry(-this.L, 'DROP-OFF', cfg.dest.name, '#b3162a');
+    if (!this.free) this.world.addDestinationBeacon(-this.L, cfg.dest.name);
     for (let z = -110; z > -Math.min(this.L, 3600); z -= 150) this.world.addZebra(z);
     this.buildHud(); audio.engine(true); audio.ambience(true);
     this.camPos = new THREE.Vector3(-4.5, 4, 8); this.camYaw = 0; this.updateCamera(1, true);
@@ -142,10 +149,12 @@ export class DriveGame {
       p.yaw += yr * dt; if (Math.abs(this.steer) < 0.05) p.yaw -= p.yaw * Math.min(1, 1.6 * dt); p.yaw = clamp(p.yaw, -0.7, 0.7);
       p.x += -Math.sin(p.yaw) * p.speed * dt; p.z += -Math.cos(p.yaw) * p.speed * dt;
       // sidewalk: slow + rattle; hard limit at the shop fronts
-      if (Math.abs(p.x) > ROAD_HALF + 0.4) { p.speed *= 1 - Math.min(1, (Math.abs(p.x) > 13 ? 2.1 : 1.3) * dt); this.shake = Math.max(this.shake, 0.12 * st.bump); }
-      p.x = clamp(p.x, -22.5, 22.5);
+      if (Math.abs(p.x) > ROAD_HALF + 0.4) { p.speed *= 1 - Math.min(1, (Math.abs(p.x) > 18 ? 2.6 : 1.3) * dt); this.shake = Math.max(this.shake, 0.12 * st.bump); }
+      p.x = clamp(p.x, -27.5, 27.5);
       // median barrier
-      if (Math.abs(p.x) < 1.0) {
+      const zInChunk = ((p.z % 60) + 60) % 60;
+      const atJunction = Math.abs(zInChunk - 52) < 4.5;
+      if (Math.abs(p.x) < 1.0 && !atJunction) {
         const s = p.x < 0 ? -1 : 1; p.x = s * 1.0;
         if (Math.abs(p.speed) > 1 && this.hitCd <= 0) this.hit(Math.abs(p.speed), 'barrier');
         p.speed *= 0.6;
@@ -258,6 +267,7 @@ export class DriveGame {
     this.dialogOpen = false; this.dialog = null; this.model.passenger.visible = true;
     const km = d.km || 1.5, meters = gameMeters(km);
     this.passengerRoute = { destination: d.destination, fare, meters, startZ: this.p.z, elapsed: 0, expected: meters / 5.5 + 20, sat: 100, name: d.passenger.name };
+    this.passengerMarker = this.world.addDestinationBeacon(this.p.z - meters, d.destination.name);
     this.L = meters; this.stopT = 0; this.freeTrips++; this.refs.near.textContent = `যাত্রী উঠেছে • গন্তব্য ${d.destination.name}`;
     this.msg(`ভাড়া ঠিক ৳${fare} • ${d.destination.name} চলুন!`, 2400);
   }
@@ -272,10 +282,11 @@ export class DriveGame {
       const payout = Math.max(0, r.fare + bonus - Math.min(this.fines, r.fare));
       if (this.cb.onFarePaid) this.cb.onFarePaid(payout, r.destination.name);
       this.model.passenger.visible = false; this.passengerRoute = null; this.L = 1e9; this.stopT = 0;
+      if (this.passengerMarker) { this.scene.remove(this.passengerMarker); this.passengerMarker = null; }
       this.refs.passengers.textContent = this.freeTrips; this.refs.earned.textContent = (Number(this.refs.earned.textContent) || 0) + payout;
       this.refs.near.textContent = `যাত্রী পৌঁছে গেছে • ৳${payout} আয়`; this.msg(`গন্তব্যে পৌঁছেছেন! ভাড়া ৳${payout} পেয়েছেন 🎉`, 3200);
     }
-    if (r.elapsed > r.expected * 1.8) { r.sat = Math.max(0, r.sat - dt * 2); if (r.sat <= 0) { this.model.passenger.visible = false; this.passengerRoute = null; this.L = 1e9; this.msg('যাত্রী বিরক্ত হয়ে নেমে গেছেন!'); } }
+    if (r.elapsed > r.expected * 1.8) { r.sat = Math.max(0, r.sat - dt * 2); if (r.sat <= 0) { this.model.passenger.visible = false; this.passengerRoute = null; this.L = 1e9; if (this.passengerMarker) { this.scene.remove(this.passengerMarker); this.passengerMarker = null; } this.msg('যাত্রী বিরক্ত হয়ে নেমে গেছেন!'); } }
   }
   hit(rel, kind) {
     const st = this.stats, tm = this.cfg.trait === 'gentle' ? 1.6 : 1;
@@ -299,15 +310,15 @@ export class DriveGame {
       this.model.driver.visible = false;
       if (this.model.windshield) this.model.windshield.visible = false;
       const yaw = p.yaw;
-      const forward = 0.48; // eye point behind the windscreen, ahead of the seat
+      const forward = 0.08; // pulled back toward the driver's seat so both hands and handlebar are in frame
       const eye = new THREE.Vector3(
         p.x - Math.sin(yaw) * forward,
-        1.58,
+        1.48,
         p.z - Math.cos(yaw) * forward
       );
       const target = new THREE.Vector3(
         eye.x - Math.sin(yaw) * 22,
-        1.48,
+        1.42,
         eye.z - Math.cos(yaw) * 22
       );
       this.camPos.lerp(eye, snap ? 1 : Math.min(1, 14 * dt));
@@ -330,13 +341,13 @@ export class DriveGame {
       return;
     }
     this.camYaw += (p.yaw - this.camYaw) * Math.min(1, (snap ? 1 : 3) * dt);
-    const back = far ? 10 : 7, h = far ? 5.2 : 3.5;
+    const back = far ? 14 : 9.5, h = far ? 6.2 : 4.4;
     const tx = p.x + Math.sin(this.camYaw) * back, tz = p.z + Math.cos(this.camYaw) * back;
     this.camPos.lerp(new THREE.Vector3(tx, h, tz), snap ? 1 : Math.min(1, 6 * dt));
     this.camera.position.copy(this.camPos);
     this.shake = Math.max(0, this.shake - dt * 2.5);
     if (this.shake > 0) this.camera.position.add(new THREE.Vector3((Math.random() - 0.5) * this.shake, (Math.random() - 0.5) * this.shake, 0));
-    this.camera.lookAt(p.x - Math.sin(p.yaw) * 6, 1.1, p.z - Math.cos(p.yaw) * 6);
+    this.camera.lookAt(p.x - Math.sin(p.yaw) * 7.5, 1.25, p.z - Math.cos(p.yaw) * 7.5);
     const fov = 60 + clamp(p.speed, 0, 16) * 0.7; if (Math.abs(this.camera.fov - fov) > 0.05) { this.camera.fov = fov; this.camera.updateProjectionMatrix(); }
   }
   updateHud() {
