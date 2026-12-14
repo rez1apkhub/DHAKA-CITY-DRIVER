@@ -66,7 +66,7 @@ class AudioSys {
       this.eventTimer = setInterval(() => {
         if (!this.ambOn || !this.ctx || this.ctx.state !== 'running') return;
         this.cityEvent();
-      }, 850);
+      }, 550);
 
       this.ambience(this.ambOn);
     } catch (e) {
@@ -191,7 +191,7 @@ class AudioSys {
     const pan = Math.random() * 1.8 - 0.9;
     const dur = 0.45 + Math.random() * 0.85;
     const fundamental = 115 + Math.random() * 75;
-    const vol = 0.009 + Math.random() * 0.008;
+    const vol = 0.016 + Math.random() * 0.012;
     this.tone(fundamental, dur, 'triangle', vol, Math.random() * 12 - 6, this.cityBus, pan);
     this.tone(fundamental * (2.7 + Math.random() * 0.5), dur * 0.8, 'sine', vol * 0.45, 0, this.cityBus, pan);
     this.noiseBurst(dur, 0.004, 'bandpass', 850 + Math.random() * 700, 0.45, pan, this.cityBus);
@@ -204,10 +204,10 @@ class AudioSys {
   }
 
   cityEvent() {
-    if (!this.ctx || !this.ambOn || Math.random() > 0.64) return;
+    if (!this.ctx || !this.ambOn || Math.random() > 0.86) return;
     const r = Math.random();
     if (r < 0.25) this.passingTraffic();
-    else if (r < 0.58) this.crowdMurmur();
+    else if (r < 0.58) { this.crowdMurmur(); this.crowdMurmur(); }
     else if (r < 0.82) this.distantHorn();
     else if (r < 0.93) this.rickshawBell();
     else this.noiseBurst(0.7 + Math.random() * 0.5, 0.007, 'bandpass', 1250, 0.55, Math.random() * 1.8 - 0.9);

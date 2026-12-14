@@ -145,3 +145,6 @@ See [V14-ROADPLAY.md](V14-ROADPLAY.md) for changes, limitations and manual test 
 
 ## V15
 See [V15-ROAD-SAFETY.md](V15-ROAD-SAFETY.md) for changes and verification limits.
+
+## V16
+See [V16-LIVING-CITY.md](V16-LIVING-CITY.md) for changes and limitations.

@@ -75,7 +75,7 @@ function roadsideBoard(label, sub='') {
   const board=new THREE.Mesh(new THREE.BoxGeometry(2.9,1.05,.13),new THREE.MeshStandardMaterial({color:0x075b37,roughness:.65}));board.position.set(0,2.95,0);g.add(board);
   const c=document.createElement('canvas');c.width=768;c.height=260;const ctx=c.getContext('2d');ctx.fillStyle='#075b37';ctx.fillRect(0,0,768,260);ctx.strokeStyle='#f5e9b8';ctx.lineWidth=12;ctx.strokeRect(9,9,750,242);
   ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 72px Arial';ctx.fillText(label.toUpperCase(),384,105);if(sub){ctx.font='bold 34px Arial';ctx.fillStyle='#ffe39a';ctx.fillText(sub,384,190);}
-  const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;const face=new THREE.Mesh(new THREE.PlaneGeometry(2.8,.95),new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide}));face.position.set(0,2.95,.075);g.add(face);return g;
+  const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;const face=new THREE.Mesh(new THREE.PlaneGeometry(2.8,.95),new THREE.MeshBasicMaterial({map:tex,side:THREE.FrontSide}));face.position.set(0,2.95,.075);g.add(face);const back=face.clone();back.position.z=-.075;back.rotation.y=Math.PI;g.add(back);return g;
 }
 
 
@@ -164,15 +164,15 @@ export class World {
         new THREE.MeshStandardMaterial({ color: 0x294d31, roughness: 1 }),
       ];
       // Irregular overlapping foliage clusters with natural silhouette and varied green tones.
-      for (let k = 0; k < 26; k++) {
+      for (let k = 0; k < 38; k++) {
         const a = k * 2.39996, ring = 0.35 + (k % 4) * 0.19;
-        const leaf = new THREE.Mesh(new THREE.IcosahedronGeometry(0.66 + (k % 5) * 0.075, 1), leafMats[k % leafMats.length]);
-        leaf.position.set(Math.cos(a) * ring, 3.75 + Math.sin(k * 1.71) * 0.62, Math.sin(a) * ring * 0.78);
+        const leaf = new THREE.Mesh(new THREE.IcosahedronGeometry(0.46 + (k % 5) * 0.095, 2), leafMats[k % leafMats.length]);
+        leaf.position.set(Math.cos(a) * ring, 3.85 + Math.sin(k * 1.71) * 0.85, Math.sin(a) * ring * 0.78);
         leaf.scale.set(1.12 + (k % 3) * 0.1, 0.82 + (k % 4) * 0.07, 0.92 + (k % 2) * 0.12);
         leaf.rotation.set(Math.sin(k * 1.7) * 0.22, a, Math.cos(k * 0.9) * 0.18);
         tree.add(leaf);
       }
-      tree.position.set(s * (ROAD_HALF + 2.5), 0, -25 - i * 30); group.add(tree); props.push(tree);
+      tree.scale.set(rand(.8,1.15),rand(.8,1.45),rand(.8,1.15)); tree.position.set(s * (ROAD_HALF + 2.5), 0, -25 - i * 30); group.add(tree); props.push(tree);
     }
     // No decorative branch roads: only the currently navigable corridor is shown.
     // Ground-floor Dhaka retail fronts: glass display, rolling shutter, sign fascia, awning and stock.
@@ -183,7 +183,7 @@ export class World {
     const storefrontTypes = [
       { name: 'PHARMACY', color: '#167c68' }, { name: 'BANK', color: '#174d82' },
       { name: 'SHOPPING MALL', color: '#8c315d' }, { name: 'DHAKA BAZAR', color: '#a35d20' },
-      { name: 'SUPERMARKET', color: '#38733f' }, { name: 'MOBILE & ELECTRONICS', color: '#315f9b' },
+      { name: 'TEA STALL', color: '#80532b' }, { name: 'BOOK MARKET', color: '#4b527e' }, { name: 'HOSPITAL', color: '#277c82' }, { name: 'CLOTHING', color: '#a34c72' }, { name: 'SUPERMARKET', color: '#38733f' }, { name: 'MOBILE & ELECTRONICS', color: '#315f9b' },
     ];
     for (const side of [-1, 1]) for (let si = 0; si < 2; si++) {
       const shop = new THREE.Group();
@@ -287,8 +287,6 @@ export class World {
       pedestrians.push({ mesh: person, phase: rand(0, Math.PI * 2), baseX: person.position.x, baseZ: person.position.z, side, pace: rand(0.7, 1.15) });
     }
     // Direction boards and regulatory signs: readable landmarks rather than racing gates.
-    const areaNames=['SHYAMOLI','KALLYANPUR','MIRPUR 10','MOHAMMADPUR','AGARGAON','DHANMONDI'];
-    const direction=roadsideBoard(areaNames[randInt(0,areaNames.length-1)],'← KEEP LEFT →');direction.position.set(-11.8,0,-CHUNK/2-4);group.add(direction);props.push(direction);
     const signPole=new THREE.Group();const sp=new THREE.Mesh(new THREE.CylinderGeometry(.045,.055,2.5,8),this.poleMat);sp.position.y=1.25;signPole.add(sp);
     const face=new THREE.Mesh(new THREE.CircleGeometry(.48,24),new THREE.MeshStandardMaterial({color:0xffffff}));face.position.set(0,2.35,.02);face.rotation.y=Math.PI/2;signPole.add(face);
     const ring=new THREE.Mesh(new THREE.TorusGeometry(.43,.075,8,24),new THREE.MeshStandardMaterial({color:0xd51f2a}));ring.position.copy(face.position);ring.rotation.y=Math.PI/2;signPole.add(ring);
@@ -302,7 +300,7 @@ export class World {
     const stripe=new THREE.Mesh(new THREE.BoxGeometry(2.42,.13,.17),new THREE.MeshStandardMaterial({color:0xd32e28}));stripe.position.copy(barrier.position);stripe.rotation.z=.12;group.add(stripe);props.push(stripe);
 
     // A waiting passenger on the footpath. The raised right arm waves at passing rickshaws.
-    const waiter = makePerson(0xd18a24);
+    const waiter = makePerson([0xd18a24,0x496a98,0x8a4167,0x387b58,0xe4e0ce][randInt(0,4)]); waiter.scale.setScalar(rand(.91,1.13));
     const waiterSide = -1;
     waiter.position.set(waiterSide * 10.7, 0.02, -38);
     waiter.rotation.y = waiterSide < 0 ? Math.PI / 2 : -Math.PI / 2;
@@ -315,7 +313,7 @@ export class World {
     for (const child of c.group.children) { if (child.userData.baseX === undefined) child.userData.baseX = child.position.x; child.position.x = child.userData.baseX + roadCenterX(z + child.position.z) - roadCenterX(z); }
     for (const w of (c.waiters || [])) { w.used = false; w.mesh.visible = true; w.mesh.position.z = -38; w.mesh.position.y = .02; w.mesh.position.x = -10.7 + roadCenterX(z+w.mesh.position.z)-roadCenterX(z); }
     for (const b of c.blds) {
-      const w = rand(8, 14), d = rand(10, 18), h = rand(10, 38);
+      const w = rand(8, 14), d = rand(10, 18), h = rand(6, 48);
       b.m.material = this.bmats[randInt(0, 5)];
       b.m.scale.set(d, h, w);
       const bz = -b.i * 15 - 7.5;

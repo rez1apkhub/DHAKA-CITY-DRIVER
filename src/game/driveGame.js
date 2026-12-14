@@ -1,3 +1,4 @@
+import { banglaName, bargain, routeLandmarks } from '../core/livingCity.js';
 import { advanceRoad, roadPreview } from '../core/roadSafety.js';
 import { urgency } from '../core/roadplay.js';
 import { City3D } from './city3d.js';
@@ -97,7 +98,7 @@ export class DriveGame {
     this.limit = timeLimitFor(cfg); this.expected = this.free ? 0 : cfg.meters / 6 + 15; this.tod = cfg.tod ?? 0.5; this.msgT = 0;
     this.world.setTime(this.tod); this.traffic.prime(0); this.traffic.spawnVehicle(0,true);
     this.world.addGantry(3, 'PICKUP', cfg.pickup ? cfg.pickup.name : 'Free Ride', '#1e7a3c', false);
-    if (!this.free) this.world.addDestinationBeacon(-this.L, cfg.dest.name);
+    if (!this.free) { this.world.addDestinationBeacon(-this.L, cfg.dest.name); this.addRouteSigns(cfg.pickup,cfg.dest,0,this.L); }
     for (let z = -110; z > -Math.min(this.L, 3600); z -= 150) this.world.addZebra(z);
     this.buildHud(); audio.engine(true); audio.ambience(true);
     this.camPos = new THREE.Vector3(-4.5, 4, 8); this.camYaw = 0; this.updateCamera(1, true);
@@ -133,9 +134,9 @@ export class DriveGame {
     this.msg('Camera: ' + { chase: 'Chase view', far: 'Far chase view', side: 'Side view', driver: 'Driver view' }[st.cam], 1400);
   }
   msg(t, ms = 1800) { this.refs.msg.textContent = t; this.refs.msg.classList.add('show'); this.msgT = ms / 1000; }
-  setPaused(v) { if(v) audio.setHorn(false); this.paused = v; if (v) { releaseAll(); audio.engine(false); } else audio.engine(true); }
+  setPaused(v) { if(v) { audio.setHorn(false); window.speechSynthesis?.cancel(); audio.ambience(false); } else audio.ambience(true); this.paused = v; if (v) { releaseAll(); audio.engine(false); } else audio.engine(true); }
   dispose() {
-    audio.setHorn(false); this.hudEl.classList.remove('on'); this.hudEl.innerHTML = ''; audio.engine(false); audio.ambience(false); releaseAll(); this.traffic.clear(); this.city3d.dispose();
+    window.speechSynthesis?.cancel(); audio.setHorn(false); this.hudEl.classList.remove('on'); this.hudEl.innerHTML = ''; audio.engine(false); audio.ambience(false); releaseAll(); this.traffic.clear(); this.city3d.dispose();
   }
   fail(reason) { if (this.done) return; this.done = true; audio.setHorn(false); audio.engine(false); this.cb.onFail(reason, this.partial()); }
   partial() { return { title: this.cfg.title, elapsed: this.elapsed, score: this.score, nearMisses: this.nearMisses, collisions: this.collisions, sat: Math.round(this.sat), battUsed: this.battStart - this.battery, fines: this.fines, kind: this.cfg.kind }; }
@@ -232,48 +233,42 @@ export class DriveGame {
     // A slow approach is enough: the rickshaw gently stops beside the waiting passenger.
     if (nearest.distance < 5.8 && this.p.x < -6.5 && Math.abs(this.p.speed) < .6) this.openRoadsidePassenger(nearest);
   }
-  speakBangla(text) {
-    try { if ('speechSynthesis' in window) { window.speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'bn-BD'; u.rate = 1.02; u.pitch = 1.08; window.speechSynthesis.speak(u); } } catch {}
+  addRouteSigns(a,b,z,meters) {
+    for(const g of this.routeSigns||[]) { g.removeFromParent(); } this.routeSigns=[];
+    for(const v of routeLandmarks(a,b,meters)) this.routeSigns.push(this.world.addGantry(z-v.t*meters,'NEAR',v.l.name,'#176347',false));
+  }
+  speakBangla(text, role='passenger', append=false) {
+    if (!audio.enabled || !window.speechSynthesis) return;
+    try { const synth=window.speechSynthesis; const voices=synth.getVoices().filter(v=>/^bn/i.test(v.lang));
+      if(!append)synth.cancel(); if(!voices.length){this.msg('বাংলা voice পাওয়া যায়নি — subtitle দেখুন',2200);return;}
+      const u=new SpeechSynthesisUtterance(text);u.voice=voices[role==='driver'?0:Math.min(1,voices.length-1)];u.lang=u.voice.lang;u.rate=role==='driver'?.91:1.02;u.pitch=role==='driver'?.82:1.12;u.volume=audio.volume;synth.speak(u);
+    } catch(e){console.warn('Voice unavailable',e);}
   }
   openRoadsidePassenger(waiter) {
-    if (Math.abs(this.p.speed) > 3.2) { this.msg('ধীরে থামুন—যাত্রীকে ডাকুন!'); return; }
-    this.p.speed = 0; this.waiter = waiter; this.dialogOpen = true;
-    const choices = LOCATIONS.filter(x => x.id !== this.origin.id).sort(() => Math.random() - 0.5).slice(0, 7);
-    const destination = choices[Math.floor(Math.random() * choices.length)];
-    const km = roadKm(this.origin,destination), fair = fairFare(km); this.dialog = { step:'fare', destination, km, fair, passenger:createPassenger(km), counter:fair, choices }; 
-    this.renderPassengerDialog();
-    this.msg('🗣️ এই মামা, যাবেন?'); this.speakBangla(`মামা, ${destination.name} যাব।`);
+    this.p.speed=0; this.waiter=waiter; this.dialogOpen=true;
+    const choices=LOCATIONS.filter(x=>x.id!==this.origin.id).sort((a,b)=>roadKm(this.origin,a)-roadKm(this.origin,b)).slice(0,9);
+    const destination=choices[Math.floor(Math.random()*choices.length)],km=roadKm(this.origin,destination),fair=fairFare(km),passenger=createPassenger(km);
+    const line=`এই মামা, ${banglaName(destination)} যাবা?`;
+    this.dialog={destination,km,fair,passenger,counter:Math.max(20,Math.round(fair*1.2/5)*5),round:0,line,offer:null};
+    this.renderPassengerDialog();this.speakBangla(line);
   }
   renderPassengerDialog() {
-    const d = this.dialog; if (!d) return;
-    let body = '';
-    if (d.step === 'destination') {
-      body = `<div class="ride-dialog-title">🛺 আপনি: “মামা, কই যাবেন?”</div><label class="ride-dialog-label">যাত্রীর গন্তব্য</label><select id="ride-destination" class="ride-dialog-select">${d.choices.map(x => `<option value="${x.id}" ${x.id === d.destination.id ? 'selected' : ''}>${x.name}</option>`).join('')}</select><div class="ride-dialog-actions"><button id="ride-cancel" class="ride-dialog-btn secondary">এখন যাব না</button><button id="ride-quote" class="ride-dialog-btn primary">ভাড়া বলুন</button></div>`;
-    } else {
-      body = `<div class="ride-dialog-title">🧍 যাত্রী: “${esc(d.destination.name)} যাব।”</div><div class="ride-dialog-fare">দূরত্ব ${d.km.toFixed(1)} কিমি · ন্যায্য ভাড়া ৳${d.fair}<br><small>যাত্রী বলছে: ৳${d.passenger.offer} দিতে পারব</small></div><div class="ride-dialog-counter"><button id="ride-minus" class="ride-dialog-btn secondary">−৳৫</button><b>আপনার ভাড়া: ৳<span id="ride-counter-value">${d.counter}</span></b><button id="ride-plus" class="ride-dialog-btn secondary">+৳৫</button></div><div class="ride-dialog-actions"><button id="ride-cancel" class="ride-dialog-btn secondary">না, যাব না</button><button id="ride-negotiate" class="ride-dialog-btn primary">দরদাম করুন</button></div><div class="ride-dialog-line">${esc(d.line || 'ভাড়া ঠিক করুন, মামা!')}</div>`;
-    }
-    let panel = this.hudEl.querySelector('#roadside-ride-dialog');
-    if (!panel) { panel = document.createElement('div'); panel.id = 'roadside-ride-dialog'; panel.className = 'ride-dialog'; this.hudEl.appendChild(panel); }
-    panel.innerHTML = `<div class="ride-dialog-card">${body}</div>`;
-    panel.querySelector('#ride-cancel').onclick = () => this.closePassengerDialog(true);
-    if (d.step === 'destination') {
-      panel.querySelector('#ride-quote').onclick = () => {
-        const id = panel.querySelector('#ride-destination').value; d.destination = LOCATIONS.find(x => x.id === id) || d.destination;
-        const origin = this.origin;
-        d.km = roadKm(origin, d.destination); d.fair = fairFare(d.km);
-        d.passenger = createPassenger(d.km); d.counter = Math.max(20, Math.round(d.fair / 5) * 5); d.step = 'fare'; d.line = 'মামা, এত দূর যাব—ভাড়া একটু কমান!'; this.speakBangla(`মামা, ${d.destination.name} যাব।`); this.renderPassengerDialog();
-      };
-    } else {
-      const val = panel.querySelector('#ride-counter-value');
-      panel.querySelector('#ride-minus').onclick = () => { d.counter = Math.max(20, d.counter - 5); val.textContent = d.counter; };
-      panel.querySelector('#ride-plus').onclick = () => { d.counter += 5; val.textContent = d.counter; };
-      panel.querySelector('#ride-negotiate').onclick = () => {
-        const res = counterOffer(d.passenger, d.counter); d.line = res.line;
-        if (res.result === 'leave') { this.closePassengerDialog(true); this.msg('যাত্রী চলে গেল—আরেকজন খুঁজুন।'); }
-        else if (res.result === 'counter') { d.counter = Math.max(20, Math.round((d.counter + d.passenger.offer) / 2 / 5) * 5); this.renderPassengerDialog(); }
-        else this.confirmPassengerRide(res.fare);
-      };
-    }
+    const d=this.dialog;if(!d)return;
+    let panel=this.hudEl.querySelector('#roadside-ride-dialog');
+    if(!panel){panel=document.createElement('div');panel.id='roadside-ride-dialog';panel.className='ride-dialog';this.hudEl.appendChild(panel);}
+    panel.innerHTML=`<div class="ride-dialog-card"><div class="ride-dialog-title">যাত্রী · ${esc(d.passenger.traitLabel)}</div><div class="ride-dialog-line">${esc(d.line)}</div><div class="ride-dialog-fare">${esc(banglaName(d.destination))} · ${d.km.toFixed(1)} km</div><div class="ride-dialog-counter"><button id="ride-minus" class="ride-dialog-btn secondary">−৳৫</button><b>আপনার ভাড়া ৳<span id="ride-counter-value">${d.counter}</span></b><button id="ride-plus" class="ride-dialog-btn secondary">+৳৫</button></div><div class="ride-dialog-actions"><button id="ride-cancel" class="ride-dialog-btn secondary">যাব না</button><button id="ride-negotiate" class="ride-dialog-btn primary">${d.round?'আরেকটু বাড়ান':'ভাড়া বলুন'}</button>${d.offer!==null?`<button id="ride-accept" class="ride-dialog-btn primary">৳${d.offer} — উঠেন</button>`:''}<button id="ride-replay" class="ride-dialog-btn secondary">🔊 আবার শুনুন</button></div></div>`;
+    const val=panel.querySelector('#ride-counter-value');panel.querySelector('#ride-minus').onclick=()=>{d.counter=Math.max(20,d.counter-5);val.textContent=d.counter;};panel.querySelector('#ride-plus').onclick=()=>{d.counter+=5;val.textContent=d.counter;};
+    panel.querySelector('#ride-replay').onclick=()=>this.speakBangla(d.line);
+    panel.querySelector('#ride-cancel').onclick=()=>{window.speechSynthesis?.cancel();this.closePassengerDialog(true);};
+    const accept=fare=>{this.speakBangla('আচ্ছা মামা, উঠেন।','driver',true);this.confirmPassengerRide(fare);};
+    if(d.offer!==null)panel.querySelector('#ride-accept').onclick=()=>accept(d.offer);
+    panel.querySelector('#ride-negotiate').onclick=()=>{
+      this.speakBangla(d.round?`না মামা, রাস্তায় অনেক জ্যাম, ${d.counter} টাকা লাগবে।`:`হ্যাঁ মামা যাব, ভাড়া লাগবে ${d.counter} টাকা।`,'driver');
+      const res=bargain(d.passenger,d.counter,d.round++);d.line=res.line;this.speakBangla(res.line,'passenger',true);
+      if(res.kind==='leave'){this.closePassengerDialog(true);this.msg(res.line);}
+      else if(res.kind==='accept')accept(res.fare);
+      else{d.offer=res.fare;d.passenger.offer=res.fare;this.renderPassengerDialog();}
+    };
   }
   closePassengerDialog(markUsed = false) {
     const panel = this.hudEl.querySelector('#roadside-ride-dialog'); if (panel) panel.remove();
@@ -286,15 +281,15 @@ export class DriveGame {
     const panel = this.hudEl.querySelector('#roadside-ride-dialog'); if (panel) panel.remove();
     this.dialogOpen = false; this.dialog = null; this.phase = 'boarding'; this.phaseT = 0; this.model.passenger.visible = !this.boarder;
     const km = d.km || 1.5, meters = gameMeters(km);
-    this.passengerRoute = { destination: d.destination, fare, meters, startZ: this.p.z, elapsed: 0, expected: meters / 5.5 + 20, sat: 100, startCollisions: this.collisions, startFines: this.fines, name: d.passenger.name };
+    this.passengerRoute = { destination: d.destination, fare, meters, startZ: this.p.z, elapsed: 0, expected: meters / 5.5 + 20, sat: 100, startCollisions: this.collisions, startFines: this.fines, name: d.passenger.name, trait:d.passenger.trait };
     this.passengerMarker = this.world.addDestinationBeacon(this.p.z - meters, d.destination.name);
-    this.L = meters; this.stopT = 0; this.refs.near.textContent = `যাত্রী উঠেছে • গন্তব্য ${d.destination.name}`;
+    this.addRouteSigns(this.origin,d.destination,this.p.z,meters); this.L = meters; this.stopT = 0; this.refs.near.textContent = `যাত্রী উঠেছে • গন্তব্য ${d.destination.name}`;
     this.msg(`ভাড়া ঠিক ৳${fare} • ${d.destination.name} চলুন!`, 2400);
   }
   updatePassengerTrip(dt) {
     const r = this.passengerRoute; if (!r) return;
     r.elapsed += dt;
-    r.sat = Math.min(r.sat, Math.max(0, 100 - (this.collisions-r.startCollisions) * 12 - (this.fines-r.startFines) * 0.08));
+    r.sat = Math.min(r.sat, Math.max(0, 100 - (this.collisions-r.startCollisions) * (r.trait==='gentle'?20:12) - (this.fines-r.startFines) * 0.08));
     const progress = Math.max(0, Math.min(1, (r.startZ - this.p.z) / r.meters));
     if (progress >= .98 && this.p.x < -6 && Math.abs(this.p.z - (r.startZ-r.meters)) < 8 && Math.abs(this.p.speed) < 1.8) this.stopT += dt; else this.stopT = 0;
     if (this.stopT > 1.0) {
@@ -306,7 +301,7 @@ export class DriveGame {
       this.freeTrips++; this.refs.passengers.textContent = this.freeTrips; this.refs.earned.textContent = (Number(this.refs.earned.textContent) || 0) + payout;
       this.refs.near.textContent = `যাত্রী পৌঁছে গেছে • ৳${payout} আয়`; this.msg(`গন্তব্যে পৌঁছেছেন! ভাড়া ৳${payout} পেয়েছেন 🎉`, 3200);
     }
-    if (r.elapsed > r.expected * 1.8) { r.sat = Math.max(0, r.sat - dt * 2); if (r.sat <= 0) { this.model.passenger.visible = false; this.passengerRoute = null; this.L = 1e9; if (this.passengerMarker) { this.scene.remove(this.passengerMarker); this.passengerMarker = null; } this.msg('যাত্রী বিরক্ত হয়ে নেমে গেছেন!'); } }
+    if (r.elapsed > r.expected * (r.trait==='hurry'?1.35:1.8)) { r.sat = Math.max(0, r.sat - dt * 2); if (r.sat <= 0) { this.model.passenger.visible = false; this.passengerRoute = null; this.L = 1e9; if (this.passengerMarker) { this.scene.remove(this.passengerMarker); this.passengerMarker = null; } this.msg('যাত্রী বিরক্ত হয়ে নেমে গেছেন!'); } }
   }
   hit(rel, kind) {
     const st = this.stats, tm = this.cfg.trait === 'gentle' ? 1.6 : 1;

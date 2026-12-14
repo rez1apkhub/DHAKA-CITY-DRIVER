@@ -2,6 +2,9 @@ import { pick, rand, round5 } from '../core/util.js';
 // Fare negotiation (pure logic). The passenger has a hidden maximum price and limited patience.
 const NAMES = ['Rahim', 'Karim', 'Nusrat', 'Sumaiya', 'Tanvir', 'Farhana', 'Imran', 'Shirin', 'Jamal', 'Mitu', 'Arif', 'Rina'];
 const TRAITS = [
+  { id: 'normal', label: 'Student' , note: 'Budget-conscious.' },
+  { id: 'normal', label: 'Market shopper', note: 'Standard expectations.' },
+  { id: 'hurry', label: 'Office commuter', note: 'Time-sensitive.' },
   { id: 'normal', label: 'Relaxed passenger', note: 'Standard expectations.' },
   { id: 'hurry', label: 'In a hurry', note: 'Gets upset quickly if the ride is slow.' },
   { id: 'gentle', label: 'Elderly passenger', note: 'Hates bumps and collisions (penalties ×1.6).' },
