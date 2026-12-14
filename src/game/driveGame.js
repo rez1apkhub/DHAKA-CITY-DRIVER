@@ -9,6 +9,43 @@ import { DIFFICULTIES } from '../data/missions.js';
 import { interpolate, nearestLocation } from '../data/locations.js';
 import { clamp, fmtTime, fmtMoney, esc } from '../core/util.js';
 
+// Camera-mounted first-person cockpit: visible handlebars, instrument pod and dashboard.
+// It is independent of the driver mesh so the driver's head can never block the view.
+function buildDriverCockpit() {
+  const g = new THREE.Group();
+  const mat = (color, metalness = 0.15, roughness = 0.55) => new THREE.MeshStandardMaterial({ color, metalness, roughness });
+  const dash = mat(0x101923, 0.35, 0.42), trim = mat(0x8b969c, 0.75, 0.28), rubber = mat(0x17191b, 0.05, 0.9);
+  const screen = new THREE.MeshStandardMaterial({ color: 0x123b43, emissive: 0x087d78, emissiveIntensity: 0.45, roughness: 0.25 });
+  const add = (mesh, x, y, z) => { mesh.position.set(x, y, z); g.add(mesh); return mesh; };
+  // Dashboard top and instrument housing sit low in the frame, leaving the road unobstructed.
+  add(new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.16, 0.34), dash), 0, -0.69, -1.05);
+  add(new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.22, 0.08), trim), 0, -0.57, -1.12);
+  add(new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.15, 0.025), screen), 0, -0.565, -1.17);
+  // Two analogue dials with pale rims and warm indicator needles.
+  for (const x of [-0.29, 0.29]) {
+    const dial = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.018, 24), mat(0x202b32, 0.55, 0.3));
+    dial.rotation.x = Math.PI / 2; add(dial, x, -0.56, -1.185);
+    const needle = new THREE.Mesh(new THREE.BoxGeometry(0.009, 0.055, 0.012), mat(0xffc34a, 0.35, 0.35));
+    needle.position.set(x, -0.555, -1.205); needle.rotation.z = x < 0 ? -0.35 : 0.35; g.add(needle);
+  }
+  // Steering column and broad horizontal handlebar, like a Bangladeshi easy-bike cockpit.
+  const column = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.05, 0.48, 12), trim);
+  column.position.set(0, -0.48, -0.82); column.rotation.x = -0.48; g.add(column);
+  const bar = new THREE.Group();
+  const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.027, 0.027, 1.12, 12), trim); rod.rotation.z = Math.PI / 2; bar.add(rod);
+  for (const x of [-0.48, 0.48]) {
+    const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.22, 12), rubber); grip.rotation.z = Math.PI / 2; grip.position.set(x, 0, 0); bar.add(grip);
+    const end = new THREE.Mesh(new THREE.SphereGeometry(0.058, 12, 8), mat(0x24282b)); end.position.set(x + (x < 0 ? -0.11 : 0.11), 0, 0); bar.add(end);
+  }
+  bar.position.set(0, -0.43, -0.9); g.add(bar); g.userData.handlebar = bar;
+  // Small brake levers
+  for (const x of [-0.38, 0.38]) {
+    const lever = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.25, 8), trim);
+    lever.position.set(x, -0.36, -0.99); lever.rotation.z = x < 0 ? -0.5 : 0.5; g.add(lever);
+  }
+  return g;
+}
+
 /** Evaluate mission/challenge objectives against the finished trip. Every type is a real measured value. */
 export function evaluateObjectives(objs, t) {
   return objs.map((o) => {
@@ -32,6 +69,7 @@ export class DriveGame {
     this.diff = DIFFICULTIES[cfg.diff || 0]; this.stats = vehicleStats(data.upgrades);
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.1, 500);
+    this.cockpit = buildDriverCockpit(); this.cockpit.visible = false; this.camera.add(this.cockpit);
     this.world = new World(this.scene); this.nightOn = null;
     this.model = buildRickshaw(); this.model.apply(data); this.scene.add(this.model.group);
     this.model.passenger.visible = !this.free;
@@ -145,6 +183,7 @@ export class DriveGame {
     g.position.set(p.x, bob, p.z); g.rotation.y = p.yaw; g.rotation.z = -this.steer * clamp(p.speed, 0, 12) * 0.006;
     const sp = p.speed * dt; this.model.wheels.front.rotation.x -= sp / 0.3; this.model.wheels.rl.rotation.x -= sp / 0.3; this.model.wheels.rr.rotation.x -= sp / 0.3;
     this.model.pivot.rotation.y = this.steer * 0.45;
+    if (this.cockpit && this.cockpit.userData.handlebar) this.cockpit.userData.handlebar.rotation.z = -this.steer * 0.18;
     this.updateCamera(dt);
     this.hudT += dt; if (this.hudT > 0.1) { this.hudT = 0; this.updateHud(); }
   }
@@ -165,18 +204,20 @@ export class DriveGame {
     // First-person camera: place the eye point ahead of the driver's head, just
     // behind the windscreen. Hide the driver mesh in this mode so the head/body
     // can never intersect the camera or obscure the road on narrow mobile screens.
+    this.cockpit.visible = mode === 'driver';
     if (mode === 'driver') {
       this.model.driver.visible = false;
+      if (this.model.windshield) this.model.windshield.visible = false;
       const yaw = p.yaw;
-      const forward = 0.78; // driver's face is ~0.39 m forward of the vehicle origin
+      const forward = 0.48; // eye point behind the windscreen, ahead of the seat
       const eye = new THREE.Vector3(
         p.x - Math.sin(yaw) * forward,
-        1.68,
+        1.58,
         p.z - Math.cos(yaw) * forward
       );
       const target = new THREE.Vector3(
         eye.x - Math.sin(yaw) * 22,
-        1.62,
+        1.48,
         eye.z - Math.cos(yaw) * 22
       );
       this.camPos.lerp(eye, snap ? 1 : Math.min(1, 14 * dt));
@@ -189,6 +230,7 @@ export class DriveGame {
       return;
     }
     this.model.driver.visible = true;
+    if (this.model.windshield) this.model.windshield.visible = true;
     if (this.data.settings.cam === 'side') { // side-on trial view: camera beside the rickshaw, road runs left-to-right
       const tgt = new THREE.Vector3(Math.min(p.x + 9, 12.5), 2.3, p.z - 1.2);
       this.camPos.lerp(tgt, snap ? 1 : Math.min(1, 8 * dt)); this.camera.position.copy(this.camPos);

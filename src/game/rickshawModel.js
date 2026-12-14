@@ -65,7 +65,7 @@ export function buildRickshaw() {
     roofTop: std(0x14215a, { roughness: 0.6 }),
     chrome: std(0xcfd6dc, { metalness: 0.7, roughness: 0.35 }),
     black: std(0x111111, { roughness: 0.9 }),
-    glass: std(0xbfe8ff, { transparent: true, opacity: 0.22, roughness: 0.05, side: THREE.DoubleSide }),
+    glass: std(0xdff5ff, { transparent: true, opacity: 0.055, roughness: 0.015, metalness: 0, depthWrite: false, side: THREE.DoubleSide }),
     spring: std(0xf2c230, { metalness: 0.4 }),
     lamp: std(0xfff3c0, { emissive: 0xffe9a0, emissiveIntensity: 0.4 }),
   };
@@ -90,7 +90,7 @@ export function buildRickshaw() {
   // roof (layered) + fringe + flowers + carpet
   add(root, part(box(1.32, 0.05, 2.15), m.body), 0, 1.9, 0.12);
   add(root, part(box(1.2, 0.07, 2.0), m.roofTop), 0, 1.95, 0.12);
-  const ff = add(root, part(new THREE.PlaneGeometry(1.32, 0.24), m.fringe), 0, 1.76, -0.96);
+  // Keep the front roof edge clean: no green hanging fringe across the windscreen.
   for (const s of [-1, 1]) { const sf = add(root, part(new THREE.PlaneGeometry(2.1, 0.2), m.fringe), s * 0.67, 1.78, 0.12); sf.rotation.y = Math.PI / 2; }
   const flowerCols = [0xe8202a, 0xffd23a, 0xff5fa8, 0xe8202a, 0xffd23a, 0xff5fa8, 0xe8202a];
   flowerCols.forEach((c, i) => {
@@ -106,7 +106,7 @@ export function buildRickshaw() {
   add(root, part(box(1.0, 0.55, 0.1), m.seat), 0, 0.98, 0.88);
   for (const s of [-1, 1]) add(root, part(box(0.04, 0.4, 0.5), m.body), s * 0.52, 0.85, 0.62);
   // front: windshield, grab rail, driver seat
-  const ws = add(root, part(box(1.02, 0.78, 0.015), m.glass), 0, 1.38, -0.9); ws.rotation.x = 0.3;
+  const ws = add(root, part(box(1.02, 0.78, 0.015), m.glass), 0, 1.38, -0.9); ws.rotation.x = 0.3; ws.renderOrder = 2;
   add(root, part(cyl(0.018, 1.4, 8), m.chrome), 0.05, 1.1, -0.1);
   add(root, part(box(0.46, 0.1, 0.36), m.black), 0, 0.6, -0.4);
   const driver = makePerson(0x3b4b6b, false); driver.position.set(0, 0.62, -0.38); driver.scale.setScalar(0.95); root.add(driver);
@@ -179,7 +179,7 @@ export function buildRickshaw() {
   battLED.visible = false; root.add(battLED);
 
   const model = {
-    group: root, pivot, wheels: { front: wf, rl: wl, rr: wr }, driver, passenger, spot, headMat: head.material, mats: m, acc, sideLamps, stripes, battLED, caliper, springs, grips,
+    group: root, pivot, wheels: { front: wf, rl: wl, rr: wr }, driver, passenger, windshield: ws, pivot, steeringGrips: grips, spot, headMat: head.material, mats: m, acc, sideLamps, stripes, battLED, caliper, springs, grips,
     /** Apply saved upgrades + customisation to the 3D model (visible effects). */
     apply(data) {
       const c = data.custom, u = data.upgrades;

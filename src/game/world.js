@@ -21,6 +21,18 @@ const KEYS = [
 ];
 const mix = (a, b, t) => new THREE.Color(a).lerp(new THREE.Color(b), t);
 
+function storefrontSign(label, color) {
+  const canvas = document.createElement('canvas'); canvas.width = 768; canvas.height = 160;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#111923'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = color; ctx.fillRect(8, 8, canvas.width - 16, canvas.height - 16);
+  ctx.strokeStyle = '#f4e8c8'; ctx.lineWidth = 7; ctx.strokeRect(12, 12, canvas.width - 24, canvas.height - 24);
+  ctx.fillStyle = '#ffffff'; ctx.font = 'bold 66px Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.shadowColor = '#000000'; ctx.shadowBlur = 5; ctx.fillText(label, canvas.width / 2, canvas.height / 2);
+  const tex = new THREE.CanvasTexture(canvas); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; return tex;
+}
+
+
 export class World {
   constructor(scene, opts = {}) {
     this.scene = scene; this.t = 0.5; this.night = 0;
@@ -145,6 +157,11 @@ export class World {
     const shutterMat = new THREE.MeshStandardMaterial({ color: 0x788080, roughness: 0.82, metalness: 0.22 });
     const shopFrame = new THREE.MeshStandardMaterial({ color: 0x3d4545, roughness: 0.8 });
     const shopColors = [0x167c68, 0xb24c32, 0x245b91, 0xb18a2e, 0x6b477f, 0x8b4d2c];
+    const storefrontTypes = [
+      { name: 'PHARMACY', color: '#167c68' }, { name: 'BANK', color: '#174d82' },
+      { name: 'SHOPPING MALL', color: '#8c315d' }, { name: 'DHAKA BAZAR', color: '#a35d20' },
+      { name: 'SUPERMARKET', color: '#38733f' }, { name: 'MOBILE & ELECTRONICS', color: '#315f9b' },
+    ];
     for (const side of [-1, 1]) for (let si = 0; si < 2; si++) {
       const shop = new THREE.Group();
       const zc = -8 - si * 30;
@@ -168,6 +185,17 @@ export class World {
       lintel.position.set(0.03, 2.95, 0); shop.add(lintel);
       // Coloured fascia and projecting weather awning.
       const fascia = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.72, 9.5), trim); fascia.position.set(0.08, 3.35, 0); shop.add(fascia);
+      const storeType = storefrontTypes[(si + (side > 0 ? 2 : 0) + Math.floor(Math.random() * storefrontTypes.length)) % storefrontTypes.length];
+      const signMat = new THREE.MeshBasicMaterial({ map: storefrontSign(storeType.name, storeType.color), side: THREE.DoubleSide });
+      const sign = new THREE.Mesh(new THREE.PlaneGeometry(8.7, 0.52), signMat); sign.position.set(0.19, 3.36, 0); sign.rotation.y = Math.PI / 2; shop.add(sign);
+      // Commercial frontage: mall/pharmacy/bank receive distinct glass and illuminated entry details.
+      if (storeType.name === 'SHOPPING MALL') {
+        const glassMat = new THREE.MeshStandardMaterial({ color: 0x9bcbd5, roughness: 0.12, metalness: 0.22, transparent: true, opacity: 0.42 });
+        const mallGlass = new THREE.Mesh(new THREE.BoxGeometry(0.045, 1.9, 4.35), glassMat); mallGlass.position.set(-0.11, 1.48, -2.45); shop.add(mallGlass);
+        for (const zz of [-3.8, -2.8, -1.8, -0.8]) { const mullion = new THREE.Mesh(new THREE.BoxGeometry(0.07, 1.9, 0.045), shopFrame); mullion.position.set(-0.07, 1.48, zz); shop.add(mullion); }
+      }
+      if (storeType.name === 'PHARMACY') { const cross = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.48, 0.48), new THREE.MeshBasicMaterial({ color: 0xffffff })); cross.position.set(0.24, 2.52, -4.25); shop.add(cross); const v = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.13, 0.58), new THREE.MeshBasicMaterial({ color: 0xe32636 })); v.position.set(0.25, 2.52, -4.25); shop.add(v); }
+      if (storeType.name === 'BANK') { const atm = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.8, 0.48), new THREE.MeshStandardMaterial({ color: 0x25333b, metalness: 0.35, roughness: 0.45 })); atm.position.set(-0.15, 1.05, 4.1); shop.add(atm); }
       const awning = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.13, 9.7), trim); awning.position.set(0.55, 2.72, 0); shop.add(awning);
       for (const zz of [-4.55, 4.55]) {
         const brace = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 0.06), shopFrame); brace.position.set(0.82, 2.55, zz); shop.add(brace);
@@ -198,6 +226,10 @@ export class World {
       const base = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.25, 1.55), kioskM); base.position.y = .64; stall.add(base);
       const counter = new THREE.Mesh(new THREE.BoxGeometry(2.55, .12, 1.7), counterM); counter.position.set(0, .95, -.05); stall.add(counter);
       const awning = new THREE.Mesh(new THREE.BoxGeometry(2.8, .12, 1.9), new THREE.MeshStandardMaterial({ color: awnings[Math.floor(Math.random()*awnings.length)], roughness: .8 })); awning.position.set(0, 1.55, -.05); stall.add(awning);
+      // Fruit/vegetable hawker display: trays, produce and a small seller behind the counter.
+      const produce = [0xd94332, 0xe6b72d, 0x4d9b48, 0xe88b27, 0x8f4d9d];
+      for (let f = 0; f < 12; f++) { const fruit = new THREE.Mesh(new THREE.SphereGeometry(0.105 + (f % 3) * 0.012, 10, 8), new THREE.MeshStandardMaterial({ color: produce[f % produce.length], roughness: 0.72 })); fruit.position.set(-0.82 + (f % 4) * 0.52, 1.12 + Math.floor(f / 4) * 0.10, -0.42 + Math.floor(f / 4) * 0.32); stall.add(fruit); }
+      const vendor = makePerson([0x2f6d48, 0x9b3d35, 0x315f91][Math.floor(Math.random()*3)]); vendor.scale.setScalar(0.78); vendor.position.set(0, 0.02, 0.82); vendor.rotation.y = Math.PI; stall.add(vendor);
       for (let q=-1; q<=1; q++) {
         const post = new THREE.Mesh(new THREE.CylinderGeometry(.035,.045,.65,6), this.poleMat); post.position.set(q*.95,1.25,-.78); stall.add(post);
       }
@@ -205,6 +237,7 @@ export class World {
         const crate = new THREE.Mesh(new THREE.BoxGeometry(.28,.25,.28), new THREE.MeshStandardMaterial({ color: [0x9b4e2c,0x477a42,0xc29b35][q%3], roughness:.95 }));
         crate.position.set(-.8+(q%2)*.45,1.12,.35+Math.floor(q/2)*.35); stall.add(crate);
       }
+      const scale = new THREE.Mesh(new THREE.BoxGeometry(.22,.12,.18), new THREE.MeshStandardMaterial({ color: 0x9aa5a8, metalness: .45, roughness: .35 })); scale.position.set(.88,1.12,.2); stall.add(scale);
       stall.position.set(side*(WALK_EDGE-1.3),0,-CHUNK/2+12); stall.rotation.y = side < 0 ? .06 : Math.PI-.06; group.add(stall);
       // parked bicycle / motorbike silhouette by the shop front
       const bike = new THREE.Group();
