@@ -171,3 +171,6 @@ See [V24-PASSENGER.md](V24-PASSENGER.md) for changes and testing limitations.
 
 ## V25
 See [V25-DRIVING.md](V25-DRIVING.md) for changes and limitations.
+
+## V26
+See V26-PICKUP.md for changes and limitations.

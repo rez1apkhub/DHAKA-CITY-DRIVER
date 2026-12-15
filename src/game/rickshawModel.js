@@ -37,6 +37,9 @@ export function makePerson(shirt = 0x2a6f4e, legs = true) {
   add(g, new THREE.Mesh(new THREE.SphereGeometry(0.026, 8, 6), skin), 0.12, 1.12, 0);
   add(g, new THREE.Mesh(new THREE.SphereGeometry(0.018, 8, 6), skin), 0, 1.115, -0.119);
   for (const x of [-0.045, 0.045]) add(g, new THREE.Mesh(new THREE.SphereGeometry(0.012, 8, 6), std(0x181513)), x, 1.145, -0.108);
+  add(g, new THREE.Mesh(new THREE.BoxGeometry(.055,.009,.012), std(0x784b3c)),0,1.075,-.123);
+  for(const x of [-.045,.045]) add(g,new THREE.Mesh(new THREE.BoxGeometry(.035,.009,.012),hairMat),x,1.166,-.115);
+  add(g,new THREE.Mesh(new THREE.BoxGeometry(.075,.09,.012),cloth),.09,.77,-.135);
   // Articulated arms with sleeves, forearms and hands.
   const arms = [], legsOut = [];
   for (const x of [-0.205, 0.205]) {

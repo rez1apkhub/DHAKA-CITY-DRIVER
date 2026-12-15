@@ -98,7 +98,7 @@ export class World {
     const rt = roadTex(); rt.repeat.set(1, 600 / 24);
     this.roadMat = new THREE.MeshStandardMaterial({ map: rt, roughness: 0.95, metalness: 0.02 });
     this.road = curvedStrip(18, this.roadMat, 0, 600, 0.018); scene.add(this.road);
-    this.ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 600), new THREE.MeshStandardMaterial({ color: 0x4d5a45, roughness: 1 }));
+    this.ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 600), new THREE.MeshStandardMaterial({ color: 0x777773, roughness: 1 }));
     this.ground.rotation.x = -Math.PI / 2; this.ground.position.y = -0.02; scene.add(this.ground);
     const walkMat = new THREE.MeshStandardMaterial({ color: 0xa8a49c, roughness: 0.9 });
     this.walks = [-1, 1].map((s) => { const m = curvedStrip(WALK_EDGE - ROAD_HALF, walkMat, 0, 600, 0.11, s); m.userData.s = s; scene.add(m); return m; });
@@ -320,7 +320,7 @@ export class World {
     const waiter = makePerson([0xd18a24,0x496a98,0x8a4167,0x387b58,0xe4e0ce][randInt(0,4)]); waiter.scale.setScalar(rand(.91,1.13));
     const waiterSide = -1;
     waiter.position.set(waiterSide * 10.7, 0.02, -38);
-    waiter.rotation.y = waiterSide < 0 ? Math.PI / 2 : -Math.PI / 2;
+    waiter.rotation.y = waiterSide < 0 ? -Math.PI / 2 : Math.PI / 2;
     if (waiter.userData.walkParts?.arms?.[1]) waiter.userData.walkParts.arms[1].rotation.z = -2.0;
     group.add(waiter); waiters.push({ mesh: waiter, used: false, phase: rand(0, 6.28), side: waiterSide });
     return { group, blds, signs, props, pedestrians, waiters, z: 0 };
@@ -335,15 +335,15 @@ export class World {
       b.m.material = this.bmats[randInt(0, 5)];
       b.m.scale.set(d, h, w);
       const bz = -b.i * 15 - 7.5;
-      b.m.position.set(safeFront(z+bz,13,b.s)-roadCenterX(z)+b.s*d/2,h/2,bz);
-      b.m.scale.set(d, h, 13); b.m.visible=b.s>0&&!branchOpen(z+bz,b.s,10);
+      b.m.position.set(safeFront(z+bz,13,b.s,b.s<0?36:14)-roadCenterX(z)+b.s*d/2,h/2,bz);
+      b.m.scale.set(d, h, 13); b.m.visible=b.s<0||!branchOpen(z+bz,b.s,10);
     }
     for (const s of c.signs) {
       s.m.material = this.smats[randInt(0, SIGN_COUNT - 1)];
       const sz=-s.i*15-7.5;
-      s.m.position.set(safeFront(z+sz,13,s.s)-roadCenterX(z)-s.s*.1,3+rand(0,1.5),sz);
+      s.m.position.set(safeFront(z+sz,13,s.s,s.s<0?36:14)-roadCenterX(z)-s.s*.1,3+rand(0,1.5),sz);
       s.m.rotation.y = s.s < 0 ? Math.PI / 2 : -Math.PI / 2;
-      s.m.visible=s.s>0&&!branchOpen(z+sz,s.s,10);
+      s.m.visible=s.s<0||!branchOpen(z+sz,s.s,10);
     }
   }
   reset(pz) {

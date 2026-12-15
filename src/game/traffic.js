@@ -1,3 +1,4 @@
+import {BUS_STYLES} from '../core/pickup.js';
 import {coordinatedPhase,turnPlan,advanceTurn,nextJunction} from '../core/trafficNetwork.js';
 import {signalPhase} from '../core/smartNav.js';
 import {junctionAt} from '../core/junctions.js';
@@ -22,7 +23,7 @@ const geoC = {}, matC = {};
 const bx = (w, h, d) => (geoC[`${w},${h},${d}`] ??= new THREE.BoxGeometry(w, h, d));
 const cy = (r, h) => (geoC[`c${r},${h}`] ??= new THREE.CylinderGeometry(r, r, h, 10));
 const mat = (c, o = {}) => (matC[c + JSON.stringify(o)] ??= new THREE.MeshStandardMaterial({ color: c, roughness: 0.6, ...o }));
-const CAR_COLS = [0xd8d8d8, 0x222831, 0x9b1c1c, 0x1c4e9b, 0xf0f0f0, 0x6b6b6b, 0xe0b020];
+const CAR_COLS = [0xd8d8d8, 0x222831, 0x9b1c1c, 0x1c4e9b, 0xf0f0f0, 0x6b6b6b, 0xe0b020,0x316d54,0x71333f,0xc7b08c,0x9ba8b6];
 const BUS_COLS = [0xe8c020, 0xc83030, 0x2e8b57, 0x2f6fd0];
 const dark = mat(0x151a22, { roughness: 0.2, metalness: 0.4 });
 const tireM = mat(0x111111, { roughness: 0.95 });
@@ -41,7 +42,7 @@ export function makeVehicle(kind) {
     put(g, new THREE.Mesh(bx(1.62, 0.4, 2.0), dark), 0, 1.27, 0.2);
     for (const s of [-1, 1]) { wheel(g, s * 0.9, 0.34, -1.3); wheel(g, s * 0.9, 0.34, 1.3); put(g, new THREE.Mesh(bx(0.3, 0.12, 0.05), headM), s * 0.6, 0.7, -2.1); put(g, new THREE.Mesh(bx(0.3, 0.12, 0.05), tailM), s * 0.6, 0.7, 2.1); }
   } else if (kind === 'bus') {
-    const c = pick(BUS_COLS);
+    const style=pick(BUS_STYLES), c=style[1];g.userData.busStyle=style;
     put(g, new THREE.Mesh(bx(2.5, 2.6, 10), mat(c)), 0, 1.7, 0);
     put(g, new THREE.Mesh(bx(2.52, 0.9, 8.8), dark), 0, 2.1, 0.2);
     put(g, new THREE.Mesh(bx(2.3, 0.2, 9.8), mat(0xeeeeee)), 0, 3.05, 0);
@@ -91,8 +92,9 @@ export function makeVehicle(kind) {
   }
   if(kind==='car'||kind==='bus'||kind==='truck') for(const side of [-1,1]) {for(const z of (kind==='bus'?[-3.4,3.2]:kind==='truck'?[-2.7,2.2,3.4]:[-1.3,1.3])) {const hub=new THREE.Mesh(cy(kind==='car'?.19:.27,.045),mat(0xaeb5bc,{metalness:.7}));hub.rotation.z=Math.PI/2;put(g,hub,side*(K.w/2+.13),kind==='car'?.34:kind==='bus'?.5:.45,z);} }
   if(kind==='bus') {
+    const label=document.createElement('canvas');label.width=512;label.height=96;const ctx=label.getContext('2d');ctx.fillStyle='#f5efd9';ctx.fillRect(0,0,512,96);ctx.fillStyle='#17252a';ctx.font='bold 52px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(g.userData.busStyle[0],256,48);const tex=new THREE.CanvasTexture(label);tex.colorSpace=THREE.SRGBColorSpace;const lm=new THREE.MeshBasicMaterial({map:tex});for(const side of [-1,1]){const sign=put(g,new THREE.Mesh(new THREE.PlaneGeometry(4.8,.65),lm),side*1.29,1.65,0);sign.rotation.y=side*Math.PI/2;}put(g,new THREE.Mesh(new THREE.PlaneGeometry(1.9,.35),lm),0,2.79,-5.11).rotation.y=Math.PI;
     for(const side of [-1,1]) {
-      put(g,new THREE.Mesh(bx(.035,.22,9.5),mat(0xf4d34c)),side*1.27,1.36,0);
+      put(g,new THREE.Mesh(bx(.035,.22,9.5),mat(g.userData.busStyle[2])),side*1.27,1.36,0);
       put(g,new THREE.Mesh(bx(.04,.15,9.5),mat(0xf1f1e9)),side*1.28,1.08,0);
     }
     put(g,new THREE.Mesh(bx(2.12,.88,.06),dark),0,2.12,-5.05);

@@ -1,3 +1,4 @@
+import {PICKUP_X,pickupReady,faceToward} from '../core/pickup.js';
 import {rideLoad,energyUsed,turnGrip,atDropoff} from '../core/ridePhysics.js';
 import { drivingReaction, impactReaction, reactionEvent } from '../core/passengerReaction.js';
 import { calls, canCall, cashLabel } from '../core/streetLife.js';
@@ -194,7 +195,7 @@ export class DriveGame {
       if ((this.trafficHornT = (this.trafficHornT || 0)-dt) <= 0 && Math.abs(p.speed)<1 && p.x > -6.5 && this.traffic.list.some(e=>e.type==='veh' && e.dir<0 && e.z>p.z && e.z-p.z<14 && Math.abs(e.x-p.x)<1.8)) { audio.horn(.5); this.trafficHornT=2; this.msg('পেছনে গাড়ি! রাস্তা ছাড়ুন',1500); }
       for (const h of this.traffic.collide(p)) this.hit(h.rel, h.kind);
       for (const n of this.traffic.nearMiss(p)) { const pts = n.gap < 0.55 ? 40 : 25; this.score += pts; this.nearMisses++; if(n.gap<1.0) this.reactPassenger(drivingReaction({speed:Math.abs(p.speed),nearPass:true})); this.msg(`নিকট দিয়ে নিরাপদে পার! +${pts} পয়েন্ট`, 1200); if (this.refs.score) this.refs.score.textContent = this.score; }
-      if (this.free && !this.passengerRoute && !this.dialogOpen) this.scanPassengers(dt);
+      if (this.free && !this.passengerRoute && !this.dialogOpen && this.phase==='drive') this.scanPassengers(dt); else if(this.pickupGlow) this.pickupGlow.visible=false;
       if (this.passengerRoute) this.updatePassengerTrip(dt);
       // wrong side of the road (oncoming lanes)
       this.wrongSide = p.x > 0.5 && p.x < ROAD_HALF + 0.4 && live && !this.free;
@@ -256,14 +257,18 @@ export class DriveGame {
       const d = Math.hypot(playerX - wx, this.p.z - wz);
       if (d < best) { best = d; nearest = { ref: w, chunk, worldZ: wz, distance: d }; }
     }
-    if (!nearest) return;
+    if (!nearest) {if(this.pickupGlow)this.pickupGlow.visible=false;return;}
+    const wz=nearest.worldZ, wx=roadCenterX(wz)+PICKUP_X;
+    nearest.ref.mesh.rotation.y=faceToward(nearest.chunk.group.position.x+nearest.ref.mesh.position.x,wz,playerX,this.p.z);
+    if(!this.pickupGlow){const g=new THREE.Group();for(const [w,l,o] of [[2.0,5.8,.12],[1.65,5,.24],[1.35,4.6,.35]]){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,l),new THREE.MeshBasicMaterial({color:0x39ff79,transparent:true,opacity:o,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4}));m.rotation.x=-Math.PI/2;g.add(m);}this.scene.add(g);this.pickupGlow=g;}
+    this.pickupGlow.visible=true;this.pickupGlow.position.set(wx,.065,wz);this.pickupGlow.rotation.y=roadYaw(wz);this.pickupGlow.children[0].material.opacity=.12+.07*Math.sin(this.elapsed*5);
     if (canCall({distance:nearest.distance,occupied:this.model.passenger.visible,visible:nearest.ref.mesh.visible,used:nearest.ref.used,last:nearest.ref.lastCall??-Infinity,now:this.elapsed}) && this.elapsed-(this.lastStreetCall??-Infinity)>5) {
       nearest.ref.lastCall=this.elapsed; this.lastStreetCall=this.elapsed;
       audio.passengerCall(calls[Math.floor(Math.random()*calls.length)],nearest.distance);
     }
-    if (nearest.distance < 9 && this.msgT <= 0) this.msg('🧍 যাত্রী ডাকছে—বাম পাশে থামুন',1800);
+    if (nearest.distance < 14 && this.msgT <= 0) this.msg('সবুজ চিহ্নে রিকশা থামান',1800);
     // A slow approach is enough: the rickshaw gently stops beside the waiting passenger.
-    if (nearest.distance < 5.8 && parkedAtCurb(this.p) && Math.abs(this.p.speed) < .6) this.openRoadsidePassenger(nearest);
+    if (pickupReady(this.p,wz)) {this.pickupGlow.visible=false;this.openRoadsidePassenger(nearest);}
   }
   addRouteSigns(a,b,z,meters) {
     for(const g of this.routeSigns||[]) { g.removeFromParent(); } this.routeSigns=[];
@@ -354,6 +359,7 @@ export class DriveGame {
     // behind the windscreen. Hide the driver mesh in this mode so the head/body
     // can never intersect the camera or obscure the road on narrow mobile screens.
     this.cockpit.visible = mode === 'driver';
+    this.refs.speed.parentElement.hidden = mode === 'driver';
     if (mode === 'driver') {
       this.model.group.visible = false; this.model.driver.visible = false;
       // The rickshaw's front wheel/steering assembly sat directly in the camera's sightline.
