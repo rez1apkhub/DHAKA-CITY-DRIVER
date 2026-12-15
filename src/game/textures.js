@@ -19,6 +19,7 @@ export const roadTex = () => canvasTex('road', 512, 512, (g, w, h) => {
   for (let i = 0; i < 2500; i++) { const v = rnd(40, 90) | 0; g.fillStyle = `rgba(${v},${v},${v},0.35)`; g.fillRect(rnd(0, w), rnd(0, h), 2, 2); }
   // Subtle repaired asphalt patches, kept beneath lane paint.
   for(let i=0;i<18;i++){g.fillStyle=i%2?'rgba(15,18,22,.16)':'rgba(110,108,100,.12)';g.fillRect(rnd(15,w-65),rnd(0,h),rnd(15,60),rnd(8,42));}
+  for(let i=0;i<120;i++){const x=rnd(0,w),y=rnd(0,h);g.strokeStyle='rgba(12,14,16,.14)';g.lineWidth=rnd(.4,1.3);g.beginPath();g.moveTo(x,y);g.lineTo(x+rnd(-8,8),y+rnd(2,15));g.stroke();} for(const x of [w*.19,w*.36,w*.64,w*.81]){g.fillStyle='rgba(12,14,16,.08)';g.fillRect(x-9,0,18,h);}
   const X = (m) => ((m + 9) / 18) * w;
   g.fillStyle = '#e8e8e8';
   g.fillRect(X(-8.9), 0, 6, h); g.fillRect(X(8.9) - 6, 0, 6, h);

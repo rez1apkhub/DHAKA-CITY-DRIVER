@@ -1,3 +1,4 @@
+import { junctionAt, branchOpen, accelerate, destinationPin } from '../core/junctions.js';
 import { parkedAtCurb, dialogueLine } from '../core/driveExperience.js';
 import { banglaName, bargain, routeLandmarks } from '../core/livingCity.js';
 import { advanceRoad, roadPreview } from '../core/roadSafety.js';
@@ -119,7 +120,7 @@ export class DriveGame {
     </div>
     <canvas id="h-nav" class="road-nav" width="150" height="150" aria-label="Live road preview"></canvas><div class="advanced-status" id="h-advanced"></div><div class="rain-overlay" id="h-rain"></div><div id="h-msg" class="hud-msg"></div>
     <div class="ctl-left"><button class="ctl" data-ctl="left" aria-label="Left">◀</button><button class="ctl" data-ctl="right" aria-label="Right">▶</button></div>
-    <div class="ctl-right"><button class="ctl sm" data-ctl="horn" aria-label="Horn" title="Hold to sound horn">HORN</button><button class="ctl" data-ctl="rev">REV</button><button class="ctl" data-ctl="brake">BRAKE</button><button class="ctl big" data-ctl="gas">GO</button></div>`;
+    <div class="ctl-right"><button class="ctl sm" data-ctl="horn" aria-label="Horn" title="Hold to sound horn">HORN</button><button class="ctl" data-ctl="rev">REV</button><button class="ctl" data-ctl="brake">BRAKE</button><button class="ctl big" data-ctl="gas" aria-label="Hold accelerator">ACCEL</button></div>`;
     this.hudEl.classList.add('on');
     this.$ = (id) => this.hudEl.querySelector('#' + id);
     this.signal=0; this.signalLamps=[];
@@ -155,21 +156,21 @@ export class DriveGame {
       const battOk = this.free || this.battery > 0;
       this.steer += ((on('left') - on('right')) - this.steer) * Math.min(1, 8 * dt);
       const maxS = battOk ? st.maxSpeed * conditionFactor(this.condition) : 0;
-      if (on('gas') && battOk && p.speed < maxS) p.speed += st.accel * conditionFactor(this.condition) * (this.model.passenger.visible ? 0.8 : 1) * (1 - Math.max(0, p.speed) / maxS * 0.7) * dt;
+      if (on('gas') && battOk && p.speed < maxS) p.speed = accelerate(p.speed,maxS,st.accel * conditionFactor(this.condition) * (this.model.passenger.visible ? 0.8 : 1),dt);
       if (on('brake')) p.speed = p.speed > 0 ? Math.max(0, p.speed - st.brake * this.weather.grip * (this.model.passenger.visible ? 0.85 : 1) * dt) : Math.min(0, p.speed + st.brake * this.weather.grip * (this.model.passenger.visible ? 0.85 : 1) * dt);
       if (on('rev') && !on('gas')) p.speed = p.speed > 0.3 ? Math.max(0, p.speed - st.brake * 0.8 * dt) : Math.max(-3.2, p.speed - st.accel * 0.6 * dt);
       if (!on('gas') && !on('brake') && !on('rev')) p.speed -= Math.sign(p.speed) * Math.min(Math.abs(p.speed), 1.1 * dt);
       if (p.speed > maxS) p.speed = Math.max(maxS, p.speed - 4 * dt);
       const yr = this.steer * st.steer * clamp(p.speed / 3, -1, 1) * (1 - (0.45 * Math.abs(p.speed)) / st.maxSpeed);
-      p.yaw += yr * dt; if (Math.abs(this.steer) < 0.05) p.yaw -= p.yaw * Math.min(1, 1.6 * dt); p.yaw = clamp(p.yaw, -0.7, 0.7);
+      p.yaw += yr * dt; if (Math.abs(this.steer) < 0.05) p.yaw -= p.yaw * Math.min(1, 1.6 * dt); const turnLimit=Math.abs(p.z-junctionAt(p.z).z)<8 || Math.abs(p.x)>8.05 ? 1.65 : .7; p.yaw = clamp(p.yaw, -turnLimit, turnLimit);
       const next = advanceRoad(p,dt); p.x=next.x; p.z=next.z;
-      if(next.hit){if(Math.abs(p.speed)>2 && this.hitCd<=0) this.hit(Math.abs(p.speed),'barrier'); p.speed*=.55; p.yaw=0; this.msg('Road edge — steer back',900);}
+      if(next.hit){if(Math.abs(p.speed)>2 && this.hitCd<=0) this.hit(Math.abs(p.speed),'barrier'); p.speed*=.55; if(Math.abs(p.x)<=8.05)p.yaw=0; this.msg('Road edge — steer back',900);}
       // sidewalk: slow + rattle; hard limit at the shop fronts
-      if (Math.abs(p.x) > ROAD_HALF + 0.4) { p.speed *= 1 - Math.min(1, (Math.abs(p.x) > 18 ? 2.6 : 1.3) * dt); this.shake = Math.max(this.shake, 0.12 * st.bump); }
+      if (Math.abs(p.x) > ROAD_HALF + 0.4 && !branchOpen(p.z,Math.sign(p.x))) { p.speed *= 1 - Math.min(1, (Math.abs(p.x) > 18 ? 2.6 : 1.3) * dt); this.shake = Math.max(this.shake, 0.12 * st.bump); }
       
       // median barrier
       const zInChunk = ((p.z % 60) + 60) % 60;
-      const atJunction = false;
+      const atJunction = Math.abs(p.z-junctionAt(p.z).z)<7;
       if (Math.abs(p.x) < 1.0 && !atJunction) {
         const s = p.x < 0 ? -1 : 1; p.x = s * 1.0;
         if (Math.abs(p.speed) > 1 && this.hitCd <= 0) this.hit(Math.abs(p.speed), 'barrier');
@@ -366,11 +367,13 @@ export class DriveGame {
   updateHud() {
     const r = this.refs, p = this.p;
     const canvas=this.$('h-nav'), g=canvas.getContext('2d');
-    g.clearRect(0,0,150,150); g.fillStyle='#101e2c';g.fillRect(0,0,150,150);
+    g.clearRect(0,0,150,150); g.fillStyle='rgba(16,30,44,.55)';g.fillRect(0,0,150,150);
     const points=roadPreview(p.z,p.x); const trace=()=>{g.beginPath();points.forEach((q,i)=>{const x=75+q.x*1.25,y=115-q.ahead; i?g.lineTo(x,y):g.moveTo(x,y);});};
     trace();g.strokeStyle='#a7b5bc';g.lineWidth=25;g.stroke();trace();g.strokeStyle='#454e57';g.lineWidth=22;g.stroke();trace();g.strokeStyle='#e7c763';g.lineWidth=1;g.stroke();
     for(const e of this.traffic.list){const ahead=p.z-e.z;if(e.type!=='veh'||ahead< -20||ahead>100)continue;g.fillStyle=e.dir<0?'#f5a64b':'#ff6868';g.fillRect(73+(roadCenterX(e.z)+e.x-roadCenterX(p.z)-p.x)*1.25,113-ahead,4,6);}
     g.fillStyle='#5cf5d2';g.beginPath();g.moveTo(75,108);g.lineTo(70,121);g.lineTo(80,121);g.fill();g.font='10px sans-serif';g.fillStyle='#fff';g.fillText('ROAD AHEAD',8,12);
+    const j=junctionAt(p.z-35), jy=115-(p.z-j.z),jx=75+(roadCenterX(j.z)-roadCenterX(p.z)-p.x)*1.25; if(jy>0&&jy<150){g.strokeStyle='#929da3';g.lineWidth=9;g.beginPath();g.moveTo(jx-35,jy);g.lineTo(jx+(j.four?35:0),jy);g.stroke();}
+    const target=this.passengerRoute?this.passengerRoute.startZ-this.passengerRoute.meters:(!this.free?-this.L:null);if(target!==null){const pin=destinationPin(p.z-target);const px=pin.offscreen?75:Math.max(8,Math.min(142,75+(roadCenterX(target)-roadCenterX(p.z)-p.x-6)*1.25));g.fillStyle='#ed343b';g.beginPath();g.arc(px,pin.y,6,0,Math.PI*2);g.fill();g.strokeStyle='#fff';g.lineWidth=1.5;g.stroke();g.fillStyle='#fff';g.fillText(Math.round(Math.abs(p.z-target))+'m',Math.min(px+8,110),pin.y+3);}
     this.$("h-advanced").textContent = `${this.weather.name} · Condition ${Math.round(this.condition)}%${this.traffic.list.some(e=>e.type==='veh' && e.dir<0 && e.z>p.z && e.z-p.z<12 && Math.abs(e.x-p.x)<1.5) ? ' · ⚠ REAR TRAFFIC' : ''}`; this.$("h-rain").classList.toggle("active", !!this.weather.rain);
     r.speed.textContent = Math.round(Math.abs(p.speed) * 3.6); if (r.score) r.score.textContent = this.score;
     r.time.textContent = this.limit ? fmtTime(this.limit - this.elapsed) : fmtTime(this.elapsed);

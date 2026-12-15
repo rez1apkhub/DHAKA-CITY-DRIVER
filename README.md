@@ -151,3 +151,6 @@ See [V16-LIVING-CITY.md](V16-LIVING-CITY.md) for changes and limitations.
 
 ## V17
 See [V17-DRIVING.md](V17-DRIVING.md) for changes and limitations.
+
+## V18
+See [V18-JUNCTIONS.md](V18-JUNCTIONS.md) for scope and testing.

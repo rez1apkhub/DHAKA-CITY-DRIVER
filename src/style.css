@@ -116,3 +116,5 @@ input[type=checkbox]{width:24px;height:24px}
 .ride-dialog{top:auto;bottom:16%;transform:translateX(-50%);width:min(86vw,370px)}
 .ride-dialog-card{background:rgba(15,27,35,.94)}
 .road-nav{position:absolute;right:12px;top:105px;width:124px;height:124px;border:1px solid #6e9caa;border-radius:12px;box-shadow:0 3px 12px #0008;pointer-events:none;opacity:.94}@media(max-height:480px){.road-nav{width:90px;height:90px;top:78px}}
+
+.road-nav{opacity:.78;background:transparent;box-shadow:none}.ctl.big[data-ctl="gas"]{font-size:14px;letter-spacing:.06em;border:2px solid #a3e7b6}.ctl.big[data-ctl="gas"].on{background:#147c48;transform:scale(.96)}

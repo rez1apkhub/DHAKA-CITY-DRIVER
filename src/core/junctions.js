@@ -1,0 +1,6 @@
+// Deterministic junctions in the procedural corridor, not geographic Dhaka intersections.
+export const junctionAt = z => { const n=Math.round((z+120)/180); return {z:n*180-120, four:Math.abs(n)%2===0}; };
+export const branchOpen = (z,side,margin=0) => {const j=junctionAt(z);return Math.abs(z-j.z)<6+margin && (side<0||j.four);};
+export const lateralLimit=(z,side)=>branchOpen(z,side)?27:8.05;
+export function accelerate(speed,max,rate,dt){return Math.min(max,speed+rate*(1-Math.max(0,speed)/Math.max(max,.01)*.7)*dt);}
+export function destinationPin(ahead){return {y:Math.max(20,Math.min(137,115-ahead)),offscreen:ahead>95||ahead< -22};}

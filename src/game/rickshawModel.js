@@ -85,6 +85,10 @@ export function buildRickshaw() {
     const ap = add(root, part(box(0.05, 1.35, 0.05), m.body), s * 0.5, 1.2, -0.8); ap.rotation.x = 0.25;
     add(root, part(box(0.04, 0.38, 0.9), m.chrome), s * 0.58, 0.64, 0.45);
   }
+  // Traditional painted rear panel and ornamental floral medallions.
+  const painted=add(root,part(box(1.04,.48,.045),std(0x167448)),0,.94,1.16);
+  for(let i=0;i<7;i++){const x=-.42+i*.14;const flower=add(root,part(cyl(.055,.018,10),std(i%2?0xffd13c:0xf54c66)),x,.94,1.19);flower.rotation.x=Math.PI/2;}
+  for(const y of [.73,1.15])add(root,part(box(1.04,.035,.05),std(0xe9bd35)),0,y,1.19);
   // rear wall rails
   add(root, part(box(1.1, 0.05, 0.05), m.body), 0, 1.0, 1.12); add(root, part(box(1.1, 0.05, 0.05), m.body), 0, 1.45, 1.12);
   // roof (layered) + fringe + flowers + carpet
