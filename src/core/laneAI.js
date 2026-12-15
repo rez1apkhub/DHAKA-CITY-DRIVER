@@ -1,0 +1,15 @@
+// Same-direction main-road lane changes; curb lane remains reserved for pickups.
+export function laneClear(e,x,actors,player){
+ return [...actors, {...player,w:1.3,l:2.6}].every(o=>{
+  if(o===e || (o.type==='obs'&&!o.solid))return true;
+  const lateral=Math.abs(o.x-x), d=(o.z-e.z)*e.dir;
+  const buffer=(e.l+(o.l||.6))/2+(d>=0?Math.max(5,e.speed*1.5):Math.max(6,(o.speed||0)*1.5));
+  return lateral>(e.w+(o.w||.6))/2+.5 || Math.abs(d)>buffer;
+ });
+}
+export function chooseLane(e,actors,p,junctionDistance,gap,leaderSpeed){
+ if(e.x < -18 || junctionDistance<30 || gap>Math.max(12,e.speed*2) || leaderSpeed>=e.cruise-1)return null;
+ const lanes=e.dir<0?[-4.5,-1.5]:[1.5,4.5,7.5];
+ return lanes.filter(x=>Math.abs(x-e.x)>1&&Math.abs(x-e.x)<=3.1).find(x=>laneClear(e,x,actors,p))??null;
+}
+export function laneStep(x,target,dt){return x+Math.sign(target-x)*Math.min(Math.abs(target-x),1.4*dt);}

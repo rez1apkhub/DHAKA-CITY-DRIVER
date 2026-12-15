@@ -1,3 +1,4 @@
+import {chooseLane,laneClear,laneStep} from '../core/laneAI.js';
 import {BUS_STYLES} from '../core/pickup.js';
 import {coordinatedPhase,turnPlan,advanceTurn,nextJunction} from '../core/trafficNetwork.js';
 import {signalPhase} from '../core/smartNav.js';
@@ -199,15 +200,28 @@ export class Traffic {
           const d = (p.z - e.z) * e.dir;
           if (d > 0) { const g = d - (e.l + 2.6) / 2; if (g < gap) { gap = g; ls = Math.max(0, pvz * e.dir); playerAhead = true; } }
         }
+        const junctionDistance=Math.abs(nextJunction(e.z,e.dir)-e.z);
+        e.laneCooldown=Math.max(0,(e.laneCooldown||0)-dt);
+        if(e.laneTarget==null && !e.laneCooldown){
+          e.laneTarget=chooseLane(e,this.list,p,junctionDistance,gap,ls);
+          if(e.laneTarget!=null)e.laneOrigin=e.x;
+        }
+        if(e.laneTarget!=null){
+          if(laneClear(e,e.laneTarget,this.list,p)){
+            e.x=laneStep(e.x,e.laneTarget,dt);
+            if(Math.abs(e.x-e.laneTarget)<.001){e.laneTarget=null;e.laneCooldown=5;}
+          }else if(laneClear(e,e.laneOrigin,this.list,p)){e.laneTarget=e.laneOrigin;}
+        }
         let target = e.cruise;
         if (gap < 2.5 + e.speed * 1.2) target = gap < 2.2 ? 0 : clamp(ls + (gap - 2.5) * 0.8, 0, e.cruise);
         if (playerAhead && (e.impatient || gap<5) && Math.abs(p.speed)<1) target = lateBrake(gap,e.speed,e.cruise);
         const j={z:nextJunction(e.z,e.dir)}, stop=j.z-e.dir*9, dist=(stop-e.z)*e.dir;
         if(dist>=0&&dist<25&&coordinatedPhase(this.signalClock,j.z)!=='green') target=Math.min(target,Math.sqrt(2*5*Math.max(0,dist-.5)));
+        if(e.laneTarget!=null&&!laneClear(e,e.laneTarget,this.list,p))target=0;
         e.speed += clamp(target - e.speed, -(playerAhead && e.impatient ? 2.4 : 9) * dt, 2.5 * dt);
         const nextZ=e.z+e.dir*e.speed*dt, cross=nextJunction(e.z,e.dir);
         if(e.wantTurn===undefined)e.wantTurn=Math.random()<.35;
-        if(e.wantTurn&&e.lastTurn!==cross&&(nextZ-cross)*e.dir>=0&&coordinatedPhase(this.signalClock,cross)==='green'&&!this.list.some(o=>o!==e&&o.turn&&o.turn.z===cross)){e.turn=turnPlan(e,cross);e.z=cross;e.wantTurn=undefined;}else e.z=nextZ;
+        if(e.laneTarget==null&&e.wantTurn&&e.lastTurn!==cross&&(nextZ-cross)*e.dir>=0&&coordinatedPhase(this.signalClock,cross)==='green'&&!this.list.some(o=>o!==e&&o.turn&&o.turn.z===cross)){e.turn=turnPlan(e,cross);e.z=cross;e.wantTurn=undefined;}else e.z=nextZ;
         if(Math.abs(e.z-p.z)>300){this.remove(i);continue;} e.mesh.position.set(roadCenterX(e.z) + e.x, 0, e.z); e.mesh.rotation.y = roadYaw(e.z) + (e.dir > 0 ? Math.PI : 0);
         if ((e.dir < 0 && e.z - p.z > 90) || (e.dir > 0 && e.z - p.z > 70)) this.remove(i);
       } else if (e.type === 'ped') {

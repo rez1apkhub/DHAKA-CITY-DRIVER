@@ -174,3 +174,6 @@ See [V25-DRIVING.md](V25-DRIVING.md) for changes and limitations.
 
 ## V26
 See V26-PICKUP.md for changes and limitations.
+
+## V27
+See [V27-LANE-AI.md](V27-LANE-AI.md).

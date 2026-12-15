@@ -1,0 +1,2 @@
+# V27 — Lane AI
+Based on V26. Adds same-direction lane selection for slow leaders, front/rear clearance including player, gradual lateral movement, cooldown and junction/bypass restrictions. Existing pickup curb remains reserved. No new roundabout, boarding/drop-off animation, graphics, economy or weather features. Lane AI is a prototype, not a collision-free guarantee. 50 unit tests passed; source syntax checked. Dependency installation timed out; production build and device gameplay not verified.
