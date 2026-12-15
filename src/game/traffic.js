@@ -1,3 +1,4 @@
+import {coordinatedPhase,turnPlan,advanceTurn,nextJunction} from '../core/trafficNetwork.js';
 import {signalPhase} from '../core/smartNav.js';
 import {junctionAt} from '../core/junctions.js';
 import { parkedAtCurb, trafficLane } from '../core/driveExperience.js';
@@ -128,7 +129,7 @@ export class Traffic {
     const kind = pick(['car', 'car', 'bus', 'truck', 'rickshaw', 'rickshaw', 'bike', 'cng', 'cng', 'cng']);
     const K = KINDS[kind], onc = !behind && Math.random() < 0.38; const dir = onc ? 1 : -1;
     const z = pz + (behind ? rand(40, 70) : -(near ? rand(25, 200) : rand(150, 240)));
-    const x = this.lanePicked(dir, z, K.w, K.l); if (x === null) return;
+    const x = Math.random()<.25 ? (dir<0?-30.5:-27.5) : this.lanePicked(dir, z, K.w, K.l); if (x === null || this.list.some(e=>Math.abs(e.x-x)<2.5&&Math.abs(e.z-z)<K.l+12)) return;
     const mesh = makeVehicle(kind); mesh.rotation.y = roadYaw(z) + (onc ? Math.PI : 0);
     mesh.position.set(roadCenterX(z) + x, 0, z); this.scene.add(mesh);
     const cruise = rand(K.v[0], K.v[1]) * this.diff.speedMul;
@@ -163,6 +164,10 @@ export class Traffic {
     for (let i = this.list.length - 1; i >= 0; i--) {
       const e = this.list[i];
       if (e.type === 'veh') {
+        if(e.turn){
+          const t=e.turn, blocked=this.list.some(o=>o!==e&&Math.abs(o.z-e.z)<(o.l+e.w)/2+1&&Math.abs(o.x-e.x)<(o.w+e.l)/2+1);
+          e.speed=blocked?0:Math.min(3,e.cruise);const q=advanceTurn(t,e.speed*dt);const dx=roadCenterX(q.z)+q.x-roadCenterX(e.z)-e.x,dz=q.z-e.z;e.x=q.x;e.z=q.z;e.mesh.position.set(roadCenterX(e.z)+e.x,0,e.z);if(Math.hypot(dx,dz)>.0001)e.mesh.rotation.y=Math.atan2(-dx,-dz);if(q.done){e.turn=null;e.lastTurn=t.z;}continue;
+        }
         let gap = 1e9, ls = e.cruise, playerAhead = false;
         for (const o2 of this.list) {
           if (o2 === e || (o2.type === 'obs' && !o2.solid) || Math.abs(o2.x - e.x) > (e.w + o2.w) / 2 + 0.3) continue;
@@ -176,10 +181,13 @@ export class Traffic {
         let target = e.cruise;
         if (gap < 2.5 + e.speed * 1.2) target = gap < 2.2 ? 0 : clamp(ls + (gap - 2.5) * 0.8, 0, e.cruise);
         if (playerAhead && (e.impatient || gap<5) && Math.abs(p.speed)<1) target = lateBrake(gap,e.speed,e.cruise);
-        const j=junctionAt(e.z+e.dir*25), stop=j.z-e.dir*9, dist=(stop-e.z)*e.dir;
-        if(dist>=0&&dist<25&&signalPhase(this.signalClock,j.z)!=='green') target=Math.min(target,Math.sqrt(2*5*Math.max(0,dist-.5)));
+        const j={z:nextJunction(e.z,e.dir)}, stop=j.z-e.dir*9, dist=(stop-e.z)*e.dir;
+        if(dist>=0&&dist<25&&coordinatedPhase(this.signalClock,j.z)!=='green') target=Math.min(target,Math.sqrt(2*5*Math.max(0,dist-.5)));
         e.speed += clamp(target - e.speed, -(playerAhead && e.impatient ? 2.4 : 9) * dt, 2.5 * dt);
-        e.z += e.dir * e.speed * dt; e.mesh.position.set(roadCenterX(e.z) + e.x, 0, e.z); e.mesh.rotation.y = roadYaw(e.z) + (e.dir > 0 ? Math.PI : 0);
+        const nextZ=e.z+e.dir*e.speed*dt, cross=nextJunction(e.z,e.dir);
+        if(e.wantTurn===undefined)e.wantTurn=Math.random()<.35;
+        if(e.wantTurn&&e.lastTurn!==cross&&(nextZ-cross)*e.dir>=0&&coordinatedPhase(this.signalClock,cross)==='green'&&!this.list.some(o=>o!==e&&o.turn&&o.turn.z===cross)){e.turn=turnPlan(e,cross);e.z=cross;e.wantTurn=undefined;}else e.z=nextZ;
+        if(Math.abs(e.z-p.z)>300){this.remove(i);continue;} e.mesh.position.set(roadCenterX(e.z) + e.x, 0, e.z); e.mesh.rotation.y = roadYaw(e.z) + (e.dir > 0 ? Math.PI : 0);
         if ((e.dir < 0 && e.z - p.z > 90) || (e.dir > 0 && e.z - p.z > 70)) this.remove(i);
       } else if (e.type === 'ped') {
         e.x += e.vx * dt; e.t += dt * 6; e.mesh.position.x = roadCenterX(e.z) + e.x; e.mesh.position.y = 0.2 + Math.abs(Math.sin(e.t)) * 0.035;

@@ -1,0 +1,2 @@
+# V22 — Traffic refinement
+Based on V21. Adds congestion colors on the minimap, upcoming connector turn guidance, smoother AI connector motion and heading, and corrects bypass lanes being classified as curb parking. Existing procedural network remains. No roundabout, new district geometry, overtaking, emergency priority, full-screen navigation or new dynamic events in this release. Automated tests: 31 passed; syntax checked. Live rendering and production build not verified (Vite unavailable). Traffic colors use nearby stopped vehicle counts, not real-world data.

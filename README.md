@@ -157,3 +157,9 @@ See [V18-JUNCTIONS.md](V18-JUNCTIONS.md) for scope and testing.
 
 ## V19
 See V19-NAVIGATION.md for implemented changes and limitations.
+
+## V21
+See [V21 traffic report](V21-TRAFFIC.md).
+
+## V22
+See V22-NAVIGATION.md for scope and limitations.

@@ -1,0 +1,10 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {coordinatedPhase,turnPlan,advanceTurn,trafficCost,nextJunction} from '../src/core/trafficNetwork.js';import {networkRoute,roadAllowed} from '../src/core/network.js';
+test('conflicting approaches never green together',()=>{for(let t=0;t<100;t+=.25)assert(!(coordinatedPhase(t,-120)==='green'&&coordinatedPhase(t,-120,'cross')==='green'));});
+test('AI turn remains on connector',()=>{const t=turnPlan({x:-4.5,dir:-1},-120);let q;for(let i=0;i<100;i++){q=advanceTurn(t,.5);assert(roadAllowed(q.z,q.x));}assert(q.done);assert.equal(q.x,-30.5);});
+test('next junction in direction',()=>{assert.equal(nextJunction(-80,-1),-120);assert.equal(nextJunction(-80,1),60);});
+test('congestion penalizes main road and selects bypass',()=>{const list=Array.from({length:12},()=>({type:'veh',x:-4.5,z:-200,speed:0}));const r=networkRoute({x:-6.5,z:-120},-300,(a,b)=>trafficCost(list,a,b));assert(r.path.some(p=>p.x===-29));assert(r.distance>180);});
+import {trafficColor,turnGuidance} from '../src/core/trafficNetwork.js';
+import {parkedAtCurb} from '../src/core/driveExperience.js';
+test('bypass driving lane is not curb parking',()=>assert.equal(parkedAtCurb({x:-30.5,speed:0}),false));
+test('traffic color thresholds',()=>{assert.equal(trafficColor(0),'#35a568');assert.equal(trafficColor(3),'#e9a42c');assert.equal(trafficColor(6),'#e05247');});
+test('turn guidance follows route direction',()=>{assert.deepEqual(turnGuidance([{x:-6.5,z:0},{x:-6.5,z:-120},{x:-29,z:-120}]),{distance:120,side:'Left'});});
