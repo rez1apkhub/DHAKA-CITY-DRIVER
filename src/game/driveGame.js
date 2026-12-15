@@ -1,3 +1,4 @@
+import {dropoffReady,exitProgress,journeyNotice} from '../core/journey.js';
 import {PICKUP_X,pickupReady,faceToward} from '../core/pickup.js';
 import {rideLoad,energyUsed,turnGrip,atDropoff} from '../core/ridePhysics.js';
 import { drivingReaction, impactReaction, reactionEvent } from '../core/passengerReaction.js';
@@ -162,7 +163,7 @@ export class DriveGame {
       this.elapsed += dt; this.weather = weatherAt(this.elapsed,this.weatherOffset); this.scene.fog.far = this.weather.visibility; this.scene.fog.near = Math.min(60,this.weather.visibility*0.35); this.msgT -= dt; if (this.msgT < 0) this.refs.msg.classList.remove('show');
       this.hitCd -= dt; this.potCd -= dt;
       if (this.phase === 'boarding') { this.phaseT += dt; if (this.boarder) { const t=Math.min(1,this.phaseT/1.4); const w=this.boarder; w.mesh.position.x=THREE.MathUtils.lerp(w.startX,roadCenterX(p.z)+p.x-w.chunk.group.position.x,t); w.mesh.position.z=THREE.MathUtils.lerp(w.startZ,p.z-w.chunk.group.position.z+.55,t); w.mesh.position.y=.02+Math.sin(t*Math.PI)*.3; } if (this.phaseT > 1.4) { if(this.boarder){this.boarder.mesh.visible=false;this.boarder=null;this.model.passenger.visible=true;} this.phase = 'drive'; this.msg('Go! Drive safely 🛺'); } }
-      if(this.dialogOpen || this.phase==='boarding') p.speed=0;
+      if(this.dialogOpen || this.phase!=='drive') p.speed=0;
       const live = this.phase === 'drive';
       const on = (k) => (live && !this.dialogOpen ? input[k] : 0);
       const battOk = this.free || this.battery > 0;
@@ -237,6 +238,8 @@ export class DriveGame {
     g.position.set(roadCenterX(p.z) + p.x, bob, p.z); g.rotation.y = p.yaw + roadYaw(p.z); g.rotation.z = -this.steer * clamp(p.speed, 0, 12) * 0.006;
     const sp = p.speed * dt; this.model.wheels.front.rotation.x -= sp / 0.3; this.model.wheels.rl.rotation.x -= sp / 0.3; this.model.wheels.rr.rotation.x -= sp / 0.3;
     const passenger=this.model.passenger;
+    const exit=this.phase==='dropoff'?exitProgress(this.phaseT):0;
+    passenger.position.set(-1.4*exit,.7*(1-exit)+.05*exit,.55); 
     const remaining=Math.max(0,(this.reactionUntil??0)-this.elapsed);
     const strength=this.reactionPose?remaining/this.reactionPose.duration:0;
     passenger.rotation.x=passenger.visible?strength*(this.reactionPose?.kind==='accident'?.75:.25):0;
@@ -317,20 +320,26 @@ export class DriveGame {
   }
   updatePassengerTrip(dt) {
     const r = this.passengerRoute; if (!r) return;
+    if(this.phase==='boarding') return;
+    if(this.phase==='dropoff'){this.phaseT+=dt;} else {
     r.elapsed += dt;
+    const notice=journeyNotice(this.p.z,r.startZ-r.meters,r.notices??={});
+    if(notice){this.msg(notice,2500);audio.passengerReaction({kind:'notice',passenger:notice});}
     r.sat = Math.min(r.sat, Math.max(0, 100 - (this.collisions-r.startCollisions) * (r.trait==='gentle'?20:12) - (this.fines-r.startFines) * 0.08));
-    const progress = Math.max(0, Math.min(1, (r.startZ - this.p.z) / r.meters));
-    if (progress >= .98 && atDropoff(this.p.x,this.p.z,r.startZ-r.meters) && this.p.x < -6 && Math.abs(this.p.speed) < 1.8) this.stopT += dt; else this.stopT = 0;
-    if (this.stopT > 1.0) {
+    if (dropoffReady(this.p,r.startZ-r.meters)) this.stopT += dt; else this.stopT = 0;
+    if(this.stopT>1){this.phase='dropoff';this.phaseT=0;this.p.speed=0;this.msg('যাত্রী নামছেন…',1800);return;}
+    }
+    if(this.phase==='dropoff' && exitProgress(this.phaseT)<1)return;
+    if (this.phase==='dropoff') {
       const bonus = r.sat >= 90 && r.elapsed <= r.expected ? Math.round(r.fare * 0.12) : 0;
       const payout = Math.max(0, r.fare + bonus);
       if (this.cb.onFarePaid) this.cb.onFarePaid(payout, r.destination.name,r.sat,this.collisions-r.startCollisions);
-      this.origin = r.destination; this.model.passenger.visible = false; this.passengerRoute = null; this.L = 1e9; this.stopT = 0;
-      if (this.passengerMarker) { this.scene.remove(this.passengerMarker); this.passengerMarker = null; }
+      this.phase='drive'; this.origin = r.destination; this.model.passenger.visible = false; this.passengerRoute = null; this.L = 1e9; this.stopT = 0;
+      if (this.passengerMarker) { this.world.removeDestinationBeacon(this.passengerMarker); this.passengerMarker = null; }
       this.freeTrips++; this.refs.passengers.textContent = this.freeTrips; this.refs.earned.textContent = (Number(this.refs.earned.textContent) || 0) + payout;
       this.refs.near.textContent = `যাত্রী পৌঁছে গেছে • ৳${payout} আয়`; this.msg(`গন্তব্যে পৌঁছেছেন! ভাড়া ৳${payout} পেয়েছেন 🎉`, 3200); return;
     }
-    if (r.elapsed > r.expected * (r.trait==='hurry'?1.35:1.8)) { r.sat = Math.max(0, r.sat - dt * 2); if (r.sat <= 0) { this.model.passenger.visible = false; this.passengerRoute = null; this.L = 1e9; if (this.passengerMarker) { this.scene.remove(this.passengerMarker); this.passengerMarker = null; } this.msg('যাত্রী বিরক্ত হয়ে নেমে গেছেন!'); } }
+    if (r.elapsed > r.expected * (r.trait==='hurry'?1.35:1.8)) r.sat = Math.max(0, r.sat - dt * 2); if (r.sat <= 0 && Math.abs(this.p.speed)<.35) { if (r.sat <= 0) { this.model.passenger.visible = false; this.passengerRoute = null; this.L = 1e9; if (this.passengerMarker) { this.world.removeDestinationBeacon(this.passengerMarker); this.passengerMarker = null; } this.msg('যাত্রী বিরক্ত হয়ে নেমে গেছেন!'); } }
   }
   reactPassenger(kind) {
     const e=reactionEvent(kind,this.elapsed,(kind==='accident' && this.reactionPose?.kind!=='accident')?-Infinity:(this.lastReaction??-Infinity),this.model.passenger.visible && this.phase==='drive' && !this.dialogOpen);
@@ -435,7 +444,7 @@ export class DriveGame {
     const rem = Math.max(0, this.L + p.z); r.rem.textContent = Math.round(rem) + ' m';
     const prog = clamp(-p.z / this.L, 0, 1); r.prog.style.width = prog * 100 + '%';
     const pos = interpolate(this.cfg.pickup, this.cfg.dest, prog), near = nearestLocation(pos.lat, pos.lng);
-    r.near.textContent = this.phase === 'boarding' ? 'Passenger boarding…' : (this.wrongSide ? '⚠ Oncoming lanes! Keep left' : `Route: near ${near.name}${rem < 80 ? ' — drop-off ahead, stop in the green zone' : ''}`);
+    r.near.textContent = this.phase === 'boarding' ? 'Passenger boarding…' : (this.wrongSide ? '⚠ Oncoming lanes! Keep left' : `Route: near ${near.name}${rem < 80 ? ' — drop-off ahead, stop in the red zone' : ''}`);
     r.batt.parentElement.classList.toggle('warn', this.battery < 15); r.sat.parentElement.classList.toggle('warn', this.sat < 50);
   }
   finish() {

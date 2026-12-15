@@ -426,11 +426,14 @@ export class World {
   }
   addDestinationBeacon(z,name) {
     const g=new THREE.Group();
-    const ring=new THREE.Mesh(new THREE.RingGeometry(2.2,2.65,48),new THREE.MeshBasicMaterial({color:0x27f08b,transparent:true,opacity:.9,side:THREE.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.set(-7,.08,0);g.add(ring);
-    const pole=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,3.4,12),new THREE.MeshBasicMaterial({color:0x2bff91,transparent:true,opacity:.8}));pole.position.set(-11,1.7,0);g.add(pole);
-    const beacon=new THREE.Mesh(new THREE.OctahedronGeometry(.58,1),new THREE.MeshStandardMaterial({color:0xcaffdc,emissive:0x20ff86,emissiveIntensity:2.2,roughness:.2}));beacon.position.set(-11,3.8,0);g.add(beacon);
+    const ring=new THREE.Mesh(new THREE.PlaneGeometry(1.9,5),new THREE.MeshBasicMaterial({color:0xff4040,transparent:true,opacity:.9,side:THREE.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.set(-7,.08,0);g.add(ring);
+    const pole=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,3.4,12),new THREE.MeshBasicMaterial({color:0xff4545,transparent:true,opacity:.8}));pole.position.set(-11,1.7,0);g.add(pole);
+    const beacon=new THREE.Mesh(new THREE.OctahedronGeometry(.58,1),new THREE.MeshStandardMaterial({color:0xffcaca,emissive:0xff3030,emissiveIntensity:2.2,roughness:.2}));beacon.position.set(-11,3.8,0);g.add(beacon);
     const board=roadsideBoard('DESTINATION',name);board.scale.setScalar(.72);board.position.set(-12,0,0);g.add(board);
     g.position.set(roadCenterX(z),0,z);g.rotation.y=roadYaw(z);this.scene.add(g);this.markers.push(g);return g;
+  }
+  removeDestinationBeacon(g) {
+    this.scene.remove(g);this.markers=this.markers.filter(m=>m!==g);g.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){for(const m of [].concat(o.material))m.dispose();}});
   }
   addZebra(z) {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(18, 4), new THREE.MeshStandardMaterial({ map: zebraTex(), alphaTest: .5, transparent: false, depthWrite: true, roughness: 1, polygonOffset: true, polygonOffsetFactor: -1 }));

@@ -177,3 +177,6 @@ See V26-PICKUP.md for changes and limitations.
 
 ## V27
 See [V27-LANE-AI.md](V27-LANE-AI.md).
+
+## V28
+See [V28-JOURNEY.md](V28-JOURNEY.md).

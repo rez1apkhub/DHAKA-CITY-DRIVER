@@ -124,3 +124,5 @@ input[type=checkbox]{width:24px;height:24px}
 
 .hud-chip.speed[hidden]{display:none!important}.hud-chip.speed{border:1px solid #83c9a8;background:#142a25df;color:#a0ffbe;min-width:68px;pointer-events:none}
 .hud-chip.speed{position:absolute;left:0;top:0}.hud-top:has(.speed:not([hidden])){padding-left:78px}
+
+.hud-mid{position:relative}
