@@ -103,7 +103,7 @@ export class World {
     const walkMat = new THREE.MeshStandardMaterial({ color: 0xa8a49c, roughness: 0.9 });
     this.walks = [-1, 1].map((s) => { const m = curvedStrip(WALK_EDGE - ROAD_HALF, walkMat, 0, 600, 0.11, s); m.userData.s = s; scene.add(m); return m; });
     this.median = curvedStrip(0.7, new THREE.MeshStandardMaterial({ color: 0x8d8d88, roughness: 0.9 }), 0, 600, 0.22, 0); scene.add(this.median);
-    this.zebras = []; this.junctionMeshes=[];
+    this.bypass=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshStandardMaterial({color:0x45484b}));scene.add(this.bypass); this.zebras = []; this.junctionMeshes=[];
     for(let i=0;i<5;i++){const m=new THREE.Mesh(new THREE.PlaneGeometry(1,12),new THREE.MeshStandardMaterial({color:0x424448,roughness:.95}));m.rotation.x=-Math.PI/2;scene.add(m);this.junctionMeshes.push(m);}
 
     // shared chunk materials
@@ -323,7 +323,7 @@ export class World {
   fillChunk(c, z) {
     c.z = z; c.group.position.set(roadCenterX(z), 0, z);
     for (const child of c.group.children) { if (child.userData.baseX === undefined) child.userData.baseX = child.position.x; child.position.x = child.userData.baseX + roadCenterX(z + child.position.z) - roadCenterX(z); }
-    for(const prop of c.group.children){if(c.blds.some(b=>b.m===prop)||c.signs.some(b=>b.m===prop)||c.waiters.some(w=>w.mesh===prop))continue;prop.visible=!branchOpen(z+prop.position.z,Math.sign(prop.userData.baseX??prop.position.x),10);}
+    for(const prop of c.group.children){if(c.blds.some(b=>b.m===prop)||c.signs.some(b=>b.m===prop)||c.waiters.some(w=>w.mesh===prop))continue;prop.visible=(prop.userData.baseX??prop.position.x)>-12&&!branchOpen(z+prop.position.z,Math.sign(prop.userData.baseX??prop.position.x),10);}
     for (const w of (c.waiters || [])) { w.used = false; w.mesh.visible = !branchOpen(z-38,-1,2); w.mesh.position.z = -38; w.mesh.position.y = .02; w.mesh.position.x = -10.7 + roadCenterX(z+w.mesh.position.z)-roadCenterX(z); }
     for (const b of c.blds) {
       const w = rand(8, 14), d = rand(10, 18), h = rand(6, 48);
@@ -331,14 +331,14 @@ export class World {
       b.m.scale.set(d, h, w);
       const bz = -b.i * 15 - 7.5;
       b.m.position.set(safeFront(z+bz,13,b.s)-roadCenterX(z)+b.s*d/2,h/2,bz);
-      b.m.scale.set(d, h, 13); b.m.visible=!branchOpen(z+bz,b.s,10);
+      b.m.scale.set(d, h, 13); b.m.visible=b.s>0&&!branchOpen(z+bz,b.s,10);
     }
     for (const s of c.signs) {
       s.m.material = this.smats[randInt(0, SIGN_COUNT - 1)];
       const sz=-s.i*15-7.5;
       s.m.position.set(safeFront(z+sz,13,s.s)-roadCenterX(z)-s.s*.1,3+rand(0,1.5),sz);
       s.m.rotation.y = s.s < 0 ? Math.PI / 2 : -Math.PI / 2;
-      s.m.visible=!branchOpen(z+sz,s.s,10);
+      s.m.visible=s.s>0&&!branchOpen(z+sz,s.s,10);
     }
   }
   reset(pz) {
@@ -353,7 +353,7 @@ export class World {
       rebuild(this.road, 18, 0.018); rebuild(this.median, 0.7, 0.22);
       for (const w of this.walks) rebuild(w, WALK_EDGE - ROAD_HALF, 0.11, w.userData.s * (ROAD_HALF + (WALK_EDGE - ROAD_HALF) / 2));
       this.stripSnap = snap;
-      const j=junctionAt(snap); this.junctionMeshes.forEach((m,i)=>{const q=junctionAt(j.z+(i-2)*180);const lo=-29,hi=q.four?29:0;m.scale.x=hi-lo;m.position.set(roadCenterX(q.z)+(hi+lo)/2,.024,q.z);});
+      const oldBypass=this.bypass.geometry; this.bypass.geometry=curvedStrip(8,this.bypass.material,snap,600,.025).geometry;oldBypass.dispose();this.bypass.position.set(roadCenterX(snap)-29,0,snap); const j=junctionAt(snap); this.junctionMeshes.forEach((m,i)=>{const q=junctionAt(j.z+(i-2)*180);const lo=-33,hi=q.four?29:0;m.scale.x=hi-lo;m.position.set(roadCenterX(q.z)+(hi+lo)/2,.024,q.z);});
     }
     this.ground.position.set(roadCenterX(pz), -0.02, pz);
     this.sky.position.set(roadCenterX(pz), 0, pz);

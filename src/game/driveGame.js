@@ -1,3 +1,4 @@
+import {networkRoute,routeWorld} from '../core/network.js';
 import { navigationFrame, signalPhase } from '../core/smartNav.js';
 import { junctionAt, branchOpen, accelerate, destinationPin } from '../core/junctions.js';
 import { parkedAtCurb, dialogueLine } from '../core/driveExperience.js';
@@ -171,7 +172,7 @@ export class DriveGame {
       const next = advanceRoad(p,dt); p.x=next.x; p.z=next.z;
       if(next.hit){if(Math.abs(p.speed)>2 && this.hitCd<=0) this.hit(Math.abs(p.speed),'barrier'); p.speed*=.55; if(Math.abs(p.x)<=8.05)p.yaw=0; this.msg('Road edge — steer back',900);}
       // sidewalk: slow + rattle; hard limit at the shop fronts
-      if (Math.abs(p.x) > ROAD_HALF + 0.4 && !branchOpen(p.z,Math.sign(p.x))) { p.speed *= 1 - Math.min(1, (Math.abs(p.x) > 18 ? 2.6 : 1.3) * dt); this.shake = Math.max(this.shake, 0.12 * st.bump); }
+      if (Math.abs(p.x) > ROAD_HALF + 0.4 && p.x>-12 && !branchOpen(p.z,Math.sign(p.x))) { p.speed *= 1 - Math.min(1, (Math.abs(p.x) > 18 ? 2.6 : 1.3) * dt); this.shake = Math.max(this.shake, 0.12 * st.bump); }
       
       // median barrier
       const zInChunk = ((p.z % 60) + 60) % 60;
@@ -379,9 +380,9 @@ export class DriveGame {
     const frame=navigationFrame(p,target), project=frame.project;
     const span=80/frame.scale, step=Math.max(2,span/100);
     const trace=(offset=0)=>{g.beginPath();for(let z=p.z-span;z<=p.z+span;z+=step){const q=project(roadCenterX(z)+offset,z);if(z===p.z-span)g.moveTo(q.x,q.y);else g.lineTo(q.x,q.y);}};
-    trace();g.strokeStyle='#a7b5bc';g.lineWidth=Math.max(2,18*frame.scale);g.stroke();trace();g.strokeStyle='#454e57';g.lineWidth=Math.max(1,15*frame.scale);g.stroke();
+    trace();g.strokeStyle='#a7b5bc';g.lineWidth=Math.max(2,18*frame.scale);g.stroke();trace(-29);g.strokeStyle='#929da3';g.lineWidth=Math.max(1,8*frame.scale);g.stroke();trace();g.strokeStyle='#454e57';g.lineWidth=Math.max(1,15*frame.scale);g.stroke();
     for(let z=junctionAt(p.z-span).z;z<p.z+span;z+=180){const j=junctionAt(z),a=project(roadCenterX(z)-29,z),b=project(roadCenterX(z)+(j.four?29:0),z);g.strokeStyle='#929da3';g.lineWidth=Math.max(1,10*frame.scale);g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);g.stroke();}
-    if(target!==null){g.beginPath();g.moveTo(75,75);const n=Math.max(1,Math.ceil(Math.abs(target-p.z)/Math.max(2,step)));for(let i=0;i<=n;i++){const z=p.z+(target-p.z)*i/n,q=project(roadCenterX(z)-4.5,z);g.lineTo(q.x,q.y);}const q=project(roadCenterX(target)-6.5,target);g.lineTo(q.x,q.y);g.strokeStyle='#529dff';g.lineWidth=2.5;g.stroke();g.fillStyle='#ed343b';g.beginPath();g.arc(q.x,q.y-4,5,0,Math.PI*2);g.fill();g.beginPath();g.moveTo(q.x-4,q.y-2);g.lineTo(q.x,q.y+5);g.lineTo(q.x+4,q.y-2);g.fill();g.fillStyle='#fff';g.font='10px sans-serif';g.fillText(Math.round(frame.distance)+'m',5,144);}
+    if(target!==null){const route=networkRoute(p,target);g.beginPath();g.moveTo(75,75);for(const v of routeWorld(route.path)){const q=project(v.x,v.z);g.lineTo(q.x,q.y);}const q=project(roadCenterX(target)-6.5,target);g.lineTo(q.x,q.y);g.strokeStyle='#529dff';g.lineWidth=2.5;g.stroke();g.fillStyle='#ed343b';g.beginPath();g.arc(q.x,q.y-4,5,0,Math.PI*2);g.fill();g.beginPath();g.moveTo(q.x-4,q.y-2);g.lineTo(q.x,q.y+5);g.lineTo(q.x+4,q.y-2);g.fill();g.fillStyle='#fff';g.font='10px sans-serif';g.fillText(Math.round(route.distance)+'m',5,144);}
     for(const e of this.traffic.list){if(e.type!=='veh')continue;const q=project(roadCenterX(e.z)+e.x,e.z);g.fillStyle='#ffb64d';g.fillRect(q.x-1,q.y-2,3,4);}
     g.save();g.translate(75,75);g.rotate(-(p.yaw+roadYaw(p.z)));g.fillStyle='#5cf5d2';g.beginPath();g.moveTo(0,-7);g.lineTo(-5,5);g.lineTo(5,5);g.closePath();g.fill();g.restore();g.fillStyle='#fff';g.font='10px sans-serif';g.fillText('N ↑',5,12);
     const d=this.cockpit.userData.speedDisplay, speed=Math.round(Math.abs(p.speed)*3.6);if(d.last!==speed){d.last=speed;const c=d.canvas.getContext('2d');c.fillStyle='#09272d';c.fillRect(0,0,256,80);c.fillStyle='#a5ffe1';c.font='bold 48px monospace';c.textAlign='center';c.fillText(String(speed),95,56);c.font='20px sans-serif';c.fillText('km/h',202,53);d.texture.needsUpdate=true;}
