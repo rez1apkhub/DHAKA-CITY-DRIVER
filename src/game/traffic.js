@@ -1,3 +1,5 @@
+import {signalPhase} from '../core/smartNav.js';
+import {junctionAt} from '../core/junctions.js';
 import { parkedAtCurb, trafficLane } from '../core/driveExperience.js';
 import { lateBrake } from '../core/roadplay.js';
 import * as THREE from 'three';
@@ -150,6 +152,7 @@ export class Traffic {
   }
   /** Advance AI. player = {x,z,speed,yaw}. */
   update(dt, p) {
+    this.signalClock=(this.signalClock||0)+dt;
     const n = this.list.filter((e) => e.type === 'veh').length, o = this.list.filter((e) => e.type === 'obs').length;
     if (n < this.target && Math.random() < 3 * dt) this.spawnVehicle(p.z, Math.random() < .55);
     if (o < Math.round(this.diff.obstacles * this.qm) && Math.random() < 2 * dt) this.spawnObstacle(p.z, p.x);
@@ -173,6 +176,8 @@ export class Traffic {
         let target = e.cruise;
         if (gap < 2.5 + e.speed * 1.2) target = gap < 2.2 ? 0 : clamp(ls + (gap - 2.5) * 0.8, 0, e.cruise);
         if (playerAhead && (e.impatient || gap<5) && Math.abs(p.speed)<1) target = lateBrake(gap,e.speed,e.cruise);
+        const j=junctionAt(e.z+e.dir*25), stop=j.z-e.dir*9, dist=(stop-e.z)*e.dir;
+        if(dist>=0&&dist<25&&signalPhase(this.signalClock,j.z)!=='green') target=Math.min(target,Math.sqrt(2*5*Math.max(0,dist-.5)));
         e.speed += clamp(target - e.speed, -(playerAhead && e.impatient ? 2.4 : 9) * dt, 2.5 * dt);
         e.z += e.dir * e.speed * dt; e.mesh.position.set(roadCenterX(e.z) + e.x, 0, e.z); e.mesh.rotation.y = roadYaw(e.z) + (e.dir > 0 ? Math.PI : 0);
         if ((e.dir < 0 && e.z - p.z > 90) || (e.dir > 0 && e.z - p.z > 70)) this.remove(i);

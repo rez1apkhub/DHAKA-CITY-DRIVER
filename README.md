@@ -154,3 +154,6 @@ See [V17-DRIVING.md](V17-DRIVING.md) for changes and limitations.
 
 ## V18
 See [V18-JUNCTIONS.md](V18-JUNCTIONS.md) for scope and testing.
+
+## V19
+See V19-NAVIGATION.md for implemented changes and limitations.

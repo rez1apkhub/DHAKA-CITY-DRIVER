@@ -1,3 +1,4 @@
+import { navigationFrame, signalPhase } from '../core/smartNav.js';
 import { junctionAt, branchOpen, accelerate, destinationPin } from '../core/junctions.js';
 import { parkedAtCurb, dialogueLine } from '../core/driveExperience.js';
 import { banglaName, bargain, routeLandmarks } from '../core/livingCity.js';
@@ -58,6 +59,10 @@ function buildDriverCockpit() {
     const lever = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.25, 8), trim);
     lever.position.set(x, -0.36, -0.99); lever.rotation.z = x < 0 ? -0.5 : 0.5; g.add(lever);
   }
+  const speedCanvas=document.createElement('canvas');speedCanvas.width=256;speedCanvas.height=80;
+  const speedTexture=new THREE.CanvasTexture(speedCanvas);
+  const speedDisplay=new THREE.Mesh(new THREE.PlaneGeometry(.46,.135),new THREE.MeshBasicMaterial({map:speedTexture,depthTest:false,depthWrite:false}));
+  speedDisplay.position.set(0,-.565,-1.15);g.add(speedDisplay);g.userData.speedDisplay={canvas:speedCanvas,texture:speedTexture,last:-1};
   return g;
 }
 
@@ -111,7 +116,7 @@ export class DriveGame {
     <div class="hud-top">
       <div class="hud-chip speed"><b id="h-speed">0</b><small>km/h</small></div>
       <div class="hud-mid">${this.free ? '<div class="near" id="h-near">Explore Dhaka • Find passengers on the roadside</div>' : `<div class="route"><span>${esc(c.pickup.name)}</span><div class="bar"><i id="h-prog"></i></div><span>${esc(c.dest.name)}</span></div><div class="near" id="h-near"></div>`}</div>
-      <button class="hud-btn" id="h-ind" aria-label="Turn indicator">SIGNAL</button><button class="hud-btn" id="h-light" aria-label="Toggle headlights">LIGHT</button><button class="hud-btn" id="h-cam" aria-label="Camera">🎥</button><button class="hud-btn" id="h-pause" aria-label="Pause">⏸</button>
+      <button class="hud-btn" id="h-light" aria-label="Toggle headlights">LIGHT</button><button class="hud-btn" id="h-cam" aria-label="Camera">🎥</button><button class="hud-btn" id="h-pause" aria-label="Pause">⏸</button>
     </div>
     <div class="hud-stats">
       <div class="chip score-chip" title="Driving score">⭐ <b id="h-score">0</b> pts</div>
@@ -119,13 +124,13 @@ export class DriveGame {
       ${this.free ? '<div class="chip">📏 <b id="h-rem">0 m</b></div><div class="chip">🕒 <b id="h-time">0:00</b></div>' : ''}
     </div>
     <canvas id="h-nav" class="road-nav" width="150" height="150" aria-label="Live road preview"></canvas><div class="advanced-status" id="h-advanced"></div><div class="rain-overlay" id="h-rain"></div><div id="h-msg" class="hud-msg"></div>
-    <div class="ctl-left"><button class="ctl" data-ctl="left" aria-label="Left">◀</button><button class="ctl" data-ctl="right" aria-label="Right">▶</button></div>
+    <div class="ctl-left"><div class="indicator-row"><button id="h-ind-left" aria-label="Left indicator">◀</button><button id="h-ind-right" aria-label="Right indicator">▶</button><button id="h-ind-hazard" aria-label="Hazard lights">△</button></div><button class="ctl" data-ctl="left" aria-label="Left">◀</button><button class="ctl" data-ctl="right" aria-label="Right">▶</button></div>
     <div class="ctl-right"><button class="ctl sm" data-ctl="horn" aria-label="Horn" title="Hold to sound horn">HORN</button><button class="ctl" data-ctl="rev">REV</button><button class="ctl" data-ctl="brake">BRAKE</button><button class="ctl big" data-ctl="gas" aria-label="Hold accelerator">ACCEL</button></div>`;
     this.hudEl.classList.add('on');
     this.$ = (id) => this.hudEl.querySelector('#' + id);
     this.signal=0; this.signalLamps=[];
     for(const side of [-1,1]) for(const z of [-1.1,1.1]){const m=new THREE.Mesh(new THREE.SphereGeometry(.075,8,6),new THREE.MeshBasicMaterial({color:0xffa000}));m.position.set(side*.64,.65,z);m.visible=false;this.model.group.add(m);this.signalLamps.push({m,side});}
-    this.$('h-ind').onclick=()=>{this.signal=(this.signal+1)%4;this.$('h-ind').textContent=['SIGNAL','← LEFT','RIGHT →','HAZARD'][this.signal];};
+    ['left','right','hazard'].forEach((name,i)=>{this.$('h-ind-'+name).onclick=()=>{this.signal=this.signal===i+1?0:i+1;['left','right','hazard'].forEach((n,j)=>this.$('h-ind-'+n).classList.toggle('active',this.signal===j+1));};});
     bindTouch(this.hudEl); this.$('h-pause').onclick = () => this.cb.onPause(); this.$('h-cam').onclick = () => this.cycleCam(); this.$('h-light').onclick = () => { this.manualLights = !(this.manualLights ?? (this.world.night > .45)); this.msg(this.manualLights ? 'Headlights ON' : 'Headlights OFF'); };
     this.refs = { score: this.$('h-score'), speed: this.$('h-speed'), passengers: this.$('h-passengers'), earned: this.$('h-earned'), batt: this.$('h-batt'), sat: this.$('h-sat'), fare: this.$('h-fare'), time: this.$('h-time'), rem: this.$('h-rem'), prog: this.$('h-prog'), near: this.$('h-near'), msg: this.$('h-msg') };
   }
@@ -209,6 +214,8 @@ export class DriveGame {
       if (this.free) this.tod = (this.tod + dt / 300) % 1;
     }
     // visuals
+    if(!this.junctionSignal){const group=new THREE.Group();const pole=new THREE.Mesh(new THREE.CylinderGeometry(.06,.08,3.4,8),new THREE.MeshStandardMaterial({color:0x555555}));pole.position.y=1.7;group.add(pole);const housing=new THREE.Mesh(new THREE.BoxGeometry(.38,.95,.3),new THREE.MeshStandardMaterial({color:0x151515}));housing.position.y=3.4;group.add(housing);const lamps={};['red','amber','green'].forEach((k,i)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(.12,12,8),new THREE.MeshBasicMaterial({color:0x333333}));m.position.set(0,3.72-i*.32,.17);group.add(m);lamps[k]=m;});this.scene.add(group);this.junctionSignal={group,lamps};}
+    const sj=junctionAt(p.z-45),phase=signalPhase(this.elapsed,sj.z);this.junctionSignal.group.position.set(roadCenterX(sj.z+7)-7.5,0,sj.z+7);this.junctionSignal.group.rotation.y=roadYaw(sj.z);for(const [k,m] of Object.entries(this.junctionSignal.lamps))m.material.color.setHex(k===phase?({red:0xff2222,amber:0xffb000,green:0x22ff66}[k]):0x333333);
     this.world.update(p.z, this.paused ? 0 : dt, this.weather); this.city3d.update(p.z, this.paused ? 0 : dt, this.weather.rain); if (this.free && !this.paused) this.world.setTime(this.tod);
     const night = this.manualLights ?? (this.world.night > 0.45); this.headBeam.visible = night; if (night !== this.nightOn) { this.nightOn = night; this.model.setLights(night); }
     for(const {m,side} of this.signalLamps) m.visible=(this.signal===3 || this.signal===(side<0?1:2)) && Math.floor(this.elapsed*3)%2===0;
@@ -368,12 +375,16 @@ export class DriveGame {
     const r = this.refs, p = this.p;
     const canvas=this.$('h-nav'), g=canvas.getContext('2d');
     g.clearRect(0,0,150,150); g.fillStyle='rgba(16,30,44,.55)';g.fillRect(0,0,150,150);
-    const points=roadPreview(p.z,p.x); const trace=()=>{g.beginPath();points.forEach((q,i)=>{const x=75+q.x*1.25,y=115-q.ahead; i?g.lineTo(x,y):g.moveTo(x,y);});};
-    trace();g.strokeStyle='#a7b5bc';g.lineWidth=25;g.stroke();trace();g.strokeStyle='#454e57';g.lineWidth=22;g.stroke();trace();g.strokeStyle='#e7c763';g.lineWidth=1;g.stroke();
-    for(const e of this.traffic.list){const ahead=p.z-e.z;if(e.type!=='veh'||ahead< -20||ahead>100)continue;g.fillStyle=e.dir<0?'#f5a64b':'#ff6868';g.fillRect(73+(roadCenterX(e.z)+e.x-roadCenterX(p.z)-p.x)*1.25,113-ahead,4,6);}
-    g.fillStyle='#5cf5d2';g.beginPath();g.moveTo(75,108);g.lineTo(70,121);g.lineTo(80,121);g.fill();g.font='10px sans-serif';g.fillStyle='#fff';g.fillText('ROAD AHEAD',8,12);
-    const j=junctionAt(p.z-35), jy=115-(p.z-j.z),jx=75+(roadCenterX(j.z)-roadCenterX(p.z)-p.x)*1.25; if(jy>0&&jy<150){g.strokeStyle='#929da3';g.lineWidth=9;g.beginPath();g.moveTo(jx-35,jy);g.lineTo(jx+(j.four?35:0),jy);g.stroke();}
-    const target=this.passengerRoute?this.passengerRoute.startZ-this.passengerRoute.meters:(!this.free?-this.L:null);if(target!==null){const pin=destinationPin(p.z-target);const px=pin.offscreen?75:Math.max(8,Math.min(142,75+(roadCenterX(target)-roadCenterX(p.z)-p.x-6)*1.25));g.fillStyle='#ed343b';g.beginPath();g.arc(px,pin.y,6,0,Math.PI*2);g.fill();g.strokeStyle='#fff';g.lineWidth=1.5;g.stroke();g.fillStyle='#fff';g.fillText(Math.round(Math.abs(p.z-target))+'m',Math.min(px+8,110),pin.y+3);}
+    const target=this.passengerRoute?this.passengerRoute.startZ-this.passengerRoute.meters:(!this.free?-this.L:null);
+    const frame=navigationFrame(p,target), project=frame.project;
+    const span=80/frame.scale, step=Math.max(2,span/100);
+    const trace=(offset=0)=>{g.beginPath();for(let z=p.z-span;z<=p.z+span;z+=step){const q=project(roadCenterX(z)+offset,z);if(z===p.z-span)g.moveTo(q.x,q.y);else g.lineTo(q.x,q.y);}};
+    trace();g.strokeStyle='#a7b5bc';g.lineWidth=Math.max(2,18*frame.scale);g.stroke();trace();g.strokeStyle='#454e57';g.lineWidth=Math.max(1,15*frame.scale);g.stroke();
+    for(let z=junctionAt(p.z-span).z;z<p.z+span;z+=180){const j=junctionAt(z),a=project(roadCenterX(z)-29,z),b=project(roadCenterX(z)+(j.four?29:0),z);g.strokeStyle='#929da3';g.lineWidth=Math.max(1,10*frame.scale);g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);g.stroke();}
+    if(target!==null){g.beginPath();g.moveTo(75,75);const n=Math.max(1,Math.ceil(Math.abs(target-p.z)/Math.max(2,step)));for(let i=0;i<=n;i++){const z=p.z+(target-p.z)*i/n,q=project(roadCenterX(z)-4.5,z);g.lineTo(q.x,q.y);}const q=project(roadCenterX(target)-6.5,target);g.lineTo(q.x,q.y);g.strokeStyle='#529dff';g.lineWidth=2.5;g.stroke();g.fillStyle='#ed343b';g.beginPath();g.arc(q.x,q.y-4,5,0,Math.PI*2);g.fill();g.beginPath();g.moveTo(q.x-4,q.y-2);g.lineTo(q.x,q.y+5);g.lineTo(q.x+4,q.y-2);g.fill();g.fillStyle='#fff';g.font='10px sans-serif';g.fillText(Math.round(frame.distance)+'m',5,144);}
+    for(const e of this.traffic.list){if(e.type!=='veh')continue;const q=project(roadCenterX(e.z)+e.x,e.z);g.fillStyle='#ffb64d';g.fillRect(q.x-1,q.y-2,3,4);}
+    g.save();g.translate(75,75);g.rotate(-(p.yaw+roadYaw(p.z)));g.fillStyle='#5cf5d2';g.beginPath();g.moveTo(0,-7);g.lineTo(-5,5);g.lineTo(5,5);g.closePath();g.fill();g.restore();g.fillStyle='#fff';g.font='10px sans-serif';g.fillText('N ↑',5,12);
+    const d=this.cockpit.userData.speedDisplay, speed=Math.round(Math.abs(p.speed)*3.6);if(d.last!==speed){d.last=speed;const c=d.canvas.getContext('2d');c.fillStyle='#09272d';c.fillRect(0,0,256,80);c.fillStyle='#a5ffe1';c.font='bold 48px monospace';c.textAlign='center';c.fillText(String(speed),95,56);c.font='20px sans-serif';c.fillText('km/h',202,53);d.texture.needsUpdate=true;}
     this.$("h-advanced").textContent = `${this.weather.name} · Condition ${Math.round(this.condition)}%${this.traffic.list.some(e=>e.type==='veh' && e.dir<0 && e.z>p.z && e.z-p.z<12 && Math.abs(e.x-p.x)<1.5) ? ' · ⚠ REAR TRAFFIC' : ''}`; this.$("h-rain").classList.toggle("active", !!this.weather.rain);
     r.speed.textContent = Math.round(Math.abs(p.speed) * 3.6); if (r.score) r.score.textContent = this.score;
     r.time.textContent = this.limit ? fmtTime(this.limit - this.elapsed) : fmtTime(this.elapsed);
