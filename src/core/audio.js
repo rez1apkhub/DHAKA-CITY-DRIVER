@@ -1,3 +1,4 @@
+import { hornProfile } from './streetLife.js';
 // Layered Dhaka street soundscape using Web Audio.
 // Starts only after the player's first gesture; no remote audio requests or copyrighted recordings.
 class AudioSys {
@@ -154,6 +155,32 @@ class AudioSys {
     s.stop(t + duration + 0.15);
   }
 
+  passengerReaction(event) {
+    if(!this.enabled || !window.speechSynthesis || !window.SpeechSynthesisUtterance)return;
+    const synth=window.speechSynthesis;
+    if(event.kind==='accident')synth.cancel();
+    else if(synth.speaking || synth.pending)return;
+    const voices=synth.getVoices().filter(v=>v.lang.toLowerCase().startsWith('bn'));
+    const speak=(line,driver=false)=>{
+      const u=new window.SpeechSynthesisUtterance(line);u.lang='bn-BD';
+      if(voices.length)u.voice=voices[driver&&voices.length>1?1:0];
+      u.volume=Math.min(1,this.volume*1.5);u.pitch=driver?.85:event.kind==='accident'?1.3:1.12;
+      u.rate=event.kind==='accident'?1.18:1.02;synth.speak(u);
+    };
+    speak(event.passenger);if(event.driver)speak(event.driver,true);
+  }
+  passengerCall(line,distance) {
+    if(!this.enabled || !this.ambOn || !window.speechSynthesis || !window.SpeechSynthesisUtterance || window.speechSynthesis.speaking) return;
+    const u=new SpeechSynthesisUtterance(line); u.lang='bn-BD';
+    const voices=window.speechSynthesis.getVoices(); const voice=voices.find(v=>v.lang.toLowerCase()==='bn-bd')||voices.find(v=>v.lang.toLowerCase().startsWith('bn'));
+    if(voice)u.voice=voice; u.volume=Math.min(1,this.volume*1.5)*Math.max(.45,1-distance/40);u.rate=1.05;u.pitch=1.1;window.speechSynthesis.speak(u);
+  }
+  vehicleHorn(kind,distance,pan) {
+    if(!this.ambOn || !this.enabled)return;
+    const h=hornProfile(kind,distance);if(h.volume<=0)return;
+    this.tone(h.f,h.duration,'triangle',h.volume,0,this.cityBus,pan);
+    this.tone(h.f*1.25,h.duration*.9,'sine',h.volume*.65,0,this.cityBus,pan);
+  }
   distantHorn() {
     const pan = Math.random() * 1.6 - 0.8;
     const base = [285, 330, 390, 440][Math.floor(Math.random() * 4)];
@@ -191,7 +218,7 @@ class AudioSys {
     const pan = Math.random() * 1.8 - 0.9;
     const dur = 0.45 + Math.random() * 0.85;
     const fundamental = 115 + Math.random() * 75;
-    const vol = 0.016 + Math.random() * 0.012;
+    const vol = 0.032 + Math.random() * 0.018;
     this.tone(fundamental, dur, 'triangle', vol, Math.random() * 12 - 6, this.cityBus, pan);
     this.tone(fundamental * (2.7 + Math.random() * 0.5), dur * 0.8, 'sine', vol * 0.45, 0, this.cityBus, pan);
     this.noiseBurst(dur, 0.004, 'bandpass', 850 + Math.random() * 700, 0.45, pan, this.cityBus);

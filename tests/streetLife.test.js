@@ -1,0 +1,4 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {canCall,cashLabel,hornProfile} from '../src/core/streetLife.js';
+test('only visible nearby unused passenger calls empty rickshaw after cooldown',()=>{const x={distance:12,occupied:false,visible:true,used:false,last:0,now:13};assert.equal(canCall(x),true);for(const change of [{occupied:true},{visible:false},{used:true},{distance:19},{now:4}])assert.equal(canCall({...x,...change}),false);});
+test('cash shows current wallet',()=>{assert.equal(cashLabel(500),'৳ 500');assert.equal(cashLabel(620),'৳ 620');});
+test('vehicle horns differ and attenuate',()=>{assert.notEqual(hornProfile('bus',5).f,hornProfile('cng',5).f);assert.ok(hornProfile('car',5).volume>hornProfile('car',25).volume);assert.equal(hornProfile('car',40).volume,0);});

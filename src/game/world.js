@@ -168,13 +168,13 @@ export class World {
       // Irregular overlapping foliage clusters with natural silhouette and varied green tones.
       for (let k = 0; k < 38; k++) {
         const a = k * 2.39996, ring = 0.35 + (k % 4) * 0.19;
-        const leaf = new THREE.Mesh(new THREE.IcosahedronGeometry(0.46 + (k % 5) * 0.095, 2), leafMats[k % leafMats.length]);
+        const leaf = new THREE.Mesh(new THREE.IcosahedronGeometry(0.52 + (k % 5) * 0.11, 1), leafMats[k % leafMats.length]);
         leaf.position.set(Math.cos(a) * ring, 3.85 + Math.sin(k * 1.71) * 0.85, Math.sin(a) * ring * 0.78);
         leaf.scale.set(1.12 + (k % 3) * 0.1, 0.82 + (k % 4) * 0.07, 0.92 + (k % 2) * 0.12);
         leaf.rotation.set(Math.sin(k * 1.7) * 0.22, a, Math.cos(k * 0.9) * 0.18);
         tree.add(leaf);
       }
-      tree.scale.set(rand(.8,1.15),rand(.8,1.45),rand(.8,1.15)); tree.position.set(s * (ROAD_HALF + 2.5), 0, -25 - i * 30); group.add(tree); props.push(tree);
+      tree.scale.set(rand(.9,1.35),rand(.85,1.55),rand(.9,1.35)); tree.position.set(s * (ROAD_HALF + 2.5), 0, -25 - i * 30); group.add(tree); props.push(tree);
     }
     // Roadside work and produce stalls, kept outside the driving corridor.
     const detailBox=(g,w,h,d,x,y,z,c)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color:c,roughness:.9}));m.position.set(x,y,z);g.add(m);};
@@ -231,6 +231,11 @@ export class World {
       }
       if (storeType.name === 'PHARMACY') { const cross = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.48, 0.48), new THREE.MeshBasicMaterial({ color: 0xffffff })); cross.position.set(0.24, 2.52, -4.25); shop.add(cross); const v = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.13, 0.58), new THREE.MeshBasicMaterial({ color: 0xe32636 })); v.position.set(0.25, 2.52, -4.25); shop.add(v); }
       if (storeType.name === 'BANK') { const atm = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.8, 0.48), new THREE.MeshStandardMaterial({ color: 0x25333b, metalness: 0.35, roughness: 0.45 })); atm.position.set(-0.15, 1.05, 4.1); shop.add(atm); }
+      if (storeType.name === 'MALL' || /mall/i.test(storeType.name)) {
+        for(let floor=0;floor<2;floor++)for(let bay=0;bay<5;bay++){
+          const pane=new THREE.Mesh(new THREE.BoxGeometry(.12,1.25,1.55),shopGlass);pane.position.set(.12,4.25+floor*1.6,-3.7+bay*1.85);shop.add(pane);
+        }
+      }
       const awning = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.13, 9.7), trim); awning.position.set(0.55, 2.72, 0); shop.add(awning);
       for (const zz of [-4.55, 4.55]) {
         const brace = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 0.06), shopFrame); brace.position.set(0.82, 2.55, zz); shop.add(brace);
@@ -290,10 +295,10 @@ export class World {
     // Sidewalk pedestrians: two per chunk, walking parallel to traffic so the
     // sidewalks feel occupied without placing every pedestrian in the road.
     const pedestrianShirts = [0x2a6f4e, 0xb23a5a, 0x335c99, 0xd0a020, 0x6b4a8a, 0x8b5a35];
-    for (const side of [-1, 1]) {
+    for (const side of [-1, 1]) for(let i=0;i<3;i++) {
       const person = makePerson(pedestrianShirts[randInt(0, pedestrianShirts.length - 1)]);
       person.scale.setScalar(rand(0.88, 1.02));
-      person.position.set(side * rand(10.2, 11.9), 0.02, -rand(13, 48));
+      person.position.set(side * rand(10.2, 11.9), 0.02, -(9+i*15+rand(0,5)));
       person.rotation.y = side < 0 ? 0 : Math.PI;
       group.add(person);
       pedestrians.push({ mesh: person, phase: rand(0, Math.PI * 2), baseX: person.position.x, baseZ: person.position.z, side, pace: rand(0.7, 1.15) });
@@ -324,7 +329,7 @@ export class World {
     c.z = z; c.group.position.set(roadCenterX(z), 0, z);
     for (const child of c.group.children) { if (child.userData.baseX === undefined) child.userData.baseX = child.position.x; child.position.x = child.userData.baseX + roadCenterX(z + child.position.z) - roadCenterX(z); }
     for(const prop of c.group.children){if(c.blds.some(b=>b.m===prop)||c.signs.some(b=>b.m===prop)||c.waiters.some(w=>w.mesh===prop))continue;prop.visible=(prop.userData.baseX??prop.position.x)>-12&&!branchOpen(z+prop.position.z,Math.sign(prop.userData.baseX??prop.position.x),10);}
-    for (const w of (c.waiters || [])) { w.used = false; w.mesh.visible = !branchOpen(z-38,-1,2); w.mesh.position.z = -38; w.mesh.position.y = .02; w.mesh.position.x = -10.7 + roadCenterX(z+w.mesh.position.z)-roadCenterX(z); }
+    for (const w of (c.waiters || [])) { w.used = false; w.lastCall=-Infinity; w.mesh.visible = !branchOpen(z-38,-1,2); w.mesh.position.z = -38; w.mesh.position.y = .02; w.mesh.position.x = -10.7 + roadCenterX(z+w.mesh.position.z)-roadCenterX(z); }
     for (const b of c.blds) {
       const w = rand(8, 14), d = rand(10, 18), h = rand(6, 48);
       b.m.material = this.bmats[randInt(0, 5)];
@@ -379,6 +384,7 @@ export class World {
       }
       ped.mesh.position.z = ped.baseZ + Math.sin(ped.phase * 0.18) * 2.1;
       ped.mesh.position.x = ped.baseX + roadCenterX(chunk.z+ped.mesh.position.z)-roadCenterX(chunk.z) + Math.sin(ped.phase * 0.11) * 0.18;
+      ped.mesh.visible=!branchOpen(chunk.z+ped.mesh.position.z,ped.side,3);
       ped.mesh.position.y = 0.02 + Math.abs(Math.sin(ped.phase)) * 0.035; ped.mesh.rotation.y = roadYaw(chunk.z+ped.mesh.position.z)+(Math.cos(ped.phase*.18)>0?Math.PI:0);
     }
     for (const chunk of this.chunks) for (const w of (chunk.waiters || [])) {

@@ -1,0 +1,5 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {drivingReaction,impactReaction,reactionEvent} from '../src/core/passengerReaction.js';
+test('rough driving and braking detected',()=>{assert.equal(drivingReaction({speed:7,steer:.9}),'rough');assert.equal(drivingReaction({speed:6,braking:true,deceleration:5}),'brake');assert.equal(drivingReaction({speed:2,steer:1}),null)});
+test('close pass detected at speed',()=>{assert.equal(drivingReaction({speed:5,nearPass:true}),'overtake');assert.equal(drivingReaction({speed:1,nearPass:true}),null)});
+test('occupied and cooldown gate',()=>{assert.equal(reactionEvent('rough',10,8),null);assert.equal(reactionEvent('rough',10,0,false),null);assert.equal(reactionEvent('rough',10,0).driver,'আচ্ছা মামা, ঠিক আছে।')});
+test('major collision has priority dialogue',()=>{assert.equal(impactReaction(8,'crash'),'accident');assert.equal(impactReaction(3,'crash'),'collision');assert.equal(reactionEvent('accident',10,8).passenger,'ও বাবারে! পড়ে গেলাম রে!');assert.equal(reactionEvent('accident',10,8).driver,null)});

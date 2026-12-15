@@ -163,3 +163,8 @@ See [V21 traffic report](V21-TRAFFIC.md).
 
 ## V22
 See V22-NAVIGATION.md for scope and limitations.
+
+See [V23 street life report](V23-STREETLIFE.md).
+
+## V24
+See [V24-PASSENGER.md](V24-PASSENGER.md) for changes and testing limitations.

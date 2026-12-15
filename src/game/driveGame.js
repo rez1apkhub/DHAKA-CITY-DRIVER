@@ -1,3 +1,5 @@
+import { drivingReaction, impactReaction, reactionEvent } from '../core/passengerReaction.js';
+import { calls, canCall, cashLabel } from '../core/streetLife.js';
 import {coordinatedPhase,trafficCost} from '../core/trafficNetwork.js';
 import {trafficColor,turnGuidance} from '../core/trafficNetwork.js';
 import {networkRoute,routeWorld} from '../core/network.js';
@@ -118,7 +120,7 @@ export class DriveGame {
     this.hudEl.innerHTML = `
     <div class="hud-top">
       <div class="hud-chip speed"><b id="h-speed">0</b><small>km/h</small></div>
-      <div class="hud-mid">${this.free ? '<div class="near" id="h-near">Explore Dhaka • Find passengers on the roadside</div>' : `<div class="route"><span>${esc(c.pickup.name)}</span><div class="bar"><i id="h-prog"></i></div><span>${esc(c.dest.name)}</span></div><div class="near" id="h-near"></div>`}</div>
+      <div class="hud-mid"><div id="h-reaction" class="passenger-reaction" hidden></div><div class="cash-live"><small>AVAILABLE CASH</small><b id="h-cash">${cashLabel(this.data.wallet)}</b></div>${this.free ? '<div class="near" id="h-near">Explore Dhaka • Find passengers on the roadside</div>' : `<div class="route"><span>${esc(c.pickup.name)}</span><div class="bar"><i id="h-prog"></i></div><span>${esc(c.dest.name)}</span></div><div class="near" id="h-near"></div>`}</div>
       <button class="hud-btn" id="h-light" aria-label="Toggle headlights">LIGHT</button><button class="hud-btn" id="h-cam" aria-label="Camera">🎥</button><button class="hud-btn" id="h-pause" aria-label="Pause">⏸</button>
     </div>
     <div class="hud-stats">
@@ -163,6 +165,7 @@ export class DriveGame {
       const on = (k) => (live && !this.dialogOpen ? input[k] : 0);
       const battOk = this.free || this.battery > 0;
       this.steer += ((on('left') - on('right')) - this.steer) * Math.min(1, 8 * dt);
+      const previousSpeed=p.speed;
       const maxS = battOk ? st.maxSpeed * conditionFactor(this.condition) : 0;
       if (on('gas') && battOk && p.speed < maxS) p.speed = accelerate(p.speed,maxS,st.accel * conditionFactor(this.condition) * (this.model.passenger.visible ? 0.8 : 1),dt);
       if (on('brake')) p.speed = p.speed > 0 ? Math.max(0, p.speed - st.brake * this.weather.grip * (this.model.passenger.visible ? 0.85 : 1) * dt) : Math.min(0, p.speed + st.brake * this.weather.grip * (this.model.passenger.visible ? 0.85 : 1) * dt);
@@ -186,9 +189,10 @@ export class DriveGame {
       }
       // traffic + collisions
       this.traffic.update(dt, p);
+      if(live && !this.dialogOpen) this.reactPassenger(drivingReaction({speed:Math.abs(previousSpeed),steer:this.steer,braking:!!on('brake'),deceleration:(Math.abs(previousSpeed)-Math.abs(p.speed))/Math.max(dt,.001)}));
       if ((this.trafficHornT = (this.trafficHornT || 0)-dt) <= 0 && Math.abs(p.speed)<1 && p.x > -6.5 && this.traffic.list.some(e=>e.type==='veh' && e.dir<0 && e.z>p.z && e.z-p.z<14 && Math.abs(e.x-p.x)<1.8)) { audio.horn(.5); this.trafficHornT=2; this.msg('পেছনে গাড়ি! রাস্তা ছাড়ুন',1500); }
       for (const h of this.traffic.collide(p)) this.hit(h.rel, h.kind);
-      for (const n of this.traffic.nearMiss(p)) { const pts = n.gap < 0.55 ? 40 : 25; this.score += pts; this.nearMisses++; this.msg(`নিকট দিয়ে নিরাপদে পার! +${pts} পয়েন্ট`, 1200); if (this.refs.score) this.refs.score.textContent = this.score; }
+      for (const n of this.traffic.nearMiss(p)) { const pts = n.gap < 0.55 ? 40 : 25; this.score += pts; this.nearMisses++; if(n.gap<1.0) this.reactPassenger(drivingReaction({speed:Math.abs(p.speed),nearPass:true})); this.msg(`নিকট দিয়ে নিরাপদে পার! +${pts} পয়েন্ট`, 1200); if (this.refs.score) this.refs.score.textContent = this.score; }
       if (this.free && !this.passengerRoute && !this.dialogOpen) this.scanPassengers(dt);
       if (this.passengerRoute) this.updatePassengerTrip(dt);
       // wrong side of the road (oncoming lanes)
@@ -212,6 +216,11 @@ export class DriveGame {
         if (this.limit && this.elapsed > this.limit) return this.fail('Time is up!');
         if (this.sat <= 0) return this.fail('The passenger got out — satisfaction hit zero.');
       }
+      if ((this.streetHornT=(this.streetHornT??0)-dt)<=0 && !this.dialogOpen) {
+        this.streetHornT=2+Math.random()*4;
+        const nearby=this.traffic.list.filter(e=>e.type==='veh'&&Math.hypot(e.x-p.x,e.z-p.z)<30);
+        if(nearby.length){const e=nearby[Math.floor(Math.random()*nearby.length)];audio.vehicleHorn(e.kind,Math.hypot(e.x-p.x,e.z-p.z),Math.max(-1,Math.min(1,(e.x-p.x)/12)));}
+      }
       audio.setEngine(Math.abs(p.speed) / st.maxSpeed, on('gas'));
       audio.setHorn(!!input.horn && live && !this.dialogOpen);
       if (this.free) this.tod = (this.tod + dt / 300) % 1;
@@ -225,6 +234,11 @@ export class DriveGame {
     const g = this.model.group, bob = Math.sin(this.elapsed * 14) * 0.012 * Math.min(1, Math.abs(p.speed) / 5) * st.bump;
     g.position.set(roadCenterX(p.z) + p.x, bob, p.z); g.rotation.y = p.yaw + roadYaw(p.z); g.rotation.z = -this.steer * clamp(p.speed, 0, 12) * 0.006;
     const sp = p.speed * dt; this.model.wheels.front.rotation.x -= sp / 0.3; this.model.wheels.rl.rotation.x -= sp / 0.3; this.model.wheels.rr.rotation.x -= sp / 0.3;
+    const passenger=this.model.passenger;
+    const remaining=Math.max(0,(this.reactionUntil??0)-this.elapsed);
+    const strength=this.reactionPose?remaining/this.reactionPose.duration:0;
+    passenger.rotation.x=passenger.visible?strength*(this.reactionPose?.kind==='accident'?.75:.25):0;
+    passenger.rotation.z=passenger.visible?(-this.steer*Math.min(Math.abs(p.speed)/10,1)*.15+strength*.16):0;
     this.model.pivot.rotation.y = this.steer * 0.45;
     if (this.cockpit && this.cockpit.userData.handlebar) this.cockpit.userData.handlebar.rotation.z = -this.steer * 0.18;
     this.updateCamera(dt);
@@ -233,15 +247,19 @@ export class DriveGame {
   scanPassengers(dt) {
     this.waiterScan -= dt; if (this.waiterScan > 0) return;
     this.waiterScan = 0.18;
-    let nearest = null, best = 9.0;
+    let nearest = null, best = 18.0;
     const playerX = roadCenterX(this.p.z) + this.p.x;
     for (const chunk of this.world.chunks) for (const w of (chunk.waiters || [])) {
-      if (w.used) continue;
+      if (w.used || !w.mesh.visible) continue;
       const wx = chunk.group.position.x + w.mesh.position.x, wz = chunk.group.position.z + w.mesh.position.z;
       const d = Math.hypot(playerX - wx, this.p.z - wz);
       if (d < best) { best = d; nearest = { ref: w, chunk, worldZ: wz, distance: d }; }
     }
     if (!nearest) return;
+    if (canCall({distance:nearest.distance,occupied:this.model.passenger.visible,visible:nearest.ref.mesh.visible,used:nearest.ref.used,last:nearest.ref.lastCall??-Infinity,now:this.elapsed}) && this.elapsed-(this.lastStreetCall??-Infinity)>5) {
+      nearest.ref.lastCall=this.elapsed; this.lastStreetCall=this.elapsed;
+      audio.passengerCall(calls[Math.floor(Math.random()*calls.length)],nearest.distance);
+    }
     if (nearest.distance < 9 && this.msgT <= 0) this.msg('🧍 যাত্রী ডাকছে—বাম পাশে থামুন',1800);
     // A slow approach is enough: the rickshaw gently stops beside the waiting passenger.
     if (nearest.distance < 5.8 && parkedAtCurb(this.p) && Math.abs(this.p.speed) < .6) this.openRoadsidePassenger(nearest);
@@ -286,7 +304,7 @@ export class DriveGame {
     const panel = this.hudEl.querySelector('#roadside-ride-dialog'); if (panel) panel.remove();
     this.dialogOpen = false; this.dialog = null; this.phase = 'boarding'; this.phaseT = 0; this.model.passenger.visible = !this.boarder;
     const km = d.km || 1.5, meters = gameMeters(km);
-    this.passengerRoute = { destination: d.destination, fare, meters, startZ: this.p.z, elapsed: 0, expected: meters / 5.5 + 20, sat: 100, startCollisions: this.collisions, startFines: this.fines, name: d.passenger.name, trait:d.passenger.trait };
+    this.lastReaction=-Infinity; this.reactionCaptionUntil=0; this.passengerRoute = { destination: d.destination, fare, meters, startZ: this.p.z, elapsed: 0, expected: meters / 5.5 + 20, sat: 100, startCollisions: this.collisions, startFines: this.fines, name: d.passenger.name, trait:d.passenger.trait };
     this.passengerMarker = this.world.addDestinationBeacon(this.p.z - meters, d.destination.name);
     this.addRouteSigns(this.origin,d.destination,this.p.z,meters); this.L = meters; this.stopT = 0; this.refs.near.textContent = `যাত্রী উঠেছে • গন্তব্য ${d.destination.name}`;
     this.msg(`ভাড়া ঠিক ৳${fare} • ${d.destination.name} চলুন!`, 2400);
@@ -308,14 +326,23 @@ export class DriveGame {
     }
     if (r.elapsed > r.expected * (r.trait==='hurry'?1.35:1.8)) { r.sat = Math.max(0, r.sat - dt * 2); if (r.sat <= 0) { this.model.passenger.visible = false; this.passengerRoute = null; this.L = 1e9; if (this.passengerMarker) { this.scene.remove(this.passengerMarker); this.passengerMarker = null; } this.msg('যাত্রী বিরক্ত হয়ে নেমে গেছেন!'); } }
   }
+  reactPassenger(kind) {
+    const e=reactionEvent(kind,this.elapsed,(kind==='accident' && this.reactionPose?.kind!=='accident')?-Infinity:(this.lastReaction??-Infinity),this.model.passenger.visible && this.phase==='drive' && !this.dialogOpen);
+    if(!e)return;
+    this.lastReaction=this.elapsed; this.reactionPose=e; this.reactionUntil=this.elapsed+e.duration;
+    if(this.passengerRoute)this.passengerRoute.sat=Math.max(0,this.passengerRoute.sat-e.penalty);
+    else this.sat=Math.max(0,this.sat-e.penalty);
+    audio.passengerReaction(e);
+    this.reactionCaption=e.passenger+(e.driver?' — '+e.driver:''); this.reactionCaptionUntil=this.elapsed+4;
+  }
   hit(rel, kind) {
     const st = this.stats, tm = this.cfg.trait === 'gentle' ? 1.6 : 1;
     if (kind === 'pothole') {
       if (this.potCd > 0) return; this.potCd = 0.6; this.condition = wear(this.condition, 0.6 * st.bump); this.p.speed *= 0.7; this.shake = 0.5 * st.bump; this.sat -= 3 * st.bump * tm; audio.tone(80, 0.15, 'sine', 0.25); this.msg('Pothole!'); return;
     }
-    if (kind === 'ped') { if (this.hitCd > 0) return; this.hitCd = 1; this.condition = wear(this.condition, 3); this.collisions++; this.sat -= 25 * tm; this.fines += 60; this.p.speed *= 0.2; this.shake = 0.8; audio.crash(); this.cb.toast('Hit a pedestrian! −৳60', 'bad'); this.msg('🚶 Pedestrian hit!', 2200); return; }
+    if (kind === 'ped') { if (this.hitCd > 0) return; this.hitCd = 1; this.reactPassenger(impactReaction(rel,kind)); this.condition = wear(this.condition, 3); this.collisions++; this.sat -= 25 * tm; this.fines += 60; this.p.speed *= 0.2; this.shake = 0.8; audio.crash(); this.cb.toast('Hit a pedestrian! −৳60', 'bad'); this.msg('🚶 Pedestrian hit!', 2200); return; }
     if (this.hitCd > 0 || rel < 1.2) return;
-    this.hitCd = 1.0; this.collisions++; this.condition = wear(this.condition, rel * 0.7);
+    this.hitCd = 1.0; this.reactPassenger(impactReaction(rel,kind)); this.collisions++; this.condition = wear(this.condition, rel * 0.7);
     const fine = Math.round(8 + rel * 1.5); this.fines += fine; this.sat -= (5 + rel * 1.2) * tm * st.bump;
     this.p.speed *= 0.35; this.shake = Math.min(1, 0.3 + rel * 0.08) * st.bump; audio.crash();
     this.cb.toast(`${kind === 'barrier' ? 'Hit the median' : 'Collision'}! −৳${fine}`, 'bad'); this.msg('💥 Collision!');
@@ -390,7 +417,10 @@ export class DriveGame {
     g.save();g.translate(75,75);g.rotate(-(p.yaw+roadYaw(p.z)));g.fillStyle='#5cf5d2';g.beginPath();g.moveTo(0,-7);g.lineTo(-5,5);g.lineTo(5,5);g.closePath();g.fill();g.restore();g.fillStyle='#fff';g.font='10px sans-serif';g.fillText('N ↑',5,12);
     const d=this.cockpit.userData.speedDisplay, speed=Math.round(Math.abs(p.speed)*3.6);if(d.last!==speed){d.last=speed;const c=d.canvas.getContext('2d');c.fillStyle='#09272d';c.fillRect(0,0,256,80);c.fillStyle='#a5ffe1';c.font='bold 48px monospace';c.textAlign='center';c.fillText(String(speed),95,56);c.font='20px sans-serif';c.fillText('km/h',202,53);d.texture.needsUpdate=true;}
     this.$("h-advanced").textContent = `${this.weather.name} · Condition ${Math.round(this.condition)}%${this.traffic.list.some(e=>e.type==='veh' && e.dir<0 && e.z>p.z && e.z-p.z<12 && Math.abs(e.x-p.x)<1.5) ? ' · ⚠ REAR TRAFFIC' : ''}`; this.$("h-rain").classList.toggle("active", !!this.weather.rain);
+    this.$("h-cash").textContent=cashLabel(this.data.wallet);
     r.speed.textContent = Math.round(Math.abs(p.speed) * 3.6); if (r.score) r.score.textContent = this.score;
+    const reactionEl=this.$('h-reaction');
+    if(reactionEl){reactionEl.textContent=this.model.passenger.visible && this.elapsed<(this.reactionCaptionUntil??0)?this.reactionCaption:'';reactionEl.hidden=!reactionEl.textContent;}
     r.time.textContent = this.limit ? fmtTime(this.limit - this.elapsed) : fmtTime(this.elapsed);
     if (this.free) { if (this.passengerRoute) { const left = Math.max(0, this.passengerRoute.meters - (this.passengerRoute.startZ - p.z)); r.rem.textContent = Math.round(left) + ' m'; r.near.textContent = `গন্তব্য: ${this.passengerRoute.destination.name} • ${Math.round(left)}m • ${urgency(this.passengerRoute.elapsed,this.passengerRoute.expected)}s bonus`; } else { r.rem.textContent = Math.round(-p.z) + ' m'; if (this.msgT <= 0) r.near.textContent = `${this.origin.name} • বাম পাশে যাত্রী খুঁজুন`; } return; }
     r.batt.textContent = Math.round(this.battery) + '%'; r.sat.textContent = Math.round(this.sat) + '%'; r.fare.textContent = this.cfg.fare ?? this.cfg.reward ?? 0;

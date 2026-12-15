@@ -66,7 +66,7 @@ export function makeVehicle(kind) {
     for (const side of [-1, 1]) {
       put(g, new THREE.Mesh(bx(0.035, 0.68, 1.15), mat(0x123d2a)), side * 0.66, 1.25, 0.05);
       put(g, new THREE.Mesh(bx(0.04, 0.58, 0.7), mat(0x8cc7ce, { transparent: true, opacity: 0.35 })), side * 0.685, 1.28, -0.12);
-      wheel(g, side * 0.72, 0.34, -0.72, 0.31, 0.12);
+      
       wheel(g, side * 0.72, 0.34, 0.72, 0.31, 0.12);
     }
     wheel(g, 0, 0.34, -1.18, 0.29, 0.12);
@@ -90,6 +90,25 @@ export function makeVehicle(kind) {
     if(kind==='bus') {put(g,new THREE.Mesh(bx(1.9,.26,.05),mat(0x183d30,{emissive:0x135c32,emissiveIntensity:.6})),0,2.76,front);}
   }
   if(kind==='car'||kind==='bus'||kind==='truck') for(const side of [-1,1]) {for(const z of (kind==='bus'?[-3.4,3.2]:kind==='truck'?[-2.7,2.2,3.4]:[-1.3,1.3])) {const hub=new THREE.Mesh(cy(kind==='car'?.19:.27,.045),mat(0xaeb5bc,{metalness:.7}));hub.rotation.z=Math.PI/2;put(g,hub,side*(K.w/2+.13),kind==='car'?.34:kind==='bus'?.5:.45,z);} }
+  if(kind==='bus') {
+    for(const side of [-1,1]) {
+      put(g,new THREE.Mesh(bx(.035,.22,9.5),mat(0xf4d34c)),side*1.27,1.36,0);
+      put(g,new THREE.Mesh(bx(.04,.15,9.5),mat(0xf1f1e9)),side*1.28,1.08,0);
+    }
+    put(g,new THREE.Mesh(bx(2.12,.88,.06),dark),0,2.12,-5.05);
+    put(g,new THREE.Mesh(bx(.06,.88,.07),mat(0xb5b9b6)),0,2.12,-5.09);
+    put(g,new THREE.Mesh(bx(2.3,.2,.13),mat(0x343c40)),0,.52,-5.09);
+  }
+  if(kind==='car') {
+    put(g,new THREE.Mesh(bx(1.38,.38,.05),dark),0,1.25,-.91);
+    for(const side of [-1,1]) {put(g,new THREE.Mesh(bx(.035,.35,1.7),dark),side*.82,1.3,.2);put(g,new THREE.Mesh(bx(.05,.05,.23),mat(0xbfc6c9)),side*.92,.98,.2);}
+    put(g,new THREE.Mesh(bx(1.65,.16,.12),mat(0x353b40)),0,.42,-2.13);
+  }
+  if(kind==='cng') {
+    put(g,new THREE.Mesh(bx(1.15,.16,1.7),mat(0x242a29)),0,1.88,.05);
+    for(const side of [-1,1])for(let i=0;i<5;i++)put(g,new THREE.Mesh(bx(.025,.6,.025),mat(0x283d31)),side*.71,1.28,-.35+i*.19);
+    put(g,new THREE.Mesh(bx(.38,.12,.04),mat(0xe9e9d9)),0,.7,.94);
+  }
   g.userData = { w: K.w, l: K.l };
   return g;
 }
@@ -126,7 +145,7 @@ export class Traffic {
     return null;
   }
   spawnVehicle(pz, behind = false, near = false) {
-    const kind = pick(['car', 'car', 'bus', 'truck', 'rickshaw', 'rickshaw', 'bike', 'cng', 'cng', 'cng']);
+    const kind = pick(['car', 'car', 'car', 'bus', 'bus', 'truck', 'rickshaw', 'bike', 'cng', 'cng', 'cng']);
     const K = KINDS[kind], onc = !behind && Math.random() < 0.38; const dir = onc ? 1 : -1;
     const z = pz + (behind ? rand(40, 70) : -(near ? rand(25, 200) : rand(150, 240)));
     const x = Math.random()<.25 ? (dir<0?-30.5:-27.5) : this.lanePicked(dir, z, K.w, K.l); if (x === null || this.list.some(e=>Math.abs(e.x-x)<2.5&&Math.abs(e.z-z)<K.l+12)) return;
