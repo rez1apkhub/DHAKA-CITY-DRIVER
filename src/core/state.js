@@ -9,7 +9,7 @@ const defaults = () => ({
   name: 'Driver',
   wallet: 500,
   battery: 100, condition: 100,
-  stats: { rides: 0, earned: 0, collisions: 0, perfect: 0, km: 0, places: [] },
+  stats: { reputation: 75, rides: 0, earned: 0, collisions: 0, perfect: 0, km: 0, places: [] },
   upgrades: { motor: 0, battery: 0, speed: 0, brake: 0, suspension: 0, steering: 0, lighting: 0 },
   custom: { body: 'blue', seat: 'orange', roof: 'green', acc: [] },
   owned: ['body:blue', 'seat:orange', 'roof:green'],

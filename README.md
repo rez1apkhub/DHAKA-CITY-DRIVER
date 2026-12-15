@@ -168,3 +168,6 @@ See [V23 street life report](V23-STREETLIFE.md).
 
 ## V24
 See [V24-PASSENGER.md](V24-PASSENGER.md) for changes and testing limitations.
+
+## V25
+See [V25-DRIVING.md](V25-DRIVING.md) for changes and limitations.

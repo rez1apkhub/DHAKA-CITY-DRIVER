@@ -1,3 +1,4 @@
+import {reputationAfter} from './core/ridePhysics.js';
 import { repairCost } from './core/advanced.js';
 import * as THREE from 'three';
 import './style.css';
@@ -62,7 +63,7 @@ const app = {
   launch(cfg) {
     if (cfg.kind !== 'free' && data.battery < 5) { this.toast('Battery too low — recharge in the Garage', 'bad'); return this.go('garage', { tab: 'charge' }); }
     this.clearGame(); this.lastCfg = cfg; this.mode = 'drive'; uiEl.innerHTML = ''; uiEl.classList.add('hidden'); engine.idle = false;
-    const cb = { toast: (m, k) => this.toast(m, k), onPause: () => this.pause(), onFinish: (r) => this.finishRide(r), onFail: (reason, part) => this.failRide(reason, part), onFarePaid: (amount, destination) => { if (amount > 0) { store.earn(amount, `Roadside passenger: ${destination}`); data.stats.rides++; store.save(); audio.coin(); this.toast(`যাত্রা সম্পন্ন! +৳${amount}`, 'good'); } } };
+    const cb = { toast: (m, k) => this.toast(m, k), onPause: () => this.pause(), onFinish: (r) => this.finishRide(r), onFail: (reason, part) => this.failRide(reason, part), onFarePaid: (amount, destination,sat,collisions) => { if (amount > 0) { store.earn(amount, `Roadside passenger: ${destination}`); data.stats.rides++; data.stats.reputation=reputationAfter(data.stats.reputation,sat,collisions); store.save(); audio.coin(); this.toast(`যাত্রা সম্পন্ন! +৳${amount}`, 'good'); } } };
     try {
       const nextGame = new DriveGame(data, cfg, cb, hudEl);
       this.screen = "game"; this.game = nextGame; engine.active = nextGame; resize();
@@ -87,6 +88,7 @@ const app = {
   finishRide(r) {
     this.clearGame(); const c = this.lastCfg;
     data.battery = Math.max(0, Math.round(r.battery)); data.stats.rides++; data.stats.collisions += r.collisions; data.stats.km += +(roadKm(c.pickup, c.dest)).toFixed(1);
+    if(c.kind==='ride') data.stats.reputation=reputationAfter(data.stats.reputation,r.sat,r.collisions);
     if (r.perfect) data.stats.perfect++; if (!data.stats.places.includes(c.dest.id)) data.stats.places.push(c.dest.id);
     if (r.allOk && c.kind === 'ride' && c.id) data.missionsDone[c.id] = true;
     if (r.allOk && c.kind === 'challenge') data.challengesDone[c.id] = true;
