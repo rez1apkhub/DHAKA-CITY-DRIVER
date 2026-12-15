@@ -1,3 +1,4 @@
+import { parkedAtCurb, trafficLane } from '../core/driveExperience.js';
 import { lateBrake } from '../core/roadplay.js';
 import * as THREE from 'three';
 import { rand, randInt, pick, clamp } from '../core/util.js';
@@ -31,9 +32,9 @@ function put(g, mesh, x, y, z) { mesh.position.set(x, y, z); g.add(mesh); return
 export function makeVehicle(kind) {
   const g = new THREE.Group(), K = KINDS[kind];
   if (kind === 'car') {
-    const c = pick(CAR_COLS);
+    const c = pick(CAR_COLS); const suv=Math.random()<.35;
     put(g, new THREE.Mesh(bx(1.8, 0.7, 4.2), mat(c, { metalness: 0.4, roughness: 0.4 })), 0, 0.65, 0);
-    put(g, new THREE.Mesh(bx(1.6, 0.6, 2.2), mat(c, { metalness: 0.4, roughness: 0.4 })), 0, 1.25, 0.2);
+    put(g, new THREE.Mesh(bx(1.6, suv?.85:.6, suv?2.7:2.2), mat(c, { metalness: 0.4, roughness: 0.4 })), 0, suv?1.4:1.25, 0.2);
     put(g, new THREE.Mesh(bx(1.62, 0.4, 2.0), dark), 0, 1.27, 0.2);
     for (const s of [-1, 1]) { wheel(g, s * 0.9, 0.34, -1.3); wheel(g, s * 0.9, 0.34, 1.3); put(g, new THREE.Mesh(bx(0.3, 0.12, 0.05), headM), s * 0.6, 0.7, -2.1); put(g, new THREE.Mesh(bx(0.3, 0.12, 0.05), tailM), s * 0.6, 0.7, 2.1); }
   } else if (kind === 'bus') {
@@ -85,6 +86,7 @@ export function makeVehicle(kind) {
     }
     if(kind==='bus') {put(g,new THREE.Mesh(bx(1.9,.26,.05),mat(0x183d30,{emissive:0x135c32,emissiveIntensity:.6})),0,2.76,front);}
   }
+  if(kind==='car'||kind==='bus'||kind==='truck') for(const side of [-1,1]) {for(const z of (kind==='bus'?[-3.4,3.2]:kind==='truck'?[-2.7,2.2,3.4]:[-1.3,1.3])) {const hub=new THREE.Mesh(cy(kind==='car'?.19:.27,.045),mat(0xaeb5bc,{metalness:.7}));hub.rotation.z=Math.PI/2;put(g,hub,side*(K.w/2+.13),kind==='car'?.34:kind==='bus'?.5:.45,z);} }
   g.userData = { w: K.w, l: K.l };
   return g;
 }
@@ -115,7 +117,7 @@ export class Traffic {
   lanePicked(dir, z, w, l) {
     const lanes = dir < 0 ? LANES_SAME : LANES_ONC;
     for (let t = 0; t < 6; t++) {
-      const x = pick(lanes);
+      const x = trafficLane(pick(lanes));
       if (!this.list.some((e) => Math.abs(e.x - x) < 2 && Math.abs(e.z - z) < (e.l + l) / 2 + 12)) return x;
     }
     return null;
@@ -164,13 +166,13 @@ export class Traffic {
           const d = (o2.z - e.z) * e.dir; if (d <= 0) continue;
           const g = d - (e.l + o2.l) / 2; if (g < gap) { gap = g; ls = Math.max(0, (o2.type === 'veh' ? o2.speed : 0)); }
         }
-        if (Math.abs(p.x - e.x) < (e.w + 1.3) / 2 + 0.4) {
+        if (!parkedAtCurb(p) && Math.abs(p.x - e.x) < (e.w + 1.3) / 2 + 0.4) {
           const d = (p.z - e.z) * e.dir;
           if (d > 0) { const g = d - (e.l + 2.6) / 2; if (g < gap) { gap = g; ls = Math.max(0, pvz * e.dir); playerAhead = true; } }
         }
         let target = e.cruise;
         if (gap < 2.5 + e.speed * 1.2) target = gap < 2.2 ? 0 : clamp(ls + (gap - 2.5) * 0.8, 0, e.cruise);
-        if (playerAhead && e.impatient && Math.abs(p.speed)<1) target = lateBrake(gap,e.speed,e.cruise);
+        if (playerAhead && (e.impatient || gap<5) && Math.abs(p.speed)<1) target = lateBrake(gap,e.speed,e.cruise);
         e.speed += clamp(target - e.speed, -(playerAhead && e.impatient ? 2.4 : 9) * dt, 2.5 * dt);
         e.z += e.dir * e.speed * dt; e.mesh.position.set(roadCenterX(e.z) + e.x, 0, e.z); e.mesh.rotation.y = roadYaw(e.z) + (e.dir > 0 ? Math.PI : 0);
         if ((e.dir < 0 && e.z - p.z > 90) || (e.dir > 0 && e.z - p.z > 70)) this.remove(i);
@@ -209,7 +211,7 @@ export class Traffic {
     const worldYaw = p.yaw + roadYaw(p.z);
     const f = { x: -Math.sin(worldYaw), z: -Math.cos(worldYaw) }, pts = [-1.1, 0, 1.1].map((k) => ({ x: p.x + f.x * k, z: p.z + f.z * k })), r = 0.62, hits = [];
     for (let i = this.list.length - 1; i >= 0; i--) {
-      const e = this.list[i]; if (Math.abs(e.z - p.z) > e.l / 2 + 4) continue;
+      const e = this.list[i]; if (parkedAtCurb(p) && e.type==='veh' && e.dir<0) continue; if (Math.abs(e.z - p.z) > e.l / 2 + 4) continue;
       const hx = e.w / 2, hz = e.l / 2; let pushed = false;
       for (const c of pts) {
         const cx = clamp(c.x, e.x - hx, e.x + hx), cz = clamp(c.z, e.z - hz, e.z + hz);

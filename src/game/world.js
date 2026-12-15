@@ -174,6 +174,16 @@ export class World {
       }
       tree.scale.set(rand(.8,1.15),rand(.8,1.45),rand(.8,1.15)); tree.position.set(s * (ROAD_HALF + 2.5), 0, -25 - i * 30); group.add(tree); props.push(tree);
     }
+    // Roadside work and produce stalls, kept outside the driving corridor.
+    const detailBox=(g,w,h,d,x,y,z,c)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color:c,roughness:.9}));m.position.set(x,y,z);g.add(m);};
+    const works=new THREE.Group(); works.position.set(12.5,0,-22); group.add(works); props.push(works);
+    for(let i=0;i<4;i++){detailBox(works,.55,.65,.8,0,.33,i*1.1,0xe6a12c);detailBox(works,.58,.14,.82,0,.48,i*1.1,0x303030);}
+    for(let i=0;i<5;i++)detailBox(works,.7,.18,.36,1,.1+i*.18,1,0xa34d35);
+    const worker=makePerson(0xe5a42c);worker.position.set(1,0,3);works.add(worker);
+    const stall=new THREE.Group();stall.position.set(-12.5,0,-48);group.add(stall);props.push(stall);
+    detailBox(stall,1.1,.8,2.5,0,.4,0,0x775133);detailBox(stall,1.5,.12,2.8,0,2.15,0,0x36865b);
+    for(const x of [-.6,.6])for(const z of [-1.2,1.2])detailBox(stall,.07,2.1,.07,x,1.05,z,0x554633);
+    for(let i=0;i<12;i++){const fruit=new THREE.Mesh(new THREE.SphereGeometry(.12,8,6),new THREE.MeshStandardMaterial({color:[0xe76b24,0x7ca63b,0xd9b33d][i%3]}));fruit.position.set((i%3-1)*.28,.94,(Math.floor(i/3)-1.5)*.45);stall.add(fruit);}
     // No decorative branch roads: only the currently navigable corridor is shown.
     // Ground-floor Dhaka retail fronts: glass display, rolling shutter, sign fascia, awning and stock.
     const shopGlass = new THREE.MeshStandardMaterial({ color: 0x42616a, roughness: 0.22, metalness: 0.12, transparent: true, opacity: 0.78 });
@@ -357,14 +367,14 @@ export class World {
       ped.phase += dt * 5.2 * ped.pace;
       const walk = ped.mesh.userData.walkParts;
       if (walk) {
-        const swing = Math.sin(ped.phase) * 0.34;
+        const swing = Math.sin(ped.phase) * 0.48;
         if (walk.legs.length) { walk.legs[0].rotation.x = swing; walk.legs[1].rotation.x = -swing; }
         walk.arms[0].rotation.x = -swing * 0.65; walk.arms[1].rotation.x = swing * 0.65;
         walk.torso.rotation.z = Math.sin(ped.phase * 0.5) * 0.018;
       }
       ped.mesh.position.z = ped.baseZ + Math.sin(ped.phase * 0.18) * 2.1;
       ped.mesh.position.x = ped.baseX + roadCenterX(chunk.z+ped.mesh.position.z)-roadCenterX(chunk.z) + Math.sin(ped.phase * 0.11) * 0.18;
-      ped.mesh.position.y = 0.02 + Math.abs(Math.sin(ped.phase)) * 0.018;
+      ped.mesh.position.y = 0.02 + Math.abs(Math.sin(ped.phase)) * 0.035; ped.mesh.rotation.y = roadYaw(chunk.z+ped.mesh.position.z)+(Math.cos(ped.phase*.18)>0?Math.PI:0);
     }
     for (const chunk of this.chunks) for (const w of (chunk.waiters || [])) {
       if (w.used) continue;
@@ -413,6 +423,6 @@ export class World {
   }
   addZebra(z) {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(18, 4), new THREE.MeshBasicMaterial({ map: zebraTex(), transparent: true, depthWrite: false }));
-    m.rotation.x = -Math.PI / 2; m.rotation.z = Math.PI / 2; m.position.set(roadCenterX(z), 0.03, z); m.rotation.y = roadYaw(z); this.scene.add(m); this.zebras.push(m);
+    m.rotation.x = -Math.PI / 2; m.position.set(roadCenterX(z), 0.035, z); this.scene.add(m); this.zebras.push(m);
   }
 }

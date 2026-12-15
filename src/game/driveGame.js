@@ -1,3 +1,4 @@
+import { parkedAtCurb, dialogueLine } from '../core/driveExperience.js';
 import { banglaName, bargain, routeLandmarks } from '../core/livingCity.js';
 import { advanceRoad, roadPreview } from '../core/roadSafety.js';
 import { urgency } from '../core/roadplay.js';
@@ -82,7 +83,7 @@ export class DriveGame {
     this.diff = DIFFICULTIES[cfg.diff || 0]; this.stats = vehicleStats(data.upgrades);
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.1, 500);
-    this.cockpit = buildDriverCockpit(); this.cockpit.visible = false; this.camera.add(this.cockpit);
+    this.cockpit = buildDriverCockpit(); this.cockpit.visible = false; this.camera.add(this.cockpit); this.scene.add(this.camera); this.cockpit.position.set(0,.13,0); this.cockpit.traverse(o=>{if(o.isMesh){o.material.depthTest=false;o.material.depthWrite=false;o.renderOrder=999;}});
     this.world = new World(this.scene); this.city3d = new City3D(this.scene, roadCenterX, data.settings.quality); this.city3d.update(0,0,false); this.nightOn = null;
     this.model = buildRickshaw(); this.model.apply(data); this.scene.add(this.model.group);
     this.model.passenger.visible = !this.free;
@@ -148,6 +149,7 @@ export class DriveGame {
       this.elapsed += dt; this.weather = weatherAt(this.elapsed,this.weatherOffset); this.scene.fog.far = this.weather.visibility; this.scene.fog.near = Math.min(60,this.weather.visibility*0.35); this.msgT -= dt; if (this.msgT < 0) this.refs.msg.classList.remove('show');
       this.hitCd -= dt; this.potCd -= dt;
       if (this.phase === 'boarding') { this.phaseT += dt; if (this.boarder) { const t=Math.min(1,this.phaseT/1.4); const w=this.boarder; w.mesh.position.x=THREE.MathUtils.lerp(w.startX,roadCenterX(p.z)+p.x-w.chunk.group.position.x,t); w.mesh.position.z=THREE.MathUtils.lerp(w.startZ,p.z-w.chunk.group.position.z+.55,t); w.mesh.position.y=.02+Math.sin(t*Math.PI)*.3; } if (this.phaseT > 1.4) { if(this.boarder){this.boarder.mesh.visible=false;this.boarder=null;this.model.passenger.visible=true;} this.phase = 'drive'; this.msg('Go! Drive safely 🛺'); } }
+      if(this.dialogOpen || this.phase==='boarding') p.speed=0;
       const live = this.phase === 'drive';
       const on = (k) => (live && !this.dialogOpen ? input[k] : 0);
       const battOk = this.free || this.battery > 0;
@@ -231,42 +233,34 @@ export class DriveGame {
     if (!nearest) return;
     if (nearest.distance < 9 && this.msgT <= 0) this.msg('🧍 যাত্রী ডাকছে—বাম পাশে থামুন',1800);
     // A slow approach is enough: the rickshaw gently stops beside the waiting passenger.
-    if (nearest.distance < 5.8 && this.p.x < -6.5 && Math.abs(this.p.speed) < .6) this.openRoadsidePassenger(nearest);
+    if (nearest.distance < 5.8 && parkedAtCurb(this.p) && Math.abs(this.p.speed) < .6) this.openRoadsidePassenger(nearest);
   }
   addRouteSigns(a,b,z,meters) {
     for(const g of this.routeSigns||[]) { g.removeFromParent(); } this.routeSigns=[];
     for(const v of routeLandmarks(a,b,meters)) this.routeSigns.push(this.world.addGantry(z-v.t*meters,'NEAR',v.l.name,'#176347',false));
   }
-  speakBangla(text, role='passenger', append=false) {
-    if (!audio.enabled || !window.speechSynthesis) return;
-    try { const synth=window.speechSynthesis; const voices=synth.getVoices().filter(v=>/^bn/i.test(v.lang));
-      if(!append)synth.cancel(); if(!voices.length){this.msg('বাংলা voice পাওয়া যায়নি — subtitle দেখুন',2200);return;}
-      const u=new SpeechSynthesisUtterance(text);u.voice=voices[role==='driver'?0:Math.min(1,voices.length-1)];u.lang=u.voice.lang;u.rate=role==='driver'?.91:1.02;u.pitch=role==='driver'?.82:1.12;u.volume=audio.volume;synth.speak(u);
-    } catch(e){console.warn('Voice unavailable',e);}
-  }
   openRoadsidePassenger(waiter) {
     this.p.speed=0; this.waiter=waiter; this.dialogOpen=true;
     const choices=LOCATIONS.filter(x=>x.id!==this.origin.id).sort((a,b)=>roadKm(this.origin,a)-roadKm(this.origin,b)).slice(0,9);
     const destination=choices[Math.floor(Math.random()*choices.length)],km=roadKm(this.origin,destination),fair=fairFare(km),passenger=createPassenger(km);
-    const line=`এই মামা, ${banglaName(destination)} যাবা?`;
-    this.dialog={destination,km,fair,passenger,counter:Math.max(20,Math.round(fair*1.2/5)*5),round:0,line,offer:null};
-    this.renderPassengerDialog();this.speakBangla(line);
+    window.speechSynthesis?.cancel(); const variant=Math.floor(Math.random()*12); const line=dialogueLine("ask",banglaName(destination),variant);
+    this.dialog={destination,km,fair,passenger,counter:Math.max(20,Math.round(fair*1.2/5)*5),round:0,line,offer:null,variant,driverLine:""};
+    this.renderPassengerDialog();
   }
   renderPassengerDialog() {
     const d=this.dialog;if(!d)return;
     let panel=this.hudEl.querySelector('#roadside-ride-dialog');
     if(!panel){panel=document.createElement('div');panel.id='roadside-ride-dialog';panel.className='ride-dialog';this.hudEl.appendChild(panel);}
-    panel.innerHTML=`<div class="ride-dialog-card"><div class="ride-dialog-title">যাত্রী · ${esc(d.passenger.traitLabel)}</div><div class="ride-dialog-line">${esc(d.line)}</div><div class="ride-dialog-fare">${esc(banglaName(d.destination))} · ${d.km.toFixed(1)} km</div><div class="ride-dialog-counter"><button id="ride-minus" class="ride-dialog-btn secondary">−৳৫</button><b>আপনার ভাড়া ৳<span id="ride-counter-value">${d.counter}</span></b><button id="ride-plus" class="ride-dialog-btn secondary">+৳৫</button></div><div class="ride-dialog-actions"><button id="ride-cancel" class="ride-dialog-btn secondary">যাব না</button><button id="ride-negotiate" class="ride-dialog-btn primary">${d.round?'আরেকটু বাড়ান':'ভাড়া বলুন'}</button>${d.offer!==null?`<button id="ride-accept" class="ride-dialog-btn primary">৳${d.offer} — উঠেন</button>`:''}<button id="ride-replay" class="ride-dialog-btn secondary">🔊 আবার শুনুন</button></div></div>`;
+    panel.innerHTML=`<div class="ride-dialog-card"><div class="ride-dialog-title">যাত্রী · ${esc(d.passenger.traitLabel)}</div><div class="ride-dialog-line">${d.driverLine?`<p>চালক: ${esc(d.driverLine)}</p>`:""}<p>যাত্রী: ${esc(d.line)}</p></div><div class="ride-dialog-fare">${esc(banglaName(d.destination))} · ${d.km.toFixed(1)} km</div><div class="ride-dialog-counter"><button id="ride-minus" class="ride-dialog-btn secondary">−৳৫</button><b>আপনার ভাড়া ৳<span id="ride-counter-value">${d.counter}</span></b><button id="ride-plus" class="ride-dialog-btn secondary">+৳৫</button></div><div class="ride-dialog-actions"><button id="ride-cancel" class="ride-dialog-btn secondary">যাব না</button><button id="ride-negotiate" class="ride-dialog-btn primary">${d.round?'আরেকটু বাড়ান':'ভাড়া বলুন'}</button>${d.offer!==null?`<button id="ride-accept" class="ride-dialog-btn primary">৳${d.offer} — উঠেন</button>`:''}</div></div>`;
     const val=panel.querySelector('#ride-counter-value');panel.querySelector('#ride-minus').onclick=()=>{d.counter=Math.max(20,d.counter-5);val.textContent=d.counter;};panel.querySelector('#ride-plus').onclick=()=>{d.counter+=5;val.textContent=d.counter;};
-    panel.querySelector('#ride-replay').onclick=()=>this.speakBangla(d.line);
     panel.querySelector('#ride-cancel').onclick=()=>{window.speechSynthesis?.cancel();this.closePassengerDialog(true);};
-    const accept=fare=>{this.speakBangla('আচ্ছা মামা, উঠেন।','driver',true);this.confirmPassengerRide(fare);};
+    const accept=fare=>{this.confirmPassengerRide(fare);this.msg(dialogueLine('board',fare,d.variant),1800);};
     if(d.offer!==null)panel.querySelector('#ride-accept').onclick=()=>accept(d.offer);
     panel.querySelector('#ride-negotiate').onclick=()=>{
-      this.speakBangla(d.round?`না মামা, রাস্তায় অনেক জ্যাম, ${d.counter} টাকা লাগবে।`:`হ্যাঁ মামা যাব, ভাড়া লাগবে ${d.counter} টাকা।`,'driver');
-      const res=bargain(d.passenger,d.counter,d.round++);d.line=res.line;this.speakBangla(res.line,'passenger',true);
+      d.driverLine=dialogueLine(d.round?'raise':'quote',d.counter,d.variant+d.round);
+      const res=bargain(d.passenger,d.counter,d.round++);d.line=res.kind==='leave'?res.line:dialogueLine(res.kind,res.fare,d.variant+d.round);
       if(res.kind==='leave'){this.closePassengerDialog(true);this.msg(res.line);}
-      else if(res.kind==='accept')accept(res.fare);
+      else if(res.kind==='accept'){d.offer=res.fare;this.renderPassengerDialog();}
       else{d.offer=res.fare;d.passenger.offer=res.fare;this.renderPassengerDialog();}
     };
   }
@@ -322,7 +316,7 @@ export class DriveGame {
     // can never intersect the camera or obscure the road on narrow mobile screens.
     this.cockpit.visible = mode === 'driver';
     if (mode === 'driver') {
-      this.model.driver.visible = false;
+      this.model.group.visible = false; this.model.driver.visible = false;
       // The rickshaw's front wheel/steering assembly sat directly in the camera's sightline.
       // The camera-mounted cockpit already supplies the handlebar, so hide that duplicate assembly.
       if (this.model.pivot) this.model.pivot.visible = false;
@@ -339,7 +333,7 @@ export class DriveGame {
         1.42,
         eye.z - Math.cos(yaw + roadYaw(p.z)) * 22
       );
-      this.camPos.lerp(eye, snap ? 1 : Math.min(1, 14 * dt));
+      this.camPos.copy(eye);
       this.camera.position.copy(this.camPos);
       this.camera.lookAt(target);
       this.camera.fov = 72 + clamp(p.speed, 0, 16) * 0.14;
@@ -348,7 +342,7 @@ export class DriveGame {
       if (this.shake > 0) this.camera.position.y += (Math.random() - 0.5) * this.shake * 0.08;
       return;
     }
-    this.model.driver.visible = true;
+    this.model.group.visible = true; this.model.driver.visible = true;
     if (this.model.pivot) this.model.pivot.visible = true;
     if (this.model.windshield) this.model.windshield.visible = true;
     if (this.data.settings.cam === 'side') { // side-on trial view: camera beside the rickshaw, road runs left-to-right
@@ -360,13 +354,13 @@ export class DriveGame {
       return;
     }
     this.camYaw += (p.yaw - this.camYaw) * Math.min(1, (snap ? 1 : 3) * dt);
-    const back = far ? 14 : 9.5, h = far ? 6.2 : 4.4;
+    const parked=parkedAtCurb(p); const back = parked?5:far ? 14 : 9.5, h = parked?6.8:far ? 6.2 : 4.4;
     const worldX = roadCenterX(p.z) + p.x; const tx = worldX + Math.sin(this.camYaw + roadYaw(p.z)) * back, tz = p.z + Math.cos(this.camYaw + roadYaw(p.z)) * back;
     this.camPos.lerp(new THREE.Vector3(tx, h, tz), snap ? 1 : Math.min(1, 6 * dt));
     this.camera.position.copy(this.camPos);
     this.shake = Math.max(0, this.shake - dt * 2.5);
     if (this.shake > 0) this.camera.position.add(new THREE.Vector3((Math.random() - 0.5) * this.shake, (Math.random() - 0.5) * this.shake, 0));
-    this.camera.lookAt(worldX - Math.sin(p.yaw + roadYaw(p.z)) * 7.5, 1.25, p.z - Math.cos(p.yaw + roadYaw(p.z)) * 7.5);
+    this.camera.lookAt(worldX - Math.sin(p.yaw + roadYaw(p.z)) * (parked?1:7.5), 1.25, p.z - Math.cos(p.yaw + roadYaw(p.z)) * (parked?1:7.5));
     const fov = 60 + clamp(p.speed, 0, 16) * 0.7; if (Math.abs(this.camera.fov - fov) > 0.05) { this.camera.fov = fov; this.camera.updateProjectionMatrix(); }
   }
   updateHud() {
