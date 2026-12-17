@@ -182,3 +182,8 @@ See [V27-LANE-AI.md](V27-LANE-AI.md).
 See [V28-JOURNEY.md](V28-JOURNEY.md).
 
 V29: see V29-AUDIO.md for audio changes and limitations.
+
+See V30-CITY-TRAFFIC.md for this release.
+
+## V31
+See V31-MEDICAL.md. Extract both distribution ZIPs into the same repository root before deployment.

@@ -133,8 +133,8 @@ export class DriveGame {
       ${this.free ? '<div class="chip">📏 <b id="h-rem">0 m</b></div><div class="chip">🕒 <b id="h-time">0:00</b></div>' : ''}
     </div>
     <canvas id="h-nav" class="road-nav" width="150" height="150" aria-label="Live road preview"></canvas><div class="advanced-status" id="h-advanced"></div><div class="rain-overlay" id="h-rain"></div><div id="h-msg" class="hud-msg"></div>
-    <div class="ctl-left"><div class="indicator-row"><button id="h-ind-left" aria-label="Left indicator">◀</button><button id="h-ind-right" aria-label="Right indicator">▶</button><button id="h-ind-hazard" aria-label="Hazard lights">△</button></div><button class="ctl" data-ctl="left" aria-label="Left">◀</button><button class="ctl" data-ctl="right" aria-label="Right">▶</button></div>
-    <div class="ctl-right"><button class="ctl sm" data-ctl="horn" aria-label="Horn" title="Hold to sound horn">HORN</button><button class="ctl" data-ctl="rev">REV</button><button class="ctl" data-ctl="brake">BRAKE</button><button class="ctl big" data-ctl="gas" aria-label="Hold accelerator">ACCEL</button></div>`;
+    <div class="ctl-left"><button class="ctl sm" data-ctl="horn" aria-label="Horn" title="Hold to sound horn">HORN</button><div class="indicator-row"><button id="h-ind-left" aria-label="Left indicator">◀</button><button id="h-ind-right" aria-label="Right indicator">▶</button><button id="h-ind-hazard" aria-label="Hazard lights">△</button></div><button class="ctl" data-ctl="left" aria-label="Left">◀</button><button class="ctl" data-ctl="right" aria-label="Right">▶</button></div>
+    <div class="ctl-right"><button class="ctl" data-ctl="rev">REV</button><button class="ctl" data-ctl="brake">BRAKE</button><button class="ctl big" data-ctl="gas" aria-label="Hold accelerator">ACCEL</button></div>`;
     this.hudEl.classList.add('on');
     this.$ = (id) => this.hudEl.querySelector('#' + id);
     this.signal=0; this.signalLamps=[];
@@ -355,9 +355,9 @@ export class DriveGame {
     if (kind === 'pothole') {
       if (this.potCd > 0) return; this.potCd = 0.6; this.condition = wear(this.condition, 0.6 * st.bump); this.p.speed *= 0.7; this.shake = 0.5 * st.bump; this.sat -= 3 * st.bump * tm; audio.tone(80, 0.15, 'sine', 0.25); this.msg('Pothole!'); return;
     }
-    if (kind === 'ped') { if (this.hitCd > 0) return; this.hitCd = 1; this.reactPassenger(impactReaction(rel,kind)); this.condition = wear(this.condition, 3); this.collisions++; this.sat -= 25 * tm; this.fines += 60; this.p.speed *= 0.2; this.shake = 0.8; audio.crash(); this.cb.toast('Hit a pedestrian! −৳60', 'bad'); this.msg('🚶 Pedestrian hit!', 2200); return; }
+    if (kind === 'ped') { this.hitCd = 1; this.reactPassenger(impactReaction(rel,kind)); this.condition = wear(this.condition, 3); this.collisions++; this.sat -= 25 * tm; const a=this.cb.onPedestrianHit(rel); this.p.speed = 0; this.shake = 0.8; audio.crash(); this.cb.toast(`${a.name} accident! Medical −৳${a.paid} · Debt ৳${a.debt}`, 'bad'); this.msg(`Pedestrian accident • compensation ৳${a.fine}`, 4500); return; }
     if (this.hitCd > 0 || rel < 1.2) return;
-    this.hitCd = 1.0; this.reactPassenger(impactReaction(rel,kind)); this.collisions++; this.condition = wear(this.condition, rel * 0.7);
+    this.hitCd = 1.0; this.reactPassenger(impactReaction(rel,kind)); this.collisions++; this.cb.onUnsafeDriving?.(); this.condition = wear(this.condition, rel * 0.7);
     const fine = Math.round(8 + rel * 1.5); this.fines += fine; this.sat -= (5 + rel * 1.2) * tm * st.bump;
     this.p.speed *= 0.35; this.shake = Math.min(1, 0.3 + rel * 0.08) * st.bump; audio.crash();
     this.cb.toast(`${kind === 'barrier' ? 'Hit the median' : 'Collision'}! −৳${fine}`, 'bad'); this.msg('💥 Collision!');

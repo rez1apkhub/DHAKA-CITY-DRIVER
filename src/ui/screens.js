@@ -114,7 +114,7 @@ export const screens = {
     const days = Object.keys(d.daily).sort().reverse().slice(0, 7);
     return `<section class="screen panel">${head('Wallet', d, 'menu')}<div class="scroll">
       <div class="card info center"><small>Balance</small><div class="huge">${fmtMoney(d.wallet)}</div><div class="kv"><span>Today’s income</span><b>${fmtMoney(d.daily[new Date().toISOString().slice(0, 10)] || 0)}</b></div></div>
-      <h4>Daily income</h4>${days.length ? days.map((k) => `<div class="kv card"><span>${k}</span><b>${fmtMoney(d.daily[k])}</b></div>`).join('') : '<p class="note">No income yet.</p>'}
+      <div class="card info"><b>Road safety & medical compensation</b><div class="kv"><span>Medical debt</span><b>${fmtMoney(d.medical.debt)}</b></div><div class="kv"><span>Total compensation</span><b>${fmtMoney(d.medical.total)}</b></div><div class="kv"><span>Pedestrian accidents</span><b>${d.medical.count}</b></div><div class="kv"><span>Safe trip streak</span><b>${d.medical.streak}</b></div><small>30% of future income repays outstanding debt.</small></div><h4>Daily income</h4>${days.length ? days.map((k) => `<div class="kv card"><span>${k}</span><b>${fmtMoney(d.daily[k])}</b></div>`).join('') : '<p class="note">No income yet.</p>'}
       <h4>Recent transactions</h4>${d.log.length ? d.log.slice(0, 15).map((t) => `<div class="kv card"><span>${esc(t.reason)}</span><b class="${t.amount < 0 ? 'bad' : 'good'}">${t.amount < 0 ? '−' : '+'}${fmtMoney(Math.abs(t.amount))}</b></div>`).join('') : '<p class="note">Nothing yet.</p>'}</div></section>`;
   },
 

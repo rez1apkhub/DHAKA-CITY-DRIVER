@@ -1,3 +1,4 @@
+import {nextBusStop,busStopTarget,crossingClear,turnBlocked} from '../core/cityTraffic.js';
 import {chooseLane,laneClear,laneStep} from '../core/laneAI.js';
 import {BUS_STYLES} from '../core/pickup.js';
 import {coordinatedPhase,turnPlan,advanceTurn,nextJunction} from '../core/trafficNetwork.js';
@@ -112,7 +113,7 @@ export function makeVehicle(kind) {
     for(const side of [-1,1])for(let i=0;i<5;i++)put(g,new THREE.Mesh(bx(.025,.6,.025),mat(0x283d31)),side*.71,1.28,-.35+i*.19);
     put(g,new THREE.Mesh(bx(.38,.12,.04),mat(0xe9e9d9)),0,.7,.94);
   }
-  g.userData = { w: K.w, l: K.l };
+  g.userData = { ...g.userData, w: K.w, l: K.l };
   return g;
 }
 
@@ -187,7 +188,7 @@ export class Traffic {
       const e = this.list[i];
       if (e.type === 'veh') {
         if(e.turn){
-          const t=e.turn, blocked=this.list.some(o=>o!==e&&Math.abs(o.z-e.z)<(o.l+e.w)/2+1&&Math.abs(o.x-e.x)<(o.w+e.l)/2+1);
+          const t=e.turn, blocked=turnBlocked(e,this.list,p);
           e.speed=blocked?0:Math.min(3,e.cruise);const q=advanceTurn(t,e.speed*dt);const dx=roadCenterX(q.z)+q.x-roadCenterX(e.z)-e.x,dz=q.z-e.z;e.x=q.x;e.z=q.z;e.mesh.position.set(roadCenterX(e.z)+e.x,0,e.z);if(Math.hypot(dx,dz)>.0001)e.mesh.rotation.y=Math.atan2(-dx,-dz);if(q.done){e.turn=null;e.lastTurn=t.z;}continue;
         }
         let gap = 1e9, ls = e.cruise, playerAhead = false;
@@ -202,7 +203,7 @@ export class Traffic {
         }
         const junctionDistance=Math.abs(nextJunction(e.z,e.dir)-e.z);
         e.laneCooldown=Math.max(0,(e.laneCooldown||0)-dt);
-        if(e.laneTarget==null && !e.laneCooldown){
+        if(e.laneTarget==null && !e.laneCooldown && !(e.kind==='bus' && e.x>-18 && (e.stopWait>0 || (e.lastStop!==nextBusStop(e.z,e.dir) && Math.abs(nextBusStop(e.z,e.dir)-e.z)<35)))){
           e.laneTarget=chooseLane(e,this.list,p,junctionDistance,gap,ls);
           if(e.laneTarget!=null)e.laneOrigin=e.x;
         }
@@ -212,9 +213,9 @@ export class Traffic {
             if(Math.abs(e.x-e.laneTarget)<.001){e.laneTarget=null;e.laneCooldown=5;}
           }else if(laneClear(e,e.laneOrigin,this.list,p)){e.laneTarget=e.laneOrigin;}
         }
-        let target = e.cruise;
-        if (gap < 2.5 + e.speed * 1.2) target = gap < 2.2 ? 0 : clamp(ls + (gap - 2.5) * 0.8, 0, e.cruise);
-        if (playerAhead && (e.impatient || gap<5) && Math.abs(p.speed)<1) target = lateBrake(gap,e.speed,e.cruise);
+        let target = Math.min(e.cruise,busStopTarget(e,dt));
+        if (gap < 2.5 + e.speed * 1.2) target = Math.min(target,gap < 2.2 ? 0 : clamp(ls + (gap - 2.5) * 0.8, 0, e.cruise));
+        if (playerAhead && (e.impatient || gap<5) && Math.abs(p.speed)<1) target = Math.min(target,lateBrake(gap,e.speed,e.cruise));
         const j={z:nextJunction(e.z,e.dir)}, stop=j.z-e.dir*9, dist=(stop-e.z)*e.dir;
         if(dist>=0&&dist<25&&coordinatedPhase(this.signalClock,j.z)!=='green') target=Math.min(target,Math.sqrt(2*5*Math.max(0,dist-.5)));
         if(e.laneTarget!=null&&!laneClear(e,e.laneTarget,this.list,p))target=0;
@@ -225,10 +226,10 @@ export class Traffic {
         if(Math.abs(e.z-p.z)>300){this.remove(i);continue;} e.mesh.position.set(roadCenterX(e.z) + e.x, 0, e.z); e.mesh.rotation.y = roadYaw(e.z) + (e.dir > 0 ? Math.PI : 0);
         if ((e.dir < 0 && e.z - p.z > 90) || (e.dir > 0 && e.z - p.z > 70)) this.remove(i);
       } else if (e.type === 'ped') {
-        e.x += e.vx * dt; e.t += dt * 6; e.mesh.position.x = roadCenterX(e.z) + e.x; e.mesh.position.y = 0.2 + Math.abs(Math.sin(e.t)) * 0.035;
+        const walking=crossingClear(e,this.list,p); if(walking){e.x += e.vx * dt; e.t += dt * 6;} e.mesh.position.x = roadCenterX(e.z) + e.x; e.mesh.position.y = 0.2 + Math.abs(Math.sin(e.t)) * 0.035;
         const walk = e.mesh.userData.walkParts;
         if (walk) {
-          const swing = Math.sin(e.t) * 0.48;
+          const swing = walking ? Math.sin(e.t) * 0.48 : 0;
           if (walk.legs.length) { walk.legs[0].rotation.x = swing; walk.legs[1].rotation.x = -swing; }
           walk.arms[0].rotation.x = -swing * 0.72; walk.arms[1].rotation.x = swing * 0.72;
           walk.torso.rotation.z = Math.sin(e.t * 0.5) * 0.025;
@@ -271,7 +272,7 @@ export class Traffic {
         const evz = e.type === 'veh' ? e.dir * e.speed : 0, evx = e.type === 'ped' ? e.vx : 0;
         const rel = Math.hypot(-p.speed * Math.cos(p.yaw) * 1 - evz, p.speed * Math.sin(p.yaw) * -1 - evx);
         hits.push({ e, kind: e.type === 'ped' ? 'ped' : 'crash', rel });
-        if (e.type === 'ped') { this.remove(i); } pushed = true; break;
+        if (e.type === 'ped') { if(Math.abs(p.speed)<.5){hits.pop();} else this.remove(i); } pushed = true; break;
       }
       if (pushed) continue;
     }

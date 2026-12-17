@@ -1,3 +1,4 @@
+import {medicalCharge,debtPayment,safeTrip} from './medical.js';
 // Persistent player state (localStorage) with safe fallbacks when storage is unavailable.
 import { todayKey } from './util.js';
 import { ACHIEVEMENTS } from '../data/missions.js';
@@ -8,6 +9,7 @@ const KEY = 'dhaka-traffic-save-v1';
 const defaults = () => ({
   name: 'Driver',
   wallet: 500,
+  medical: { debt:0,total:0,count:0,streak:0,history:[] },
   battery: 100, condition: 100,
   stats: { reputation: 75, rides: 0, earned: 0, collisions: 0, perfect: 0, km: 0, places: [] },
   upgrades: { motor: 0, battery: 0, speed: 0, brake: 0, suspension: 0, steering: 0, lighting: 0 },
@@ -51,8 +53,10 @@ class Store {
     this.data.wallet += n; this.data.stats.earned += n;
     const k = todayKey(); this.data.daily[k] = (this.data.daily[k] || 0) + n;
     const keys = Object.keys(this.data.daily).sort(); while (keys.length > 14) delete this.data.daily[keys.shift()];
-    this.logTx(n, reason); this.save();
+    this.logTx(n, reason); const paid=debtPayment(this.data.medical.debt,n); if(paid){this.data.wallet-=paid;this.data.medical.debt-=paid;this.logTx(-paid,"Medical debt repayment");} this.save();
   }
+  accident(speed) { const a=medicalCharge(this.data,speed); this.logTx(-a.paid,`Pedestrian medical compensation (${a.name})`); this.save(); return a; }
+  safeRide(collisions) { const bonus=safeTrip(this.data.medical,collisions); if(bonus)this.earn(bonus,"Safe driving bonus"); else this.save(); return bonus; }
   spend(n, reason) {
     if (this.data.wallet < n) return false;
     this.data.wallet -= n; this.logTx(-n, reason); this.save(); return true;
@@ -79,7 +83,7 @@ class Store {
   checkAchievements() {
     const out = [];
     for (const a of ACHIEVEMENTS) {
-      if (!this.data.achievements[a.id] && a.test(this.data)) { this.data.achievements[a.id] = Date.now(); out.push(a.name); if (["officer", "chief"].includes(a.id)) this.data.police.wallet += 100; else { this.data.wallet += 100; this.logTx(100, "Achievement: " + a.name); } }
+      if (!this.data.achievements[a.id] && a.test(this.data)) { this.data.achievements[a.id] = Date.now(); out.push(a.name); if (["officer", "chief"].includes(a.id)) this.data.police.wallet += 100; else { this.earn(100, "Achievement: " + a.name); } }
     }
     if (out.length) this.save();
     return out;

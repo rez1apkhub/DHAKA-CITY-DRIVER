@@ -126,3 +126,5 @@ input[type=checkbox]{width:24px;height:24px}
 .hud-chip.speed{position:absolute;left:0;top:0}.hud-top:has(.speed:not([hidden])){padding-left:78px}
 
 .hud-mid{position:relative}
+
+.ctl-left .ctl[data-ctl="horn"]{left:0;right:auto;bottom:calc(100% + 52px);width:88px;height:42px}
