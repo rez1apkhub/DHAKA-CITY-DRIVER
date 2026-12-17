@@ -1,4 +1,3 @@
-import {musicStep} from './driveAudio.js';
 import { hornProfile } from './streetLife.js';
 // Layered Dhaka street soundscape using Web Audio.
 // Starts only after the player's first gesture; no remote audio requests or copyrighted recordings.
@@ -72,7 +71,10 @@ class AudioSys {
       }, 550);
 
       this.musicBus=this.ctx.createGain(); this.musicBus.gain.value=0; this.musicBus.connect(this.master);
-      this.musicTimer=setInterval(()=>{if(!this.musicOn||!this.musicEnabled||!this.enabled||this.ctx.state!=='running')return;const n=musicStep(this.musicIndex++);if(n.kick)this.tone(105,.13,'sine',.25,-65,this.musicBus);if(n.snare)this.noiseBurst(.09,.12,'bandpass',1600,.7,0,this.musicBus);if(n.hat)this.noiseBurst(.045,.045,'highpass',6500,.7,0,this.musicBus);if(n.bass)this.tone(n.bass,.19,'triangle',.15,0,this.musicBus);if(n.lead)this.tone(n.lead,.11,'triangle',.055,0,this.musicBus);},115);
+      this.musicTrack=new Audio(new URL('audio/night-drive.mp3',document.baseURI).href);
+      this.musicTrack.loop=true; this.musicTrack.preload='auto';
+      this.musicSource=this.ctx.createMediaElementSource(this.musicTrack);this.musicSource.connect(this.musicBus);
+
       this.ambience(this.ambOn); this.applyBuses();
     } catch (e) {
       console.warn('Audio initialization failed', e);
@@ -87,11 +89,13 @@ class AudioSys {
 
   applyBuses() {
     if (!this.ctx) return;
+    if(this.musicTrack){if(this.musicOn&&this.musicEnabled&&this.enabled){if(this.musicTrack.paused)this.musicTrack.play().catch(()=>{});}else this.musicTrack.pause();}
     if(this.musicBus)this.musicBus.gain.setTargetAtTime(this.musicOn&&this.musicEnabled?(this.callActive ? .35 : 1)*this.musicVolume:0,this.ctx.currentTime,.08);
     if (this.cityBus) this.cityBus.gain.setTargetAtTime(this.ambOn ? this.cityVolume : 0, this.ctx.currentTime, 0.2);
     if (this.engGain && !this.engineOn) this.engGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.12);
   }
 
+  setLocalMusic(file){if(!this.musicTrack)this.init();if(!this.musicTrack)return;this.musicTrack.pause();if(this.localMusicURL)URL.revokeObjectURL(this.localMusicURL);this.localMusicURL=file?URL.createObjectURL(file):null;this.musicTrack.src=this.localMusicURL||new URL('audio/night-drive.mp3',document.baseURI).href;this.applyBuses();}
   music(on){this.musicOn=!!on;this.applyBuses();}
   setMusicEnabled(v){this.musicEnabled=!!v;this.applyBuses();}
   setMusicVolume(v){this.musicVolume=Math.max(0,Math.min(1,Number(v)||0));this.applyBuses();}

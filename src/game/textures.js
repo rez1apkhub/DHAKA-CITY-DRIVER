@@ -104,7 +104,7 @@ export const facadeLit = (i) => canvasTex('lit' + i, 128, 256, (g, w, h) => {
   for (let y = 12; y < h - 10; y += 28) for (let x = 10; x < w - 10; x += 30) if (Math.random() < 0.5) { g.fillStyle = Math.random() < 0.7 ? '#ffd88a' : '#bfe3ff'; g.fillRect(x, y, 18, 16); }
 });
 
-const SIGNS = [['HOTEL DHAKA', '#a3121f'], ['PHARMACY', '#0b7a3e'], ['MOBILE BAZAR', '#1b4fd1'], ['SWEETS & BAKERY', '#c26a00'], ['BOOK STORE', '#5a2a8c'], ['FAST FOOD', '#d4a017']];
+const SIGNS = [['ঢাকা হোটেল', '#a3121f'], ['ফার্মেসি', '#0b7a3e'], ['মোবাইল বাজার', '#1b4fd1'], ['মিষ্টি ও বেকারি', '#c26a00'], ['বইয়ের দোকান', '#5a2a8c'], ['ফাস্ট ফুড', '#d4a017']];
 export const signTex = (i) => canvasTex('sign' + i, 256, 64, (g, w, h) => {
   const [t, c] = SIGNS[i % SIGNS.length];
   g.fillStyle = c; g.fillRect(0, 0, w, h); g.strokeStyle = '#fff'; g.lineWidth = 3; g.strokeRect(4, 4, w - 8, h - 8);

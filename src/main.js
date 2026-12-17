@@ -24,6 +24,7 @@ const canvas = $('gl'), uiEl = $('ui'), hudEl = $('hud');
 let renderer = null;
 try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); }
 catch (e) { $('boot').innerHTML = '<p>Sorry — WebGL is not available on this device/browser, so the 3D game cannot start.</p>'; throw e; }
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
 const pr = () => Math.min(devicePixelRatio || 1, { low: 1, medium: 1.5, high: 2 }[data.settings.quality] || 1.5);
 function resize() {
   renderer.setPixelRatio(pr()); renderer.setSize(innerWidth, innerHeight, false);
@@ -118,6 +119,7 @@ const app = {
 
 /* ---------- actions (buttons) ---------- */
 const A = {
+  resetMusic: () => audio.setLocalMusic(null),
   setDiff: (el) => { app.setup.diff = +el.dataset.v; app.render(); },
   setTod: (el) => { app.setup.tod = +el.dataset.v; app.render(); },
   openSetup: (el) => { app.setup.mode = el.dataset.v; app.go('setup', { mode: el.dataset.v }); },
@@ -172,6 +174,7 @@ function finishShift(r) {
 const C = {
   setPickup: (el) => { app.setup.pickup = el.value; app.render(); }, setDest: (el) => { app.setup.dest = el.value; app.render(); },
   setName: (el) => { data.name = el.value.trim().slice(0, 16) || 'Driver'; store.save(); },
+  setLocalMusic: (el) => {if(el.files?.[0])audio.setLocalMusic(el.files[0]);},
   setMusic: (el) => {data.settings.music=el.checked;audio.setMusicEnabled(el.checked);store.save();},
   setMusicVolume: (el) => {data.settings.musicVolume=+el.value;audio.setMusicVolume(+el.value);store.save();},
   setSound: (el) => { data.settings.sound = el.checked; audio.setEnabled(el.checked); store.save(); },

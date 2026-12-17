@@ -112,7 +112,7 @@ export class World {
     this.bmats = [0, 1, 2, 3, 4, 5].map((i) => new THREE.MeshStandardMaterial({ map: facadeTex(i), emissive: 0xffffff, emissiveMap: facadeLit(i), emissiveIntensity: 0, roughness: 0.9 }));
     this.smats = Array.from({ length: SIGN_COUNT }, (_, i) => new THREE.MeshBasicMaterial({ map: signTex(i), fog: true }));
     this.lampMat = new THREE.MeshStandardMaterial({ color: 0xfff1c0, emissive: 0xffe08a, emissiveIntensity: 0 });
-    this.bgeo = new THREE.BoxGeometry(1, 1, 1); this.sgeo = new THREE.PlaneGeometry(5, 1.25);
+    this.bgeo = new THREE.BoxGeometry(1, 1, 1); this.roofMat=new THREE.MeshStandardMaterial({color:0x77766e,roughness:.88}); this.glassTrim=new THREE.MeshStandardMaterial({color:0x53666c,roughness:.32,metalness:.2}); this.sgeo = new THREE.PlaneGeometry(5, 1.25);
     this.poleMat = new THREE.MeshStandardMaterial({ color: 0x555a60 });
     this.trunkMat = new THREE.MeshStandardMaterial({ color: 0x5b3b22 }); this.leafMat = new THREE.MeshStandardMaterial({ color: 0x2f7d32, roughness: 1 });
     this.chunks = [];
@@ -129,7 +129,11 @@ export class World {
   makeChunk() {
     const group = new THREE.Group(), blds = [], signs = [], pedestrians = [], waiters = [];
     for (const s of [-1, 1]) for (let i = 0; i < 4; i++) {
-      const b = new THREE.Mesh(this.bgeo, this.bmats[0]); group.add(b); blds.push({ m: b, s, i });
+      const b = new THREE.Mesh(this.bgeo, this.bmats[0]); group.add(b); const details=new THREE.Group();group.add(details);
+      const roof=new THREE.Mesh(this.bgeo,this.roofMat);details.add(roof);
+      const tank=new THREE.Mesh(this.bgeo,this.roofMat);details.add(tank);
+      const bands=[];for(let k=0;k<5;k++){const m=new THREE.Mesh(this.bgeo,this.glassTrim);details.add(m);bands.push(m);}
+      blds.push({ m: b, s, i, details, roof, tank, bands });
       const sg = new THREE.Mesh(this.sgeo, this.smats[0]); group.add(sg); signs.push({ m: sg, s, i });
     }
     const props = [];
@@ -331,7 +335,7 @@ export class World {
   fillChunk(c, z) {
     c.z = z; c.group.position.set(roadCenterX(z), 0, z);
     for (const child of c.group.children) { if (child.userData.baseX === undefined) child.userData.baseX = child.position.x; child.position.x = child.userData.baseX + roadCenterX(z + child.position.z) - roadCenterX(z); }
-    for(const prop of c.group.children){if(c.blds.some(b=>b.m===prop)||c.signs.some(b=>b.m===prop)||c.waiters.some(w=>w.mesh===prop))continue;prop.visible=(prop.userData.baseX??prop.position.x)>-12&&!branchOpen(z+prop.position.z,Math.sign(prop.userData.baseX??prop.position.x),10);}
+    for(const prop of c.group.children){if(c.blds.some(b=>b.m===prop||b.details===prop)||c.signs.some(b=>b.m===prop)||c.waiters.some(w=>w.mesh===prop))continue;prop.visible=(prop.userData.baseX??prop.position.x)>-12&&!branchOpen(z+prop.position.z,Math.sign(prop.userData.baseX??prop.position.x),10);}
     for (const w of (c.waiters || [])) { w.used = false; w.lastCall=-Infinity; w.mesh.visible = !branchOpen(z-38,-1,2); w.mesh.position.z = -38; w.mesh.position.y = .02; w.mesh.position.x = -10.7 + roadCenterX(z+w.mesh.position.z)-roadCenterX(z); }
     for (const b of c.blds) {
       const w = rand(8, 14), d = rand(10, 18), h = rand(6, 48);
@@ -340,6 +344,10 @@ export class World {
       const bz = -b.i * 15 - 7.5;
       b.m.position.set(safeFront(z+bz,13,b.s,b.s<0?36:14)-roadCenterX(z)+b.s*d/2,h/2,bz);
       b.m.scale.set(d, h, 13); b.m.visible=b.s<0||!branchOpen(z+bz,b.s,10);
+      b.details.visible=b.m.visible;b.details.position.copy(b.m.position);
+      b.roof.scale.set(d+.25,.32,13.2);b.roof.position.set(0,h/2+.16,0);
+      b.tank.scale.set(2.1,1.5,2.5);b.tank.position.set(b.s*d*.22,h/2+1,2);
+      b.bands.forEach((m,k)=>{m.visible=h>12&&k<Math.floor(h/4);m.scale.set(.35,.22,11.7);m.position.set(-b.s*(d/2+.1),-h/2+(k+1)*h/6,0);});
     }
     for (const s of c.signs) {
       s.m.material = this.smats[randInt(0, SIGN_COUNT - 1)];
