@@ -1,0 +1,4 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {roundZ,bypassLane,roundDistance,ISLAND_R} from '../src/core/roundabout.js';import {roadAllowed} from '../src/core/network.js';import {approachingEmergency,yieldLane,emergencyNearby} from '../src/core/emergency.js';
+test('roundabout island blocks player',()=>{assert.equal(roundZ(-30),-30);assert(!roadAllowed(-30,-29));assert(roadAllowed(-30,-35));});
+test('both AI paths avoid island and remain on road',()=>{for(const dir of [-1,1])for(let z=-42;z<=-18;z+=.1){const x=bypassLane(z,dir);assert(roadAllowed(z,x),`${z} ${x}`);assert(roundDistance(z,x)>=ISLAND_R+.7);}});
+test('emergency detection and safe lane choice',()=>{const e={x:-4.5,z:0,dir:-1},a={kind:'ambulance',x:-4.5,z:20,dir:-1};assert.equal(approachingEmergency(e,[a]),a);assert.equal(yieldLane(e,x=>x===-1.5),-1.5);assert.equal(yieldLane(e,()=>false),null);assert.equal(emergencyNearby(e,[a]),a);});

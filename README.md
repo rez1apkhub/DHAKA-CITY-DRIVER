@@ -189,3 +189,6 @@ See V30-CITY-TRAFFIC.md for this release.
 See V31-MEDICAL.md. Extract both distribution ZIPs into the same repository root before deployment.
 
 See V32-SAFETY-CAREER.md for the latest update and test limitations.
+
+## V33
+See V33-ROAD-EMERGENCY.md for changes and limitations.
