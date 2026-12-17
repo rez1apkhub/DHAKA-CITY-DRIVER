@@ -1,3 +1,5 @@
+import {roundZ} from '../core/roundabout.js';
+import {emergencyNearby} from '../core/emergency.js';
 import {signalViolation} from '../core/safetyCareer.js';
 import {callProfile,callProfiles} from '../core/driveAudio.js';
 import {dropoffReady,exitProgress,journeyNotice} from '../core/journey.js';
@@ -196,6 +198,7 @@ export class DriveGame {
       }
       // traffic + collisions
       this.traffic.update(dt, p);
+      const ambulance=emergencyNearby(p,this.traffic.list);if(ambulance&&(this.emergencyNotice||0)<this.elapsed){this.emergencyNotice=this.elapsed+6;this.msg('অ্যাম্বুলেন্স আসছে — নিরাপদে পথ দিন',3000);audio.horn(.35,.45);}
       if(live && !this.dialogOpen) this.reactPassenger(drivingReaction({speed:Math.abs(previousSpeed),steer:this.steer,braking:!!on('brake'),deceleration:(Math.abs(previousSpeed)-Math.abs(p.speed))/Math.max(dt,.001)}));
       if ((this.trafficHornT = (this.trafficHornT || 0)-dt) <= 0 && Math.abs(p.speed)<1 && p.x > -6.5 && this.traffic.list.some(e=>e.type==='veh' && e.dir<0 && e.z>p.z && e.z-p.z<14 && Math.abs(e.x-p.x)<1.8)) { audio.horn(.5); this.trafficHornT=2; this.msg('পেছনে গাড়ি! রাস্তা ছাড়ুন',1500); }
       for (const h of this.traffic.collide(p)) this.hit(h.rel, h.kind);
@@ -430,9 +433,10 @@ export class DriveGame {
     const trace=(offset=0)=>{g.beginPath();for(let z=p.z-span;z<=p.z+span;z+=step){const q=project(roadCenterX(z)+offset,z);if(z===p.z-span)g.moveTo(q.x,q.y);else g.lineTo(q.x,q.y);}};
     trace();g.strokeStyle='#a7b5bc';g.lineWidth=Math.max(2,18*frame.scale);g.stroke();trace(-29);g.strokeStyle='#929da3';g.lineWidth=Math.max(1,8*frame.scale);g.stroke();trace();g.strokeStyle='#454e57';g.lineWidth=Math.max(1,15*frame.scale);g.stroke();
     for(let z=junctionAt(p.z-span).z;z<p.z+span;z+=180){const j=junctionAt(z),a=project(roadCenterX(z)-29,z),b=project(roadCenterX(z)+(j.four?29:0),z);g.strokeStyle='#929da3';g.lineWidth=Math.max(1,10*frame.scale);g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);g.stroke();}
+    for(let z=roundZ(p.z-span);z<p.z+span;z+=180){const q=project(roadCenterX(z)-29,z);g.beginPath();g.arc(q.x,q.y,Math.max(2,8*frame.scale),0,Math.PI*2);g.strokeStyle='#a7b5bc';g.lineWidth=Math.max(1,4*frame.scale);g.stroke();g.fillStyle='#647b58';g.beginPath();g.arc(q.x,q.y,Math.max(1,3.2*frame.scale),0,Math.PI*2);g.fill();}
     for(const offset of [-6.5,-29]){for(let z=Math.floor((p.z-span)/30)*30;z<p.z+span;z+=30){const count=this.traffic.list.filter(e=>e.type==='veh'&&Math.abs(e.x-offset)<8&&e.z>=z&&e.z<z+30&&e.speed<2).length;const a=project(roadCenterX(z)+offset,z),b=project(roadCenterX(z+30)+offset,z+30);g.strokeStyle=trafficColor(count);g.lineWidth=1.5;g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);g.stroke();}}
     if(target!==null){const route=networkRoute(p,target,(a,b)=>trafficCost(this.traffic.list,a,b));g.beginPath();g.moveTo(75,75);for(const v of routeWorld(route.path)){const q=project(v.x,v.z);g.lineTo(q.x,q.y);}const q=project(roadCenterX(target)-6.5,target);g.lineTo(q.x,q.y);g.strokeStyle='#529dff';g.lineWidth=2.5;g.stroke();g.fillStyle='#ed343b';g.beginPath();g.arc(q.x,q.y-4,5,0,Math.PI*2);g.fill();g.beginPath();g.moveTo(q.x-4,q.y-2);g.lineTo(q.x,q.y+5);g.lineTo(q.x+4,q.y-2);g.fill();g.fillStyle='#fff';g.font='10px sans-serif';const guide=turnGuidance(route.path);if(guide){g.fillStyle='#fff';g.fillText(guide.side+' in '+Math.round(guide.distance)+'m',5,25);}g.fillText(Math.round(route.distance)+'m · '+Math.max(1,Math.ceil(route.cost/6/60))+' min',5,144);}
-    for(const e of this.traffic.list){if(e.type!=='veh')continue;const q=project(roadCenterX(e.z)+e.x,e.z);g.fillStyle='#ffb64d';g.fillRect(q.x-1,q.y-2,3,4);}
+    for(const e of this.traffic.list){if(e.type!=='veh')continue;const q=project(roadCenterX(e.z)+e.x,e.z);g.fillStyle=e.kind==='ambulance'?'#ff3e55':'#ffb64d';g.fillRect(q.x-1,q.y-2,3,4);}
     g.save();g.translate(75,75);g.rotate(-(p.yaw+roadYaw(p.z)));g.fillStyle='#5cf5d2';g.beginPath();g.moveTo(0,-7);g.lineTo(-5,5);g.lineTo(5,5);g.closePath();g.fill();g.restore();g.fillStyle='#fff';g.font='10px sans-serif';g.fillText('N ↑',5,12);
     const d=this.cockpit.userData.speedDisplay, speed=Math.round(Math.abs(p.speed)*3.6);if(d.last!==speed){d.last=speed;const c=d.canvas.getContext('2d');c.fillStyle='#09272d';c.fillRect(0,0,256,80);c.fillStyle='#a5ffe1';c.font='bold 48px monospace';c.textAlign='center';c.fillText(String(speed),95,56);c.font='20px sans-serif';c.fillText('km/h',202,53);d.texture.needsUpdate=true;}
     this.$("h-advanced").textContent = `${this.weather.name} · Condition ${Math.round(this.condition)}%${this.traffic.list.some(e=>e.type==='veh' && e.dir<0 && e.z>p.z && e.z-p.z<12 && Math.abs(e.x-p.x)<1.5) ? ' · ⚠ REAR TRAFFIC' : ''}`; this.$("h-rain").classList.toggle("active", !!this.weather.rain);

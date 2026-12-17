@@ -1,3 +1,4 @@
+import {roundDistance,roundRoad,ISLAND_R,bypassLane} from './roundabout.js';
 import {center} from './roadplay.js';
 export const bypassOffset=-29;
 export function networkRoute(p,target,cost=()=>0){
@@ -12,5 +13,5 @@ export function networkRoute(p,target,cost=()=>0){
  while(seen.size<nodes.length){let u=-1;for(let i=0;i<nodes.length;i++)if(!seen.has(i)&&(u<0||d[i]<d[u]))u=i;if(u<0||!Number.isFinite(d[u])||u===t)break;seen.add(u);for(const [v,w] of edges[u])if(d[u]+w<d[v]){d[v]=d[u]+w;prev[v]=u;}}
  const path=[];for(let u=t;u!==undefined;u=prev[u]){path.unshift(nodes[u]);if(u===s)break;}return {path,distance:path.slice(1).reduce((sum,v,i)=>sum+Math.hypot(v.x-path[i].x,v.z-path[i].z),0),cost:d[t]};
 }
-export function roadAllowed(z,x){const j=Math.round((z+120)/180)*180-120;return Math.abs(x)<=8.05||Math.abs(x-bypassOffset)<=4|| (Math.abs(z-j)<=6&&x>=-33&&x<=8.05);}
-export function routeWorld(path){return path.flatMap((a,i)=>{if(!i)return [{x:center(a.z)+a.x,z:a.z}];const b=path[i-1],n=Math.max(1,Math.ceil(Math.abs(a.z-b.z)/4));return Array.from({length:n},(_,k)=>{const t=(k+1)/n,z=b.z+(a.z-b.z)*t;return {x:center(z)+b.x+(a.x-b.x)*t,z};});});}
+export function roadAllowed(z,x){const j=Math.round((z+120)/180)*180-120;if(roundDistance(z,x)<ISLAND_R+.7)return false;return Math.abs(x)<=8.05||roundRoad(z,x)||Math.abs(x-bypassOffset)<=4|| (Math.abs(z-j)<=6&&x>=-33&&x<=8.05);}
+export function routeWorld(path){return path.flatMap((a,i)=>{if(!i)return [{x:center(a.z)+a.x,z:a.z}];const b=path[i-1],n=Math.max(1,Math.ceil(Math.abs(a.z-b.z)/2));return Array.from({length:n},(_,k)=>{const t=(k+1)/n,z=b.z+(a.z-b.z)*t;const x=a.x===bypassOffset&&b.x===bypassOffset?bypassLane(z,Math.sign(a.z-b.z)):b.x+(a.x-b.x)*t;return {x:center(z)+x,z};});});}
