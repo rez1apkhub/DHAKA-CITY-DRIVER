@@ -1,7 +1,7 @@
 // Minimal offline cache: same-origin GET requests only (map tiles / routing are never cached).
-const CACHE = 'dhaka-traffic-v33-roundabout-emergency';
+const CACHE = 'dhaka-traffic-v34-night-drive-city';
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', 'manifest.webmanifest', 'icons/icon-192.png'])).catch(() => {}));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', 'manifest.webmanifest', 'icons/icon-192.png', 'audio/night-drive.mp3'])).catch(() => {}));
   self.skipWaiting();
 });
 self.addEventListener('activate', (e) => {
