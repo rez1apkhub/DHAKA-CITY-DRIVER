@@ -204,3 +204,6 @@ See V36-LIVING-GRAPHICS.md for changes and limitations.
 See V37-CAREER.md for the latest changes and limitations.
 
 See V38-STABILITY.md for changes and limitations.
+
+## V39 release candidate
+See [V39-RELEASE.md](V39-RELEASE.md) for Android build and acceptance instructions.
