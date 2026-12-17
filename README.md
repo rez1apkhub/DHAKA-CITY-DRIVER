@@ -202,3 +202,5 @@ See V35-POLICE-DUTY.md.
 See V36-LIVING-GRAPHICS.md for changes and limitations.
 
 See V37-CAREER.md for the latest changes and limitations.
+
+See V38-STABILITY.md for changes and limitations.
