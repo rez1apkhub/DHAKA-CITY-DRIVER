@@ -1,3 +1,4 @@
+import {musicStep} from './driveAudio.js';
 import { hornProfile } from './streetLife.js';
 // Layered Dhaka street soundscape using Web Audio.
 // Starts only after the player's first gesture; no remote audio requests or copyrighted recordings.
@@ -9,6 +10,7 @@ class AudioSys {
     this.cityVolume = 0.72;
     this.motorVolume = 0.22;
     this.engineOn = false;
+    this.musicEnabled=true; this.musicVolume=.35; this.musicOn=false; this.musicIndex=0;
     this.ambOn = false;
     this.eventTimer = null;
     this.nextEvent = 0;
@@ -69,7 +71,9 @@ class AudioSys {
         this.cityEvent();
       }, 550);
 
-      this.ambience(this.ambOn);
+      this.musicBus=this.ctx.createGain(); this.musicBus.gain.value=0; this.musicBus.connect(this.master);
+      this.musicTimer=setInterval(()=>{if(!this.musicOn||!this.musicEnabled||!this.enabled||this.ctx.state!=='running')return;const n=musicStep(this.musicIndex++);if(n.kick)this.tone(105,.13,'sine',.25,-65,this.musicBus);if(n.snare)this.noiseBurst(.09,.12,'bandpass',1600,.7,0,this.musicBus);if(n.hat)this.noiseBurst(.045,.045,'highpass',6500,.7,0,this.musicBus);if(n.bass)this.tone(n.bass,.19,'triangle',.15,0,this.musicBus);if(n.lead)this.tone(n.lead,.11,'triangle',.055,0,this.musicBus);},115);
+      this.ambience(this.ambOn); this.applyBuses();
     } catch (e) {
       console.warn('Audio initialization failed', e);
       this.ctx = null;
@@ -83,11 +87,16 @@ class AudioSys {
 
   applyBuses() {
     if (!this.ctx) return;
+    if(this.musicBus)this.musicBus.gain.setTargetAtTime(this.musicOn&&this.musicEnabled?(this.callActive ? .35 : 1)*this.musicVolume:0,this.ctx.currentTime,.08);
     if (this.cityBus) this.cityBus.gain.setTargetAtTime(this.ambOn ? this.cityVolume : 0, this.ctx.currentTime, 0.2);
     if (this.engGain && !this.engineOn) this.engGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.12);
   }
 
-  setEnabled(v) { this.enabled = !!v; this.apply(); }
+  music(on){this.musicOn=!!on;this.applyBuses();}
+  setMusicEnabled(v){this.musicEnabled=!!v;this.applyBuses();}
+  setMusicVolume(v){this.musicVolume=Math.max(0,Math.min(1,Number(v)||0));this.applyBuses();}
+  stopCall(){window.speechSynthesis?.cancel();this.callActive=false;this.applyBuses();}
+  setEnabled(v) { this.enabled = !!v; if(!v)this.stopCall(); this.apply(); }
   setVolume(v) { this.volume = Math.max(0, Math.min(1, Number(v) || 0)); this.apply(); }
   setCityVolume(v) { this.cityVolume = Math.max(0, Math.min(1, Number(v) || 0)); this.applyBuses(); }
   setMotorVolume(v) { this.motorVolume = Math.max(0, Math.min(1, Number(v) || 0)); }
@@ -155,25 +164,13 @@ class AudioSys {
     s.stop(t + duration + 0.15);
   }
 
-  passengerReaction(event) {
-    if(!this.enabled || !window.speechSynthesis || !window.SpeechSynthesisUtterance)return;
-    const synth=window.speechSynthesis;
-    if(event.kind==='accident')synth.cancel();
-    else if(synth.speaking || synth.pending)return;
-    const voices=synth.getVoices().filter(v=>v.lang.toLowerCase().startsWith('bn'));
-    const speak=(line,driver=false)=>{
-      const u=new window.SpeechSynthesisUtterance(line);u.lang='bn-BD';
-      if(voices.length)u.voice=voices[driver&&voices.length>1?1:0];
-      u.volume=Math.min(1,this.volume*1.5);u.pitch=driver?.85:event.kind==='accident'?1.3:1.12;
-      u.rate=event.kind==='accident'?1.18:1.02;synth.speak(u);
-    };
-    speak(event.passenger);if(event.driver)speak(event.driver,true);
-  }
-  passengerCall(line,distance) {
+  passengerCall(profile,distance) {
     if(!this.enabled || !this.ambOn || !window.speechSynthesis || !window.SpeechSynthesisUtterance || window.speechSynthesis.speaking) return;
-    const u=new SpeechSynthesisUtterance(line); u.lang='bn-BD';
-    const voices=window.speechSynthesis.getVoices(); const voice=voices.find(v=>v.lang.toLowerCase()==='bn-bd')||voices.find(v=>v.lang.toLowerCase().startsWith('bn'));
-    if(voice)u.voice=voice; u.volume=Math.min(1,this.volume*1.5)*Math.max(.45,1-distance/40);u.rate=1.05;u.pitch=1.1;window.speechSynthesis.speak(u);
+    const synth=window.speechSynthesis, voices=synth.getVoices().filter(v=>v.lang.toLowerCase().startsWith('bn'));
+    if(!voices.length)return; // avoid robotic wrong-language fallback
+    const u=new window.SpeechSynthesisUtterance(profile.line);u.lang='bn-BD';u.voice=voices.find(v=>v.lang.toLowerCase()==='bn-bd')||voices[0];
+    u.volume=Math.min(1,this.volume*1.5)*profile.volume;u.rate=profile.rate;u.pitch=profile.pitch;
+    this.callActive=true;this.applyBuses();u.onend=u.onerror=()=>{this.callActive=false;this.applyBuses();};synth.speak(u);
   }
   vehicleHorn(kind,distance,pan) {
     if(!this.ambOn || !this.enabled)return;

@@ -180,3 +180,5 @@ See [V27-LANE-AI.md](V27-LANE-AI.md).
 
 ## V28
 See [V28-JOURNEY.md](V28-JOURNEY.md).
+
+V29: see V29-AUDIO.md for audio changes and limitations.

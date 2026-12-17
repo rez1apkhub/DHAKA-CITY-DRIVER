@@ -1,3 +1,4 @@
+import {callProfile,callProfiles} from '../core/driveAudio.js';
 import {dropoffReady,exitProgress,journeyNotice} from '../core/journey.js';
 import {PICKUP_X,pickupReady,faceToward} from '../core/pickup.js';
 import {rideLoad,energyUsed,turnGrip,atDropoff} from '../core/ridePhysics.js';
@@ -115,7 +116,7 @@ export class DriveGame {
     this.world.addGantry(3, 'PICKUP', cfg.pickup ? cfg.pickup.name : 'Free Ride', '#1e7a3c', false);
     if (!this.free) { this.world.addDestinationBeacon(-this.L, cfg.dest.name); this.addRouteSigns(cfg.pickup,cfg.dest,0,this.L); }
     for (let z = -110; z > -Math.min(this.L, 3600); z -= 150) this.world.addZebra(z);
-    this.buildHud(); audio.engine(true); audio.ambience(true);
+    this.buildHud(); audio.engine(true); audio.ambience(true); audio.music(true);
     this.camPos = new THREE.Vector3(-4.5, 4, 8); this.camYaw = 0; this.updateCamera(1, true);
   }
   buildHud() {
@@ -149,11 +150,11 @@ export class DriveGame {
     this.msg('Camera: ' + { chase: 'Chase view', far: 'Far chase view', side: 'Side view', driver: 'Driver view' }[st.cam], 1400);
   }
   msg(t, ms = 1800) { this.refs.msg.textContent = t; this.refs.msg.classList.add('show'); this.msgT = ms / 1000; }
-  setPaused(v) { if(v) { audio.setHorn(false); window.speechSynthesis?.cancel(); audio.ambience(false); } else audio.ambience(true); this.paused = v; if (v) { releaseAll(); audio.engine(false); } else audio.engine(true); }
+  setPaused(v) { if(v) { audio.setHorn(false); audio.stopCall(); audio.ambience(false); audio.music(false); } else {audio.ambience(true);audio.music(true);} this.paused = v; if (v) { releaseAll(); audio.engine(false); } else audio.engine(true); }
   dispose() {
-    window.speechSynthesis?.cancel(); audio.setHorn(false); this.hudEl.classList.remove('on'); this.hudEl.innerHTML = ''; audio.engine(false); audio.ambience(false); releaseAll(); this.traffic.clear(); this.city3d.dispose();
+    audio.stopCall(); audio.setHorn(false); this.hudEl.classList.remove('on'); this.hudEl.innerHTML = ''; audio.engine(false); audio.ambience(false); audio.music(false); releaseAll(); this.traffic.clear(); this.city3d.dispose();
   }
-  fail(reason) { if (this.done) return; this.done = true; audio.setHorn(false); audio.engine(false); this.cb.onFail(reason, this.partial()); }
+  fail(reason) { if (this.done) return; this.done = true; audio.setHorn(false); audio.engine(false); audio.music(false); audio.stopCall(); this.cb.onFail(reason, this.partial()); }
   partial() { return { title: this.cfg.title, elapsed: this.elapsed, score: this.score, nearMisses: this.nearMisses, collisions: this.collisions, sat: Math.round(this.sat), battUsed: this.battStart - this.battery, fines: this.fines, kind: this.cfg.kind }; }
 
   update(dt) {
@@ -213,7 +214,7 @@ export class DriveGame {
       // goals
       if (!this.free && live) {
         const prog = -p.z;
-        const inZone = atDropoff(p.x,p.z,-this.L);
+        const inZone = this.cfg.kind==='ride'?dropoffReady(p,-this.L):atDropoff(p.x,p.z,-this.L);
         if (inZone && Math.abs(p.speed) < 2.2) { this.stopT += dt; if (this.stopT > 0.9) return this.finish(); } else this.stopT = 0;
         if (prog > this.L + 9 && this.msgT <= 0) this.msg('Passed the drop-off — reverse back!', 2500);
         if (this.limit && this.elapsed > this.limit) return this.fail('Time is up!');
@@ -267,7 +268,7 @@ export class DriveGame {
     this.pickupGlow.visible=true;this.pickupGlow.position.set(wx,.065,wz);this.pickupGlow.rotation.y=roadYaw(wz);this.pickupGlow.children[0].material.opacity=.12+.07*Math.sin(this.elapsed*5);
     if (canCall({distance:nearest.distance,occupied:this.model.passenger.visible,visible:nearest.ref.mesh.visible,used:nearest.ref.used,last:nearest.ref.lastCall??-Infinity,now:this.elapsed}) && this.elapsed-(this.lastStreetCall??-Infinity)>5) {
       nearest.ref.lastCall=this.elapsed; this.lastStreetCall=this.elapsed;
-      audio.passengerCall(calls[Math.floor(Math.random()*calls.length)],nearest.distance);
+      const profile=callProfile(Math.floor(Math.random()*callProfiles.length),nearest.distance); this.msg(profile.line,1800); audio.passengerCall(profile,nearest.distance);
     }
     if (nearest.distance < 14 && this.msgT <= 0) this.msg('সবুজ চিহ্নে রিকশা থামান',1800);
     // A slow approach is enough: the rickshaw gently stops beside the waiting passenger.
@@ -281,7 +282,7 @@ export class DriveGame {
     this.p.speed=0; this.waiter=waiter; this.dialogOpen=true;
     const choices=LOCATIONS.filter(x=>x.id!==this.origin.id).sort((a,b)=>roadKm(this.origin,a)-roadKm(this.origin,b)).slice(0,9);
     const destination=choices[Math.floor(Math.random()*choices.length)],km=roadKm(this.origin,destination),fair=fairFare(km),passenger=createPassenger(km);
-    window.speechSynthesis?.cancel(); const variant=Math.floor(Math.random()*12); const line=dialogueLine("ask",banglaName(destination),variant);
+    audio.stopCall(); const variant=Math.floor(Math.random()*12); const line=dialogueLine("ask",banglaName(destination),variant);
     this.dialog={destination,km,fair,passenger,counter:Math.max(20,Math.round(fair*1.2/5)*5),round:0,line,offer:null,variant,driverLine:""};
     this.renderPassengerDialog();
   }
@@ -291,7 +292,7 @@ export class DriveGame {
     if(!panel){panel=document.createElement('div');panel.id='roadside-ride-dialog';panel.className='ride-dialog';this.hudEl.appendChild(panel);}
     panel.innerHTML=`<div class="ride-dialog-card"><div class="ride-dialog-title">যাত্রী · ${esc(d.passenger.traitLabel)}</div><div class="ride-dialog-line">${d.driverLine?`<p>চালক: ${esc(d.driverLine)}</p>`:""}<p>যাত্রী: ${esc(d.line)}</p></div><div class="ride-dialog-fare">${esc(banglaName(d.destination))} · ${d.km.toFixed(1)} km</div><div class="ride-dialog-counter"><button id="ride-minus" class="ride-dialog-btn secondary">−৳৫</button><b>আপনার ভাড়া ৳<span id="ride-counter-value">${d.counter}</span></b><button id="ride-plus" class="ride-dialog-btn secondary">+৳৫</button></div><div class="ride-dialog-actions"><button id="ride-cancel" class="ride-dialog-btn secondary">যাব না</button><button id="ride-negotiate" class="ride-dialog-btn primary">${d.round?'আরেকটু বাড়ান':'ভাড়া বলুন'}</button>${d.offer!==null?`<button id="ride-accept" class="ride-dialog-btn primary">৳${d.offer} — উঠেন</button>`:''}</div></div>`;
     const val=panel.querySelector('#ride-counter-value');panel.querySelector('#ride-minus').onclick=()=>{d.counter=Math.max(20,d.counter-5);val.textContent=d.counter;};panel.querySelector('#ride-plus').onclick=()=>{d.counter+=5;val.textContent=d.counter;};
-    panel.querySelector('#ride-cancel').onclick=()=>{window.speechSynthesis?.cancel();this.closePassengerDialog(true);};
+    panel.querySelector('#ride-cancel').onclick=()=>{audio.stopCall();this.closePassengerDialog(true);};
     const accept=fare=>{this.confirmPassengerRide(fare);this.msg(dialogueLine('board',fare,d.variant),1800);};
     if(d.offer!==null)panel.querySelector('#ride-accept').onclick=()=>accept(d.offer);
     panel.querySelector('#ride-negotiate').onclick=()=>{
@@ -324,7 +325,7 @@ export class DriveGame {
     if(this.phase==='dropoff'){this.phaseT+=dt;} else {
     r.elapsed += dt;
     const notice=journeyNotice(this.p.z,r.startZ-r.meters,r.notices??={});
-    if(notice){this.msg(notice,2500);audio.passengerReaction({kind:'notice',passenger:notice});}
+    if(notice){this.msg('Destination zone: stop at the red marker',2500);}
     r.sat = Math.min(r.sat, Math.max(0, 100 - (this.collisions-r.startCollisions) * (r.trait==='gentle'?20:12) - (this.fines-r.startFines) * 0.08));
     if (dropoffReady(this.p,r.startZ-r.meters)) this.stopT += dt; else this.stopT = 0;
     if(this.stopT>1){this.phase='dropoff';this.phaseT=0;this.p.speed=0;this.msg('যাত্রী নামছেন…',1800);return;}
@@ -347,8 +348,7 @@ export class DriveGame {
     this.lastReaction=this.elapsed; this.reactionPose=e; this.reactionUntil=this.elapsed+e.duration;
     if(this.passengerRoute)this.passengerRoute.sat=Math.max(0,this.passengerRoute.sat-e.penalty);
     else this.sat=Math.max(0,this.sat-e.penalty);
-    audio.passengerReaction(e);
-    this.reactionCaption=e.passenger+(e.driver?' — '+e.driver:''); this.reactionCaptionUntil=this.elapsed+4;
+    this.reactionCaptionUntil=0;
   }
   hit(rel, kind) {
     const st = this.stats, tm = this.cfg.trait === 'gentle' ? 1.6 : 1;
@@ -448,7 +448,7 @@ export class DriveGame {
     r.batt.parentElement.classList.toggle('warn', this.battery < 15); r.sat.parentElement.classList.toggle('warn', this.sat < 50);
   }
   finish() {
-    if (this.done) return; this.done = true; audio.setHorn(false); audio.engine(false);
+    if (this.done) return; this.done = true; audio.setHorn(false); audio.engine(false); audio.music(false); audio.stopCall();
     const used = this.battStart - this.battery;
     const t = { score: this.score, nearMisses: this.nearMisses, collisions: this.collisions, sat: Math.round(this.sat), elapsed: this.elapsed, battUsed: used, meters: this.L };
     const objectives = evaluateObjectives(this.cfg.obj || [], t), allOk = objectives.every((o) => o.ok);

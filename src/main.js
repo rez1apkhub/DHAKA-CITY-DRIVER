@@ -169,6 +169,8 @@ function finishShift(r) {
 const C = {
   setPickup: (el) => { app.setup.pickup = el.value; app.render(); }, setDest: (el) => { app.setup.dest = el.value; app.render(); },
   setName: (el) => { data.name = el.value.trim().slice(0, 16) || 'Driver'; store.save(); },
+  setMusic: (el) => {data.settings.music=el.checked;audio.setMusicEnabled(el.checked);store.save();},
+  setMusicVolume: (el) => {data.settings.musicVolume=+el.value;audio.setMusicVolume(+el.value);store.save();},
   setSound: (el) => { data.settings.sound = el.checked; audio.setEnabled(el.checked); store.save(); },
   setVolume: (el) => { data.settings.volume = +el.value; audio.setVolume(+el.value); store.save(); },
   setCityVolume: (el) => { data.settings.cityVolume = +el.value; audio.setCityVolume(+el.value); store.save(); },
@@ -195,3 +197,5 @@ app.go('menu'); resize(); requestAnimationFrame(loop);
 $('boot').remove();
 if (import.meta.env.PROD && 'serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register(import.meta.env.BASE_URL + 'sw.js').catch(() => {}));
 window.__dhaka = app; // handy for debugging in the browser console
+
+audio.setMusicEnabled(data.settings.music);audio.setMusicVolume(data.settings.musicVolume);
