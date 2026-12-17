@@ -128,3 +128,11 @@ input[type=checkbox]{width:24px;height:24px}
 .hud-mid{position:relative}
 
 .ctl-left .ctl[data-ctl="horn"]{left:0;right:auto;bottom:calc(100% + 52px);width:88px;height:42px}
+
+/* V38: user-selected touch layout and sizing; keep controls within viewport. */
+#hud[data-layout="mirrored"] .ctl-left{left:auto;right:8px}
+#hud[data-layout="mirrored"] .ctl-right{right:auto;left:8px}
+#hud[data-size="compact"] .ctl:not(.sm){width:min(58px,14vw);height:min(58px,14vw);font-size:15px}
+#hud[data-size="large"] .ctl:not(.sm){width:min(86px,17vw);height:min(86px,17vw)}
+#hud[data-size="large"] .ctl.big{width:min(100px,19vw);height:min(100px,19vw)}
+@media(max-width:600px){.ctl-left,.ctl-right{gap:4px}.ctl:not(.sm){width:min(65px,15vw);height:min(65px,15vw);font-size:15px}.ctl.big{width:min(78px,17vw);height:min(78px,17vw)}#hud[data-size="large"] .ctl:not(.sm){width:min(78px,16vw);height:min(78px,16vw)}#hud[data-size="large"] .ctl.big{width:min(90px,17vw);height:min(90px,17vw)}}

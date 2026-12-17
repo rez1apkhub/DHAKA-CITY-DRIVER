@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import './style.css';
 import { store } from './core/state.js';
 import { audio } from './core/audio.js';
-import { bindKeyboard } from './core/controls.js';
+import { bindKeyboard, releaseAll } from './core/controls.js';
 import { screens } from './ui/screens.js';
 import { mountMap, unmountMap } from './ui/mapScreen.js';
 import { GarageView } from './game/garageView.js';
@@ -33,11 +33,13 @@ function resize() {
 }
 const engine = { active: null, idle: false };
 let last = performance.now();
+let lastRender = 0;
+function applyControls(){hudEl.dataset.size=data.settings.controlSize;hudEl.dataset.layout=data.settings.controlLayout;}
 function loop(now) {
   requestAnimationFrame(loop);
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
-  const a = engine.active; if (!a || engine.idle) return;
-  a.update(dt); renderer.render(a.scene, a.camera);
+  const a = engine.active; if (!a || engine.idle || document.hidden) return;
+  a.update(dt); const interval=1000/(data.settings.frameLimit==='30'?30:60); if(now-lastRender>=interval-1){lastRender=now;renderer.render(a.scene,a.camera);}
 }
 addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 150));
 
@@ -181,6 +183,9 @@ const C = {
   setVolume: (el) => { data.settings.volume = +el.value; audio.setVolume(+el.value); store.save(); },
   setCityVolume: (el) => { data.settings.cityVolume = +el.value; audio.setCityVolume(+el.value); store.save(); },
   setMotorVolume: (el) => { data.settings.motorVolume = +el.value; audio.setMotorVolume(+el.value); store.save(); },
+  setControlSize: el=>{data.settings.controlSize=el.value;applyControls();store.save();},
+  setControlLayout: el=>{data.settings.controlLayout=el.value;applyControls();store.save();},
+  setFrameLimit: el=>{data.settings.frameLimit=el.value;store.save();},
   setQuality: (el) => { data.settings.quality = el.value; store.save(); resize(); }, setCam: (el) => { data.settings.cam = el.value; store.save(); },
   setLanguage: (el) => { data.settings.language = el.value; store.save(); app.render(); },
 };
@@ -199,6 +204,10 @@ addEventListener('pointerup', () => (dragX = null));
 bindKeyboard(() => app.pause());
 audio.setEnabled(data.settings.sound); audio.setVolume(data.settings.volume); audio.setCityVolume(data.settings.cityVolume ?? 0.72); audio.setMotorVolume(data.settings.motorVolume ?? 0.22);
 
+applyControls();
+document.addEventListener('visibilitychange',()=>{if(document.hidden){releaseAll();if(app.game && app.screen==='game')app.pause();store.save();}});
+canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();releaseAll();if(app.game && app.screen==='game')app.pause();app.toast('Graphics context lost. Reload if the display does not recover.','bad');});
+canvas.addEventListener('webglcontextrestored',()=>resize());
 app.go('menu'); resize(); requestAnimationFrame(loop);
 $('boot').remove();
 if (import.meta.env.PROD && 'serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register(import.meta.env.BASE_URL + 'sw.js').catch(() => {}));

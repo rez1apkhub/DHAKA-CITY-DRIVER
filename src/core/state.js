@@ -22,7 +22,7 @@ const defaults = () => ({
   police: { wallet: 500, points: 0, shifts: 0, tickets: 0, best: 0, infra: { signals: 0, markings: 0, crossings: 0, barriers: 0, signage: 0, management: 0 }, last: null },
   daily: {},
   log: [],
-  settings: { music: true, musicVolume: .35, sound: true, volume: 0.7, cityVolume: 0.72, motorVolume: 0.22, quality: 'medium', cam: 'chase', language: 'en' },
+  settings: { music: true, musicVolume: .35, sound: true, volume: 0.7, cityVolume: 0.72, motorVolume: 0.22, quality: 'medium', controlSize: 'normal', controlLayout: 'standard', frameLimit: '60', cam: 'chase', language: 'en' },
 });
 
 function merge(base, saved) {
