@@ -35,7 +35,17 @@ const tireM = mat(0x111111, { roughness: 0.95 });
 const tailM = mat(0xff2020, { emissive: 0xff0000, emissiveIntensity: 0.5 });
 const headM = mat(0xfff4c8, { emissive: 0xffe9a0, emissiveIntensity: 0.5 });
 
-function wheel(g, x, y, z, r = 0.34, w = 0.22) { const t = new THREE.Mesh(cy(r, w), tireM); t.rotation.z = Math.PI / 2; t.position.set(x, y, z); g.add(t); }
+function wheel(g,x,y,z,r=.34,w=.22) {
+  const axle=new THREE.Group(); axle.position.set(x,y,z); g.add(axle);
+  const t=new THREE.Mesh(cy(r,w),tireM); t.rotation.z=Math.PI/2; axle.add(t);
+  for(const side of [-1,1]) {
+    const rim=new THREE.Mesh(cy(r*.61,.025),mat(0x909ba4,{metalness:.65}));rim.rotation.z=Math.PI/2;rim.position.x=side*(w/2+.012);axle.add(rim);
+    for(let k=0;k<2;k++){const spoke=new THREE.Mesh(bx(.018,r*.92,.035),mat(0x343b40));spoke.position.x=side*(w/2+.03);spoke.rotation.x=k*Math.PI/2;axle.add(spoke);}
+  }
+  (g.userData.wheels??=[]).push({axle,r});
+}
+function rollWheels(e,dt){for(const w of e.mesh.userData.wheels||[])w.axle.rotation.x-=e.speed*dt/w.r;}
+
 function put(g, mesh, x, y, z) { mesh.position.set(x, y, z); g.add(mesh); return mesh; }
 
 export function makeVehicle(kind) {
@@ -99,7 +109,7 @@ export function makeVehicle(kind) {
     }
     if(kind==='bus') {put(g,new THREE.Mesh(bx(1.9,.26,.05),mat(0x183d30,{emissive:0x135c32,emissiveIntensity:.6})),0,2.76,front);}
   }
-  if(kind==='car'||kind==='bus'||kind==='truck') for(const side of [-1,1]) {for(const z of (kind==='bus'?[-3.4,3.2]:kind==='truck'?[-2.7,2.2,3.4]:[-1.3,1.3])) {const hub=new THREE.Mesh(cy(kind==='car'?.19:.27,.045),mat(0xaeb5bc,{metalness:.7}));hub.rotation.z=Math.PI/2;put(g,hub,side*(K.w/2+.13),kind==='car'?.34:kind==='bus'?.5:.45,z);} }
+
   if(kind==='bus') {
     const label=document.createElement('canvas');label.width=512;label.height=96;const ctx=label.getContext('2d');ctx.fillStyle='#f5efd9';ctx.fillRect(0,0,512,96);ctx.fillStyle='#17252a';ctx.font='bold 52px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(g.userData.busStyle[0],256,48);const tex=new THREE.CanvasTexture(label);tex.colorSpace=THREE.SRGBColorSpace;const lm=new THREE.MeshBasicMaterial({map:tex});for(const side of [-1,1]){const sign=put(g,new THREE.Mesh(new THREE.PlaneGeometry(4.8,.65),lm),side*1.29,1.65,0);sign.rotation.y=side*Math.PI/2;}put(g,new THREE.Mesh(new THREE.PlaneGeometry(1.9,.35),lm),0,2.79,-5.11).rotation.y=Math.PI;
     for(const side of [-1,1]) {
@@ -197,7 +207,7 @@ export class Traffic {
         if(e.kind==='ambulance')e.mesh.userData.beacons.forEach((b,i)=>b.material.color.setHex(Math.floor(this.signalClock*5)%2===i?(i?0x3388ff:0xff2222):0x182035));
         if(e.turn){
           const t=e.turn, blocked=turnBlocked(e,this.list,p);
-          e.speed=blocked?0:Math.min(3,e.cruise);const q=advanceTurn(t,e.speed*dt);const dx=roadCenterX(q.z)+q.x-roadCenterX(e.z)-e.x,dz=q.z-e.z;e.x=q.x;e.z=q.z;e.mesh.position.set(roadCenterX(e.z)+e.x,0,e.z);if(Math.hypot(dx,dz)>.0001)e.mesh.rotation.y=Math.atan2(-dx,-dz);if(q.done){e.turn=null;e.lastTurn=t.z;}continue;
+          e.speed=blocked?0:Math.min(3,e.cruise);const q=advanceTurn(t,e.speed*dt);const dx=roadCenterX(q.z)+q.x-roadCenterX(e.z)-e.x,dz=q.z-e.z;e.x=q.x;e.z=q.z;e.mesh.position.set(roadCenterX(e.z)+e.x,0,e.z);if(Math.hypot(dx,dz)>.0001)e.mesh.rotation.y=Math.atan2(-dx,-dz);rollWheels(e,dt);if(q.done){e.turn=null;e.lastTurn=t.z;}continue;
         }
         let gap = 1e9, ls = e.cruise, playerAhead = false;
         for (const o2 of this.list) {
@@ -231,7 +241,7 @@ export class Traffic {
         const nextZ=e.z+e.dir*e.speed*dt, cross=nextJunction(e.z,e.dir);
         if(e.wantTurn===undefined)e.wantTurn=e.kind!=='ambulance'&&Math.random()<.35;
         if(e.laneTarget==null&&e.wantTurn&&e.lastTurn!==cross&&(nextZ-cross)*e.dir>=0&&coordinatedPhase(this.signalClock,cross)==='green'&&!this.list.some(o=>o!==e&&o.turn&&o.turn.z===cross)){e.turn=turnPlan(e,cross);e.z=cross;e.wantTurn=undefined;}else {const oldZ=e.z,oldX=e.x;e.z=nextZ;if(e.x<-18){e.x=bypassLane(e.z,e.dir);e.roundYaw=Math.atan2(-(roadCenterX(e.z)+e.x-roadCenterX(oldZ)-oldX),-(e.z-oldZ));}}
-        if(Math.abs(e.z-p.z)>300){this.remove(i);continue;} e.mesh.position.set(roadCenterX(e.z) + e.x, 0, e.z); e.mesh.rotation.y = e.x<-18&&bypassNear(e.z)&&Number.isFinite(e.roundYaw)?e.roundYaw:roadYaw(e.z) + (e.dir > 0 ? Math.PI : 0);
+        rollWheels(e,dt);if(Math.abs(e.z-p.z)>300){this.remove(i);continue;} e.mesh.position.set(roadCenterX(e.z) + e.x, 0, e.z); e.mesh.rotation.y = e.x<-18&&bypassNear(e.z)&&Number.isFinite(e.roundYaw)?e.roundYaw:roadYaw(e.z) + (e.dir > 0 ? Math.PI : 0);
         if ((e.dir < 0 && e.z - p.z > 90) || (e.dir > 0 && e.z - p.z > 70)) this.remove(i);
       } else if (e.type === 'ped') {
         const walking=crossingClear(e,this.list,p); if(walking){e.x += e.vx * dt; e.t += dt * 6;} e.mesh.position.x = roadCenterX(e.z) + e.x; e.mesh.position.y = 0.2 + Math.abs(Math.sin(e.t)) * 0.035;

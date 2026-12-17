@@ -132,8 +132,9 @@ export class World {
       const b = new THREE.Mesh(this.bgeo, this.bmats[0]); group.add(b); const details=new THREE.Group();group.add(details);
       const roof=new THREE.Mesh(this.bgeo,this.roofMat);details.add(roof);
       const tank=new THREE.Mesh(this.bgeo,this.roofMat);details.add(tank);
+      const balconies=[];for(let k=0;k<4;k++){const g=new THREE.Group();details.add(g);const slab=new THREE.Mesh(this.bgeo,this.roofMat);slab.scale.set(1.1,.16,3.4);g.add(slab);const rail=new THREE.Mesh(this.bgeo,this.glassTrim);rail.scale.set(.09,.65,3.4);rail.position.set(-s*.52,.39,0);g.add(rail);balconies.push(g);}
       const bands=[];for(let k=0;k<5;k++){const m=new THREE.Mesh(this.bgeo,this.glassTrim);details.add(m);bands.push(m);}
-      blds.push({ m: b, s, i, details, roof, tank, bands });
+      blds.push({ m: b, s, i, details, roof, tank, bands, balconies });
       const sg = new THREE.Mesh(this.sgeo, this.smats[0]); group.add(sg); signs.push({ m: sg, s, i });
     }
     const props = [];
@@ -304,7 +305,8 @@ export class World {
     const pedestrianShirts = [0x2a6f4e, 0xb23a5a, 0x335c99, 0xd0a020, 0x6b4a8a, 0x8b5a35];
     for (const side of [-1, 1]) for(let i=0;i<3;i++) {
       const person = makePerson(pedestrianShirts[randInt(0, pedestrianShirts.length - 1)]);
-      person.scale.setScalar(rand(0.88, 1.02));
+      person.scale.setScalar(rand(0.88, 1.15));
+      if(i%2===0){const bag=new THREE.Mesh(this.bgeo,this.roofMat);bag.scale.set(.24,.32,.14);bag.position.set(0,.72,.18);person.add(bag);}
       person.position.set(side * rand(10.2, 11.9), 0.02, -(9+i*15+rand(0,5)));
       person.rotation.y = side < 0 ? 0 : Math.PI;
       group.add(person);
@@ -347,6 +349,7 @@ export class World {
       b.details.visible=b.m.visible;b.details.position.copy(b.m.position);
       b.roof.scale.set(d+.25,.32,13.2);b.roof.position.set(0,h/2+.16,0);
       b.tank.scale.set(2.1,1.5,2.5);b.tank.position.set(b.s*d*.22,h/2+1,2);
+      b.balconies.forEach((g,k)=>{g.visible=h>14&&k<Math.floor(h/5);g.position.set(-b.s*(d/2+.48),-h/2+4+k*3.2,(k%2?3:-3));});
       b.bands.forEach((m,k)=>{m.visible=h>12&&k<Math.floor(h/4);m.scale.set(.35,.22,11.7);m.position.set(-b.s*(d/2+.1),-h/2+(k+1)*h/6,0);});
     }
     for (const s of c.signs) {
@@ -389,7 +392,7 @@ export class World {
       ped.phase += dt * 5.2 * ped.pace;
       const walk = ped.mesh.userData.walkParts;
       if (walk) {
-        const swing = Math.sin(ped.phase) * 0.48;
+        const swing = Math.sin(ped.phase) * 0.48 * Math.abs(Math.cos(ped.phase*.18));
         if (walk.legs.length) { walk.legs[0].rotation.x = swing; walk.legs[1].rotation.x = -swing; }
         walk.arms[0].rotation.x = -swing * 0.65; walk.arms[1].rotation.x = swing * 0.65;
         walk.torso.rotation.z = Math.sin(ped.phase * 0.5) * 0.018;
@@ -397,7 +400,7 @@ export class World {
       ped.mesh.position.z = ped.baseZ + Math.sin(ped.phase * 0.18) * 2.1;
       ped.mesh.position.x = ped.baseX + roadCenterX(chunk.z+ped.mesh.position.z)-roadCenterX(chunk.z) + Math.sin(ped.phase * 0.11) * 0.18;
       ped.mesh.visible=!branchOpen(chunk.z+ped.mesh.position.z,ped.side,3);
-      ped.mesh.position.y = 0.02 + Math.abs(Math.sin(ped.phase)) * 0.035; ped.mesh.rotation.y = roadYaw(chunk.z+ped.mesh.position.z)+(Math.cos(ped.phase*.18)>0?Math.PI:0);
+      ped.mesh.position.y = 0.11 + Math.abs(Math.sin(ped.phase)) * 0.035; ped.mesh.rotation.y = roadYaw(chunk.z+ped.mesh.position.z)+(Math.cos(ped.phase*.18)>0?Math.PI:0);
     }
     for (const chunk of this.chunks) for (const w of (chunk.waiters || [])) {
       if (w.used) continue;
