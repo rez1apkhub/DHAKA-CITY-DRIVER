@@ -205,12 +205,13 @@ bindKeyboard(() => app.pause());
 audio.setEnabled(data.settings.sound); audio.setVolume(data.settings.volume); audio.setCityVolume(data.settings.cityVolume ?? 0.72); audio.setMotorVolume(data.settings.motorVolume ?? 0.22);
 
 applyControls();
+document.addEventListener('nativepause',()=>{releaseAll();if(app.game && app.screen==='game')app.pause();store.save();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){releaseAll();if(app.game && app.screen==='game')app.pause();store.save();}});
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();releaseAll();if(app.game && app.screen==='game')app.pause();app.toast('Graphics context lost. Reload if the display does not recover.','bad');});
 canvas.addEventListener('webglcontextrestored',()=>resize());
 app.go('menu'); resize(); requestAnimationFrame(loop);
 $('boot').remove();
-if (import.meta.env.PROD && 'serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register(import.meta.env.BASE_URL + 'sw.js').catch(() => {}));
+if (import.meta.env.PROD && location.hostname!=='appassets.androidplatform.net' && 'serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register(import.meta.env.BASE_URL + 'sw.js').catch(() => {}));
 window.__dhaka = app; // handy for debugging in the browser console
 
 audio.setMusicEnabled(data.settings.music);audio.setMusicVolume(data.settings.musicVolume);
