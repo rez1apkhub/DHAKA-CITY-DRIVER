@@ -132,7 +132,7 @@ export class DriveGame {
     </div>
     <div class="hud-stats">
       <div class="chip score-chip" title="Driving score">⭐ <b id="h-score">0</b> pts</div>
-      ${this.free ? '<div class="chip">🧍 <b id="h-passengers">0</b> rides</div><div class="chip">৳ <b id="h-earned">0</b></div>' : '<div class="chip" title="Battery">🔋 <b id="h-batt"></b></div><div class="chip" title="Satisfaction">😊 <b id="h-sat"></b></div><div class="chip" title="Fare">৳ <b id="h-fare"></b></div><div class="chip" title="Time">⏱ <b id="h-time"></b></div><div class="chip" title="Remaining">📍 <b id="h-rem"></b></div>'}
+      ${this.free ? '<div class="chip" title="Battery">🔋 <b id="h-batt"></b></div><div class="chip">🧍 <b id="h-passengers">0</b> rides</div><div class="chip">৳ <b id="h-earned">0</b></div>' : '<div class="chip" title="Battery">🔋 <b id="h-batt"></b></div><div class="chip" title="Satisfaction">😊 <b id="h-sat"></b></div><div class="chip" title="Fare">৳ <b id="h-fare"></b></div><div class="chip" title="Time">⏱ <b id="h-time"></b></div><div class="chip" title="Remaining">📍 <b id="h-rem"></b></div>'}
       ${this.free ? '<div class="chip">📏 <b id="h-rem">0 m</b></div><div class="chip">🕒 <b id="h-time">0:00</b></div>' : ''}
     </div>
     <canvas id="h-nav" class="road-nav" width="150" height="150" aria-label="Live road preview"></canvas><div class="advanced-status" id="h-advanced"></div><div class="rain-overlay" id="h-rain"></div><div id="h-msg" class="hud-msg"></div>
@@ -158,7 +158,7 @@ export class DriveGame {
     audio.stopCall(); audio.setHorn(false); this.hudEl.classList.remove('on'); this.hudEl.innerHTML = ''; audio.engine(false); audio.ambience(false); audio.music(false); releaseAll(); this.traffic.clear(); this.city3d.dispose();
   }
   fail(reason) { if (this.done) return; this.done = true; audio.setHorn(false); audio.engine(false); audio.music(false); audio.stopCall(); this.cb.onFail(reason, this.partial()); }
-  partial() { return { title: this.cfg.title, elapsed: this.elapsed, score: this.score, nearMisses: this.nearMisses, collisions: this.collisions, sat: Math.round(this.sat), battUsed: this.battStart - this.battery, fines: this.fines, kind: this.cfg.kind }; }
+  partial() { return { title: this.cfg.title, elapsed: this.elapsed, score: this.score, nearMisses: this.nearMisses, collisions: this.collisions, sat: Math.round(this.sat), battUsed: this.battStart - this.battery, paidFines:this.paidFines??0, fines: this.fines, kind: this.cfg.kind }; }
 
   update(dt) {
     dt = Math.min(dt, 0.05);
@@ -170,13 +170,13 @@ export class DriveGame {
       if(this.dialogOpen || this.phase!=='drive') p.speed=0;
       const live = this.phase === 'drive';
       const on = (k) => (live && !this.dialogOpen ? input[k] : 0);
-      const battOk = this.free || this.battery > 0;
+      const battOk = this.battery > 0;
       this.steer += ((on('left') - on('right')) - this.steer) * Math.min(1, 8 * dt);
       const previousSpeed=p.speed; const load=rideLoad(this.model.passenger.visible,this.passengerRoute?.trait??this.cfg.trait);
       const maxS = battOk ? st.maxSpeed * conditionFactor(this.condition) : 0;
       if (on('gas') && battOk && p.speed < maxS) p.speed = accelerate(p.speed,maxS,st.accel * conditionFactor(this.condition) * load.accel,dt);
       if (on('brake')) p.speed = p.speed > 0 ? Math.max(0, p.speed - st.brake * this.weather.grip * load.brake * dt) : Math.min(0, p.speed + st.brake * this.weather.grip * load.brake * dt);
-      if (on('rev') && !on('gas')) p.speed = p.speed > 0.3 ? Math.max(0, p.speed - st.brake * 0.8 * dt) : Math.max(-3.2, p.speed - st.accel * 0.6 * dt);
+      if (on('rev') && !on('gas') && battOk) p.speed = p.speed > 0.3 ? Math.max(0, p.speed - st.brake * 0.8 * dt) : Math.max(-3.2, p.speed - st.accel * 0.6 * dt);
       if (!on('gas') && !on('brake') && !on('rev')) p.speed -= Math.sign(p.speed) * Math.min(Math.abs(p.speed), 1.1 * dt);
       if (p.speed > maxS) p.speed = Math.max(maxS, p.speed - 4 * dt);
       const yr = this.steer * st.steer * clamp(p.speed / 3, -1, 1) * (1 - (0.45 * Math.abs(p.speed)) / st.maxSpeed);
@@ -211,9 +211,10 @@ export class DriveGame {
       if (!this.free && this.elapsed > this.expected) this.sat -= (this.cfg.trait === 'hurry' ? 0.3 : 0.12) * dt;
       this.sat = clamp(this.sat, 0, 100);
       // energy
-      if (!this.free && live) {
+      if (live) {
         const used = energyUsed(p.speed,dt,st.energyFactor,st.maxSpeed,load,!!on('gas'));
         this.battery = Math.max(0, this.battery - used);
+        if ((this.energySaveT=(this.energySaveT??0)+dt)>=5) {this.energySaveT=0;this.cb.onEnergy?.(this.battery);}
         if (this.battery <= 0 && Math.abs(p.speed) < 0.4) return this.fail('Battery depleted — the motor cut out.');
         if (this.battery < 12 && Math.floor(this.elapsed * 2) % 8 === 0 && this.msgT <= 0) this.msg('⚠ Battery low!');
       }
@@ -332,6 +333,7 @@ export class DriveGame {
     r.elapsed += dt;
     const notice=journeyNotice(this.p.z,r.startZ-r.meters,r.notices??={});
     if(notice){this.msg('Destination zone: stop at the red marker',2500);}
+    if(this.p.x>0.5&&this.p.x<ROAD_HALF+.4)r.sat=Math.max(0,r.sat-dt*1.4);
     r.sat = Math.min(r.sat, Math.max(0, 100 - (this.collisions-r.startCollisions) * (r.trait==='gentle'?20:12) - (this.fines-r.startFines) * 0.08));
     if (dropoffReady(this.p,r.startZ-r.meters)) this.stopT += dt; else this.stopT = 0;
     if(this.stopT>1){this.phase='dropoff';this.phaseT=0;this.p.speed=0;this.msg('যাত্রী নামছেন…',1800);return;}
@@ -340,13 +342,13 @@ export class DriveGame {
     if (this.phase==='dropoff') {
       const bonus = r.sat >= 90 && r.elapsed <= r.expected ? Math.round(r.fare * 0.12) : 0;
       const payout = Math.max(0, r.fare + bonus);
-      if (this.cb.onFarePaid) this.cb.onFarePaid(payout, r.destination.name,r.sat,this.collisions-r.startCollisions,(this.violations||0)-r.startViolations);
+      if (this.cb.onFarePaid) this.cb.onFarePaid(payout, r.destination.name,r.sat,this.collisions-r.startCollisions,(this.violations||0)-r.startViolations,r.destination.id,roadKm(this.origin,r.destination));
       this.phase='drive'; this.origin = r.destination; this.model.passenger.visible = false; this.passengerRoute = null; this.L = 1e9; this.stopT = 0;
       if (this.passengerMarker) { this.world.removeDestinationBeacon(this.passengerMarker); this.passengerMarker = null; }
       this.freeTrips++; this.refs.passengers.textContent = this.freeTrips; this.refs.earned.textContent = (Number(this.refs.earned.textContent) || 0) + payout;
       this.refs.near.textContent = `যাত্রী পৌঁছে গেছে • ৳${payout} আয়`; this.msg(`গন্তব্যে পৌঁছেছেন! ভাড়া ৳${payout} পেয়েছেন 🎉`, 3200); return;
     }
-    if (r.elapsed > r.expected * (r.trait==='hurry'?1.35:1.8)) r.sat = Math.max(0, r.sat - dt * 2); if (r.sat <= 0 && Math.abs(this.p.speed)<.35) { if (r.sat <= 0) { this.model.passenger.visible = false; this.passengerRoute = null; this.L = 1e9; if (this.passengerMarker) { this.world.removeDestinationBeacon(this.passengerMarker); this.passengerMarker = null; } this.msg('যাত্রী বিরক্ত হয়ে নেমে গেছেন!'); } }
+    if (r.elapsed > r.expected * (r.trait==='hurry'?1.35:1.8)) r.sat = Math.max(0, r.sat - dt * 2); if (r.sat <= 0 && Math.abs(this.p.speed)<.35) { if (r.sat <= 0) { this.model.passenger.visible = false; this.passengerRoute = null; this.L = 1e9; this.stopT=0; this.cb.onUnsafeDriving?.(); if (this.passengerMarker) { this.world.removeDestinationBeacon(this.passengerMarker); this.passengerMarker = null; } this.msg('যাত্রী বিরক্ত হয়ে নেমে গেছেন!'); } }
   }
   reactPassenger(kind) {
     const e=reactionEvent(kind,this.elapsed,(kind==='accident' && this.reactionPose?.kind!=='accident')?-Infinity:(this.lastReaction??-Infinity),this.model.passenger.visible && this.phase==='drive' && !this.dialogOpen);
@@ -361,10 +363,10 @@ export class DriveGame {
     if (kind === 'pothole') {
       if (this.potCd > 0) return; this.potCd = 0.6; this.condition = wear(this.condition, 0.6 * st.bump); this.cb.onDamage?.(this.condition); this.p.speed *= 0.7; this.shake = 0.5 * st.bump; this.sat -= 3 * st.bump * tm; audio.tone(80, 0.15, 'sine', 0.25); this.msg('Pothole!'); return;
     }
-    if (kind === 'ped') { this.hitCd = 1; this.reactPassenger(impactReaction(rel,kind)); this.condition = wear(this.condition, 3); this.cb.onDamage?.(this.condition); this.collisions++; this.sat -= 25 * tm; const a=this.cb.onPedestrianHit(rel); this.p.speed = 0; this.shake = 0.8; audio.crash(); this.cb.toast(`${a.name} accident! Medical −৳${a.paid} · Debt ৳${a.debt}`, 'bad'); this.msg(`Pedestrian accident • compensation ৳${a.fine}`, 4500); return; }
+    if (kind === 'ped') { if(this.hitCd>0)return; this.hitCd = 1; this.reactPassenger(impactReaction(rel,kind)); this.condition = wear(this.condition, 3); this.cb.onDamage?.(this.condition); this.collisions++; this.sat -= 25 * tm; const a=this.cb.onPedestrianHit(rel); this.p.speed = 0; this.shake = 0.8; audio.crash(); this.cb.toast(`${a.name} accident! Medical −৳${a.paid} · Debt ৳${a.debt}`, 'bad'); this.msg(`Pedestrian accident • compensation ৳${a.fine}`, 4500); return; }
     if (this.hitCd > 0 || rel < 1.2) return;
     this.hitCd = 1.0; this.reactPassenger(impactReaction(rel,kind)); this.collisions++; this.cb.onUnsafeDriving?.(); this.condition = wear(this.condition, rel * 0.7); this.cb.onDamage?.(this.condition);
-    const fine = Math.round(8 + rel * 1.5); this.fines += fine; this.sat -= (5 + rel * 1.2) * tm * st.bump;
+    const fine = Math.round(8 + rel * 1.5); this.fines += fine; this.paidFines=(this.paidFines??0)+(this.cb.onCollisionFine?.(fine)??0); this.sat -= (5 + rel * 1.2) * tm * st.bump;
     this.p.speed *= 0.35; this.shake = Math.min(1, 0.3 + rel * 0.08) * st.bump; audio.crash();
     this.cb.toast(`${kind === 'barrier' ? 'Hit the median' : 'Collision'}! −৳${fine}`, 'bad'); this.msg('💥 Collision!');
   }
@@ -446,7 +448,7 @@ export class DriveGame {
     const reactionEl=this.$('h-reaction');
     if(reactionEl){reactionEl.textContent=this.model.passenger.visible && this.elapsed<(this.reactionCaptionUntil??0)?this.reactionCaption:'';reactionEl.hidden=!reactionEl.textContent;}
     r.time.textContent = this.limit ? fmtTime(this.limit - this.elapsed) : fmtTime(this.elapsed);
-    if (this.free) { if (this.passengerRoute) { const left = Math.max(0, this.passengerRoute.meters - (this.passengerRoute.startZ - p.z)); r.rem.textContent = Math.round(left) + ' m'; r.near.textContent = `গন্তব্য: ${this.passengerRoute.destination.name} • ${Math.round(left)}m • ${urgency(this.passengerRoute.elapsed,this.passengerRoute.expected)}s bonus`; } else { r.rem.textContent = Math.round(-p.z) + ' m'; if (this.msgT <= 0) r.near.textContent = `${this.origin.name} • বাম পাশে যাত্রী খুঁজুন`; } return; }
+    if (this.free) { r.batt.textContent=Math.round(this.battery)+"%";r.batt.parentElement.classList.toggle("warn",this.battery<15); if (this.passengerRoute) { const left = Math.max(0, this.passengerRoute.meters - (this.passengerRoute.startZ - p.z)); r.rem.textContent = Math.round(left) + ' m'; r.near.textContent = `গন্তব্য: ${this.passengerRoute.destination.name} • ${Math.round(left)}m • ${urgency(this.passengerRoute.elapsed,this.passengerRoute.expected)}s bonus`; } else { r.rem.textContent = Math.round(-p.z) + ' m'; if (this.msgT <= 0) r.near.textContent = `${this.origin.name} • বাম পাশে যাত্রী খুঁজুন`; } return; }
     r.batt.textContent = Math.round(this.battery) + '%'; r.sat.textContent = Math.round(this.sat) + '%'; r.fare.textContent = this.cfg.fare ?? this.cfg.reward ?? 0;
     const rem = Math.max(0, this.L + p.z); r.rem.textContent = Math.round(rem) + ' m';
     const prog = clamp(-p.z / this.L, 0, 1); r.prog.style.width = prog * 100 + '%';
@@ -462,7 +464,7 @@ export class DriveGame {
     const r = { violations:this.violations||0, kind: this.cfg.kind, score: this.score, nearMisses: this.nearMisses, title: this.cfg.title, pickup: this.cfg.pickup, dest: this.cfg.dest, id: this.cfg.id, elapsed: this.elapsed, sat: t.sat, collisions: this.collisions, fines: this.fines, battUsed: used, battery: this.battery, meters: this.L, objectives, allOk, fare: 0, tip: 0, reward: 0, payout: 0 };
     if (this.cfg.kind === 'ride') {
       r.fare = this.cfg.fare; r.tip = t.sat >= 90 ? Math.round(r.fare * 0.15) : t.sat >= 75 ? Math.round(r.fare * 0.05) : 0;
-      r.reward = allOk ? this.cfg.reward || 0 : 0; r.payout = Math.max(0, r.fare + r.tip - this.fines) + r.reward;
+      r.reward = allOk ? this.cfg.reward || 0 : 0; r.payout = Math.max(0, r.fare + r.tip) + r.reward;
     } else { r.reward = allOk ? this.cfg.reward : 0; r.payout = r.reward; }
     r.perfect = this.collisions === 0 && !this.violations && t.sat >= 90;
     this.cb.onFinish(r);

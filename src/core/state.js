@@ -59,6 +59,7 @@ class Store {
   accident(speed) { const a=medicalCharge(this.data,speed); dailySafety(this.data.medical,true); this.logTx(-a.paid,`Pedestrian medical compensation (${a.name})`); this.save(); return a; }
   safeRide(collisions,violations=0) { const unsafe=collisions+violations; const bonus=safeTrip(this.data.medical,unsafe); const daily=dailySafety(this.data.medical,!!unsafe); if(bonus)this.earn(bonus,"Safe driving bonus"); if(daily)this.earn(daily,"Safe driver of the day"); this.save(); return bonus+daily; }
   unsafe(){this.data.medical.streak=0;dailySafety(this.data.medical,true);this.save();}
+  collisionFine(fine){const amount=Math.max(0,Math.round(fine));const paid=Math.min(this.data.wallet,amount);this.data.wallet-=paid;this.data.medical.trafficDebt+=amount-paid;this.logTx(-paid,"Collision fine");this.save();return paid;}
   redLight(){const paid=chargeSignal(this.data);this.logTx(-paid,"Red light violation");this.save();return paid;}
   repayMedical(){const paid=manualRepayment(this.data);if(paid)this.logTx(-paid,"Manual medical repayment");this.save();return paid;}
   spend(n, reason) {

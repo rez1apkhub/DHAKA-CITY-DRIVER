@@ -60,11 +60,11 @@ const app = {
     setTimeout(() => t.remove(), 2600); while ($('toasts').children.length > 3) $('toasts').firstChild.remove();
   },
   /* --- shared launch/teardown --- */
-  clearGame() { if (this.game) { if (this.mode === "drive") { data.condition = this.game.condition; store.save(); } this.game.dispose(); this.game = null; } },
+  clearGame() { if (this.game) { if (this.mode === "drive") { data.condition = this.game.condition; data.battery=this.game.battery; store.save(); } this.game.dispose(); this.game = null; } },
   launch(cfg) {
-    if (cfg.kind !== 'free' && data.battery < 5) { this.toast('Battery too low — recharge in the Garage', 'bad'); return this.go('garage', { tab: 'charge' }); }
+    if (data.battery < 5) { this.toast('Battery too low — recharge in the Garage', 'bad'); return this.go('garage', { tab: 'charge' }); }
     this.clearGame(); this.lastCfg = cfg; this.mode = 'drive'; uiEl.innerHTML = ''; uiEl.classList.add('hidden'); engine.idle = false;
-    const cb = { onPedestrianHit: (speed) => store.accident(speed), onUnsafeDriving: () => store.unsafe(), onRedLight: () => store.redLight(), onDamage: (condition) => {data.condition=condition;store.save();}, toast: (m, k) => this.toast(m, k), onPause: () => this.pause(), onFinish: (r) => this.finishRide(r), onFail: (reason, part) => this.failRide(reason, part), onFarePaid: (amount, destination,sat,collisions,violations) => { if (amount > 0) { store.earn(amount, `Roadside passenger: ${destination}`); data.stats.rides++; store.safeRide(collisions,violations); data.stats.reputation=reputationAfter(data.stats.reputation,sat,collisions); store.save(); audio.coin(); this.toast(`যাত্রা সম্পন্ন! +৳${amount}`, 'good'); } } };
+    const cb = { onEnergy: (battery)=>{data.battery=battery;store.save();}, onCollisionFine: (fine)=>store.collisionFine(fine), onPedestrianHit: (speed) => store.accident(speed), onUnsafeDriving: () => store.unsafe(), onRedLight: () => store.redLight(), onDamage: (condition) => {data.condition=condition;store.save();}, toast: (m, k) => this.toast(m, k), onPause: () => this.pause(), onFinish: (r) => this.finishRide(r), onFail: (reason, part) => this.failRide(reason, part), onFarePaid: (amount, destination,sat,collisions,violations,placeId,km) => { if (amount > 0) { store.earn(amount, `Roadside passenger: ${destination}`); data.stats.rides++; data.stats.km+=km; if(placeId&&!data.stats.places.includes(placeId))data.stats.places.push(placeId); if(!collisions&&!violations&&sat>=90)data.stats.perfect++; store.safeRide(collisions,violations); store.checkAchievements(); data.stats.reputation=reputationAfter(data.stats.reputation,sat,collisions); store.save(); audio.coin(); this.toast(`যাত্রা সম্পন্ন! +৳${amount}`, 'good'); } } };
     try {
       const nextGame = new DriveGame(data, cfg, cb, hudEl);
       this.screen = "game"; this.game = nextGame; engine.active = nextGame; resize();
@@ -84,7 +84,7 @@ const app = {
   resume() { if (!this.game) return; this.game.setPaused(false); this.screen = 'game'; uiEl.innerHTML = ''; uiEl.classList.add('hidden'); },
   settleTrip(battery, collisions, fines) {
     if (battery !== undefined) data.battery = Math.max(0, Math.min(100, Math.round(battery)));
-    if(collisions) {data.medical.streak=0;} data.stats.collisions += collisions; const paid = Math.min(data.wallet, fines || 0); if (paid > 0) store.spend(paid, 'Collision fines'); store.save(); return paid;
+    if(collisions) {data.medical.streak=0;} data.stats.collisions += collisions; const paid = 0; store.save(); return paid;
   },
   finishRide(r) {
     this.clearGame(); const c = this.lastCfg;
@@ -98,13 +98,13 @@ const app = {
     this.newAch = store.checkAchievements(); store.save(); this.result = r; this.mode = 'menu'; this.go('result');
   },
   failRide(reason, part) {
-    this.clearGame(); const g = part; const paid = this.settleTrip(this.lastBattery(g), g.collisions, g.fines);
-    this.failReason = reason; this.failInfo = { collisions: g.collisions, paid, elapsed: g.elapsed }; this.mode = 'menu'; this.go('gameover');
+    this.clearGame(); const g = part; const paid = this.settleTrip(data.battery, g.collisions, g.fines);
+    this.failReason = reason; this.failInfo = { collisions: g.collisions, paid:g.paidFines??0, elapsed: g.elapsed }; this.mode = 'menu'; this.go('gameover');
   },
   lastBattery(p) { return this.lastCfg.kind === 'free' ? undefined : data.battery - p.battUsed; },
   quit() {
     if (this.mode === 'police') { this.clearGame(); this.mode = 'menu'; return this.go('police'); }
-    const g = this.game, p = g.partial(), b = g.free ? undefined : g.battery; this.clearGame(); this.settleTrip(b, p.collisions, p.fines); this.mode = 'menu'; this.go('menu');
+    const g = this.game, p = g.partial(), b = g.battery; this.clearGame(); this.settleTrip(b, p.collisions, p.fines); this.mode = 'menu'; this.go('menu');
   },
   /* --- ride setup --- */
   makeCfg(pickup, dest, extra) { const km = roadKm(pickup, dest); return { kind: 'ride', pickup, dest, meters: gameMeters(km), km, diff: this.setup.diff, tod: this.setup.tod, ...extra }; },
