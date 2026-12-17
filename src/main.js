@@ -63,7 +63,7 @@ const app = {
   launch(cfg) {
     if (cfg.kind !== 'free' && data.battery < 5) { this.toast('Battery too low — recharge in the Garage', 'bad'); return this.go('garage', { tab: 'charge' }); }
     this.clearGame(); this.lastCfg = cfg; this.mode = 'drive'; uiEl.innerHTML = ''; uiEl.classList.add('hidden'); engine.idle = false;
-    const cb = { onPedestrianHit: (speed) => store.accident(speed), onUnsafeDriving: () => {data.medical.streak=0;store.save();}, toast: (m, k) => this.toast(m, k), onPause: () => this.pause(), onFinish: (r) => this.finishRide(r), onFail: (reason, part) => this.failRide(reason, part), onFarePaid: (amount, destination,sat,collisions) => { if (amount > 0) { store.earn(amount, `Roadside passenger: ${destination}`); data.stats.rides++; store.safeRide(collisions); data.stats.reputation=reputationAfter(data.stats.reputation,sat,collisions); store.save(); audio.coin(); this.toast(`যাত্রা সম্পন্ন! +৳${amount}`, 'good'); } } };
+    const cb = { onPedestrianHit: (speed) => store.accident(speed), onUnsafeDriving: () => store.unsafe(), onRedLight: () => store.redLight(), onDamage: (condition) => {data.condition=condition;store.save();}, toast: (m, k) => this.toast(m, k), onPause: () => this.pause(), onFinish: (r) => this.finishRide(r), onFail: (reason, part) => this.failRide(reason, part), onFarePaid: (amount, destination,sat,collisions,violations) => { if (amount > 0) { store.earn(amount, `Roadside passenger: ${destination}`); data.stats.rides++; store.safeRide(collisions,violations); data.stats.reputation=reputationAfter(data.stats.reputation,sat,collisions); store.save(); audio.coin(); this.toast(`যাত্রা সম্পন্ন! +৳${amount}`, 'good'); } } };
     try {
       const nextGame = new DriveGame(data, cfg, cb, hudEl);
       this.screen = "game"; this.game = nextGame; engine.active = nextGame; resize();
@@ -93,7 +93,7 @@ const app = {
     if (r.allOk && c.kind === 'ride' && c.id) data.missionsDone[c.id] = true;
     if (r.allOk && c.kind === 'challenge') data.challengesDone[c.id] = true;
     if (r.payout > 0) { store.earn(r.payout, (c.kind === 'ride' ? 'Ride: ' : 'Challenge: ') + c.title); audio.coin(); }
-    if(c.kind==='ride') store.safeRide(r.collisions);
+    if(c.kind==='ride') store.safeRide(r.collisions,r.violations);
     this.newAch = store.checkAchievements(); store.save(); this.result = r; this.mode = 'menu'; this.go('result');
   },
   failRide(reason, part) {
@@ -141,7 +141,9 @@ const A = {
     else { app.toast('The passenger walked away.', 'bad'); app.go('modes'); }
   },
   rejectRide: () => { app.toast('Ride rejected.'); app.go('modes'); },
+  repayMedical: () => {const paid=store.repayMedical();app.toast(`Medical debt paid: ৳${paid}`);app.render();},
   buyUp: (el) => {
+    if(data.medical.debt>0){app.toast("Repay medical debt before performance upgrades", "bad");return;}
     const k = el.dataset.v, l = data.upgrades[k]; if (l >= UPGRADES[k].max) return;
     if (store.spend(upgradeCost(k, l), 'Upgrade: ' + UPGRADES[k].name)) { data.upgrades[k]++; store.save(); app.garage.refresh(data); audio.coin(); store.checkAchievements().forEach((a) => app.toast('🎖 ' + a, 'good')); } else app.toast('Not enough money', 'bad');
     app.render();
