@@ -1,3 +1,4 @@
+import { districtContains } from '../core/shyamoliDistrict.js';
 import { trackPose } from '../core/livingCity.js';
 import * as THREE from 'three';
 // Original procedural scenery; no external models or network requests.
@@ -36,16 +37,16 @@ export class City3D {
     for(let i=0;i<count;i++){const m=new THREE.Mesh(pg,pm);m.rotation.x=-Math.PI/2;m.scale.set(.55+(i%3)*.3,1.1+(i%4)*.45,1);this.root.add(m);this.puddles.push(m);}
   }
   box(g,x,y,z,w,h,d,color){if(!this.mats.has(color))this.mats.set(color,new THREE.MeshStandardMaterial({color,roughness:.78}));const m=new THREE.Mesh(this.geo,this.mats.get(color));m.position.set(x,y,z);m.scale.set(w,h,d);g.add(m);return m;}
-  update(z,dt,rain){
+  update(z,dt,rain,district=null){
     this.time+=dt;const snap=Math.round(z/12)*12;
-    this.sections.forEach((g,i)=>{const p=snap+84-i*12;const pose=trackPose(this.center,p,12);g.position.set(pose.x,0,p);g.rotation.y=pose.yaw;g.scale.z=pose.length/12+.025;});
+    this.sections.forEach((g,i)=>{const p=snap+84-i*12;const pose=trackPose(this.center,p,12);g.position.set(pose.x,0,p);g.rotation.y=pose.yaw;g.scale.z=pose.length/12+.025;g.visible=!districtContains(district,p,7);});
     // Absolute world motion; recycle only outside the visible corridor.
     if(this.trainZ===undefined)this.trainZ=z+105;
     this.trainZ-=dt*13;
     if(this.trainZ<z-240)this.trainZ=z+105;
     if(this.trainZ>z+250)this.trainZ=z+105;
     this.cars.forEach((car,i)=>{const p=this.trainZ+i*12;const pose=trackPose(this.center,p,12);car.position.set(pose.x,0,p);car.rotation.y=pose.yaw;});
-    this.train.visible=this.trainZ>snap-150&&this.trainZ+24<snap+78;
+    this.train.visible=this.trainZ>snap-150&&this.trainZ+24<snap+78&&!this.cars.some((_,i)=>districtContains(district,this.trainZ+i*12,14));
     this.puddles.forEach((m,i)=>{const p=snap+25-i*9;m.position.set(this.center(p)+(i%2?1:-1)*(7.2+(i%3)*.25),.035,p);m.visible=!!rain;});
   }
   dispose(){const geometries=new Set(),materials=new Set();this.root.traverse(o=>{if(o.geometry)geometries.add(o.geometry);if(o.material)materials.add(o.material);});geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());this.root.removeFromParent();}

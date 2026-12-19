@@ -15,7 +15,7 @@ const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness
 export function makePerson(shirt = 0x2a6f4e, legs = true) {
   // Reusable low-poly human with more natural proportions, layered clothing and articulated limbs.
   const g = new THREE.Group();
-  const skin = std(0xb97850, { roughness: 0.9 });
+  const skin = std([0xb97850,0x98613e,0xc48c66,0xa87452][Math.abs(shirt)%4], { roughness: 0.9 });
   const cloth = std(shirt, { roughness: 0.94 });
   const trouser = std(0x292d35, { roughness: 0.98 });
   const shoeMat = std(0x211d1a, { roughness: 0.95 });
@@ -65,7 +65,7 @@ export function buildRickshaw() {
     body: std(0x1236b8, { metalness: 0.35, roughness: 0.35 }),
     seat: std(0xe0701f, { map: seatTex(), roughness: 0.7 }),
     fringe: std(0x8cf03a, { map: fringeTex(), transparent: true, alphaTest: 0.4, side: THREE.DoubleSide }),
-    roofTop: std(0x14215a, { roughness: 0.6 }),
+    roofTop: std(0x75c932, { roughness: 0.6 }),
     chrome: std(0xcfd6dc, { metalness: 0.7, roughness: 0.35 }),
     black: std(0x111111, { roughness: 0.9 }),
     glass: std(0xdff5ff, { transparent: true, opacity: 0.055, roughness: 0.015, metalness: 0, depthWrite: false, side: THREE.DoubleSide }),
@@ -87,6 +87,9 @@ export function buildRickshaw() {
     add(root, part(box(0.05, 1.3, 0.05), m.body), s * 0.55, 1.2, 0.25);
     const ap = add(root, part(box(0.05, 1.35, 0.05), m.body), s * 0.5, 1.2, -0.8); ap.rotation.x = 0.25;
     add(root, part(box(0.04, 0.38, 0.9), m.chrome), s * 0.58, 0.64, 0.45);
+    add(root,part(box(.065,.44,1.22),std(0xf1f3ef,{metalness:.3})),s*.57,.53,.4);
+    add(root,part(box(.045,.095,1.24),m.body),s*.62,.77,.4);
+    for(const z of [.05,.7]){const strap=add(root,new THREE.Mesh(new THREE.TorusGeometry(.068,.014,8,16),m.spring),s*.41,1.7,z);strap.rotation.y=Math.PI/2;}
   }
   // Traditional painted rear panel and ornamental floral medallions.
   const painted=add(root,part(box(1.04,.48,.045),std(0x167448)),0,.94,1.16);
@@ -97,17 +100,6 @@ export function buildRickshaw() {
   // roof (layered) + fringe + flowers + carpet
   add(root, part(box(1.32, 0.05, 2.15), m.body), 0, 1.9, 0.12);
   add(root, part(box(1.2, 0.07, 2.0), m.roofTop), 0, 1.95, 0.12);
-  // Keep the front roof edge clean: no green hanging fringe across the windscreen.
-  for (const s of [-1, 1]) { const sf = add(root, part(new THREE.PlaneGeometry(2.1, 0.2), m.fringe), s * 0.67, 1.78, 0.12); sf.rotation.y = Math.PI / 2; }
-  const flowerCols = [0xe8202a, 0xffd23a, 0xff5fa8, 0xe8202a, 0xffd23a, 0xff5fa8, 0xe8202a];
-  flowerCols.forEach((c, i) => {
-    const f = add(root, part(cyl(0.085, 0.03, 10), std(c)), -0.5 + i * 0.167, 2.0, -0.9 + (i % 2) * 0.1);
-    add(f, part(cyl(0.035, 0.04, 8), std(i % 2 ? 0xe8202a : 0xffd23a)), 0, 0.02, 0);
-  });
-  const carpet = add(root, part(new THREE.PlaneGeometry(0.75, 1.1), std(0xffffff, { map: carpetTex(), side: THREE.DoubleSide })), -0.38, 2.0, 0.55);
-  carpet.rotation.x = -Math.PI / 2; carpet.rotation.z = 0.2;
-  const carpetSide = add(root, part(new THREE.PlaneGeometry(0.5, 0.9), std(0xffffff, { map: carpetTex(), side: THREE.DoubleSide })), -0.7, 1.62, 0.55);
-  carpetSide.rotation.y = Math.PI / 2;
   // bench
   add(root, part(box(1.0, 0.14, 0.55), m.seat), 0, 0.64, 0.58);
   add(root, part(box(1.0, 0.55, 0.1), m.seat), 0, 0.98, 0.88);
@@ -197,7 +189,7 @@ export function buildRickshaw() {
       const ch = c.acc.includes('chrome');
       m.chrome.color.setHex(ch ? 0xffffff : 0xcfd6dc); m.chrome.metalness = ch ? 1 : 0.7; m.chrome.roughness = ch ? 0.08 : 0.35;
       spot.intensity = 0; model.lightLevel = u.lighting;
-      sideLamps.visible = u.lighting >= 3; stripes.visible = u.speed >= 3; battLED.visible = u.battery >= 3;
+      sideLamps.visible = u.lighting >= 3; stripes.visible = u.speed >= 3 || data.career?.active==="premium"; battLED.visible = u.battery >= 3 || data.career?.active==="premium";
       caliper.visible = u.brake >= 2;
       grips.forEach((g) => g.material.color.setHex(u.steering >= 3 ? 0xc99a14 : 0x111111));
       springs.forEach((s) => { s.scale.set(1 + 0.18 * u.suspension, 1, 1 + 0.18 * u.suspension); s.material.color.setHex(u.suspension >= 3 ? 0xff4a2a : 0xf2c230); });

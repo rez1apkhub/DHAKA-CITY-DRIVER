@@ -1,0 +1,54 @@
+import { SHYAMOLI_PLACES } from '../data/shyamoli.js';
+import { branchOpen } from './junctions.js';
+import { roundZ } from './roundabout.js';
+import { center } from './roadplay.js';
+const slope=23/62+9/32;
+const civic=new Set(['park','university','hospital','cinema','mall','tower','office']);
+const size = p => p.type==='park'?{length:24,depth:18,height:0}:p.type==='tower'?{length:14,depth:11,height:24}:p.type==='mall'?{length:15,depth:12,height:13}:p.type==='cinema'?{length:13,depth:10,height:7}:p.type==='university'||p.type==='hospital'?{length:14,depth:10,height:18}:p.type==='office'?{length:12,depth:9,height:15}:p.type==='atm'?{length:5,depth:2.8,height:3.4}:{length:8,depth:3.1,height:4.6};
+export const districtSelection=(a,b,z,meters,nearby=[])=>{
+ if(a?.id==='shyamoli')return {anchor:z,direction:-1};
+ if(b?.id==='shyamoli')return {anchor:z-meters,direction:1};
+ const hit=nearby.find(v=>v.l.id==='shyamoli');
+ return hit?{anchor:z-hit.t*meters,direction:-1}:null;
+};
+export function makeShyamoliLayout(anchor,direction=-1){
+ const sign=direction<0?-1:1;
+ const clear=(z,side,len)=>!branchOpen(z,side,len/2+3)&&(side>0||Math.abs(z-roundZ(z))>len/2+11);
+ const bridge=SHYAMOLI_PLACES.find(p=>p.type==='bridge');
+ let bd=19;
+ while(!clear(anchor+bd*sign,1,27)||branchOpen(anchor+bd*sign,-1,17))bd++;
+ const bz=anchor+bd*sign;
+ const places=[{...bridge,z:bz,side:0,length:27,depth:0,height:7.5,front:0,x:center(bz)}];
+ // Park and civic landmarks on the wide eastern strip. Smaller facades on both sides.
+ const main=SHYAMOLI_PLACES.filter(p=>civic.has(p.type));
+ const retail=SHYAMOLI_PLACES.filter(p=>!civic.has(p.type)&&p.type!=='bridge');
+ const cursors={[-1]:bd+17,[1]:bd+17};
+ const place=(p,side)=>{
+   const s=size(p);let d=cursors[side]+s.length/2;
+   while(!clear(anchor+d*sign,side,s.length))d++;
+   const z=anchor+d*sign;
+   const front=13.0+slope*s.length/2+.6;
+   places.push({...p,...s,z,side,front,x:center(z)+side*(front+s.depth/2)});
+   cursors[side]=d+s.length/2+3;
+ };
+ // Interleave institutions with shops so the district is not a row of identical towers.
+ let li=0;
+ for(let i=0;i<retail.length;i++){
+   if(i%5===0&&li<main.length)place(main[li++],1);
+   const side=i%2===0?-1:1;place(retail[i],side);
+ }
+ while(li<main.length)place(main[li++],1);
+ const min=Math.min(anchor,...places.map(p=>p.z-p.length/2))-5;
+ const max=Math.max(anchor,...places.map(p=>p.z+p.length/2))+5;
+ return {anchor,direction:sign,places,min,max};
+}
+export const districtContains=(layout,z,margin=0)=>!!layout&&z>=layout.min-margin&&z<=layout.max+margin;
+export function districtOccupies(layout,z,side,margin=0){
+ return !!layout&&layout.places.some(p=>(p.side===side||p.side===0)&&Math.abs(p.z-z)<=p.length/2+margin);
+}
+export function nearestDistrictPlace(layout,z,offset=0,maxDistance=34){
+ if(!layout)return null;
+ let best=null,d=maxDistance;
+ for(const p of layout.places){const dist=Math.hypot(p.z-z,p.x-center(z)-offset);if(dist<d){d=dist;best=p;}}
+ return best;
+}

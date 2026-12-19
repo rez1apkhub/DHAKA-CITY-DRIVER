@@ -1,3 +1,4 @@
+import {careerXP} from './career41.js';
 import {dailySafety,manualRepayment,chargeSignal} from './safetyCareer.js';
 import {medicalCharge,debtPayment,safeTrip} from './medical.js';
 // Persistent player state (localStorage) with safe fallbacks when storage is unavailable.
@@ -8,14 +9,15 @@ import { CUSTOMS } from '../data/vehicleData.js';
 const KEY = 'dhaka-traffic-save-v1';
 
 const defaults = () => ({
+  career: {xp:0,owned:["rickshaw"],active:"rickshaw"},
   name: 'Driver',
   wallet: 500,
   medical: { debt:0,total:0,count:0,streak:0,history:[], day:"",dayTrips:0,dayUnsafe:false,dayAward:false,trafficDebt:0,redLights:0 },
   battery: 100, condition: 100,
   stats: { reputation: 75, rides: 0, earned: 0, collisions: 0, perfect: 0, km: 0, places: [] },
   upgrades: { motor: 0, battery: 0, speed: 0, brake: 0, suspension: 0, steering: 0, lighting: 0 },
-  custom: { body: 'blue', seat: 'orange', roof: 'green', acc: [] },
-  owned: ['body:blue', 'seat:orange', 'roof:green'],
+  custom: { body: 'lime', seat: 'black', roof: 'green', acc: [] },
+  owned: ['body:blue', 'seat:orange', 'body:lime', 'seat:black', 'roof:green'],
   missionsDone: {},
   challengesDone: {},
   achievements: {},
@@ -40,6 +42,8 @@ class Store {
   constructor() {
     this.data = defaults();
     try { const raw = localStorage.getItem(KEY); if (raw) merge(this.data, JSON.parse(raw)); } catch (e) { console.warn('Save load failed', e); }
+    if(this.data.custom.body==="blue"&&this.data.custom.seat==="orange"){this.data.custom.body="lime";this.data.custom.seat="black";for(const k of ["body:lime","seat:black"])if(!this.data.owned.includes(k))this.data.owned.push(k);}
+    if(this.data.settings.cam==="side")this.data.settings.cam="driver";
     this.listeners = [];
   }
   save() { try { localStorage.setItem(KEY, JSON.stringify(this.data)); } catch (e) { /* private mode: progress will not persist */ } this.listeners.forEach((f) => f(this.data)); }
@@ -54,10 +58,10 @@ class Store {
     this.data.wallet += n; this.data.stats.earned += n;
     const k = todayKey(); this.data.daily[k] = (this.data.daily[k] || 0) + n;
     const keys = Object.keys(this.data.daily).sort(); while (keys.length > 14) delete this.data.daily[keys.shift()];
-    this.logTx(n, reason); const paid=debtPayment(this.data.medical.debt,n); if(paid){this.data.wallet-=paid;this.data.medical.debt-=paid;this.logTx(-paid,"Medical debt repayment");} const trafficPaid=Math.min(this.data.medical.trafficDebt,Math.max(0,Math.ceil(n*.3)-paid)); if(trafficPaid){this.data.wallet-=trafficPaid;this.data.medical.trafficDebt-=trafficPaid;this.logTx(-trafficPaid,"Traffic fine repayment");} this.save();
+    this.logTx(n, reason); const paid=debtPayment(this.data.medical.debt,n); if(paid){this.data.wallet-=paid;this.data.medical.debt-=paid;this.logTx(-paid,"Medical debt repayment");} const trafficPaid=Math.min(this.data.medical.trafficDebt,Math.max(0,Math.ceil(n*.15)-paid)); if(trafficPaid){this.data.wallet-=trafficPaid;this.data.medical.trafficDebt-=trafficPaid;this.logTx(-trafficPaid,"Traffic fine repayment");} this.save();
   }
   accident(speed) { const a=medicalCharge(this.data,speed); dailySafety(this.data.medical,true); this.logTx(-a.paid,`Pedestrian medical compensation (${a.name})`); this.save(); return a; }
-  safeRide(collisions,violations=0) { const unsafe=collisions+violations; const bonus=safeTrip(this.data.medical,unsafe); const daily=dailySafety(this.data.medical,!!unsafe); if(bonus)this.earn(bonus,"Safe driving bonus"); if(daily)this.earn(daily,"Safe driver of the day"); this.save(); return bonus+daily; }
+  safeRide(collisions,violations=0,sat=100) { this.data.career.xp+=careerXP(sat,collisions,violations); const unsafe=collisions+violations; const bonus=safeTrip(this.data.medical,unsafe); const daily=dailySafety(this.data.medical,!!unsafe); if(bonus)this.earn(bonus,"Safe driving bonus"); if(daily)this.earn(daily,"Safe driver of the day"); this.save(); return bonus+daily; }
   unsafe(){this.data.medical.streak=0;dailySafety(this.data.medical,true);this.save();}
   collisionFine(fine){const amount=Math.max(0,Math.round(fine));const paid=Math.min(this.data.wallet,amount);this.data.wallet-=paid;this.data.medical.trafficDebt+=amount-paid;this.logTx(-paid,"Collision fine");this.save();return paid;}
   redLight(){const paid=chargeSignal(this.data);this.logTx(-paid,"Red light violation");this.save();return paid;}

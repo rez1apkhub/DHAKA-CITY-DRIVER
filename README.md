@@ -207,3 +207,11 @@ See V38-STABILITY.md for changes and limitations.
 
 ## V39 release candidate
 See [V39-RELEASE.md](V39-RELEASE.md) for Android build and acceptance instructions.
+
+## V40 — Shyamoli district expansion
+See [V40-SHYAMOLI.md](V40-SHYAMOLI.md) for the full list, implementation scope and deployment/test notes.
+Choose Shyamoli for Free Ride and proceed along the main road to explore the new district.
+Both ZIP parts belong in the same repository root. Keep both workflows; the Android debug artifact is now DHAKA-TRAFFIC-V40-debug-apk.
+
+## V41 — Cockpit, energy stations and vehicle career
+See [V41-COCKPIT-CAREER.md](V41-COCKPIT-CAREER.md). V41 contains V40 and supersedes V39. Both parts must be extracted into one repository root; keep deploy.yml and android.yml. The Android Actions debug artifact name is DHAKA-TRAFFIC-V41-debug-apk.

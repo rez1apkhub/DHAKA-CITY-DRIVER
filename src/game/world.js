@@ -4,6 +4,8 @@ import * as THREE from 'three';
 import { roadTex, zebraTex, facadeTex, facadeLit, signTex, SIGN_COUNT, bannerTex } from './textures.js';
 import { rand, randInt, clamp, lerp } from '../core/util.js';
 import { safeFront } from '../core/roadSafety.js';
+import { Shyamoli3D } from './shyamoli3d.js';
+import { districtOccupies } from '../core/shyamoliDistrict.js';
 import { makePerson } from './rickshawModel.js';
 
 // ILLUSTRATIVE 3D scenery: a procedurally generated two-way Dhaka-style avenue (lanes, median, sidewalks,
@@ -83,7 +85,7 @@ function roadsideBoard(label, sub='') {
 
 export class World {
   constructor(scene, opts = {}) {
-    this.scene = scene; this.t = 0.5; this.night = 0;
+    this.scene = scene; this.quality=opts.quality; this.t = 0.5; this.night = 0;
     this.hemi = new THREE.HemisphereLight(0xffffff, 0x555566, 1); scene.add(this.hemi);
     this.sun = new THREE.DirectionalLight(0xffffff, 1.5); this.sun.position.set(30, 60, 20); scene.add(this.sun);
     scene.fog = new THREE.Fog(0x9fc8ff, 60, 240);
@@ -123,6 +125,7 @@ export class World {
     this.rain = new THREE.Points(rainGeo, new THREE.PointsMaterial({ color: 0xb8d8ee, size: 0.075, transparent: true, opacity: 0.0, depthWrite: false })); scene.add(this.rain);
     for (let i = 0; i < NCHUNK; i++) { const c = this.makeChunk(); this.chunks.push(c); scene.add(c.group); }
     this.busStops=Array.from({length:10},()=>{const b=roadsideBoard("BUS STOP","বাস স্টপ");scene.add(b);return b;});
+    this.shyamoli = new Shyamoli3D(scene,opts.quality);
     this.reset(0);
     this.markers = [];
   }
@@ -173,14 +176,19 @@ export class World {
         new THREE.MeshStandardMaterial({ color: 0x527a45, roughness: 1 }),
         new THREE.MeshStandardMaterial({ color: 0x294d31, roughness: 1 }),
       ];
-      // Irregular overlapping foliage clusters with natural silhouette and varied green tones.
-      for (let k = 0; k < 38; k++) {
-        const a = k * 2.39996, ring = 0.35 + (k % 4) * 0.19;
-        const leaf = new THREE.Mesh(new THREE.IcosahedronGeometry(0.52 + (k % 5) * 0.11, 1), leafMats[k % leafMats.length]);
-        leaf.position.set(Math.cos(a) * ring, 3.85 + Math.sin(k * 1.71) * 0.85, Math.sin(a) * ring * 0.78);
-        leaf.scale.set(1.12 + (k % 3) * 0.1, 0.82 + (k % 4) * 0.07, 0.92 + (k % 2) * 0.12);
-        leaf.rotation.set(Math.sin(k * 1.7) * 0.22, a, Math.cos(k * 0.9) * 0.18);
-        tree.add(leaf);
+      // Two canopy profiles (broad rain-tree and taller leafy street tree).
+      // Batch foliage into four instanced meshes to avoid dozens of draw calls per tree.
+      const tall=(i+(s>0?1:0))%2===0, count=this.quality==='low'?20:36;
+      const leafGeo=new THREE.IcosahedronGeometry(1,1), dummy=new THREE.Object3D();
+      for(let j=0;j<4;j++){
+        const n=Math.ceil((count-j)/4), batch=new THREE.InstancedMesh(leafGeo,leafMats[j],n);
+        for(let k=j,idx=0;k<count;k+=4,idx++){
+          const a=k*2.39996, ring=.35+(k%4)*.21, r=.54+(k%5)*.11;
+          dummy.position.set(Math.cos(a)*ring*(tall?.85:1.55),3.85+Math.sin(k*1.71)*(tall?1.05:.62),Math.sin(a)*ring*(tall?.8:1.2));
+          dummy.scale.set(r*(tall?.95:1.35),r*(tall?1.18:.8),r*(tall?.9:1.18));
+          dummy.rotation.set(Math.sin(k*1.7)*.22,a,Math.cos(k*.9)*.18);dummy.updateMatrix();batch.setMatrixAt(idx,dummy.matrix);
+        }
+        batch.instanceMatrix.needsUpdate=true;batch.computeBoundingSphere();tree.add(batch);
       }
       tree.scale.set(rand(.9,1.35),rand(.85,1.55),rand(.9,1.35)); tree.position.set(s * (ROAD_HALF + 2.5), 0, -25 - i * 30); group.add(tree); props.push(tree);
     }
@@ -303,11 +311,11 @@ export class World {
     // Sidewalk pedestrians: two per chunk, walking parallel to traffic so the
     // sidewalks feel occupied without placing every pedestrian in the road.
     const pedestrianShirts = [0x2a6f4e, 0xb23a5a, 0x335c99, 0xd0a020, 0x6b4a8a, 0x8b5a35];
-    for (const side of [-1, 1]) for(let i=0;i<3;i++) {
+    for (const side of [-1, 1]) for(let i=0;i<({low:4,medium:7,high:10}[this.quality]||7);i++) {
       const person = makePerson(pedestrianShirts[randInt(0, pedestrianShirts.length - 1)]);
       person.scale.setScalar(rand(0.88, 1.15));
       if(i%2===0){const bag=new THREE.Mesh(this.bgeo,this.roofMat);bag.scale.set(.24,.32,.14);bag.position.set(0,.72,.18);person.add(bag);}
-      person.position.set(side * rand(10.2, 11.9), 0.02, -(9+i*15+rand(0,5)));
+      person.position.set(side * rand(10.2, 11.9), 0.02, -(5+i*5.2+rand(0,2)));
       person.rotation.y = side < 0 ? 0 : Math.PI;
       group.add(person);
       pedestrians.push({ mesh: person, phase: rand(0, Math.PI * 2), baseX: person.position.x, baseZ: person.position.z, side, pace: rand(0.7, 1.15) });
@@ -359,6 +367,28 @@ export class World {
       s.m.rotation.y = s.s < 0 ? Math.PI / 2 : -Math.PI / 2;
       s.m.visible=s.s<0||!branchOpen(z+sz,s.s,10);
     }
+    this.applyDistrict(c);
+  }
+  setShyamoli(anchor,direction) {
+    if(this.shyamoli.setAnchor(anchor,direction))this.chunks.forEach(c=>this.applyDistrict(c));
+  }
+  applyDistrict(c) {
+    const layout=this.shyamoli.layout;
+    for(const b of c.blds){
+      const bz=c.z+b.m.position.z;
+      // Far-left skyline remains beyond the bypass; replace conflicting near-right buildings.
+      b.m.visible=(b.s<0||!branchOpen(bz,b.s,10)) && (b.s<0||!districtOccupies(layout,bz,b.s,8));
+      b.details.visible=b.m.visible;
+    }
+    for(const s of c.signs){
+      const z=c.z+s.m.position.z;
+      s.m.visible=(s.s<0||!branchOpen(z,s.s,10))&&!districtOccupies(layout,z,s.s,4);
+    }
+    for(const prop of c.group.children){
+      if(c.blds.some(b=>b.m===prop||b.details===prop)||c.signs.some(b=>b.m===prop)||c.waiters.some(w=>w.mesh===prop)||c.pedestrians.some(p=>p.mesh===prop))continue;
+      const x=prop.userData.baseX??prop.position.x,z=c.z+prop.position.z,side=Math.sign(x);
+      prop.visible=x>-12&&!branchOpen(z,side,10)&&!districtOccupies(layout,z,side,5);
+    }
   }
   reset(pz) {
     this.chunks.forEach((c, i) => this.fillChunk(c, pz + CHUNK - i * CHUNK));
@@ -380,6 +410,8 @@ export class World {
   }
   update(pz, dt, weather) {
     this.follow(pz);
+    this.shyamoli.update(pz);
+    for(const b of this.busStops){const side=Math.sign(b.position.x-roadCenterX(b.position.z));b.visible=!districtOccupies(this.shyamoli.layout,b.position.z,side,3);}
     this.weatherClock += dt; this.rainClock += dt;
     if (this.weatherClock > 48) { this.weatherClock = 0; this.weather = this.weather === 'clear' ? 'rain' : 'clear'; }
     const raining = weather ? !!weather.rain : this.weather === 'rain'; this.rain.material.opacity += ((raining ? 0.42 : 0) - this.rain.material.opacity) * Math.min(1, dt * 0.7);

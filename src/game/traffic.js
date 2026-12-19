@@ -22,6 +22,7 @@ export const KINDS = {
   truck: { w: 2.4, l: 7.5, v: [4, 6.5] },
   rickshaw: { w: 1.2, l: 2.6, v: [2.5, 4] },
   bike: { w: 0.8, l: 1.9, v: [6, 10] },
+  bicycle: {w:.65,l:1.8,v:[2.5,4]},
   cng: { w: 1.35, l: 2.7, v: [3.5, 6] },
 };
 const geoC = {}, matC = {};
@@ -93,6 +94,8 @@ export function makeVehicle(kind) {
     put(g, new THREE.Mesh(bx(1.1, 0.12, 0.12), mat(0xe9d9a8)), 0, 0.62, -0.98);
     for (const side of [-1, 1]) put(g, new THREE.Mesh(bx(0.16, 0.12, 0.06), headM), side * 0.42, 0.86, -0.88);
     const driver = makePerson(0x344b72, false); driver.position.set(0, 0.58, -0.38); driver.scale.setScalar(0.82); g.add(driver);
+  } else if(kind==="bicycle"){
+    wheel(g,0,.34,-.7,.34,.055);wheel(g,0,.34,.7,.34,.055);const frame=put(g,new THREE.Mesh(bx(.055,.055,1.25),mat(0x1986a3)),0,.55,0);frame.rotation.x=.2;put(g,new THREE.Mesh(bx(.08,.48,.08),mat(0x303030)),0,.58,.25);put(g,new THREE.Mesh(bx(.22,.06,.26),dark),0,.83,.25);put(g,new THREE.Mesh(bx(.48,.05,.08),dark),0,.94,-.53);const rider=makePerson(0x587b42);rider.position.set(0,.55,.1);rider.scale.setScalar(.82);g.add(rider);
   } else { // bike
     put(g, new THREE.Mesh(bx(0.35, 0.5, 1.2), mat(pick([0x222222, 0xaa2222, 0x2255aa]))), 0, 0.7, 0);
     wheel(g, 0, 0.32, -0.7, 0.32, 0.12); wheel(g, 0, 0.32, 0.7, 0.32, 0.12);
@@ -111,11 +114,12 @@ export function makeVehicle(kind) {
   }
 
   if(kind==='bus') {
-    const label=document.createElement('canvas');label.width=512;label.height=96;const ctx=label.getContext('2d');ctx.fillStyle='#f5efd9';ctx.fillRect(0,0,512,96);ctx.fillStyle='#17252a';ctx.font='bold 52px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(g.userData.busStyle[0],256,48);const tex=new THREE.CanvasTexture(label);tex.colorSpace=THREE.SRGBColorSpace;const lm=new THREE.MeshBasicMaterial({map:tex});for(const side of [-1,1]){const sign=put(g,new THREE.Mesh(new THREE.PlaneGeometry(4.8,.65),lm),side*1.29,1.65,0);sign.rotation.y=side*Math.PI/2;}put(g,new THREE.Mesh(new THREE.PlaneGeometry(1.9,.35),lm),0,2.79,-5.11).rotation.y=Math.PI;
+    const label=document.createElement('canvas');label.width=512;label.height=96;const ctx=label.getContext('2d');ctx.fillStyle='#f5efd9';ctx.fillRect(0,0,512,96);ctx.fillStyle='#17252a';ctx.font='bold 52px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(g.userData.busStyle[0],256,48,495);const tex=new THREE.CanvasTexture(label);tex.colorSpace=THREE.SRGBColorSpace;const lm=new THREE.MeshBasicMaterial({map:tex});for(const side of [-1,1]){const sign=put(g,new THREE.Mesh(new THREE.PlaneGeometry(4.8,.65),lm),side*1.29,1.65,0);sign.rotation.y=side*Math.PI/2;}put(g,new THREE.Mesh(new THREE.PlaneGeometry(1.9,.35),lm),0,2.79,-5.11).rotation.y=Math.PI;
     for(const side of [-1,1]) {
       put(g,new THREE.Mesh(bx(.035,.22,9.5),mat(g.userData.busStyle[2])),side*1.27,1.36,0);
       put(g,new THREE.Mesh(bx(.04,.15,9.5),mat(0xf1f1e9)),side*1.28,1.08,0);
     }
+    if(g.userData.busStyle[0]==='BRTC DOUBLE DECKER'){put(g,new THREE.Mesh(bx(2.46,1.35,9.8),mat(g.userData.busStyle[1])),0,3.73,0);put(g,new THREE.Mesh(bx(2.48,.75,8.8),dark),0,3.87,.1);for(const side of [-1,1])for(let k=0;k<6;k++)put(g,new THREE.Mesh(bx(.035,.8,.08),mat(0xc3c5c4)),side*1.25,3.87,-3.7+k*1.45);put(g,new THREE.Mesh(bx(2.15,.75,.06),dark),0,3.85,-4.93);}
     put(g,new THREE.Mesh(bx(2.12,.88,.06),dark),0,2.12,-5.05);
     put(g,new THREE.Mesh(bx(.06,.88,.07),mat(0xb5b9b6)),0,2.12,-5.09);
     put(g,new THREE.Mesh(bx(2.3,.2,.13),mat(0x343c40)),0,.52,-5.09);
@@ -153,7 +157,7 @@ export class Traffic {
     this.qm = { low: 0.6, medium: 0.85, high: 1 }[quality] ?? 0.85;
     this.list = []; this.pedTimer = 0; this.stats = { passedPeds: 0 };
   }
-  get target() { return Math.round(this.diff.vehicles * this.qm * 1.22); }
+  get target() { return Math.round(this.diff.vehicles * this.qm * 1.65); }
   /** Fill the road with traffic ahead before the trip starts. */
   prime(pz) { for (let i = 0; i < this.target * 1.6; i++) if (this.list.length < this.target) this.spawnVehicle(pz, false, true); for (let i = 0; i < 4; i++) this.spawnObstacle(pz, -4.5); }
   clear() { for (const e of this.list) this.scene.remove(e.mesh); this.list.length = 0; }
@@ -166,7 +170,7 @@ export class Traffic {
     return null;
   }
   spawnVehicle(pz, behind = false, near = false) {
-    const kind = Math.random()<.055&&!this.list.some(e=>e.kind==='ambulance')?'ambulance':pick(['car', 'car', 'car', 'bus', 'bus', 'truck', 'rickshaw', 'bike', 'cng', 'cng', 'cng']);
+    const kind = Math.random()<.055&&!this.list.some(e=>e.kind==='ambulance')?'ambulance':pick(['car', 'car', 'car', 'bus', 'bus', 'truck', 'rickshaw', 'bike', 'bicycle', 'bus', 'truck', 'cng', 'cng', 'cng']);
     const K = KINDS[kind], onc = !behind && Math.random() < 0.38; const dir = onc ? 1 : -1;
     const z = pz + (behind ? rand(40, 70) : -(near ? rand(25, 200) : rand(150, 240)));
     const x = kind!=='ambulance'&&Math.random()<.25 ? (dir<0?-30.5:-27.5) : this.lanePicked(dir, z, K.w, K.l); if (x < -18 && bypassNear(z)) return; if (x === null || this.list.some(e=>Math.abs(e.x-x)<2.5&&Math.abs(e.z-z)<K.l+12)) return;
@@ -215,7 +219,7 @@ export class Traffic {
           const d = (o2.z - e.z) * e.dir; if (d <= 0) continue;
           const g = d - (e.l + o2.l) / 2; if (g < gap) { gap = g; ls = Math.max(0, (o2.type === 'veh' ? o2.speed : 0)); }
         }
-        if (!parkedAtCurb(p) && Math.abs(p.x - e.x) < (e.w + 1.3) / 2 + 0.4) {
+        if (!parkedAtCurb(p) && Math.abs(p.x - e.x) < (e.w + (p.width||1.3)) / 2 + 0.4) {
           const d = (p.z - e.z) * e.dir;
           if (d > 0) { const g = d - (e.l + 2.6) / 2; if (g < gap) { gap = g; ls = Math.max(0, pvz * e.dir); playerAhead = true; } }
         }
@@ -276,7 +280,7 @@ export class Traffic {
   /** Collision against the player (3 circles along the heading). Returns list of hit events. */
   collide(p, cooldownOk) {
     const worldYaw = p.yaw + roadYaw(p.z);
-    const f = { x: -Math.sin(worldYaw), z: -Math.cos(worldYaw) }, pts = [-1.1, 0, 1.1].map((k) => ({ x: p.x + f.x * k, z: p.z + f.z * k })), r = 0.62, hits = [];
+    const f = { x: -Math.sin(worldYaw), z: -Math.cos(worldYaw) }, pts = [-(p.length||2.6)*.4, 0, (p.length||2.6)*.4].map((k) => ({ x: p.x + f.x * k, z: p.z + f.z * k })), r = (p.width||1.3)*.46, hits = [];
     for (let i = this.list.length - 1; i >= 0; i--) {
       const e = this.list[i]; if (parkedAtCurb(p) && e.type==='veh' && e.dir<0) continue; if (Math.abs(e.z - p.z) > e.l / 2 + 4) continue;
       const hx = e.w / 2, hz = e.l / 2; let pushed = false;

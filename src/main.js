@@ -1,3 +1,4 @@
+import {buyVehicle,vehicleTier} from './core/career41.js';
 import {reputationAfter} from './core/ridePhysics.js';
 import { repairCost } from './core/advanced.js';
 import * as THREE from 'three';
@@ -39,7 +40,7 @@ function loop(now) {
   requestAnimationFrame(loop);
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
   const a = engine.active; if (!a || engine.idle || document.hidden) return;
-  a.update(dt); const interval=1000/(data.settings.frameLimit==='30'?30:60); if(now-lastRender>=interval-1){lastRender=now;renderer.render(a.scene,a.camera);}
+  a.update(dt); const interval=1000/(data.settings.frameLimit==='30'?30:60); if(now-lastRender>=interval-1){lastRender=now;a.renderMirrors?.(renderer,now);renderer.render(a.scene,a.camera);}
 }
 addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 150));
 
@@ -64,9 +65,9 @@ const app = {
   /* --- shared launch/teardown --- */
   clearGame() { if (this.game) { if (this.mode === "drive") { data.condition = this.game.condition; data.battery=this.game.battery; store.save(); } this.game.dispose(); this.game = null; } },
   launch(cfg) {
-    if (data.battery < 5) { this.toast('Battery too low — recharge in the Garage', 'bad'); return this.go('garage', { tab: 'charge' }); }
+    if (data.battery <= 10 && cfg.kind!=='free' || data.battery <= 0) { this.toast('Battery too low — recharge in the Garage', 'bad'); return this.go('garage', { tab: 'charge' }); }
     this.clearGame(); this.lastCfg = cfg; this.mode = 'drive'; uiEl.innerHTML = ''; uiEl.classList.add('hidden'); engine.idle = false;
-    const cb = { onEnergy: (battery)=>{data.battery=battery;store.save();}, onCollisionFine: (fine)=>store.collisionFine(fine), onPedestrianHit: (speed) => store.accident(speed), onUnsafeDriving: () => store.unsafe(), onRedLight: () => store.redLight(), onDamage: (condition) => {data.condition=condition;store.save();}, toast: (m, k) => this.toast(m, k), onPause: () => this.pause(), onFinish: (r) => this.finishRide(r), onFail: (reason, part) => this.failRide(reason, part), onFarePaid: (amount, destination,sat,collisions,violations,placeId,km) => { if (amount > 0) { store.earn(amount, `Roadside passenger: ${destination}`); data.stats.rides++; data.stats.km+=km; if(placeId&&!data.stats.places.includes(placeId))data.stats.places.push(placeId); if(!collisions&&!violations&&sat>=90)data.stats.perfect++; store.safeRide(collisions,violations); store.checkAchievements(); data.stats.reputation=reputationAfter(data.stats.reputation,sat,collisions); store.save(); audio.coin(); this.toast(`যাত্রা সম্পন্ন! +৳${amount}`, 'good'); } } };
+    const cb = { onCharge: cost=>store.spend(cost,"Roadside charging"), onEnergy: (battery)=>{data.battery=battery;store.save();}, onCollisionFine: (fine)=>store.collisionFine(fine), onPedestrianHit: (speed) => store.accident(speed), onUnsafeDriving: () => store.unsafe(), onRedLight: () => store.redLight(), onDamage: (condition) => {data.condition=condition;store.save();}, toast: (m, k) => this.toast(m, k), onPause: () => this.pause(), onFinish: (r) => this.finishRide(r), onFail: (reason, part) => this.failRide(reason, part), onFarePaid: (amount, destination,sat,collisions,violations,placeId,km) => { if (amount > 0) { store.earn(amount, `Roadside passenger: ${destination}`); data.stats.rides++; data.stats.km+=km; if(placeId&&!data.stats.places.includes(placeId))data.stats.places.push(placeId); if(!collisions&&!violations&&sat>=90)data.stats.perfect++; store.safeRide(collisions,violations,sat); store.checkAchievements(); data.stats.reputation=reputationAfter(data.stats.reputation,sat,collisions); store.save(); audio.coin(); this.toast(`যাত্রা সম্পন্ন! +৳${amount}`, 'good'); } } };
     try {
       const nextGame = new DriveGame(data, cfg, cb, hudEl);
       this.screen = "game"; this.game = nextGame; engine.active = nextGame; resize();
@@ -96,7 +97,7 @@ const app = {
     if (r.allOk && c.kind === 'ride' && c.id) data.missionsDone[c.id] = true;
     if (r.allOk && c.kind === 'challenge') data.challengesDone[c.id] = true;
     if (r.payout > 0) { store.earn(r.payout, (c.kind === 'ride' ? 'Ride: ' : 'Challenge: ') + c.title); audio.coin(); }
-    if(c.kind==='ride') store.safeRide(r.collisions,r.violations);
+    if(c.kind==='ride') store.safeRide(r.collisions,r.violations,r.sat);
     this.newAch = store.checkAchievements(); store.save(); this.result = r; this.mode = 'menu'; this.go('result');
   },
   failRide(reason, part) {
@@ -152,6 +153,7 @@ const A = {
     if (store.spend(upgradeCost(k, l), 'Upgrade: ' + UPGRADES[k].name)) { data.upgrades[k]++; store.save(); app.garage.refresh(data); audio.coin(); store.checkAchievements().forEach((a) => app.toast('🎖 ' + a, 'good')); } else app.toast('Not enough money', 'bad');
     app.render();
   },
+  buyVehicle: (el)=>{const old=data.wallet;if(buyVehicle(data,el.dataset.v)){if(data.wallet<old)store.logTx(data.wallet-old,"Bought "+vehicleTier(el.dataset.v).name);store.save();app.garage.refresh(data);audio.coin();}else app.toast("More cash or XP required","bad");app.render();},
   buyCustom: (el) => { if (store.buyCustom(el.dataset.cat, el.dataset.v)) { audio.click(); app.garage.refresh(data); } else app.toast('Not enough money', 'bad'); app.render(); },
   repair: () => { const cost = repairCost(data.condition); if (cost > 0 && store.spend(cost, 'Workshop repair')) { data.condition = 100; store.save(); audio.coin(); } app.render(); },
   recharge: () => { const cost = Math.ceil((100 - Math.round(data.battery)) * 0.6); if (store.spend(cost, 'Battery recharge')) { data.battery = 100; store.save(); audio.coin(); } app.render(); },

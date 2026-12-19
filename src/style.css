@@ -136,3 +136,22 @@ input[type=checkbox]{width:24px;height:24px}
 #hud[data-size="large"] .ctl:not(.sm){width:min(86px,17vw);height:min(86px,17vw)}
 #hud[data-size="large"] .ctl.big{width:min(100px,19vw);height:min(100px,19vw)}
 @media(max-width:600px){.ctl-left,.ctl-right{gap:4px}.ctl:not(.sm){width:min(65px,15vw);height:min(65px,15vw);font-size:15px}.ctl.big{width:min(78px,17vw);height:min(78px,17vw)}#hud[data-size="large"] .ctl:not(.sm){width:min(78px,16vw);height:min(78px,16vw)}#hud[data-size="large"] .ctl.big{width:min(90px,17vw);height:min(90px,17vw)}}
+
+/* V40: contextual landmark label; shown only in the active Shyamoli district. */
+.district-status{position:absolute;top:145px;left:50%;transform:translateX(-50%);max-width:calc(100vw - 30px);padding:5px 10px;border:1px solid #dfce8866;background:#102b3dd9;color:#fff0bb;border-radius:10px;font-size:12px;text-align:center;pointer-events:none;z-index:3}
+.district-status[hidden]{display:none}
+@media(max-width:600px){.district-status{left:10px;transform:none;max-width:calc(100vw - 155px);top:145px}}
+@media(max-height:480px){.district-status{top:142px;left:12px;transform:none;max-width:calc(100vw - 120px);font-size:11px}}
+
+/* V41 reference cockpit: separate live mirrors and instruments, tactile controls */
+.ctl-left .ctl {border-radius:50%;background:radial-gradient(circle at 38% 26%,#575d61,#202429 53%,#080b0d);border:2px solid #a1a6a9;box-shadow:0 4px 0 #0a0a0b,0 6px 14px #0009,inset 0 2px 4px #fff4;color:#fff;text-shadow:0 2px 2px #000}
+.ctl-left .ctl[data-ctl=horn]{background:radial-gradient(ellipse at 35% 20%,#ff7a7d,#d91d24 45%,#79050c);border-color:#f3b3a7}
+.ctl-right .ctl[data-ctl=gas],.ctl-right .ctl[data-ctl=brake]{border-radius:12px;background:repeating-linear-gradient(0deg,#a3a9aa 0px,#d5d7d7 7px,#353b3e 8px,#353b3e 11px);border:2px solid #51585b;color:white;text-shadow:1px 1px 4px black,-1px -1px 2px black;box-shadow:0 4px 0 #24272b,0 6px 14px #0009}
+.ctl:active{transform:translateY(3px);filter:brightness(1.2)}
+.service-controls{position:absolute;left:50%;bottom:22%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:5px;pointer-events:none;z-index:5}
+.service-controls button{pointer-events:auto;padding:10px 14px;border-radius:12px;border:1px solid #7affd3;background:#104b3edf;color:#fff;font-weight:700}
+.service-controls span{background:#102b28c9;color:#9ff9dc;font-size:11px;padding:4px 8px;border-radius:6px;text-align:center}
+.service-controls span:empty{display:none}
+.service-controls [hidden]{display:none!important}
+
+.hud-chip[hidden]{display:none!important}

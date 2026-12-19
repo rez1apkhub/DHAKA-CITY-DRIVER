@@ -11,4 +11,4 @@ export function signalViolation(before,after,clock){
  const j=nextJunction(before.z-9,-1),line=j+9;
  return before.z>line&&after.z<=line&&coordinatedPhase(clock,j)==='red'?j:null;
 }
-export function chargeSignal(d){const paid=Math.min(150,Math.max(0,d.wallet));d.wallet-=paid;d.medical.trafficDebt+=150-paid;d.medical.redLights++;d.medical.streak=0;d.stats.reputation=Math.max(0,d.stats.reputation-3);dailySafety(d.medical,true);return paid;}
+export function chargeSignal(d){const paid=Math.min(50,Math.max(0,d.wallet));d.wallet-=paid;d.medical.trafficDebt+=50-paid;d.medical.redLights++;d.medical.streak=0;d.stats.reputation=Math.max(0,d.stats.reputation-3);dailySafety(d.medical,true);return paid;}
