@@ -1,8 +1,9 @@
+import {MUSIC_TRACKS,ORIGINAL_TRACK,nextMusicIndex,musicGain} from './music47.js';
 import {sirenLevel} from './urban46.js';
 import { hornProfile } from './streetLife.js';
 // Layered Dhaka street soundscape using Web Audio.
 // Attempt music immediately; user gesture retries when browser autoplay is blocked.
-class AudioSys {
+export class AudioSys {
   constructor() {
     this.ctx = null;
     this.enabled = true;
@@ -10,7 +11,7 @@ class AudioSys {
     this.cityVolume = 0.72;
     this.motorVolume = 0.22;
     this.engineOn = false;
-    this.musicEnabled=true; this.musicVolume=.35; this.musicOn=true; this.musicIndex=0;
+    this.musicEnabled=true; this.musicVolume=.35; this.musicOn=true; this.musicIndex=0; this.musicMode='playlist';this.musicFailures=0;
     this.ambOn = false;
     this.eventTimer = null;
     this.nextEvent = 0;
@@ -72,9 +73,11 @@ class AudioSys {
       }, 550);
 
       this.musicBus=this.ctx.createGain(); this.musicBus.gain.value=0; this.musicBus.connect(this.master);
-      this.musicTrack=new Audio(new URL('audio/night-drive.mp3',document.baseURI).href);
-      this.musicTrack.loop=true; this.musicTrack.preload='auto';
-      this.musicSource=this.ctx.createMediaElementSource(this.musicTrack);this.musicSource.connect(this.musicBus);
+      this.musicTrack=new Audio();
+      this.musicTrack.preload='auto';this.musicTrack.addEventListener('ended',()=>{if(this.musicMode==='playlist')this.nextMusic();});
+      this.musicTrack.addEventListener('playing',()=>{this.musicFailures=0;this.updateMusicLabel();});
+      this.musicTrack.addEventListener('error',()=>{if(this.musicMode==='playlist'&&++this.musicFailures<MUSIC_TRACKS.length)this.nextMusic(false);else if(this.musicMode!=='original')this.setMusicMode('original');});
+      this.musicSource=this.ctx.createMediaElementSource(this.musicTrack);this.musicSource.connect(this.musicBus);this.loadMusic();
 
       this.ambience(this.ambOn); this.applyBuses();
     } catch (e) {
@@ -91,12 +94,19 @@ class AudioSys {
   applyBuses() {
     if (!this.ctx) return;
     if(this.musicTrack){if(this.musicOn&&this.musicEnabled&&this.enabled){if(this.musicTrack.paused)this.musicTrack.play().catch(()=>{});}else this.musicTrack.pause();}
-    if(this.musicBus)this.musicBus.gain.setTargetAtTime(this.musicOn&&this.musicEnabled?(this.callActive ? .35 : 1)*this.musicVolume:0,this.ctx.currentTime,.08);
+    if(this.musicBus)this.musicBus.gain.setTargetAtTime(musicGain(this.musicVolume,{enabled:this.enabled&&this.musicEnabled,on:this.musicOn,call:this.callActive,siren:this.ctx.currentTime<(this.musicDuckUntil||0)}),this.ctx.currentTime,.08);
     if (this.cityBus) this.cityBus.gain.setTargetAtTime(this.ambOn ? this.cityVolume : 0, this.ctx.currentTime, 0.2);
     if (this.engGain && !this.engineOn) this.engGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.12);
   }
 
-  setLocalMusic(file){if(!this.musicTrack)this.init();if(!this.musicTrack)return;this.musicTrack.pause();if(this.localMusicURL)URL.revokeObjectURL(this.localMusicURL);this.localMusicURL=file?URL.createObjectURL(file):null;this.musicTrack.src=this.localMusicURL||new URL('audio/night-drive.mp3',document.baseURI).href;this.applyBuses();}
+  currentMusic(){return this.musicMode==='local'?{title:this.localMusicName||'Local audio'}:this.musicMode==='original'?ORIGINAL_TRACK:MUSIC_TRACKS[this.musicIndex];}
+  updateMusicLabel(){const e=typeof document!=='undefined'?document.querySelector?.('#now-playing47'):null;if(e)e.textContent=this.currentMusic().title;}
+  loadMusic(){if(!this.musicTrack)return;this.musicTrack.pause();this.musicTrack.loop=this.musicMode!=='playlist';this.musicTrack.src=this.musicMode==='local'?this.localMusicURL:new URL(this.currentMusic().file,document.baseURI).href;this.updateMusicLabel();this.applyBuses();}
+  setMusicMode(mode){if(this.localMusicURL){URL.revokeObjectURL(this.localMusicURL);this.localMusicURL=null;}this.musicMode=mode==='original'?'original':'playlist';this.musicIndex=0;this.musicFailures=0;if(!this.musicTrack)this.init();else this.loadMusic();}
+  nextMusic(reset=true){if(this.musicMode!=='playlist'){this.setMusicMode('playlist');return;}if(reset)this.musicFailures=0;this.musicIndex=nextMusicIndex(this.musicIndex);this.loadMusic();}
+  setLocalMusic(file){if(!file){this.setMusicMode('playlist');return;}if(!this.musicTrack)this.init();if(!this.musicTrack)return;if(this.localMusicURL)URL.revokeObjectURL(this.localMusicURL);this.localMusicURL=URL.createObjectURL(file);this.localMusicName=file.name;this.musicMode='local';this.loadMusic();}
+  duckForSiren(){if(!this.ctx)return;this.musicDuckUntil=this.ctx.currentTime+.65;this.applyBuses();clearTimeout(this.musicDuckTimer);this.musicDuckTimer=setTimeout(()=>{this.musicDuckUntil=0;this.applyBuses();},720);}
+
   music(on){this.musicOn=!!on;this.applyBuses();}
   setMusicEnabled(v){this.musicEnabled=!!v;this.applyBuses();}
   setMusicVolume(v){this.musicVolume=Math.max(0,Math.min(1,Number(v)||0));this.applyBuses();}
@@ -150,7 +160,7 @@ class AudioSys {
     const level=sirenLevel(distance);
     if(!this.ctx||!this.enabled||!this.ambOn||level<=0)return;
     const t=this.ctx.currentTime;if(t<(this.nextSiren??0))return;
-    this.nextSiren=t+.43;this.sirenHigh=!this.sirenHigh;
+    this.nextSiren=t+.43;this.duckForSiren();this.sirenHigh=!this.sirenHigh;
     this.tone(this.sirenHigh?720:1350,.46,'triangle',level,this.sirenHigh?630:-630,this.master,pan);
   }
 

@@ -123,7 +123,9 @@ const app = {
 
 /* ---------- actions (buttons) ---------- */
 const A = {
-  resetMusic: () => audio.setLocalMusic(null),
+  resetMusic: () => audio.setMusicMode('playlist'),
+  nextMusic: () => audio.nextMusic(),
+  originalMusic: () => audio.setMusicMode('original'),
   setDiff: (el) => { app.setup.diff = +el.dataset.v; app.render(); },
   setTod: (el) => { app.setup.tod = +el.dataset.v; app.render(); },
   openSetup: (el) => { app.setup.mode = el.dataset.v; app.go('setup', { mode: el.dataset.v }); },
@@ -195,7 +197,7 @@ const C = {
 uiEl.addEventListener('click', (e) => {
   audio.init(); const go = e.target.closest('[data-go]'), act = e.target.closest('[data-act]');
   if (act && !act.disabled) { audio.click(); A[act.dataset.act] && A[act.dataset.act](act); }
-  else if (go && !go.disabled) { audio.click(); app.go(go.dataset.go, go.dataset.p ? JSON.parse(go.dataset.p) : {}); }
+  else if (go && !go.disabled) { audio.click(); app.go(go.dataset.go, go.dataset.p ? JSON.parse(go.dataset.p) : {}); audio.updateMusicLabel(); }
 });
 uiEl.addEventListener('change', (e) => { const c = e.target.closest('[data-change]'); if (c && C[c.dataset.change]) C[c.dataset.change](c); });
 addEventListener('pointerdown', () => audio.init(), { once: true });

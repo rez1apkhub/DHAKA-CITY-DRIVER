@@ -230,3 +230,6 @@ Cumulative character, passenger continuity, vehicle detail, district facade, and
 
 ## V46
 Emergency ambulance priority, police patrols, rough connected shortcuts, denser pedestrians, additional bridges, Parliament and commercial street detail. See [V46 release notes](V46-EMERGENCY-CITY.md).
+
+## V47
+Cumulative V46 with the five user-provided Dhoom soundtrack recordings, normalized audio, rotating playlist, music ducking and original track fallback. See [V47 music notes](V47-MUSIC.md).
