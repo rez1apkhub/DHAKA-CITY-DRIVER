@@ -27,6 +27,10 @@ test('DriveGame scene construction, charging, mirrors, U-turn and camera cycle i
  game.updatePassengerTrip(.05,true);assert.equal(game.phase,'dropoff');assert.equal(game.p.speed,0);assert.equal(paid,0);
  game.updatePassengerTrip(1.7);assert.equal(game.phase,'drive');assert.equal(game.passengerRoute,null);assert.equal(paid,230);
  game.updatePassengerTrip(2);assert.equal(payments,1);assert.equal(game.receipt.tip,30);
+ const chunk=game.world.chunks[0],waiting=chunk.waiters[0],id=waiting.mesh.userData.identity;
+ game.waiter={ref:waiting,chunk};game.dialog={km:1.5,destination:LOCATIONS[2],passenger:{name:'Test',trait:'normal'}};
+ game.confirmPassengerRide(100);
+ assert.deepEqual(game.rideIdentity,id);assert.deepEqual(game.model.passenger.userData.identity,id);assert.equal(game.phase,'boarding');
  assert.ok(game.world.walks.every(w=>w.material.map.repeat.y===600));
  assert.ok(game.world.chunks.some(c=>c.group.getObjectByName('debdaru-tree')));
  game.dispose();
