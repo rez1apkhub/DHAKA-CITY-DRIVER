@@ -123,7 +123,7 @@ const app = {
 
 /* ---------- actions (buttons) ---------- */
 const A = {
-  resetMusic: () => audio.setMusicMode('playlist'),
+  resetMusic: () => audio.setMusicMode('original'),
   nextMusic: () => audio.nextMusic(),
   originalMusic: () => audio.setMusicMode('original'),
   setDiff: (el) => { app.setup.diff = +el.dataset.v; app.render(); },

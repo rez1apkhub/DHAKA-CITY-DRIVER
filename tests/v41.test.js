@@ -21,6 +21,16 @@ test('DriveGame scene construction, charging, mirrors, U-turn and camera cycle i
  game.p.x=-4.5;game.p.z=-120;game.startUTurn();assert.equal(game.phase,'uturn');game.tickUTurn(2.8);assert.equal(game.p.x,4.5);assert.equal(game.p.yaw,Math.PI);assert.equal(game.phase,'drive');
  game.cycleCam();assert.equal(store.data.settings.cam,'chase');game.cycleCam();assert.equal(store.data.settings.cam,'far');game.cycleCam();assert.equal(store.data.settings.cam,'driver');
  game.traffic.clear();game.update(.016);
+ // Exercise the actual simulation step, not just the boost helper.
+ const {input,releaseAll}=await import('../src/core/controls.js');
+ game.reverseHeading=false;game.p.yaw=0;game.p.x=-4.5;game.p.z=0;game.p.speed=8;game.battery=75;game.traffic.clear();game.traffic.update=()=>{};
+ input.gas=1;game.update(.05);const speedNormal=game.p.speed,drainNormal=75-game.battery;
+ releaseAll();game.p.x=-4.5;game.p.z=0;game.p.yaw=0;game.p.speed=8;game.battery=75;input.turbo=1;game.update(.05);
+ assert.ok(game.turboActive&&game.p.speed>speedNormal);assert.ok(75-game.battery>drainNormal*2.5);
+ input.brake=1;game.update(.05);assert.equal(game.turboActive,false);releaseAll();
+ game.battery=10;input.turbo=1;game.update(.05);assert.equal(game.turboActive,false);releaseAll();game.battery=75;
+ game.cycleCam();assert.equal(game.$('h-instruments').hidden,false);game.cycleCam();assert.equal(game.$('h-instruments').hidden,false);game.cycleCam();assert.equal(game.$('h-instruments').hidden,true);
+
  const {LOCATIONS}=await import('../src/data/locations.js');game.reverseHeading=false;game.p.yaw=0;
  game.passengerRoute={destination:LOCATIONS[1],fare:200,startZ:0,meters:100,elapsed:20,expected:80,sat:100,startCollisions:game.collisions,startViolations:game.violations||0,startFines:game.fines};
  game.model.passenger.visible=true;game.p.x=-5.8;game.p.z=-104;game.p.speed=6;

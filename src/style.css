@@ -157,3 +157,50 @@ input[type=checkbox]{width:24px;height:24px}
 .hud-chip[hidden]{display:none!important}
 .fare-receipt{background:linear-gradient(135deg,#123c2c,#06251b);color:#c2ffcc;border:1px solid #6bea9d;border-radius:10px;padding:7px 12px;font-weight:700;text-align:center;box-shadow:0 3px 18px #0008;font-size:clamp(11px,2vw,15px)}
 .fare-receipt[hidden]{display:none}
+
+/* V48: high-contrast instruments, dedicated radio and color-coded driving pedals. */
+.instruments48{flex:none;width:clamp(79px,13vw,126px);display:grid;gap:5px;pointer-events:none}
+.instruments48[hidden]{display:none!important}
+.hud-top:has(.instruments48 .speed:not([hidden])){padding-left:0}
+.instruments48 .hud-chip.speed{position:static;min-width:0;padding:8px 5px 6px;border:1px solid #6dffd2;background:linear-gradient(145deg,#122b38f5,#07191ef2);color:#f1fff9;box-shadow:0 0 14px #39e8ad40,0 4px 12px #0006}
+.instruments48 .hud-chip.speed b{font-size:clamp(30px,5.3vw,48px);font-variant-numeric:tabular-nums;letter-spacing:-.035em}
+.instruments48 .hud-chip.speed small{color:#8dffdd;font-weight:800;letter-spacing:.1em}
+.instruments48 .hud-chip.speed.boosting{border-color:#ffc182;box-shadow:0 0 15px #ffb85c80;color:#ffcf9c}
+.instruments48 .battery48{background:#09291ff2;border:1px solid #52e898;color:#9dffc8;min-width:0;padding:5px 6px}
+.battery48 b{font-size:clamp(22px,4vw,32px);font-variant-numeric:tabular-nums}
+.battery48 small{font-size:10px;letter-spacing:.06em;color:#c6ffdc;font-weight:800}
+.battery-track48{height:5px;margin-top:6px;border-radius:4px;background:#283c38;overflow:hidden}
+.battery-track48 i{display:block;height:100%;width:100%;background:#4feb98;border-radius:4px;transition:width .12s linear}
+.battery48.warn{border-color:#ff7777;background:#4c2023;color:#ffb0a5}
+.battery48.warn .battery-track48 i{background:#ff6d5b}
+#hud.external48 .hud-stats{top:calc(147px + env(safe-area-inset-top))}
+.ctl-right .ctl[data-ctl="gas"]{background:linear-gradient(155deg,#42d980,#11753f 65%,#08482e);border-color:#94f4b3;color:#fff}
+.ctl-right .ctl[data-ctl="brake"]{background:linear-gradient(155deg,#ff626c,#b3182b 65%,#6d101b);border-color:#ffa1a7;color:#fff}
+.ctl-right .ctl[data-ctl="rev"]{border-radius:12px;background:linear-gradient(155deg,#ffef8d,#dfab18 65%,#b4790b);border-color:#fff2a5;color:#271b00;text-shadow:none}
+.ctl-right .ctl[data-ctl="turbo"]{height:44px;width:min(92px,21vw);border-radius:12px;background:linear-gradient(150deg,#ffe0aa,#ffab62 65%,#d8762d);border-color:#ffe4bb;color:#3b2009;font-size:12px!important;line-height:1.05;text-shadow:none;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px}
+.ctl-right .ctl[data-ctl="turbo"] small{font-size:9px;letter-spacing:.04em;font-weight:900}
+.ctl-right .ctl[data-ctl="turbo"].boosting{background:linear-gradient(#fff1c6,#ff8e35);box-shadow:0 0 15px #ffb65c,0 4px 0 #82450e}
+.ctl-right .ctl[data-ctl="turbo"].unavailable{opacity:.72;filter:saturate(.45)}
+.ctl-right .ctl[data-ctl="brake"].on,.ctl-right .ctl[data-ctl="rev"].on,.ctl-right .ctl[data-ctl="gas"].on{filter:brightness(1.24);transform:translateY(3px)}
+.radio-turbo48{position:absolute;bottom:calc(100% + 10px);right:0;display:flex;align-items:center;gap:6px;white-space:nowrap;pointer-events:auto}
+.radio48,.radio-next48{height:44px;min-width:44px;border:1px solid #91aab7;border-radius:11px;background:linear-gradient(#344955,#102630);color:#e5f7ff;box-shadow:0 3px 0 #09171f,0 4px 10px #0007;font-weight:800}
+.radio48{min-width:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:3px 6px}
+.radio48 span{font-size:19px;line-height:1.1}.radio48 small{font-size:8px}
+.radio48.active{border-color:#72ffd3;color:#a8ffe0;background:linear-gradient(#1b6659,#0a3a31);box-shadow:0 0 10px #53e6ba80}
+.radio-next48[hidden],.radio-track48[hidden]{display:none!important}
+.radio-track48{position:absolute;bottom:calc(100% + 63px);right:0;max-width:min(210px,45vw);width:max-content;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;pointer-events:none;background:#102c30ed;border:1px solid #50b7a7;color:#c5ffef;border-radius:8px;padding:4px 7px;font-size:10px}
+@media(max-width:600px){
+ .hud-top{gap:4px;left:7px;right:7px}.hud-top .hud-btn{width:35px;height:38px;flex:none;font-size:13px}.hud-top #h-light{font-size:10px}
+ .cash-live{padding:4px 5px}.cash-live small{font-size:7px;letter-spacing:0}.cash-live b{font-size:16px}
+ .hud-top .near{font-size:10px;padding:4px}
+ .ctl-right .ctl[data-ctl="turbo"]{width:min(78px,17vw);height:42px}
+ .radio-turbo48{gap:4px}.radio48{min-width:47px}.radio-next48{min-width:35px}
+}
+#hud[data-size="compact"] .ctl-right .ctl.turbo48{height:42px;width:min(58px,14vw);font-size:10px!important}
+#hud[data-size="large"] .ctl-right .ctl.turbo48{height:46px;width:min(100px,19vw);font-size:13px!important}
+@media(orientation:landscape) and (max-height:520px){
+ #hud.external48 .hud-stats,#hud:not(.external48) .hud-stats{top:calc(79px + env(safe-area-inset-top));bottom:auto;left:clamp(100px,15vw,145px);right:110px;flex-direction:row;flex-wrap:wrap;gap:3px}
+ .hud-stats .chip{font-size:11px;padding:3px 6px}
+ .instruments48{width:93px}.instruments48 .hud-chip.speed b{font-size:34px}.battery48 b{font-size:25px}
+ .ctl-right .ctl[data-ctl="turbo"]{width:78px;height:40px}
+}

@@ -233,3 +233,6 @@ Emergency ambulance priority, police patrols, rough connected shortcuts, denser 
 
 ## V47
 Cumulative V46 with the five user-provided Dhoom soundtrack recordings, normalized audio, rotating playlist, music ducking and original track fallback. See [V47 music notes](V47-MUSIC.md).
+
+## V48
+Original Night Drive background music restored; optional Dhoom radio, color-coded controls, hold-to-boost Turbo and enlarged chase/far instruments. See [V48 release notes](V48-RADIO-TURBO.md).

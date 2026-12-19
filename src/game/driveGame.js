@@ -1,3 +1,4 @@
+import {driveBoost,turboAvailable} from '../core/turbo48.js';
 import {poseWalk,personIdentity} from './human45.js';
 import {steeringAtSpeed,graphicsProfile} from '../core/driving44.js';
 import {buildCockpit41,drawDashboard41,animateCockpitHands} from './cockpit41.js';
@@ -89,25 +90,32 @@ export class DriveGame {
     const c = this.cfg;
     this.hudEl.innerHTML = `
     <div class="hud-top">
-      <div class="hud-chip speed"><b id="h-speed">0</b><small>km/h</small></div>
+      <div class="instruments48" id="h-instruments"><div class="hud-chip speed"><b id="h-speed">0</b><small>KM/H</small></div><div class="hud-chip battery48"><small>⚡ CHARGE</small><b id="h-batt">100%</b><div class="battery-track48"><i id="h-batt-fill"></i></div></div></div>
       <div class="hud-mid"><div id="h-receipt" class="fare-receipt" hidden></div><div id="h-reaction" class="passenger-reaction" hidden></div><div class="cash-live"><small>AVAILABLE CASH · REP <span id="h-rep">${this.data.stats.reputation??75}</span></small><b id="h-cash">${cashLabel(this.data.wallet)}</b></div>${this.free ? '<div class="near" id="h-near">Explore Dhaka • Find passengers on the roadside</div>' : `<div class="route"><span>${esc(c.pickup.name)}</span><div class="bar"><i id="h-prog"></i></div><span>${esc(c.dest.name)}</span></div><div class="near" id="h-near"></div>`}</div>
       <button class="hud-btn" id="h-light" aria-label="Toggle headlights">LIGHT</button><button class="hud-btn" id="h-cam" aria-label="Camera">🎥</button><button class="hud-btn" id="h-pause" aria-label="Pause">⏸</button>
     </div>
     <div class="hud-stats">
       <div class="chip score-chip" title="Driving score">⭐ <b id="h-score">0</b> pts</div>
-      ${this.free ? '<div class="chip" title="Battery">🔋 <b id="h-batt"></b></div><div class="chip">🧍 <b id="h-passengers">0</b> rides</div><div class="chip">৳ <b id="h-earned">0</b></div>' : '<div class="chip" title="Battery">🔋 <b id="h-batt"></b></div><div class="chip" title="Satisfaction">😊 <b id="h-sat"></b></div><div class="chip" title="Fare">৳ <b id="h-fare"></b></div><div class="chip" title="Time">⏱ <b id="h-time"></b></div><div class="chip" title="Remaining">📍 <b id="h-rem"></b></div>'}
+      ${this.free ? '<div class="chip">🧍 <b id="h-passengers">0</b> rides</div><div class="chip">৳ <b id="h-earned">0</b></div>' : '<div class="chip" title="Satisfaction">😊 <b id="h-sat"></b></div><div class="chip" title="Fare">৳ <b id="h-fare"></b></div><div class="chip" title="Time">⏱ <b id="h-time"></b></div><div class="chip" title="Remaining">📍 <b id="h-rem"></b></div>'}
       ${this.free ? '<div class="chip">📏 <b id="h-rem">0 m</b></div><div class="chip">🕒 <b id="h-time">0:00</b></div>' : ''}
     </div>
     <canvas id="h-nav" class="road-nav" width="150" height="150" aria-label="Live road preview"></canvas><div class="advanced-status" id="h-advanced"></div><div class="district-status" id="h-district" hidden></div><div class="rain-overlay" id="h-rain"></div><div id="h-msg" class="hud-msg"></div>
     <div class="ctl-left"><button class="ctl sm" data-ctl="horn" aria-label="Horn" title="Hold to sound horn">HORN</button><div class="indicator-row"><button id="h-ind-left" aria-label="Left indicator">◀</button><button id="h-ind-right" aria-label="Right indicator">▶</button><button id="h-ind-hazard" aria-label="Hazard lights">△</button></div><button class="ctl" data-ctl="left" aria-label="Left">◀</button><button class="ctl" data-ctl="right" aria-label="Right">▶</button></div>
-    <div class="service-controls"><button id="h-charge" hidden>⚡ Full charge</button><button id="h-charge-25" hidden>⚡ +25%</button><button id="h-uturn" hidden>↶ U-turn</button><span id="h-charge-status"></span></div><div class="ctl-right"><button class="ctl" data-ctl="rev">REV</button><button class="ctl" data-ctl="brake">BRAKE</button><button class="ctl big" data-ctl="gas" aria-label="Hold accelerator">ACCEL</button></div>`;
+    <div class="service-controls"><button id="h-charge" hidden>⚡ Full charge</button><button id="h-charge-25" hidden>⚡ +25%</button><button id="h-uturn" hidden>↶ U-turn</button><span id="h-charge-status"></span></div><div class="ctl-right"><div class="radio-turbo48"><button class="radio48" id="h-radio" aria-label="Toggle Dhoom radio" aria-pressed="false"><span aria-hidden="true">📻</span><small>RADIO OFF</small></button><button class="radio-next48" id="h-radio-next" aria-label="Next radio track" hidden>⏭</button><button class="ctl turbo48" data-ctl="turbo" id="h-turbo" aria-label="Hold Turbo, uses extra battery" title="Hold Turbo (Shift)">⚡ TURBO<small id="h-turbo-state">HOLD</small></button></div><div id="h-radio-track" class="radio-track48" hidden></div><button class="ctl" data-ctl="rev">REV</button><button class="ctl" data-ctl="brake">BRAKE</button><button class="ctl big" data-ctl="gas" aria-label="Hold accelerator">ACCEL</button></div>`;
     this.hudEl.classList.add('on');
     this.$ = (id) => this.hudEl.querySelector('#' + id);
     this.signal=0; this.signalLamps=[];
     for(const side of [-1,1]) for(const z of [-1.1,1.1]){const m=new THREE.Mesh(new THREE.SphereGeometry(.075,8,6),new THREE.MeshBasicMaterial({color:0xffa000}));m.position.set(side*.64,.65,z);m.visible=false;this.model.group.add(m);this.signalLamps.push({m,side});}
     ['left','right','hazard'].forEach((name,i)=>{this.$('h-ind-'+name).onclick=()=>{this.signal=this.signal===i+1?0:i+1;['left','right','hazard'].forEach((n,j)=>this.$('h-ind-'+n).classList.toggle('active',this.signal===j+1));};});
+    this.$('h-radio').onclick=()=>{audio.init();audio.toggleRadio();this.updateRadio48();};
+    this.$('h-radio-next').onclick=()=>{if(audio.isRadioOn()){audio.init();audio.nextMusic();this.updateRadio48();}};
     this.$('h-charge').onclick=()=>this.startCharge(100);this.$('h-charge-25').onclick=()=>this.startCharge(this.battery+25);this.$('h-uturn').onclick=()=>this.startUTurn(); bindTouch(this.hudEl); this.$('h-pause').onclick = () => this.cb.onPause(); this.$('h-cam').onclick = () => this.cycleCam(); this.$('h-light').onclick = () => { this.manualLights = !(this.manualLights ?? (this.world.night > .45)); this.msg(this.manualLights ? 'Headlights ON' : 'Headlights OFF'); };
     this.refs = { score: this.$('h-score'), speed: this.$('h-speed'), passengers: this.$('h-passengers'), earned: this.$('h-earned'), batt: this.$('h-batt'), sat: this.$('h-sat'), fare: this.$('h-fare'), time: this.$('h-time'), rem: this.$('h-rem'), prog: this.$('h-prog'), near: this.$('h-near'), msg: this.$('h-msg') };
+  }
+  updateRadio48(){
+    const active=audio.isRadioOn();const b=this.$('h-radio'), n=this.$('h-radio-next'), t=this.$('h-radio-track');
+    b.classList.toggle('active',active);b.setAttribute?.('aria-pressed',String(active));
+    const label=b.querySelector?.('small');if(label)label.textContent=active?'RADIO ON':'RADIO OFF';n.hidden=!active;t.hidden=!active;t.textContent=active?audio.currentMusic().title:'';
   }
   cycleCam() {
     const o = ['chase', 'far', 'driver'], st = this.data.settings;
@@ -116,9 +124,9 @@ export class DriveGame {
     this.msg('Camera: ' + { chase: 'Chase view', far: 'Far chase view', driver: 'Driver view' }[st.cam], 1400);
   }
   msg(t, ms = 1800) { this.refs.msg.textContent = t; this.refs.msg.classList.add('show'); this.msgT = ms / 1000; }
-  setPaused(v) { if(v) { audio.setHorn(false); audio.stopCall(); audio.ambience(false);  } else {audio.ambience(true);audio.music(true);} this.paused = v; if (v) { releaseAll(); audio.engine(false); } else audio.engine(true); }
+  setPaused(v) { if(v) { audio.setHorn(false); audio.stopCall(); audio.ambience(false);  } else {audio.ambience(true);audio.music(true);} this.paused = v; if(v)this.turboActive=false; if (v) { releaseAll(); audio.engine(false); } else audio.engine(true); }
   dispose() {
-    audio.stopCall(); audio.setHorn(false); this.hudEl.classList.remove('on'); this.hudEl.innerHTML = ''; audio.engine(false); audio.ambience(false);  releaseAll(); this.traffic.clear(); for(const m of this.cockpit.userData.mirrors)m.target.dispose();this.cockpit.userData.resources.forEach(t=>t.dispose()); this.city3d.dispose(); this.world.shyamoli.dispose();
+    audio.stopCall(); audio.stopRadio(); audio.setHorn(false); this.hudEl.classList.remove('on'); this.hudEl.innerHTML = ''; audio.engine(false); audio.ambience(false);  releaseAll(); this.traffic.clear(); for(const m of this.cockpit.userData.mirrors)m.target.dispose();this.cockpit.userData.resources.forEach(t=>t.dispose()); this.city3d.dispose(); this.world.shyamoli.dispose();
   }
   fail(reason) { if (this.done) return; this.done = true; audio.setHorn(false); audio.engine(false);  audio.stopCall(); this.cb.onFail(reason, this.partial()); }
   partial() { return { title: this.cfg.title, elapsed: this.elapsed, score: this.score, nearMisses: this.nearMisses, collisions: this.collisions, sat: Math.round(this.sat), battUsed: this.energyConsumed||0, paidFines:this.paidFines??0, fines: this.fines, kind: this.cfg.kind }; }
@@ -138,11 +146,12 @@ export class DriveGame {
       this.steer += ((on('left') - on('right')) - this.steer) * Math.min(1, 8 * dt);
       const previousSpeed=p.speed; const load=rideLoad(this.model.passenger.visible,this.passengerRoute?.trait??this.cfg.trait);
       const rough=shortcutRoughness(p,this.elapsed);if(rough){this.shake=Math.max(this.shake,rough);}
-      const maxS = battOk ? Math.min(rough?9:Infinity,st.maxSpeed * conditionFactor(this.condition)) : 0;
-      if (on('gas') && battOk && p.speed < maxS) p.speed = accelerate(p.speed,maxS,st.accel * conditionFactor(this.condition) * load.accel,dt);
+      const boost=driveBoost({requested:!!on('turbo'),battery:this.battery,live:live&&!this.dialogOpen,rough:!!rough,speed:p.speed,brake:!!on('brake'),reverse:!!on('rev'),normalMax:st.maxSpeed*conditionFactor(this.condition),normalAccel:st.accel*conditionFactor(this.condition)*load.accel});
+      this.turboActive=boost.active;const throttle=(!!on('gas')||boost.active)&&!on('brake');const maxS=boost.max;
+      if(throttle && battOk && p.speed < maxS) p.speed=accelerate(p.speed,maxS,boost.accel,dt);
       if (on('brake')) p.speed = p.speed > 0 ? Math.max(0, p.speed - st.brake * this.weather.grip * load.brake * dt) : Math.min(0, p.speed + st.brake * this.weather.grip * load.brake * dt);
-      if (on('rev') && !on('gas') && battOk) p.speed = p.speed > 0.3 ? Math.max(0, p.speed - st.brake * 0.8 * dt) : Math.max(-3.2, p.speed - st.accel * 0.6 * dt);
-      if (!on('gas') && !on('brake') && !on('rev')) p.speed -= Math.sign(p.speed) * Math.min(Math.abs(p.speed), 1.1 * dt);
+      if (on('rev') && !throttle && !on('brake') && battOk) p.speed = p.speed > 0.3 ? Math.max(0, p.speed - st.brake * 0.8 * dt) : Math.max(-3.2, p.speed - st.accel * 0.6 * dt);
+      if (!throttle && !on('brake') && !on('rev')) p.speed -= Math.sign(p.speed) * Math.min(Math.abs(p.speed), 1.1 * dt);
       if (p.speed > maxS) p.speed = Math.max(maxS, p.speed - 4 * dt);
       const yr = this.steer * st.steer * clamp(p.speed / 3, -1, 1) * steeringAtSpeed(p.speed,st.maxSpeed);
       const base=this.reverseHeading?Math.PI:0; p.yaw += yr * dt * turnGrip(p.speed,this.steer,this.weather.grip); if (Math.abs(this.steer) < 0.05) p.yaw -= (p.yaw-base) * Math.min(1, 1.6 * dt); const turnLimit=Math.abs(p.z-shortcutZ(p.z))<6 || Math.abs(p.z-junctionAt(p.z).z)<8 || Math.abs(p.x)>8.05 ? 1.65 : .7; p.yaw = clamp(p.yaw, base-turnLimit, base+turnLimit);
@@ -178,7 +187,7 @@ export class DriveGame {
       this.sat = clamp(this.sat, 0, 100);
       // energy
       if (live) {
-        const used = energyUsed(p.speed,dt,st.energyFactor,st.maxSpeed,load,!!on('gas'));
+        const used = energyUsed(p.speed,dt,st.energyFactor,st.maxSpeed,load,throttle)*boost.drain;
         this.energyConsumed=(this.energyConsumed||0)+used;this.battery = Math.max(0, this.battery - used);
         if ((this.energySaveT=(this.energySaveT??0)+dt)>=5) {this.energySaveT=0;this.cb.onEnergy?.(this.battery);}
         if (this.battery <= 0 && Math.abs(p.speed) < 0.4 && !chargingReady(p,stationAt(p.z))) return this.fail('Battery depleted — the motor cut out.');
@@ -201,7 +210,7 @@ export class DriveGame {
         const nearby=this.traffic.list.filter(e=>e.type==='veh'&&Math.hypot(e.x-p.x,e.z-p.z)<30);
         if(nearby.length){const e=nearby[Math.floor(Math.random()*nearby.length)];audio.vehicleHorn(e.kind,Math.hypot(e.x-p.x,e.z-p.z),Math.max(-1,Math.min(1,(e.x-p.x)/12)));}
       }
-      audio.setEngine(Math.abs(p.speed) / st.maxSpeed, on('gas'));
+      audio.setEngine(Math.abs(p.speed) / st.maxSpeed, throttle);
       audio.setHorn(!!input.horn && live && !this.dialogOpen);
       if (this.free) this.tod = (this.tod + dt / 300) % 1;
     }
@@ -235,7 +244,7 @@ export class DriveGame {
     passenger.rotation.x=passenger.visible?strength*(this.reactionPose?.kind==='accident'?.75:.25):0;
     passenger.rotation.z=passenger.visible?(-this.steer*Math.min(Math.abs(p.speed)/10,1)*.15+strength*.16):0;
     this.model.pivot.rotation.y = this.steer * 0.45;
-    if (this.cockpit && this.cockpit.userData.handlebar) animateCockpitHands(this.cockpit,this.steer,!!input.brake,!!input.gas,this.elapsed,Math.abs(p.speed));
+    if (this.cockpit && this.cockpit.userData.handlebar) animateCockpitHands(this.cockpit,this.steer,!!input.brake,!!input.gas||!!this.turboActive,this.elapsed,Math.abs(p.speed));
     this.updateCamera(dt);
     this.hudT += dt; if (this.hudT > 0.1) { this.hudT = 0; this.updateHud(); }
   }
@@ -379,7 +388,7 @@ export class DriveGame {
     // behind the windscreen. Hide the driver mesh in this mode so the head/body
     // can never intersect the camera or obscure the road on narrow mobile screens.
     this.cockpit.visible = mode === 'driver'; this.cockpit.scale.x=Math.min(1, this.camera.aspect*.82);
-    this.refs.speed.parentElement.hidden = mode === 'driver';
+    this.refs.speed.parentElement.hidden = mode === 'driver';this.$('h-instruments').hidden=mode==='driver';this.hudEl.classList.toggle('external48',mode!=='driver');
     if (mode === 'driver') {
       this.model.group.visible = false; this.model.driver.visible = false;
       // The rickshaw's front wheel/steering assembly sat directly in the camera's sightline.
@@ -457,6 +466,12 @@ export class DriveGame {
     this.$("h-advanced").textContent = `${this.weather.name} · Condition ${Math.round(this.condition)}%${this.traffic.list.some(e=>e.type==='veh' && e.dir<0 && e.z>p.z && e.z-p.z<12 && Math.abs(e.x-p.x)<1.5) ? ' · ⚠ REAR TRAFFIC' : ''}`; this.$("h-rain").classList.toggle("active", !!this.weather.rain);
     this.$("h-cash").textContent=cashLabel(this.data.wallet);
     const rep=this.$('h-rep'); if(rep)rep.textContent=this.data.stats.reputation??75;
+    this.updateRadio48();
+    const turboBtn=this.$('h-turbo'), available=turboAvailable({battery:this.battery,live:this.phase==='drive'&&!this.paused&&!this.dialogOpen&&!this.done,rough:!!shortcutRoughness(p,this.elapsed),speed:p.speed,brake:!!input.brake,reverse:!!input.rev});
+    turboBtn.classList.toggle('boosting',!!this.turboActive);turboBtn.classList.toggle('unavailable',!available);
+    turboBtn.setAttribute?.('aria-disabled',String(!available));this.$('h-turbo-state').textContent=this.turboActive?'BOOST':this.battery<=10?'LOW CHARGE':available?'HOLD':'WAIT';
+    this.$('h-batt-fill').style.width=Math.max(0,Math.min(100,this.battery))+'%';
+    r.speed.parentElement.classList.toggle('boosting',!!this.turboActive);
     r.speed.textContent = Math.round(Math.abs(p.speed) * 3.6); if (r.score) r.score.textContent = this.score;
     const receiptEl=this.$('h-receipt');
     if(receiptEl){const a=this.receipt;receiptEl.hidden=!(a&&this.elapsed<a.until);if(a)receiptEl.textContent=`ভাড়া ৳${a.fare} + টিপস ৳${a.tip} · মোট ৳${a.total}`;}
