@@ -1,4 +1,4 @@
-const CACHE = 'dhaka-traffic-v47-dhoom-playlist';
+const CACHE = 'dhaka-traffic-v48-radio-turbo';
 self.addEventListener('install', e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(['./','manifest.webmanifest','icons/icon-192.png','audio/night-drive.mp3','audio/dhoom-01.mp3','audio/dhoom-02.mp3','audio/dhoom-03.mp3','audio/dhoom-04.mp3','audio/dhoom-05.mp3'])));self.skipWaiting();});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('dhaka-traffic-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
 self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET'||new URL(r.url).origin!==self.location.origin )return;
