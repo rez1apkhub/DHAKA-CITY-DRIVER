@@ -1,3 +1,4 @@
+import {poseWalk,personIdentity} from './human45.js';
 import {steeringAtSpeed,graphicsProfile} from '../core/driving44.js';
 import {buildCockpit41,drawDashboard41,animateCockpitHands} from './cockpit41.js';
 import {stationsNear,stationAt,chargingReady,chargeQuote,canPickup} from '../core/charging41.js';
@@ -64,7 +65,7 @@ export class DriveGame {
     this.cockpit = buildCockpit41(); this.cockpit.visible = false; this.camera.add(this.cockpit); this.scene.add(this.camera); this.cockpit.position.set(0,0,0); this.cockpit.traverse(o=>{if(o.isMesh){o.material.depthTest=false;o.material.depthWrite=false;}});
     this.world = new World(this.scene,{quality:data.settings.quality}); this.city3d = new City3D(this.scene, roadCenterX, data.settings.quality); this.city3d.update(0,0,false); this.nightOn = null;
     this.model = buildRickshaw(); this.model.apply(data); if(["cng","car"].includes(this.tier.id)){const group=makeVehicle(this.tier.id),w=group.userData.wheels.map(v=>v.axle),driver=new THREE.Group(),passenger=this.tier.id==="cng"?makePerson(0xb23a5a,false):new THREE.Group(),pivot=new THREE.Group();group.add(driver,passenger,pivot);this.model={group,driver,passenger,pivot,wheels:{front:w[0],rl:w[1],rr:w[2]||w[0]},setLights:()=>{}};} this.scene.add(this.model.group);this.model.group.traverse(o=>{if(o.isMesh&&!o.material.transparent){o.castShadow=true;o.receiveShadow=true;}});
-    this.model.passenger.visible = !this.free;
+    this.model.passenger.visible = !this.free;this.rideIdentity=this.model.passenger.userData.identity;
     this.manualLights = null;
     this.headBeam = new THREE.SpotLight(0xffedc4, 65, 34, .48, .65, 1.5);
     this.headBeam.position.set(0,.85,-1.1); this.headBeam.target.position.set(0,.05,-15);
@@ -127,7 +128,7 @@ export class DriveGame {
     if (!this.paused && !this.done) {
       this.elapsed += dt; this.weather = weatherAt(this.elapsed,this.weatherOffset); this.scene.fog.far = this.weather.visibility; this.scene.fog.near = Math.min(60,this.weather.visibility*0.35); this.msgT -= dt; if (this.msgT < 0) this.refs.msg.classList.remove('show');
       this.hitCd -= dt; this.potCd -= dt;
-      if (this.phase === 'boarding') { this.phaseT += dt; if (this.boarder) { const t=Math.min(1,this.phaseT/1.4); const w=this.boarder; w.mesh.position.x=THREE.MathUtils.lerp(w.startX,roadCenterX(p.z)+p.x-w.chunk.group.position.x,t); w.mesh.position.z=THREE.MathUtils.lerp(w.startZ,p.z-w.chunk.group.position.z+.55,t); w.mesh.position.y=.02+Math.sin(t*Math.PI)*.3; } if (this.phaseT > 1.4) { if(this.boarder){this.boarder.mesh.visible=false;this.boarder=null;this.model.passenger.visible=true;} this.phase = 'drive'; this.msg('Go! Drive safely 🛺'); } }
+      if (this.phase === 'boarding') { this.phaseT += dt; if (this.boarder) { const t=Math.min(1,this.phaseT/1.4); const w=this.boarder; const fromX=w.mesh.position.x,fromZ=w.mesh.position.z; w.mesh.position.x=THREE.MathUtils.lerp(w.startX,roadCenterX(p.z)+p.x-w.chunk.group.position.x,t); w.mesh.position.z=THREE.MathUtils.lerp(w.startZ,p.z-w.chunk.group.position.z+.55,t); w.mesh.position.y=.16+Math.sin(t*Math.PI)*.14; w.mesh.rotation.y=faceToward(fromX,fromZ,w.mesh.position.x,w.mesh.position.z); poseWalk(w.mesh,this.phaseT*9,Math.sin(t*Math.PI)*.9); } if (this.phaseT > 1.4) { if(this.boarder){this.boarder.mesh.visible=false;this.boarder=null;this.model.passenger.visible=true;} this.phase = 'drive'; this.msg('Go! Drive safely 🛺'); } }
       if(this.dialogOpen || this.phase!=='drive') p.speed=0;
       if(this.phase==="charging")this.tickCharge(dt);
       const live = this.phase === 'drive';
@@ -202,7 +203,7 @@ export class DriveGame {
       if (this.free) this.tod = (this.tod + dt / 300) % 1;
     }
     // visuals
-    if(!this.junctionSignal){const group=new THREE.Group();const pole=new THREE.Mesh(new THREE.CylinderGeometry(.06,.08,3.4,8),new THREE.MeshStandardMaterial({color:0x555555}));pole.position.y=1.7;group.add(pole);const housing=new THREE.Mesh(new THREE.BoxGeometry(.38,.95,.3),new THREE.MeshStandardMaterial({color:0x151515}));housing.position.y=3.4;group.add(housing);const lamps={};['red','amber','green'].forEach((k,i)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(.12,12,8),new THREE.MeshBasicMaterial({color:0x333333}));m.position.set(0,3.72-i*.32,.17);group.add(m);lamps[k]=m;});this.scene.add(group);const officer=makePerson(0x28467d);officer.scale.setScalar(1.25);officer.position.set(-2.2,0,-2);group.add(officer);this.junctionSignal={group,lamps,officer};}
+    if(!this.junctionSignal){const group=new THREE.Group();const pole=new THREE.Mesh(new THREE.CylinderGeometry(.06,.08,3.4,8),new THREE.MeshStandardMaterial({color:0x555555}));pole.position.y=1.7;group.add(pole);const housing=new THREE.Mesh(new THREE.BoxGeometry(.38,.95,.3),new THREE.MeshStandardMaterial({color:0x151515}));housing.position.y=3.4;group.add(housing);const lamps={};['red','amber','green'].forEach((k,i)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(.12,12,8),new THREE.MeshBasicMaterial({color:0x333333}));m.position.set(0,3.72-i*.32,.17);group.add(m);lamps[k]=m;});this.scene.add(group);const officer=makePerson(0x28467d,true,{style:'uniform'});officer.scale.setScalar(1.25);officer.position.set(-2.2,0,-2);group.add(officer);this.junctionSignal={group,lamps,officer};}
     const sj={z:Math.floor((p.z-9+120)/180)*180-120},phase=coordinatedPhase(this.traffic.signalClock||0,sj.z);this.junctionSignal.group.position.set(roadCenterX(sj.z+9)-7.5,0,sj.z+9);this.junctionSignal.group.rotation.y=roadYaw(sj.z);if(!this.paused&&phase==='red'&&Math.abs(p.z-sj.z)<18&&p.speed>3&&this.elapsed-(this.lastWhistle??-100)>7){this.lastWhistle=this.elapsed;audio.tone(1550,.12,'sine',.12);this.msg('Traffic police: stop at red light',1200);}const officer=this.junctionSignal.officer;officer.rotation.y=.5;const arms=officer.userData.walkParts.arms;arms[0].rotation.z=phase==='red'?1.4:.5;arms[1].rotation.x=phase==='green'?Math.sin(this.elapsed*4)*.8:0;for(const [k,m] of Object.entries(this.junctionSignal.lamps))m.material.color.setHex(k===phase?({red:0xff2222,amber:0xffb000,green:0x22ff66}[k]):0x333333);
     this.updateStations(); this.world.update(p.z, this.paused ? 0 : dt, this.weather); this.city3d.update(p.z, this.paused ? 0 : dt, this.weather.rain,this.world.shyamoli.layout); if (this.free && !this.paused) this.world.setTime(this.tod);
     if(graphicsProfile(this.data.settings.quality).shadow){
@@ -219,12 +220,12 @@ export class DriveGame {
     const exit=this.phase==='dropoff'?exitProgress(this.phaseT):0;
     passenger.position.set(0,.7,.55);
     if(this.phase==='dropoff'){
-      if(!this.exitWalker){this.exitWalker=makePerson(0xb23a5a,true);this.scene.add(this.exitWalker);}
+      if(!this.exitWalker){this.exitWalker=makePerson(this.rideIdentity?.shirt??0xb23a5a,true,{identity:this.rideIdentity});this.exitWalker.scale.setScalar(1.3);this.scene.add(this.exitWalker);}
       passenger.visible=false;this.exitWalker.visible=true;
-      const step=Math.sin(exit*Math.PI*5)*.38;
+      
       this.exitWalker.position.set(roadCenterX(p.z)+p.x-1.0-2.0*exit,.08+Math.sin(exit*Math.PI)*.24,p.z+.55);
       this.exitWalker.rotation.y=Math.PI/2;
-      const parts=this.exitWalker.userData.walkParts;parts?.legs?.forEach((l,i)=>l.rotation.x=step*(i%2?1:-1));parts?.arms?.forEach((l,i)=>l.rotation.x=-step*(i%2?1:-1));
+      poseWalk(this.exitWalker,exit*Math.PI*5,Math.sin(exit*Math.PI)*.9);
     }else if(this.exitWalker)this.exitWalker.visible=false; 
     const remaining=Math.max(0,(this.reactionUntil??0)-this.elapsed);
     const strength=this.reactionPose?remaining/this.reactionPose.duration:0;
@@ -303,6 +304,13 @@ export class DriveGame {
   confirmPassengerRide(fare) {
     const d = this.dialog; if (!d) return;
     if (this.waiter?.ref) { const w=this.waiter.ref; w.used=true; this.boarder={mesh:w.mesh,chunk:this.waiter.chunk,startX:w.mesh.position.x,startZ:w.mesh.position.z}; }
+    // Keep the waiting passenger's actual archetype when seated and when leaving.
+    this.rideIdentity=this.boarder?.mesh.userData.identity??personIdentity(0xb23a5a,{seed:Math.floor(Math.random()*600)});
+    if(this.exitWalker){this.exitWalker.removeFromParent();this.exitWalker=null;}
+    if(this.tier.id!=='car'){
+      const old=this.model.passenger, replacement=makePerson(this.rideIdentity.shirt,false,{identity:this.rideIdentity});
+      replacement.scale.copy(old.scale);replacement.position.copy(old.position);old.removeFromParent();this.model.group.add(replacement);this.model.passenger=replacement;
+    }
     const panel = this.hudEl.querySelector('#roadside-ride-dialog'); if (panel) panel.remove();
     this.dialogOpen = false; this.dialog = null; this.phase = 'boarding'; this.phaseT = 0; this.model.passenger.visible = !this.boarder;
     const km = d.km || 1.5, meters = gameMeters(km);
@@ -460,7 +468,7 @@ export class DriveGame {
     r.batt.parentElement.classList.toggle('warn', this.battery < 15); r.sat.parentElement.classList.toggle('warn', this.sat < 50);
   }
   renderMirrors(renderer,now){
-    if(!this.cockpit.visible||this.data.settings.quality==='low'&&now-(this.mirrorT||0)<180||now-(this.mirrorT||0)<100)return;
+    const cadence={low:200,medium:120,high:85,ultra:65}[this.data.settings.quality]??120;if(!this.cockpit.visible||now-(this.mirrorT||0)<cadence)return;
     this.mirrorT=now;const old=renderer.getRenderTarget(),vis=this.model.group.visible;this.cockpit.visible=false;this.model.group.visible=false;
     const oldShadow=renderer.shadowMap?.autoUpdate;if(renderer.shadowMap)renderer.shadowMap.autoUpdate=false;
     try{const p=this.p,h=p.yaw+roadYaw(p.z),x=roadCenterX(p.z)+p.x;for(const m of this.cockpit.userData.mirrors){const a=h+m.s*.23; m.camera.position.set(x+m.s*Math.cos(h)*.75,1.65,p.z-m.s*Math.sin(h)*.75);m.camera.lookAt(m.camera.position.x+Math.sin(a)*18,1.4,m.camera.position.z+Math.cos(a)*18);renderer.setRenderTarget(m.target);renderer.render(this.scene,m.camera);}}

@@ -1,0 +1,118 @@
+// Original procedural local character archetypes and distance-aware gait.
+import * as THREE from 'three';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+const geoCache=new Map(), materials=new Map();
+const geo=(key,build)=>{if(!geoCache.has(key))geoCache.set(key,build());return geoCache.get(key);};
+const mat=(color)=>{if(!materials.has(color))materials.set(color,new THREE.MeshStandardMaterial({color,roughness:.86}));return materials.get(color);};
+const sphere=geo('sphere',()=>new THREE.SphereGeometry(1,14,10));
+const box=geo('box',()=>new THREE.BoxGeometry(1,1,1));
+const cyl=geo('cylinder',()=>new THREE.CylinderGeometry(1,1,1,12));
+const profile=(name,points)=>geo(name,()=>new THREE.LatheGeometry(points.map(([r,y])=>new THREE.Vector2(r,y)),14));
+const chest=profile('shirt',[[0,-.26],[.13,-.26],[.145,-.22],[.15,-.08],[.18,.08],[.192,.15],[.16,.19],[.06,.22],[0,.22]]);
+const tunic=profile('tunic',[[0,-.37],[.174,-.37],[.17,-.32],[.148,-.11],[.15,.03],[.18,.12],[.17,.18],[.06,.22],[0,.22]]);
+const faceGeo=profile('face',[[0,-.13],[.052,-.122],[.078,-.092],[.091,-.043],[.094,.035],[.091,.081],[.072,.12],[.039,.139],[0,.141]]);
+const limb=(a,b,l)=>geo('limb'+a+b+l,()=>new THREE.CylinderGeometry(a,b,l,12));
+const add=(g,geometry,color,x,y,z,sx=1,sy=1,sz=1)=>{const m=new THREE.Mesh(geometry,mat(color));m.position.set(x,y,z);m.scale.set(sx,sy,sz);g.add(m);return m;};
+const oval=(g,c,x,y,z,sx,sy,sz)=>add(g,sphere,c,x,y,z,sx,sy,sz);
+const cub=(g,c,x,y,z,w,h,d)=>add(g,box,c,x,y,z,w,h,d);
+const STYLES=['shirt','kurta','salwar','hijab','office','polo'];
+// Combine static meshes of each articulated joint into shared geometry.
+// Separate torso/head/limb pivots remain independently animated.
+function batchJoint(group,exclude){
+ const sets=new Map();
+ for(const mesh of group.children){if(!mesh.isMesh||mesh===exclude)continue;const arr=sets.get(mesh.material)||[];arr.push(mesh);sets.set(mesh.material,arr);}
+ for(const [material,arr] of sets){if(arr.length<2)continue;
+  const key='joint:'+arr.map(m=>{m.updateMatrix();return m.geometry.uuid+':'+m.matrix.elements.join(',');}).join('|');
+  const geometry=geo(key,()=>{const parts=arr.map(m=>{const c=m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone();c.applyMatrix4(m.matrix);return c;});const merged=mergeGeometries(parts);parts.forEach(p=>p.dispose());return merged;});
+  if(!geometry)continue;group.remove(...arr);group.add(new THREE.Mesh(geometry,material));
+ }
+}
+export function personIdentity(shirt=0x2a6f4e, options={}){
+ const seed=Math.abs(Math.trunc(options.seed??shirt));
+ return {shirt,seed,style:options.style??STYLES[seed%STYLES.length],skin:[0xbd835e,0x9d6748,0xd19a72,0xa97150][Math.floor(seed/7)%4],hair:[0x211b18,0x312823,0x171b1b][Math.floor(seed/11)%3],pants:[0x343944,0x54564b,0x4e3e35,0x263c4e][Math.floor(seed/13)%4]};
+}
+export function buildPerson45(shirt=0x2a6f4e,standing=true,options={}){
+ const id=options.identity??personIdentity(shirt,options),{skin,hair,pants,style,seed}=id;
+ const g=new THREE.Group();g.name='person-'+style;g.userData.identity={...id};
+ const arms=[],legs=[],knees=[],elbows=[],feet=[];
+ const long=style==='kurta'||style==='salwar'||style==='hijab';
+ const torso=add(g,long?tunic:chest,id.shirt,0,.72,0,1,1,.62);torso.name='tailored torso';
+ oval(g,pants,0,.46,.018,.138,.082,.094);
+ add(g,cyl,skin,0,.956,0,.048,.10,.047);
+ const head=new THREE.Group();head.position.set(0,1.086,-.004);g.add(head);
+ add(head,faceGeo,skin,0,0,0,1,1,.94);
+ // Skull cap at the back and naturally varying hairline.
+ oval(head,hair,0,.089,.018,.098,.063,.088);
+ oval(head,hair,0,.012,.057,.091,.108,.052);
+ const details=new THREE.Group();head.add(details);
+ for(const s of [-1,1]){
+  oval(head,skin,s*.091,-.005,.005,.019,.032,.017);
+  oval(details,0x744b3a,s*.095,-.006,-.003,.009,.017,.008);
+  oval(details,0xe5d6c5,s*.035,.018,-.083,.020,.008,.009);
+  oval(details,hair,s*.035,.019,-.091,.008,.008,.005);
+  const brow=oval(details,hair,s*.035,.038,-.082,.022,.006,.006);brow.rotation.z=s*.11;
+ }
+ oval(head,skin,0,-.014,-.086,.018,.027,.028);
+ oval(details,0x754a43,0,-.066,-.075,.024,.005,.008);
+ if(seed%3===0&&style!=='hijab'&&style!=='salwar'){oval(details,hair,0,-.052,-.076,.03,.009,.011);oval(head,hair,0,-.102,-.015,.078,.034,.060);}
+ if(style==='hijab'){oval(head,id.shirt,0,.035,.031,.115,.134,.074);oval(head,id.shirt,0,-.105,.028,.105,.095,.075);}
+ if(style==='salwar'){oval(head,hair,0,-.12,.065,.059,.12,.044);}
+ if(style==='uniform'){oval(head,0x263950,0,.124,.007,.111,.028,.108);oval(head,0x1c2735,0,.105,-.095,.10,.012,.058);}
+ // Collar/placket, pocket, neck scarf or tie.
+ for(const s of [-1,1]){const collar=cub(g,style==='office'?0xe8e5da:id.shirt,s*.034,.902,-.059,.064,.050,.025);collar.rotation.z=s*.38;}
+ if(style==='office'){const tie=cub(g,0x384450,0,.772,-.116,.035,.23,.015);tie.rotation.z=.04;}
+ else if(style==='salwar'||style==='hijab'){const scarf=oval(g,style==='hijab'?id.shirt:0xcba77d,.090,.745,-.084,.062,.222,.036);scarf.rotation.z=-.23;}
+ else{cub(g,id.shirt,0,.77,-.113,.026,.255,.012);for(let i=0;i<3;i++)oval(g,0xbfb4a7,0,.83-i*.07,-.126,.007,.007,.004);cub(g,id.shirt,.092,.78,-.105,.065,.06,.009);}
+ if(style==='uniform')cub(g,0xd9c38c,.086,.84,-.12,.052,.027,.009);
+ for(const s of [-1,1]){
+  const a=new THREE.Group();a.position.set(s*.169,.849,0);a.rotation.z=s*.085;g.add(a);arms.push(a);
+  oval(a,id.shirt,0,-.038,0,.063,.069,.061);
+  add(a,limb(.055,.043,.16),id.shirt,0,-.113,0,1,1,.95);
+  const e=new THREE.Group();e.position.y=-.19;e.rotation.x=standing?-.12:-.55;a.add(e);elbows.push(e);
+  add(e,limb(.044,.028,.145),long||style==='uniform'?id.shirt:skin,0,-.07,0,1,1,.95);
+  oval(e,skin,0,-.169,-.008,.031,.047,.021);
+  oval(e,skin,-s*.027,-.153,-.011,.012,.026,.014);
+  if(standing){
+   const l=new THREE.Group();l.position.set(s*.077,.455,.014);g.add(l);legs.push(l);
+   add(l,limb(.074,.049,.222),pants,0,-.109,0,1,1,.98);
+   const k=new THREE.Group();k.position.y=-.218;l.add(k);knees.push(k);
+   add(k,limb(.049,.033,.196),pants,0,-.096,0,1,1,.95);
+   const foot=new THREE.Group();foot.position.y=-.199;k.add(foot);feet.push(foot);
+   oval(foot,0x252620,0,-.017,-.041,.057,.036,.091);
+   cub(foot,0x3a3932,0,-.041,-.035,.107,.017,.151);
+  }else{
+   oval(g,pants,s*.075,.43,-.104,.071,.064,.14);
+   oval(g,pants,s*.075,.292,-.21,.046,.14,.048);
+   oval(g,0x252620,s*.075,.153,-.242,.051,.026,.075);
+  }
+ }
+ if(standing&&(style==='office'||style==='shirt')&&seed%2===0){
+  cub(g,0x3d494b,0,.732,.145,.23,.29,.125);
+  for(const s of [-1,1]){const strap=cub(g,0x3d494b,s*.12,.81,-.071,.027,.27,.024);strap.rotation.z=s*.15;}
+ }
+ for(const joint of [head,details,...arms,...elbows,...legs,...knees,...feet])batchJoint(joint);batchJoint(g,torso);
+ g.userData.walkParts={arms,legs,torso,knees,elbows,feet,head,details};
+ return g;
+}
+export function poseWalk(person,phase,amount=1,turn=0){
+ const p=person.userData.walkParts;if(!p)return;
+ const a=THREE.MathUtils.clamp(amount,0,1),s=Math.sin(phase)*a;
+ for(let i=0;i<p.legs.length;i++){
+  const q=phase+i*Math.PI,step=Math.sin(q);
+  p.legs[i].rotation.x=.42*step*a;
+  // Negative X knee flex pushes the swing foot backward relative to travel.
+  p.knees[i].rotation.x=-Math.max(0,step)*.73*a;
+  if(p.feet[i])p.feet[i].rotation.x=-p.legs[i].rotation.x-p.knees[i].rotation.x;
+ }
+ p.arms.forEach((arm,i)=>arm.rotation.x=(i===0?-1:1)*s*.32);
+ p.elbows?.forEach((e,i)=>e.rotation.x=-.12-Math.max(0,Math.sin(phase+i*Math.PI))*.32*a);
+ p.torso.rotation.z=.025*s;p.head.rotation.y=turn*.24;p.head.rotation.z=-s*.014;
+}
+export function sidewalkMotion(phase){
+ // One smooth forward/back pacing cycle. Decelerates before turning.
+ const t=phase*.18,v=Math.cos(t),heading=Math.PI*THREE.MathUtils.smoothstep(v,-.26,.26);
+ return {offset:Math.sin(t)*2.1,amount:Math.min(1,Math.abs(v)*1.3),heading,bob:Math.abs(Math.sin(phase))*.018*Math.abs(v)};
+}
+export function characterDetail(person,distance,quality='medium'){
+ const p=person.userData.walkParts;if(p?.details)p.details.visible=distance<({low:13,medium:26,high:42,ultra:60}[quality]??26);
+}

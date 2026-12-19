@@ -67,8 +67,8 @@ export class Shyamoli3D {
    }
    for(const zz of [-l*.31,l*.31]){const pane=new THREE.Mesh(this.boxGeo,paneMat);pane.position.set(f-s*1.29,1.4,zz);pane.scale.set(.042,2.46,l*.22);g.add(pane);face(1.30,1.4,zz-l*.11,.07,2.59,.07,metal);face(1.3,1.30,zz+(zz<0?1:-1)*l*.085,.105,.2,.04,0xced0c8);}
    face(.67,2.73,0,1.52,.15,l-.12,0x727d7d);
-   const guard=makePerson(0x243d57);guard.position.set(f-s*1.40,.13,l*.32);guard.rotation.y=s*Math.PI/2;g.add(guard);guard.name='ATM security guard';
-   this.box(guard,0,1.25,-.035,.24,.045,.25,0x1b334c);this.box(guard,0,.86,-.17,.075,.08,.025,0xd3c299);
+   const guard=makePerson(0x243d57,true,{style:'uniform'});guard.position.set(f-s*1.40,.13,l*.32);guard.rotation.y=s*Math.PI/2;g.add(guard);guard.name='ATM security guard';
+   guard.scale.setScalar(1.28);
   }else{
    // Product displays are textures in the building world, not GUI overlays.
    this.panel(g,'shop:'+type,drawStorefront,type,f-s*.024,1.48,0,l-.56,2.70,-s*Math.PI/2,true);
@@ -113,6 +113,25 @@ export class Shyamoli3D {
     face(.42,.48,-l*.34,.72,.78,1.35,0x54656e);face(.80,.87,-l*.34,.08,.12,1.42,0xb9bdba);
     for(const z of [-l*.34,l*.34]){face(.38,1.0,z,.60,.12,.76,0x525353);face(.65,1.15,z,.08,.4,.76,0x8b9c9f);}
    }
+   // Real raised storefront hardware: shutter blades, vent grilles,
+   // threshold, service meters and weathered base trim.
+   face(.20,.11,0,.36,.08,l-.50,0x676c66);
+   for(const z of [-l*.43,l*.43]){
+    face(.13,.42,z,.15,.48,.19,0xa2aba4);
+    face(.22,.48,z,.04,.18,.11,0x30494f);
+    face(.22,.28,z,.04,.06,.10,0xd5cbb2);
+    face(.12,1.71,z,.10,1.83,.035,0x5f6966);
+   }
+   if(['retail','courier','bus','restaurant'].includes(type)){
+    const zz=l*.39;face(.15,1.45,zz,.11,2.45,.55,0x969b93);
+    for(let i=0;i<15;i++)face(.22,.31+i*.16,zz,.05,.022,.53,0x66716f);
+   }
+   if(type==='bus'){
+    for(const zz of [-l*.18,l*.18]){face(.42,.47,zz,.46,.08,.68,0x657379);face(.26,.79,zz,.08,.54,.68,0x6b7b82);for(const a of [-.24,.24])face(.42,.23,zz+a,.36,.38,.055,0x465356);}
+   }
+   if(type==='restaurant'){
+    for(const zz of [-l*.20,l*.20]){face(.12,1.18,zz,.08,.84,.62,0x4a4339);for(let i=0;i<4;i++)face(.17,.94+i*.13,zz,.025,.028,.51,i%2?0xbaa475:0xeee0bc);}
+   }
    if(type==='cinema'){
     face(.76,4.94,0,1.52,.19,l-.1,0x896b42);
     for(let i=0;i<Math.floor(l/.6);i++)face(1.36,4.83,-l*.47+.3+i*.6,.13,.10,.11,0xffd889);
@@ -131,6 +150,12 @@ export class Shyamoli3D {
     if(height<.65)break;
     this.panel(g,'upper:'+style,drawUpper,style,f-s*.03,y,0,l-.46,height,-s*Math.PI/2,glassTower);
     face(.10,y-height/2,0,.26,.12,l-.12,wall);
+    if(!glassTower&&y+height/2<top+.01){
+      const z=l*.32;face(.25,y-.56,z,.36,.41,.63,0xd3d4ca);
+      face(.44,y-.56,z,.025,.31,.48,0x87938d);
+      for(let k=0;k<5;k++)face(.46,y-.68+k*.06,z,.02,.017,.45,0x555f5d);
+      face(.18,y-.11,z+.41,.07,.86,.035,0x737c76);
+    }
     if(!glassTower){
      for(let z=-l/2+1.1;z<l/2-.5;z+=2.25){face(.25,y-.72,z,.50,.13,1.54,0x968f82);if((Math.round(z+y)&1)===0){face(.15,y-.12,z,.27,.13,1.30,0x867f72);face(.32,y-.47,z,.36,.08,1.52,0x4f5a58);for(const a of [-.62,0,.62])face(.31,y-.65,z+a,.09,.33,.055,0x4f5a58);}}
     }else{

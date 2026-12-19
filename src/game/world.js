@@ -1,3 +1,4 @@
+import {poseWalk,sidewalkMotion,characterDetail} from './human45.js';
 import {roadBump,curbTexture,avenueTree,narrowFrontage} from './visual44.js';
 import {graphicsProfile} from '../core/driving44.js';
 import {brickFootpathTexture,deodarTree} from './footpath43.js';
@@ -344,11 +345,10 @@ export class World {
     // Sidewalk pedestrians: two per chunk, walking parallel to traffic so the
     // sidewalks feel occupied without placing every pedestrian in the road.
     const pedestrianShirts = [0x2a6f4e, 0xb23a5a, 0x335c99, 0xd0a020, 0x6b4a8a, 0x8b5a35];
-    for (const side of [-1, 1]) for(let i=0;i<({low:4,medium:7,high:10}[this.quality]||7);i++) {
-      const person = makePerson(pedestrianShirts[randInt(0, pedestrianShirts.length - 1)]);
-      person.scale.set(rand(.93,1.13),rand(1.12,1.36),rand(.93,1.13));
-      if(i%2===0){const bag=new THREE.Mesh(this.bgeo,this.roofMat);bag.scale.set(.24,.32,.14);bag.position.set(0,.72,.18);person.add(bag);}
-      person.position.set(side * rand(10.2, 11.9), 0.02, -(5+i*5.2+rand(0,2)));
+    for (const side of [-1, 1]) for(let i=0;i<({low:4,medium:7,high:10,ultra:12}[this.quality]||7);i++) {
+      const person = makePerson(pedestrianShirts[randInt(0, pedestrianShirts.length - 1)],true,{seed:i+19*(side+1)+randInt(0,59)});
+      person.scale.set(rand(1.07,1.30),rand(1.28,1.46),rand(1.05,1.25));
+      person.position.set(side * rand(10.2, 11.9), 0.02, -(4+i*(52/({low:4,medium:7,high:10,ultra:12}[this.quality]||7))+rand(0,1.3)));
       person.rotation.y = side < 0 ? 0 : Math.PI;
       group.add(person);
       pedestrians.push({ mesh: person, phase: rand(0, Math.PI * 2), baseX: person.position.x, baseZ: person.position.z, side, pace: rand(0.7, 1.15) });
@@ -360,14 +360,14 @@ export class World {
     const bar=new THREE.Mesh(new THREE.BoxGeometry(.06,.09,.72),new THREE.MeshBasicMaterial({color:0xd51f2a}));bar.position.set(0,2.35,.08);signPole.add(bar);signPole.position.set(10.8,0,-CHUNK/2-2);group.add(signPole);props.push(signPole);
 
     // Roadside traffic constable with reflective vest and stop gesture.
-    const officer=makePerson(0x263e73);officer.scale.setScalar(1.08);officer.position.set(12.0,.02,-CHUNK/2+2);officer.rotation.y=-Math.PI/2;
+    const officer=makePerson(0x263e73,true,{style:"uniform"});officer.scale.setScalar(1.08);officer.position.set(12.0,.02,-CHUNK/2+2);officer.rotation.y=-Math.PI/2;
     const arms=officer.userData.walkParts?.arms||[];if(arms[0])arms[0].rotation.z=-1.0;if(arms[1])arms[1].rotation.z=1.15;
     const vest=new THREE.Mesh(new THREE.BoxGeometry(.34,.42,.22),new THREE.MeshStandardMaterial({color:0xe4c72d,roughness:.8}));vest.position.set(0,.76,-.015);officer.add(vest);group.add(officer);props.push(officer);
     const barrier=new THREE.Mesh(new THREE.BoxGeometry(2.4,.12,.16),new THREE.MeshStandardMaterial({color:0xf0e8d2}));barrier.position.set(13.1,.72,-CHUNK/2+5);group.add(barrier);props.push(barrier);
     const stripe=new THREE.Mesh(new THREE.BoxGeometry(2.42,.13,.17),new THREE.MeshStandardMaterial({color:0xd32e28}));stripe.position.copy(barrier.position);stripe.rotation.z=.12;group.add(stripe);props.push(stripe);
 
     // A waiting passenger on the footpath. The raised right arm waves at passing rickshaws.
-    const waiter = makePerson([0xd18a24,0x496a98,0x8a4167,0x387b58,0xe4e0ce][randInt(0,4)]); waiter.scale.setScalar(rand(.91,1.13));
+    const waiter = makePerson([0xd18a24,0x496a98,0x8a4167,0x387b58,0xe4e0ce][randInt(0,4)]); waiter.scale.setScalar(rand(1.22,1.42));
     const waiterSide = -1;
     waiter.position.set(waiterSide * 10.7, 0.02, -38);
     waiter.rotation.y = waiterSide < 0 ? -Math.PI / 2 : Math.PI / 2;
@@ -379,7 +379,7 @@ export class World {
     c.z = z; c.group.position.set(roadCenterX(z), 0, z);
     for (const child of c.group.children) { if (child.userData.baseX === undefined) child.userData.baseX = child.position.x; child.position.x = child.userData.baseX + roadCenterX(z + child.position.z) - roadCenterX(z); }
     for(const prop of c.group.children){if(c.blds.some(b=>b.m===prop||b.details===prop)||c.signs.some(b=>b.m===prop)||c.waiters.some(w=>w.mesh===prop))continue;prop.visible=((prop.userData.baseX??prop.position.x)>-12||prop.userData.allowLeftFront)&&!branchOpen(z+prop.position.z,Math.sign(prop.userData.baseX??prop.position.x),10);}
-    for (const w of (c.waiters || [])) { w.used = false; w.lastCall=-Infinity; w.mesh.visible = !branchOpen(z-38,-1,2); w.mesh.position.z = -38; w.mesh.position.y = .02; w.mesh.position.x = -10.7 + roadCenterX(z+w.mesh.position.z)-roadCenterX(z); }
+    for (const w of (c.waiters || [])) { w.used = false; w.lastCall=-Infinity; w.mesh.visible = !branchOpen(z-38,-1,2); w.mesh.position.z = -38; w.mesh.position.y = .16; w.mesh.position.x = -10.7 + roadCenterX(z+w.mesh.position.z)-roadCenterX(z); }
     for (const b of c.blds) {
       const w = rand(8, 14), d = rand(10, 18), h = rand(6, 48);
       b.m.material = this.bmats[randInt(0, 5)];
@@ -457,26 +457,20 @@ export class World {
     // Subtle, continuous walking cycle and short sidewalk pacing loop.
     for (const chunk of this.chunks) for (const ped of chunk.pedestrians || []) {
       ped.phase += dt * 5.2 * ped.pace;
-      const walk = ped.mesh.userData.walkParts;
-      if (walk) {
-        const swing = Math.sin(ped.phase) * 0.48 * Math.abs(Math.cos(ped.phase*.18));
-        if (walk.legs.length) { walk.legs[0].rotation.x = swing; walk.legs[1].rotation.x = -swing; }
-        walk.arms[0].rotation.x = -swing * 0.65; walk.arms[1].rotation.x = swing * 0.65;
-        walk.torso.rotation.z = Math.sin(ped.phase * 0.5) * 0.018;
-        walk.knees?.forEach((k,i)=>k.rotation.x=Math.max(0,Math.sin(ped.phase+i*Math.PI))*.65);
-        walk.elbows?.forEach((e,i)=>e.rotation.x=-.18-Math.max(0,Math.sin(ped.phase+i*Math.PI))*.28);
-      }
-      ped.mesh.position.z = ped.baseZ + Math.sin(ped.phase * 0.18) * 2.1;
+      const motion=sidewalkMotion(ped.phase);
+      poseWalk(ped.mesh,ped.phase,motion.amount,Math.sin(ped.phase*.22));
+      characterDetail(ped.mesh,Math.abs(chunk.z+ped.mesh.position.z-pz),this.quality);
+      ped.mesh.position.z = ped.baseZ + motion.offset;
       ped.mesh.position.x = ped.baseX + roadCenterX(chunk.z+ped.mesh.position.z)-roadCenterX(chunk.z) + Math.sin(ped.phase * 0.11) * 0.18;
       ped.mesh.visible=!branchOpen(chunk.z+ped.mesh.position.z,ped.side,3);
-      ped.mesh.position.y = 0.11 + Math.abs(Math.sin(ped.phase)) * 0.035; ped.mesh.rotation.y = roadYaw(chunk.z+ped.mesh.position.z)+(Math.cos(ped.phase*.18)>0?Math.PI:0);
+      ped.mesh.position.y = .16 + motion.bob; ped.mesh.rotation.y = roadYaw(chunk.z+ped.mesh.position.z)+motion.heading;
     }
     for (const chunk of this.chunks) for (const w of (chunk.waiters || [])) {
       if (w.used) continue;
       w.phase += dt * 4.2;
       const arms = w.mesh.userData.walkParts?.arms;
       if (arms?.[1]) { arms[1].rotation.z = -2.0 + Math.sin(w.phase) * 0.18; arms[1].rotation.x = Math.sin(w.phase * 0.7) * 0.12; }
-      w.mesh.position.y = 0.02 + Math.abs(Math.sin(w.phase)) * 0.025;
+      w.mesh.position.y = .16 + Math.abs(Math.sin(w.phase)) * .009; characterDetail(w.mesh,Math.abs(chunk.z+w.mesh.position.z-pz),this.quality);
     }
     for (const c of this.chunks) if (c.z - pz > CHUNK * 1.6) this.fillChunk(c, Math.min(...this.chunks.map(v => v.z)) - CHUNK);
     for (const c of this.chunks) if (pz - c.z > CHUNK * 6.5) this.fillChunk(c, Math.max(...this.chunks.map(v => v.z)) + CHUNK);

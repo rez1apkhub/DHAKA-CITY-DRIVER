@@ -224,3 +224,6 @@ See [V43-DROPOFF-HANDS-STREETLIFE.md](V43-DROPOFF-HANDS-STREETLIFE.md). Extract 
 
 ## V44
 Cumulative city-detail and higher-speed upgrade. See [V44 release notes](V44-CITY-VISUALS-SPEED.md) for changes, verification and limitations.
+
+## V45
+Cumulative character, passenger continuity, vehicle detail, district facade, and cockpit update. See [V45 release notes](V45-URBAN-DETAIL.md).
