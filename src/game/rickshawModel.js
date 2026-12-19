@@ -1,6 +1,7 @@
+import {contactShadow} from './visual44.js';
 import * as THREE from 'three';
 import { CUSTOMS } from '../data/vehicleData.js';
-import { seatTex, fringeTex, carpetTex, flagTex } from './textures.js';
+import { seatTex, fringeTex, carpetTex, flagTex, canvasTex } from './textures.js';
 
 // Battery-powered Bangladeshi three-wheeler ("easy bike"), built from primitives and modelled on the
 // supplied reference: blue frame, floral/fringed roof, orange quilted bench, windshield, headlight,
@@ -66,7 +67,7 @@ export function makePerson(shirt=0x2a6f4e,legs=true){
 }
 
 export function buildRickshaw() {
-  const root = new THREE.Group();
+  const root = new THREE.Group();root.add(contactShadow(1.4,2.6));
   const m = {
     body: std(0x1236b8, { metalness: 0.35, roughness: 0.35 }),
     seat: std(0xe0701f, { map: seatTex(), roughness: 0.7 }),
@@ -98,14 +99,22 @@ export function buildRickshaw() {
     for(const z of [.05,.7]){const strap=add(root,new THREE.Mesh(new THREE.TorusGeometry(.068,.014,8,16),m.spring),s*.41,1.7,z);strap.rotation.y=Math.PI/2;}
   }
   // Traditional painted rear panel and ornamental floral medallions.
-  const painted=add(root,part(box(1.04,.48,.045),std(0x167448)),0,.94,1.16);
-  for(let i=0;i<7;i++){const x=-.42+i*.14;const flower=add(root,part(cyl(.055,.018,10),std(i%2?0xffd13c:0xf54c66)),x,.94,1.19);flower.rotation.x=Math.PI/2;}
+  const art=canvasTex('rickshaw-art44',512,256,(c,w,h)=>{
+   c.fillStyle='#146b55';c.fillRect(0,0,w,h);c.strokeStyle='#eec655';c.lineWidth=8;c.strokeRect(12,12,w-24,h-24);
+   for(let i=0;i<5;i++){const x=64+i*96;for(let k=0;k<8;k++){const a=k*Math.PI/4;c.fillStyle=k%2?'#ec923f':'#e84a66';c.beginPath();c.ellipse(x+Math.cos(a)*23,128+Math.sin(a)*23,22,10,a,0,Math.PI*2);c.fill();}c.fillStyle='#ffdc65';c.beginPath();c.arc(x,128,12,0,Math.PI*2);c.fill();}
+   c.fillStyle='#ffdf77';c.font='bold 28px sans-serif';c.textAlign='center';c.fillText('ঢাকা • সিটি রাইড',w/2,225);
+  });
+  const painted=add(root,part(box(1.04,.48,.045),std(0xffffff,{map:art,roughness:.57})),0,.94,1.16);
+  
   for(const y of [.73,1.15])add(root,part(box(1.04,.035,.05),std(0xe9bd35)),0,y,1.19);
   // rear wall rails
   add(root, part(box(1.1, 0.05, 0.05), m.body), 0, 1.0, 1.12); add(root, part(box(1.1, 0.05, 0.05), m.body), 0, 1.45, 1.12);
   // roof (layered) + fringe + flowers + carpet
   add(root, part(box(1.32, 0.05, 2.15), m.body), 0, 1.9, 0.12);
   add(root, part(box(1.2, 0.07, 2.0), m.roofTop), 0, 1.95, 0.12);
+  const canopy=add(root,part(box(1.18,.025,1.96),std(0xffffff,{map:carpetTex(),roughness:.8})),0,2.0,.12);
+  for(const side of [-1,1]){const f=add(root,new THREE.Mesh(new THREE.PlaneGeometry(2.0,.16),m.fringe),side*.65,1.85,.12);f.rotation.y=Math.PI/2;}
+  const rearFringe=add(root,new THREE.Mesh(new THREE.PlaneGeometry(1.27,.16),m.fringe),0,1.85,1.19);
   // bench
   add(root, part(box(1.0, 0.14, 0.55), m.seat), 0, 0.64, 0.58);
   add(root, part(box(1.0, 0.55, 0.1), m.seat), 0, 0.98, 0.88);

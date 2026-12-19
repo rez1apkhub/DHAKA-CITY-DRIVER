@@ -1,3 +1,5 @@
+import {collisionSamples} from '../core/driving44.js';
+import {reflectiveGlass,contactShadow} from './visual44.js';
 import {approachingEmergency,yieldLane} from '../core/emergency.js';
 import {bypassLane,bypassNear} from '../core/roundabout.js';
 import {nextBusStop,busStopTarget,crossingClear,turnBlocked} from '../core/cityTraffic.js';
@@ -49,6 +51,14 @@ function rollWheels(e,dt){for(const w of e.mesh.userData.wheels||[])w.axle.rotat
 
 function put(g, mesh, x, y, z) { mesh.position.set(x, y, z); g.add(mesh); return mesh; }
 
+// Bevelled vehicle silhouette with curved bonnet, boot and sloped cabin.
+function carShell(width,suv=false,cabin=false){
+ const key='shell44-'+width+'-'+suv+'-'+cabin;if(geoC[key])return geoC[key];
+ const p=new THREE.Shape();
+ if(cabin){p.moveTo(-1.2,.83);p.lineTo(-.62,suv?1.72:1.48);p.quadraticCurveTo(-.45,suv?1.8:1.55,-.2,suv?1.8:1.55);p.lineTo(.82,suv?1.8:1.55);p.quadraticCurveTo(1.16,suv?1.75:1.44,1.54,.86);p.closePath();}
+ else {p.moveTo(-2.04,.4);p.quadraticCurveTo(-2.13,.54,-2.08,.71);p.lineTo(-1.68,.93);p.lineTo(1.48,.96);p.quadraticCurveTo(2.05,.92,2.08,.67);p.lineTo(2.04,.42);p.closePath();}
+ const g=new THREE.ExtrudeGeometry(p,{depth:width-.13,bevelEnabled:true,bevelSize:.065,bevelThickness:.065,bevelSegments:2,steps:1,curveSegments:6});g.translate(0,0,-(width-.13)/2);g.rotateY(-Math.PI/2);geoC[key]=g;return g;
+}
 export function makeVehicle(kind) {
   const g = new THREE.Group(), K = KINDS[kind];
   if(kind==='ambulance'){
@@ -57,9 +67,16 @@ export function makeVehicle(kind) {
     g.userData.beacons=[-1,1].map(side=>put(g,new THREE.Mesh(bx(.55,.15,.35),new THREE.MeshBasicMaterial({color:0x182035})),side*.4,2.2,-1.25));
   } else if (kind === 'car') {
     const c = pick(CAR_COLS); const suv=Math.random()<.35;
-    put(g, new THREE.Mesh(bx(1.8, 0.7, 4.2), mat(c, { metalness: 0.4, roughness: 0.4 })), 0, 0.65, 0);
-    put(g, new THREE.Mesh(bx(1.6, suv?.85:.6, suv?2.7:2.2), mat(c, { metalness: 0.4, roughness: 0.4 })), 0, suv?1.4:1.25, 0.2);
-    put(g, new THREE.Mesh(bx(1.62, 0.4, 2.0), dark), 0, 1.27, 0.2);
+    const paint=mat(c,{metalness:.35,roughness:.29});
+    put(g,new THREE.Mesh(carShell(1.8,suv,false),paint),0,0,0);
+    put(g,new THREE.Mesh(carShell(1.55,suv,true),reflectiveGlass()),0,0,0);
+    const cap=put(g,new THREE.Mesh(bx(1.45,.075,1.05),paint),0,suv?1.77:1.52,.25);
+    for(const side of [-1,1]){
+      put(g,new THREE.Mesh(bx(.045,suv?.76:.53,.065),paint),side*.79,suv?1.35:1.24,.05);
+      put(g,new THREE.Mesh(bx(.04,.055,3.35),mat(0x3a4044)),side*.9,.67,0);
+      put(g,new THREE.Mesh(bx(.07,.035,.24),mat(0xc7cbcf)),side*.91,.89,.35);
+      put(g,new THREE.Mesh(bx(.17,.12,.21),paint),side*.98,1.12,-.75);
+    }
     for (const s of [-1, 1]) { wheel(g, s * 0.9, 0.34, -1.3); wheel(g, s * 0.9, 0.34, 1.3); put(g, new THREE.Mesh(bx(0.3, 0.12, 0.05), headM), s * 0.6, 0.7, -2.1); put(g, new THREE.Mesh(bx(0.3, 0.12, 0.05), tailM), s * 0.6, 0.7, 2.1); }
   } else if (kind === 'bus') {
     const style=pick(BUS_STYLES), c=style[1];g.userData.busStyle=style;
@@ -120,20 +137,23 @@ export function makeVehicle(kind) {
       put(g,new THREE.Mesh(bx(.04,.15,9.5),mat(0xf1f1e9)),side*1.28,1.08,0);
     }
     if(g.userData.busStyle[0]==='BRTC DOUBLE DECKER'){put(g,new THREE.Mesh(bx(2.46,1.35,9.8),mat(g.userData.busStyle[1])),0,3.73,0);put(g,new THREE.Mesh(bx(2.48,.75,8.8),dark),0,3.87,.1);for(const side of [-1,1])for(let k=0;k<6;k++)put(g,new THREE.Mesh(bx(.035,.8,.08),mat(0xc3c5c4)),side*1.25,3.87,-3.7+k*1.45);put(g,new THREE.Mesh(bx(2.15,.75,.06),dark),0,3.85,-4.93);}
-    put(g,new THREE.Mesh(bx(2.12,.88,.06),dark),0,2.12,-5.05);
+    put(g,new THREE.Mesh(bx(2.12,.88,.06),reflectiveGlass()),0,2.12,-5.05);
+    put(g,new THREE.Mesh(bx(2.12,.68,.06),reflectiveGlass()),0,2.12,5.06);
+    for(const side of [-1,1]){put(g,new THREE.Mesh(bx(.045,.95,8.8),reflectiveGlass()),side*1.27,2.1,.2);put(g,new THREE.Mesh(bx(.06,1.62,.91),mat(0x41525a)),side*1.27,1.46,-3.4);for(let k=0;k<4;k++)put(g,new THREE.Mesh(bx(.05,.04,.72),mat(0x8d9696)),side*1.31,1.0+k*.15,-3.4);}
     put(g,new THREE.Mesh(bx(.06,.88,.07),mat(0xb5b9b6)),0,2.12,-5.09);
     put(g,new THREE.Mesh(bx(2.3,.2,.13),mat(0x343c40)),0,.52,-5.09);
   }
   if(kind==='car') {
-    put(g,new THREE.Mesh(bx(1.38,.38,.05),dark),0,1.25,-.91);
-    for(const side of [-1,1]) {put(g,new THREE.Mesh(bx(.035,.35,1.7),dark),side*.82,1.3,.2);put(g,new THREE.Mesh(bx(.05,.05,.23),mat(0xbfc6c9)),side*.92,.98,.2);}
-    put(g,new THREE.Mesh(bx(1.65,.16,.12),mat(0x353b40)),0,.42,-2.13);
+    put(g,new THREE.Mesh(bx(1.65,.12,.12),mat(0x353b40)),0,.42,-2.08);
+    put(g,new THREE.Mesh(bx(1.42,.11,.045),mat(0x30343a)),0,.64,2.09);
+    put(g,new THREE.Mesh(bx(.40,.10,.03),mat(0xe8e8df)),0,.73,2.1);
   }
   if(kind==='cng') {
     put(g,new THREE.Mesh(bx(1.15,.16,1.7),mat(0x242a29)),0,1.88,.05);
     for(const side of [-1,1])for(let i=0;i<5;i++)put(g,new THREE.Mesh(bx(.025,.6,.025),mat(0x283d31)),side*.71,1.28,-.35+i*.19);
     put(g,new THREE.Mesh(bx(.38,.12,.04),mat(0xe9e9d9)),0,.7,.94);
   }
+  g.add(contactShadow(K.w,K.l));
   g.userData = { ...g.userData, w: K.w, l: K.l };
   return g;
 }
@@ -154,7 +174,7 @@ function makeObstacle(kind) {
 export class Traffic {
   constructor(scene, diff, quality) {
     this.scene = scene; this.diff = diff;
-    this.qm = { low: 0.6, medium: 0.85, high: 1 }[quality] ?? 0.85;
+    this.qm = { low: 0.6, medium: 0.85, high: 1, ultra: 1 }[quality] ?? 0.85;
     this.list = []; this.pedTimer = 0; this.stats = { passedPeds: 0 };
   }
   get target() { return Math.round(this.diff.vehicles * this.qm * 1.65); }
@@ -278,11 +298,11 @@ export class Traffic {
   }
 
   /** Collision against the player (3 circles along the heading). Returns list of hit events. */
-  collide(p, cooldownOk) {
+  collide(p, previous=null) {
     const worldYaw = p.yaw + roadYaw(p.z);
-    const f = { x: -Math.sin(worldYaw), z: -Math.cos(worldYaw) }, pts = [-(p.length||2.6)*.4, 0, (p.length||2.6)*.4].map((k) => ({ x: p.x + f.x * k, z: p.z + f.z * k })), r = (p.width||1.3)*.46, hits = [];
+    const f = { x: -Math.sin(worldYaw), z: -Math.cos(worldYaw) }, pts = collisionSamples(previous||p,p).flatMap(pos=>[-(p.length||2.6)*.4,0,(p.length||2.6)*.4].map(k=>({x:pos.x+f.x*k,z:pos.z+f.z*k}))), r = (p.width||1.3)*.46, hits = [];
     for (let i = this.list.length - 1; i >= 0; i--) {
-      const e = this.list[i]; if (parkedAtCurb(p) && e.type==='veh' && e.dir<0) continue; if (Math.abs(e.z - p.z) > e.l / 2 + 4) continue;
+      const e = this.list[i]; if (parkedAtCurb(p) && e.type==='veh' && e.dir<0) continue; if (Math.abs(e.z - p.z) > e.l / 2 + 4 + (previous?Math.abs(previous.z-p.z):0)) continue;
       const hx = e.w / 2, hz = e.l / 2; let pushed = false;
       for (const c of pts) {
         const cx = clamp(c.x, e.x - hx, e.x + hx), cz = clamp(c.z, e.z - hz, e.z + hz);

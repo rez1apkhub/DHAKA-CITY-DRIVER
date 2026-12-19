@@ -41,7 +41,7 @@ export function distanceKm(a, b) {
 /** Rough road distance estimate (straight line x 1.35). The Map screen can show the real OSRM route length instead. */
 export const roadKm = (a, b) => distanceKm(a, b) * 1.35;
 /** Length in metres of the playable 3D trip for a given real road distance. */
-export const gameMeters = (km) => Math.round(Math.min(1800, Math.max(350, km * 260)));
+export const gameMeters = (km) => Math.round(Math.min(1500, Math.max(280, km * 220)));
 export function nearestLocation(lat, lng) {
   let best = null, bd = 1e9;
   for (const l of LOCATIONS) {

@@ -1,3 +1,4 @@
+import {graphicsProfile} from './core/driving44.js';
 import {buyVehicle,vehicleTier} from './core/career41.js';
 import {reputationAfter} from './core/ridePhysics.js';
 import { repairCost } from './core/advanced.js';
@@ -25,10 +26,10 @@ const canvas = $('gl'), uiEl = $('ui'), hudEl = $('hud');
 let renderer = null;
 try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); }
 catch (e) { $('boot').innerHTML = '<p>Sorry — WebGL is not available on this device/browser, so the 3D game cannot start.</p>'; throw e; }
-renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
-const pr = () => Math.min(devicePixelRatio || 1, { low: 1, medium: 1.5, high: 2 }[data.settings.quality] || 1.5);
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.12; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const pr = () => Math.min(devicePixelRatio || 1, graphicsProfile(data.settings.quality).pixelRatio);
 function resize() {
-  renderer.setPixelRatio(pr()); renderer.setSize(innerWidth, innerHeight, false);
+  renderer.shadowMap.enabled=!!graphicsProfile(data.settings.quality).shadow; renderer.setPixelRatio(pr()); renderer.setSize(innerWidth, innerHeight, false);
   const a = engine.active; if (!a) return;
   if (a.fit) a.fit(innerWidth / innerHeight); else { a.camera.aspect = innerWidth / innerHeight; a.camera.updateProjectionMatrix(); }
 }

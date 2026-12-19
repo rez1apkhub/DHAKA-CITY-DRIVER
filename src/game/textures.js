@@ -13,17 +13,19 @@ export function canvasTex(key, w, h, draw, opts = {}) {
 const rnd = (a, b) => a + Math.random() * (b - a);
 
 /** Asphalt road, 18 m wide x 24 m long per tile. Lanes: 6 x 3 m, double yellow median line. */
-export const roadTex = () => canvasTex('road', 512, 512, (g, w, h) => {
-  g.fillStyle = '#3a3c40'; g.fillRect(0, 0, w, h);
-  for (let i = 0; i < 5000; i++) { g.fillStyle = `rgba(${rnd(0, 255) > 128 ? 255 : 0},${rnd(0, 255) > 128 ? 255 : 0},0,0.03)`; g.fillRect(rnd(0, w), rnd(0, h), 2, 2); }
-  for (let i = 0; i < 2500; i++) { const v = rnd(40, 90) | 0; g.fillStyle = `rgba(${v},${v},${v},0.35)`; g.fillRect(rnd(0, w), rnd(0, h), 2, 2); }
-  // Subtle repaired asphalt patches, kept beneath lane paint.
-  for(let i=0;i<18;i++){g.fillStyle=i%2?'rgba(15,18,22,.16)':'rgba(110,108,100,.12)';g.fillRect(rnd(15,w-65),rnd(0,h),rnd(15,60),rnd(8,42));}
-  for(let i=0;i<120;i++){const x=rnd(0,w),y=rnd(0,h);g.strokeStyle='rgba(12,14,16,.14)';g.lineWidth=rnd(.4,1.3);g.beginPath();g.moveTo(x,y);g.lineTo(x+rnd(-8,8),y+rnd(2,15));g.stroke();} for(const x of [w*.19,w*.36,w*.64,w*.81]){g.fillStyle='rgba(12,14,16,.08)';g.fillRect(x-9,0,18,h);}
+export const roadTex = () => canvasTex('road', 1024, 1024, (g, w, h) => {
+  g.fillStyle='#595b5b';g.fillRect(0,0,w,h);
+  let state=44;const r=()=>((state=Math.imul(state,1664525)+1013904223|0)>>>0)/4294967296;
+  for(let i=0;i<42000;i++){const v=48+Math.floor(r()*90);g.fillStyle='rgba('+v+','+v+','+v+',.38)';g.fillRect(r()*w,r()*h,1+r()*3,1+r()*3);}
+  for(let i=0;i<24;i++){const x=16+r()*(w-90),y=r()*h,ww=22+r()*100,hh=18+r()*76;
+    g.fillStyle=i%2?'#252a2e38':'#77746d38';g.beginPath();g.moveTo(x,y);g.lineTo(x+ww,y+3);g.lineTo(x+ww-5,y+hh);g.lineTo(x+4,y+hh+4);g.closePath();g.fill();
+    g.strokeStyle='#25272938';g.lineWidth=2;g.stroke();}
+  for(let i=0;i<65;i++){let x=r()*w,y=r()*h;g.strokeStyle='#22282b60';g.lineWidth=.8+r()*1.5;g.beginPath();g.moveTo(x,y);for(let j=0;j<5;j++){x+=(r()-.5)*16;y+=3+r()*11;g.lineTo(x,y);}g.stroke();}
+  for(const x of [w*.19,w*.36,w*.64,w*.81]){const gr=g.createLinearGradient(x-22,0,x+22,0);gr.addColorStop(0,'#19191900');gr.addColorStop(.5,'#1d1d1d25');gr.addColorStop(1,'#19191900');g.fillStyle=gr;g.fillRect(x-22,0,44,h);}
   const X = (m) => ((m + 9) / 18) * w;
-  g.fillStyle = '#e8e8e8';
+  g.fillStyle = '#dcded9';
   g.fillRect(X(-8.9), 0, 6, h); g.fillRect(X(8.9) - 6, 0, 6, h);
-  for (const m of [-6, -3, 3, 6]) for (let y = 0; y < h; y += 128) g.fillRect(X(m) - 2.5, y, 5, 64);
+  for (const m of [-6, -3, 3, 6]) for (let y = 0; y < h; y += 256) g.fillRect(X(m) - 3, y, 6, 128);
   g.fillStyle = '#f2c230'; g.fillRect(X(-0.18) - 2, 0, 4, h); g.fillRect(X(0.18) - 2, 0, 4, h);
 }, { repeat: true });
 

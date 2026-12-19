@@ -130,7 +130,7 @@ export const screens = {
     <label class="field">Dhaka city ambience<input type="range" min="0" max="1" step="0.05" value="${d.settings.cityVolume ?? 0.72}" data-change="setCityVolume" /></label>
     <label class="field">Rickshaw motor volume<input type="range" min="0" max="1" step="0.05" value="${d.settings.motorVolume ?? 0.22}" data-change="setMotorVolume" /></label>
     <div class="card"><b>City soundscape</b><small>Traffic passing, distant horns, crowd murmur and occasional rickshaw bells are mixed separately from the motor.</small></div>
-    <label class="field">Graphics quality<select data-change="setQuality">${['low', 'medium', 'high'].map((q) => `<option ${d.settings.quality === q ? 'selected' : ''}>${q}</option>`).join('')}</select></label>
+    <label class="field">Graphics quality<select data-change="setQuality">${['low', 'medium', 'high', 'ultra'].map((q) => `<option ${d.settings.quality === q ? 'selected' : ''}>${q}</option>`).join('')}</select></label>
     <label class="field">Control size<select data-change="setControlSize">${['compact','normal','large'].map(q=>`<option ${d.settings.controlSize===q?'selected':''}>${q}</option>`).join('')}</select></label>
     <label class="field">Control layout<select data-change="setControlLayout">${['standard','mirrored'].map(q=>`<option ${d.settings.controlLayout===q?'selected':''}>${q}</option>`).join('')}</select></label>
     <label class="field">Frame rate limit<select data-change="setFrameLimit">${['30','60'].map(q=>`<option ${d.settings.frameLimit===q?'selected':''}>${q}</option>`).join('')}</select></label>

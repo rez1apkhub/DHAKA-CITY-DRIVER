@@ -1,8 +1,9 @@
+import {speedForLevel} from '../core/driving44.js';
 // Upgrade and customisation catalogue for the electric rickshaw.
 export const UPGRADES = {
   motor: { name: 'Motor', icon: '⚙️', max: 5, base: 300, grow: 1.55, desc: 'Stronger hub motor: quicker acceleration.', effect: (l) => `+${l * 12}% acceleration` },
   battery: { name: 'Battery', icon: '🔋', max: 5, base: 350, grow: 1.55, desc: 'Better cells: less energy used per metre.', effect: (l) => `-${Math.round((1 - 1 / (1 + 0.18 * l)) * 100)}% energy use` },
-  speed: { name: 'Top Speed', icon: '⚡', max: 5, base: 400, grow: 1.6, desc: 'Higher controller limit.', effect: (l) => `${Math.round((13.9 + l * .83) * 3.6)} km/h max` },
+  speed: { name: 'Top Speed', icon: '⚡', max: 5, base: 400, grow: 1.6, desc: 'Higher controller limit.', effect: (l) => `${Math.round(speedForLevel(l) * 3.6)} km/h max` },
   brake: { name: 'Brakes', icon: '🛑', max: 5, base: 250, grow: 1.5, desc: 'Shorter stopping distance.', effect: (l) => `+${l * 12}% braking` },
   suspension: { name: 'Suspension', icon: '🌀', max: 5, base: 300, grow: 1.5, desc: 'Absorbs potholes and impacts.', effect: (l) => `-${l * 15}% bump & crash discomfort` },
   steering: { name: 'Steering', icon: '🎯', max: 5, base: 250, grow: 1.5, desc: 'Sharper handling.', effect: (l) => `+${l * 8}% turn rate` },
@@ -44,9 +45,9 @@ export const CUSTOMS = {
 /** Derive the physical driving stats from the saved upgrade levels. */
 export function vehicleStats(up) {
   return {
-    maxSpeed: 13.9 + up.speed * .83, // m/s
-    accel: 6.2 * (1 + 0.12 * up.motor),
-    brake: 12 * (1 + 0.12 * up.brake),
+    maxSpeed: speedForLevel(up.speed), // m/s
+    accel: 9.5 * (1 + 0.12 * up.motor),
+    brake: 17 * (1 + 0.12 * up.brake),
     steer: 1.55 * (1 + 0.08 * up.steering),
     energyFactor: 1 / (1 + 0.18 * up.battery),
     bump: 1 - 0.15 * up.suspension,

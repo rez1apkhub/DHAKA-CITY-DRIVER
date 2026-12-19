@@ -221,3 +221,6 @@ See [V42-STORE-FRONT-DETAIL.md](V42-STORE-FRONT-DETAIL.md). V42 retains V41 game
 
 ## V43 — Drop-off, cockpit hands, brick footpaths, human models and music
 See [V43-DROPOFF-HANDS-STREETLIFE.md](V43-DROPOFF-HANDS-STREETLIFE.md). Extract both ZIPs into one repository root.
+
+## V44
+Cumulative city-detail and higher-speed upgrade. See [V44 release notes](V44-CITY-VISUALS-SPEED.md) for changes, verification and limitations.

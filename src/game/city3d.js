@@ -1,3 +1,5 @@
+import {reflectiveGlass} from './visual44.js';
+import {junctionAt} from '../core/junctions.js';
 import { districtContains } from '../core/shyamoliDistrict.js';
 import { trackPose } from '../core/livingCity.js';
 import * as THREE from 'three';
@@ -10,7 +12,11 @@ export class City3D {
     for(let i=0;i<22;i++) {
       const g = new THREE.Group(); this.root.add(g); this.sections.push(g);
       this.box(g,0,8.5,0,4.8,0.85,12,0x9a9b95);
-      this.box(g,0,4.1,0,.58,8.2,1.1,0xa5a39b);
+      const pillar=this.box(g,0,4.1,0,.58,8.2,1.1,0xa5a39b);pillar.castShadow=true;
+      this.box(g,0,.48,0,.67,.96,1.24,0x777b78);
+      this.box(g,0,7.45,0,1.55,.55,1.55,0x9da4a5).castShadow=true;
+      for(const side of [-1,1]){this.box(g,side*2.22,8.35,0,.15,.37,12,0x828783);this.box(g,side*1.65,8.93,0,.11,.12,12,0x31383a);}
+      this.box(g,0,8.12,0,4.6,.18,12,0x777c7b).castShadow=true;
       this.box(g,0,7.8,0,2.8,.6,1.8,0x777d7d);
       for(const x of [-2.1,2.1]) this.box(g,x,9.1,0,.22,.65,12,0x777e80);
       for(const x of [-.85,.85]) this.box(g,x,9,0,.09,.1,12,0x353d42);
@@ -22,14 +28,30 @@ export class City3D {
         for(const dx of [-.55,.55]) this.box(g,s*19+dx,7.8,0,.035,.035,30,0x252b2e);
       }
     }
+    this.stations=[];
+    for(let i=0;i<3;i++){
+      const station=new THREE.Group();this.root.add(station);this.stations.push(station);station.name='metro-station44';
+      this.box(station,0,8.72,0,6.4,.36,23,0xb3b7b5);
+      for(const side of [-1,1]){
+        this.box(station,side*2.98,10.6,0,.14,3.1,22,0x768891).material=reflectiveGlass();
+        for(let z=-10;z<=10;z+=5){this.box(station,side*2.97,10.65,z,.18,3.4,.22,0x54666d);}
+        this.box(station,side*2.48,9.05,0,.34,.2,22,0xb9a144);
+        this.box(station,side*2.65,12.35,0,.25,.18,23.5,0x5c696c);
+      }
+      const roof=this.box(station,0,12.55,0,6.6,.36,23.7,0x87989e);roof.castShadow=true;
+      for(const z of [-11.8,11.8]){const label=document.createElement('canvas');label.width=384;label.height=80;const c=label.getContext('2d');c.fillStyle='#145b50';c.fillRect(0,0,384,80);c.fillStyle='#fff';c.font='bold 27px sans-serif';c.textAlign='center';c.fillText('ঢাকা মেট্রো · STATION',192,50);const tx=new THREE.CanvasTexture(label);tx.colorSpace=THREE.SRGBColorSpace;const s=new THREE.Mesh(new THREE.PlaneGeometry(4.8,.8),new THREE.MeshBasicMaterial({map:tx}));s.position.set(0,11.7,z);s.rotation.y=z<0?Math.PI:0;station.add(s);}
+    }
     this.cars=[]; this.train = new THREE.Group(); this.root.add(this.train);
     for(let i=0;i<3;i++) {
       const car=new THREE.Group();this.train.add(car);this.cars.push(car);const z=0;
       this.box(car,0,10.35,z,2.8,2.5,11.6,0xe5e9e6);
       this.box(car,0,9.65,z,2.84,.42,11.65,0x167b55);
       this.box(car,0,10.05,z,2.85,.15,11.65,0xc9363e);
-      for(const s of [-1,1]) for(let j=0;j<5;j++) this.box(car,s*1.41,10.7,z-4.4+j*2.2,.035,.72,1.65,0x263f50);
-      this.box(car,0,10.75,z-5.82,2.25,.8,.035,0x263f50);
+      for(const s of [-1,1]) for(let j=0;j<5;j++) this.box(car,s*1.41,10.7,z-4.4+j*2.2,.035,.72,1.65,0x263f50).material=reflectiveGlass();
+      this.box(car,0,10.75,z-5.82,2.25,.8,.035,0x263f50).material=reflectiveGlass();
+      this.box(car,0,11.64,z,2.45,.12,10.9,0xa8b1b3);
+      for(const side of [-1,1]){this.box(car,side*.93,9.7,z-5.85,.25,.17,.055,0xffe6b5);for(const dz of [-3.5,3.1]){this.box(car,side*1.43,10.4,dz,.035,1.65,.08,0x8d9da1);this.box(car,side*1.43,10.4,dz+.85,.035,1.65,.06,0x8d9da1);}}
+      for(const dz of [-3.5,3.5])this.box(car,0,9.17,dz,2.25,.25,1.2,0x323b40);
     }
     this.puddles=[];
     const count=quality==='low'?8:18;
@@ -47,7 +69,8 @@ export class City3D {
     if(this.trainZ>z+250)this.trainZ=z+105;
     this.cars.forEach((car,i)=>{const p=this.trainZ+i*12;const pose=trackPose(this.center,p,12);car.position.set(pose.x,0,p);car.rotation.y=pose.yaw;});
     this.train.visible=this.trainZ>snap-150&&this.trainZ+24<snap+78&&!this.cars.some((_,i)=>districtContains(district,this.trainZ+i*12,14));
+    this.stations.forEach((g,i)=>{const p=Math.round((z+30)/240)*240-30+(i-1)*240;const pose=trackPose(this.center,p,24);g.position.set(pose.x,0,p);g.rotation.y=pose.yaw;g.visible=Math.abs(p-z)<145&&!districtContains(district,p,22)&&Math.abs(p-junctionAt(p).z)>25;});
     this.puddles.forEach((m,i)=>{const p=snap+25-i*9;m.position.set(this.center(p)+(i%2?1:-1)*(7.2+(i%3)*.25),.035,p);m.visible=!!rain;});
   }
-  dispose(){const geometries=new Set(),materials=new Set();this.root.traverse(o=>{if(o.geometry)geometries.add(o.geometry);if(o.material)materials.add(o.material);});geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());this.root.removeFromParent();}
+  dispose(){const geometries=new Set(),materials=new Set();this.root.traverse(o=>{if(o.geometry)geometries.add(o.geometry);if(o.material)materials.add(o.material);});geometries.forEach(g=>g.dispose());materials.forEach(m=>{if(!m.map)m.dispose();});this.root.removeFromParent();}
 }
