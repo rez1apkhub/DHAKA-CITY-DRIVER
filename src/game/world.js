@@ -1,3 +1,4 @@
+import {UrbanStreet46} from './street46.js';
 import {poseWalk,sidewalkMotion,characterDetail} from './human45.js';
 import {roadBump,curbTexture,avenueTree,narrowFrontage} from './visual44.js';
 import {graphicsProfile} from '../core/driving44.js';
@@ -131,7 +132,7 @@ export class World {
     for(let i=0;i<5;i++){const m=new THREE.Mesh(new THREE.PlaneGeometry(1,12),new THREE.MeshStandardMaterial({color:0x424448,roughness:.95}));m.rotation.x=-Math.PI/2;scene.add(m);this.junctionMeshes.push(m);}
 
     // shared chunk materials
-    this.bmats = [0, 1, 2, 3, 4, 5].map((i) => new THREE.MeshStandardMaterial({ map: facadeTex(i), emissive: 0xffffff, emissiveMap: facadeLit(i), emissiveIntensity: 0, roughness: 0.9 }));
+    this.bmats = [0, 1, 2, 3, 4, 5,6,7,8,9].map((i) => new THREE.MeshStandardMaterial({ map: facadeTex(i), emissive: 0xffffff, emissiveMap: facadeLit(i), emissiveIntensity: 0, roughness: 0.9 }));
     this.smats = Array.from({ length: SIGN_COUNT }, (_, i) => new THREE.MeshBasicMaterial({ map: signTex(i), fog: true }));
     this.lampMat = new THREE.MeshStandardMaterial({ color: 0xfff1c0, emissive: 0xffe08a, emissiveIntensity: 0 });
     this.bgeo = new THREE.BoxGeometry(1, 1, 1); this.roofMat=new THREE.MeshStandardMaterial({color:0x77766e,roughness:.88}); this.glassTrim=new THREE.MeshStandardMaterial({color:0x53666c,roughness:.32,metalness:.2}); this.sgeo = new THREE.PlaneGeometry(5, 1.25);
@@ -146,7 +147,7 @@ export class World {
     for (let i = 0; i < NCHUNK; i++) { const c = this.makeChunk(); this.chunks.push(c); scene.add(c.group); }
     this.busStops=Array.from({length:10},()=>{const b=roadsideBoard("BUS STOP","বাস স্টপ");scene.add(b);return b;});
     this.shyamoli = new Shyamoli3D(scene,opts.quality);
-    this.reset(0);
+    this.street46=new UrbanStreet46(scene,this.quality);this.reset(0);
     this.wires=new THREE.LineSegments(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:0x343537,transparent:true,opacity:.8}));scene.add(this.wires);
     this.markers = [];
   }
@@ -345,10 +346,10 @@ export class World {
     // Sidewalk pedestrians: two per chunk, walking parallel to traffic so the
     // sidewalks feel occupied without placing every pedestrian in the road.
     const pedestrianShirts = [0x2a6f4e, 0xb23a5a, 0x335c99, 0xd0a020, 0x6b4a8a, 0x8b5a35];
-    for (const side of [-1, 1]) for(let i=0;i<({low:4,medium:7,high:10,ultra:12}[this.quality]||7);i++) {
+    for (const side of [-1, 1]) for(let i=0;i<({low:6,medium:10,high:14,ultra:16}[this.quality]||7);i++) {
       const person = makePerson(pedestrianShirts[randInt(0, pedestrianShirts.length - 1)],true,{seed:i+19*(side+1)+randInt(0,59)});
       person.scale.set(rand(1.07,1.30),rand(1.28,1.46),rand(1.05,1.25));
-      person.position.set(side * rand(10.2, 11.9), 0.02, -(4+i*(52/({low:4,medium:7,high:10,ultra:12}[this.quality]||7))+rand(0,1.3)));
+      person.position.set(side * rand(10.2, 11.9), 0.02, -(4+i*(52/({low:6,medium:10,high:14,ultra:16}[this.quality]||7))+rand(0,1.3)));
       person.rotation.y = side < 0 ? 0 : Math.PI;
       group.add(person);
       pedestrians.push({ mesh: person, phase: rand(0, Math.PI * 2), baseX: person.position.x, baseZ: person.position.z, side, pace: rand(0.7, 1.15) });
@@ -382,15 +383,15 @@ export class World {
     for (const w of (c.waiters || [])) { w.used = false; w.lastCall=-Infinity; w.mesh.visible = !branchOpen(z-38,-1,2); w.mesh.position.z = -38; w.mesh.position.y = .16; w.mesh.position.x = -10.7 + roadCenterX(z+w.mesh.position.z)-roadCenterX(z); }
     for (const b of c.blds) {
       const w = rand(8, 14), d = rand(10, 18), h = rand(6, 48);
-      b.m.material = this.bmats[randInt(0, 5)];
+      b.m.material = this.bmats[randInt(0, 9)];
       b.m.scale.set(d, h, w);
       const bz = -b.i * 15 - 7.5;
       b.m.position.set(safeFront(z+bz,13,b.s,b.s<0?36:14)-roadCenterX(z)+b.s*d/2,h/2,bz);
-      b.m.scale.set(d, h, 13); b.m.visible=b.s<0||!branchOpen(z+bz,b.s,10);
+      b.m.scale.set(d, h, 11.5+((b.i+Math.round(z/60)+10000)%3)*.65); b.m.visible=b.s<0||!branchOpen(z+bz,b.s,10);
       b.details.visible=b.m.visible;b.details.position.copy(b.m.position);
       b.roof.scale.set(d+.25,.32,13.2);b.roof.position.set(0,h/2+.16,0);
-      b.tank.scale.set(2.1,1.5,2.5);b.tank.position.set(b.s*d*.22,h/2+1,2);
-      b.balconies.forEach((g,k)=>{g.visible=h>14&&k<Math.floor(h/5);g.position.set(-b.s*(d/2+.48),-h/2+4+k*3.2,(k%2?3:-3));});
+      b.tank.visible=b.i!==2;b.tank.scale.set(b.i===1?4.2:2.1,1.5,2.5);b.tank.position.set(b.s*d*.22,h/2+1,2);
+      b.balconies.forEach((g,k)=>{g.visible=h>14&&b.i!==2&&k<Math.floor(h/5);g.position.set(-b.s*(d/2+.48),-h/2+4+k*3.2,(k%2?3:-3));});
       b.bands.forEach((m,k)=>{m.visible=h>12&&k<Math.floor(h/4);m.scale.set(.35,.22,11.7);m.position.set(-b.s*(d/2+.1),-h/2+(k+1)*h/6,0);});
     }
     for (const s of c.signs) {
@@ -402,6 +403,7 @@ export class World {
     }
     this.applyDistrict(c);
   }
+  setParliament(z){this.street46.setParliament(z);this.chunks.forEach(c=>this.applyDistrict(c));}
   setShyamoli(anchor,direction) {
     if(this.shyamoli.setAnchor(anchor,direction))this.chunks.forEach(c=>this.applyDistrict(c));
   }
@@ -411,11 +413,11 @@ export class World {
       const bz=c.z+b.m.position.z;
       // Far-left skyline remains beyond the bypass; replace conflicting near-right buildings.
       b.m.visible=(b.s<0||!branchOpen(bz,b.s,10)) && (b.s<0||!districtOccupies(layout,bz,b.s,8));
-      b.details.visible=b.m.visible;
+      if(b.s>0&&this.street46.parliamentZ!==null&&Math.abs(bz-this.street46.parliamentZ)<23)b.m.visible=false; b.details.visible=b.m.visible;
     }
     for(const s of c.signs){
       const z=c.z+s.m.position.z;
-      s.m.visible=(s.s<0||!branchOpen(z,s.s,10))&&!districtOccupies(layout,z,s.s,4);
+      s.m.visible=(s.s<0||!branchOpen(z,s.s,10))&&!districtOccupies(layout,z,s.s,4)&&!(s.s>0&&this.street46.parliamentZ!==null&&Math.abs(z-this.street46.parliamentZ)<23);
     }
     for(const prop of c.group.children){
       if(c.blds.some(b=>b.m===prop||b.details===prop)||c.signs.some(b=>b.m===prop)||c.waiters.some(w=>w.mesh===prop)||c.pedestrians.some(p=>p.mesh===prop))continue;
@@ -445,7 +447,7 @@ export class World {
   }
   update(pz, dt, weather) {
     this.follow(pz);
-    this.shyamoli.update(pz);
+    this.shyamoli.update(pz);this.street46.update(pz,dt,this.shyamoli.layout);
     for(const b of this.busStops){const side=Math.sign(b.position.x-roadCenterX(b.position.z));b.visible=!districtOccupies(this.shyamoli.layout,b.position.z,side,3);}
     this.weatherClock += dt; this.rainClock += dt;
     if (this.weatherClock > 48) { this.weatherClock = 0; this.weather = this.weather === 'clear' ? 'rain' : 'clear'; }

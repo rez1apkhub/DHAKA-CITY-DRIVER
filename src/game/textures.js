@@ -58,9 +58,11 @@ export const flagTex = () => canvasTex('flag', 128, 80, (g, w, h) => {
 /** Window facade, colour index decides the wall tint; the matching emissive map lights random windows at night. */
 const WALLS = ['#c9b79c', '#b8c4cf', '#d8a47f', '#9fb59a', '#cfc8bd', '#b39ca0'];
 export const facadeTex = (i) => canvasTex('fac' + i, 512, 512, (g, w, h) => {
-  const walls = ['#b9ad98', '#a99e8b', '#c5b9a4', '#8f9692', '#b7a28e', '#9daba8'];
+  const walls = ['#b9ad98', '#a99e8b', '#c5b9a4', '#8f9692', '#b7a28e', '#9daba8','#a66d58','#b7d2c1','#d9c9ad','#49717f'];
   const wall = walls[i % walls.length];
   g.fillStyle = wall; g.fillRect(0, 0, w, h);
+  if(i===6){for(let y=0;y<h;y+=17)for(let x=-20;x<w;x+=40){g.strokeStyle='#c1a394';g.strokeRect(x+(y%34?20:0),y,39,16);}}
+  if(i===9){for(let y=0;y<h;y+=64)for(let x=0;x<w;x+=64){g.fillStyle=(x+y)%128?'#3e6377':'#537b8d';g.fillRect(x+2,y+2,60,60);}return;}
   // Weathered plaster/concrete grain and subtle vertical staining.
   for (let n = 0; n < 9500; n++) {
     const v = Math.random() < 0.5 ? 0 : 255;
@@ -106,7 +108,7 @@ export const facadeLit = (i) => canvasTex('lit' + i, 128, 256, (g, w, h) => {
   for (let y = 12; y < h - 10; y += 28) for (let x = 10; x < w - 10; x += 30) if (Math.random() < 0.5) { g.fillStyle = Math.random() < 0.7 ? '#ffd88a' : '#bfe3ff'; g.fillRect(x, y, 18, 16); }
 });
 
-const SIGNS = [['ঢাকা হোটেল', '#a3121f'], ['ফার্মেসি', '#0b7a3e'], ['মোবাইল বাজার', '#1b4fd1'], ['মিষ্টি ও বেকারি', '#c26a00'], ['বইয়ের দোকান', '#5a2a8c'], ['ফাস্ট ফুড', '#d4a017']];
+const SIGNS = [['ঢাকা হোটেল', '#a3121f'], ['ফার্মেসি', '#0b7a3e'], ['মোবাইল বাজার', '#1b4fd1'], ['মিষ্টি ও বেকারি', '#c26a00'], ['বইয়ের দোকান', '#5a2a8c'], ['ফাস্ট ফুড', '#d4a017'],['হাসপাতাল','#176875'],['ব্যাংক','#254782'],['বিশ্ববিদ্যালয়','#326c4e'],['ATM','#166e6a'],['শপিং মল','#824047'],['কাঁচাবাজার','#47783c'],['পার্ক','#247244'],['বাস কাউন্টার','#9e2a25']];
 export const signTex = (i) => canvasTex('sign' + i, 256, 64, (g, w, h) => {
   const [t, c] = SIGNS[i % SIGNS.length];
   g.fillStyle = c; g.fillRect(0, 0, w, h); g.strokeStyle = '#fff'; g.lineWidth = 3; g.strokeRect(4, 4, w - 8, h - 8);

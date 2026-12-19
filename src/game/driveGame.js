@@ -7,7 +7,7 @@ import {makeVehicle} from './traffic.js';
 import {makePerson} from './rickshawModel.js';
 import { districtSelection, nearestDistrictPlace } from '../core/shyamoliDistrict.js';
 import {roundZ} from '../core/roundabout.js';
-import {emergencyNearby} from '../core/emergency.js';
+import {closestEmergency,shortcutRoughness,shortcutZ,theftEvent} from '../core/urban46.js';
 import {signalViolation} from '../core/safetyCareer.js';
 import {callProfile,callProfiles} from '../core/driveAudio.js';
 import {dropoffReady,exitProgress,journeyNotice,ridePayment} from '../core/journey.js';
@@ -78,6 +78,7 @@ export class DriveGame {
     this.limit = timeLimitFor(cfg); this.expected = this.free ? 0 : cfg.meters / 8 + 20; this.tod = cfg.tod ?? 0.5; this.msgT = 0;
     this.world.setTime(this.tod); this.traffic.prime(0); this.traffic.spawnVehicle(0,true);
     this.world.addGantry(3, 'PICKUP', cfg.pickup ? cfg.pickup.name : 'Free Ride', '#1e7a3c', false);
+    if (this.free && this.origin.id==='sangsad-bhaban') this.world.setParliament(0);
     if (this.free && this.origin.id==='shyamoli') this.world.setShyamoli(0,-1);
     if (!this.free) { this.world.addDestinationBeacon(-this.L, cfg.dest.name); this.addRouteSigns(cfg.pickup,cfg.dest,0,this.L); }
     for (let z = -110; z > -Math.min(this.L, 3600); z -= 150) this.world.addZebra(z);
@@ -136,14 +137,15 @@ export class DriveGame {
       const battOk = this.battery > 0;
       this.steer += ((on('left') - on('right')) - this.steer) * Math.min(1, 8 * dt);
       const previousSpeed=p.speed; const load=rideLoad(this.model.passenger.visible,this.passengerRoute?.trait??this.cfg.trait);
-      const maxS = battOk ? st.maxSpeed * conditionFactor(this.condition) : 0;
+      const rough=shortcutRoughness(p,this.elapsed);if(rough){this.shake=Math.max(this.shake,rough);}
+      const maxS = battOk ? Math.min(rough?9:Infinity,st.maxSpeed * conditionFactor(this.condition)) : 0;
       if (on('gas') && battOk && p.speed < maxS) p.speed = accelerate(p.speed,maxS,st.accel * conditionFactor(this.condition) * load.accel,dt);
       if (on('brake')) p.speed = p.speed > 0 ? Math.max(0, p.speed - st.brake * this.weather.grip * load.brake * dt) : Math.min(0, p.speed + st.brake * this.weather.grip * load.brake * dt);
       if (on('rev') && !on('gas') && battOk) p.speed = p.speed > 0.3 ? Math.max(0, p.speed - st.brake * 0.8 * dt) : Math.max(-3.2, p.speed - st.accel * 0.6 * dt);
       if (!on('gas') && !on('brake') && !on('rev')) p.speed -= Math.sign(p.speed) * Math.min(Math.abs(p.speed), 1.1 * dt);
       if (p.speed > maxS) p.speed = Math.max(maxS, p.speed - 4 * dt);
       const yr = this.steer * st.steer * clamp(p.speed / 3, -1, 1) * steeringAtSpeed(p.speed,st.maxSpeed);
-      const base=this.reverseHeading?Math.PI:0; p.yaw += yr * dt * turnGrip(p.speed,this.steer,this.weather.grip); if (Math.abs(this.steer) < 0.05) p.yaw -= (p.yaw-base) * Math.min(1, 1.6 * dt); const turnLimit=Math.abs(p.z-junctionAt(p.z).z)<8 || Math.abs(p.x)>8.05 ? 1.65 : .7; p.yaw = clamp(p.yaw, base-turnLimit, base+turnLimit);
+      const base=this.reverseHeading?Math.PI:0; p.yaw += yr * dt * turnGrip(p.speed,this.steer,this.weather.grip); if (Math.abs(this.steer) < 0.05) p.yaw -= (p.yaw-base) * Math.min(1, 1.6 * dt); const turnLimit=Math.abs(p.z-shortcutZ(p.z))<6 || Math.abs(p.z-junctionAt(p.z).z)<8 || Math.abs(p.x)>8.05 ? 1.65 : .7; p.yaw = clamp(p.yaw, base-turnLimit, base+turnLimit);
       const before={...p}; const next = advanceRoad(p,dt); p.x=next.x; p.z=next.z; if(this.turning)this.tickUTurn(dt);
       if(next.hit){if(Math.abs(p.speed)>2 && this.hitCd<=0) this.hit(Math.abs(p.speed),'barrier'); p.speed*=.55; if(Math.abs(p.x)<=8.05)p.yaw=base; this.msg('Road edge — steer back',900);}
       const violation=signalViolation(before,p,this.traffic.signalClock||0);
@@ -161,7 +163,8 @@ export class DriveGame {
       }
       // traffic + collisions
       this.traffic.update(dt, p);
-      const ambulance=emergencyNearby(p,this.traffic.list);if(ambulance&&(this.emergencyNotice||0)<this.elapsed){this.emergencyNotice=this.elapsed+6;this.msg('অ্যাম্বুলেন্স আসছে — নিরাপদে পথ দিন',3000);audio.horn(.35,.45);}
+      const ambulance=closestEmergency(p,this.traffic.list);if(ambulance){const d=Math.hypot(p.x-ambulance.x,p.z-ambulance.z);audio.emergencySiren(d,clamp((ambulance.x-p.x)/9,-1,1));if(d<55&&(this.emergencyNotice||0)<this.elapsed){this.emergencyNotice=this.elapsed+6;this.msg('অ্যাম্বুলেন্স আসছে — নিরাপদে পথ দিন',3000);}}
+      const a=this.world.street46.riskAnchor(p.z),d=Math.hypot(p.x-a.x,p.z-a.z),policeNear=this.traffic.list.some(e=>e.kind==='police'&&Math.hypot(e.x-p.x,e.z-p.z)<35);if(live&&!this.dialogOpen&&Math.abs(p.speed)<1&&d<9&&this.theftZ!==a.z){this.theftT=(this.theftT||0)+dt;const ev=theftEvent({distance:d,seconds:this.theftT,policeNear,wallet:this.data.wallet});if(ev.status==='incident'){this.theftZ=a.z;this.theftT=0;this.cb.onTheft?.(ev.loss);this.msg('ছিনতাইয়ের ঘটনা • −৳'+ev.loss,4500);}else if(ev.status==='warning'&&this.theftT<.1)this.msg('সতর্কতা: সন্দেহজনক ব্যক্তি কাছাকাছি',2500);else if(ev.status==='protected'){this.theftT=0;}}else this.theftT=0;
       if(live && !this.dialogOpen) this.reactPassenger(drivingReaction({speed:Math.abs(previousSpeed),steer:this.steer,braking:!!on('brake'),deceleration:(Math.abs(previousSpeed)-Math.abs(p.speed))/Math.max(dt,.001)}));
       if ((this.trafficHornT = (this.trafficHornT || 0)-dt) <= 0 && Math.abs(p.speed)<1 && p.x > -6.5 && this.traffic.list.some(e=>e.type==='veh' && e.dir<0 && e.z>p.z && e.z-p.z<14 && Math.abs(e.x-p.x)<1.8)) { audio.horn(.5); this.trafficHornT=2; this.msg('পেছনে গাড়ি! রাস্তা ছাড়ুন',1500); }
       for (const h of this.traffic.collide(p,before)) if(this.phase!=='dropoff')this.hit(h.rel, h.kind);
@@ -262,7 +265,7 @@ export class DriveGame {
   }
   addRouteSigns(a,b,z,meters) {
     for(const g of this.routeSigns||[]) { g.removeFromParent(); } this.routeSigns=[];
-    const landmarks=routeLandmarks(a,b,meters), district=districtSelection(a,b,z,meters,landmarks);
+    const landmarks=routeLandmarks(a,b,meters);const parliament=landmarks.find(v=>v.l.id==='sangsad-bhaban');if(a.id==='sangsad-bhaban')this.world.setParliament(z);else if(b.id==='sangsad-bhaban')this.world.setParliament(z-meters);else if(parliament)this.world.setParliament(z-parliament.t*meters);const district=districtSelection(a,b,z,meters,landmarks);
     if(district&&!(a.id==='shyamoli'&&this.world.shyamoli.layout))this.world.setShyamoli(district.anchor,district.direction);
     for(const v of landmarks) this.routeSigns.push(this.world.addGantry(z-v.t*meters,'NEAR',v.l.name,'#176347',false));
   }
@@ -427,6 +430,7 @@ export class DriveGame {
     const span=80/frame.scale, step=Math.max(2,span/100);
     const trace=(offset=0)=>{g.beginPath();for(let z=p.z-span;z<=p.z+span;z+=step){const q=project(roadCenterX(z)+offset,z);if(z===p.z-span)g.moveTo(q.x,q.y);else g.lineTo(q.x,q.y);}};
     trace();g.strokeStyle='#a7b5bc';g.lineWidth=Math.max(2,18*frame.scale);g.stroke();trace(-29);g.strokeStyle='#929da3';g.lineWidth=Math.max(1,8*frame.scale);g.stroke();trace();g.strokeStyle='#454e57';g.lineWidth=Math.max(1,15*frame.scale);g.stroke();
+    for(let z=shortcutZ(p.z-span);z<p.z+span;z+=180){const a=project(roadCenterX(z)-29,z),b=project(roadCenterX(z)-6.5,z);g.strokeStyle='#b7aa8f';g.lineWidth=Math.max(1,6*frame.scale);g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);g.stroke();}
     for(let z=junctionAt(p.z-span).z;z<p.z+span;z+=180){const j=junctionAt(z),a=project(roadCenterX(z)-29,z),b=project(roadCenterX(z)+(j.four?29:0),z);g.strokeStyle='#929da3';g.lineWidth=Math.max(1,10*frame.scale);g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);g.stroke();}
     for(let z=roundZ(p.z-span);z<p.z+span;z+=180){const q=project(roadCenterX(z)-29,z);g.beginPath();g.arc(q.x,q.y,Math.max(2,8*frame.scale),0,Math.PI*2);g.strokeStyle='#a7b5bc';g.lineWidth=Math.max(1,4*frame.scale);g.stroke();g.fillStyle='#647b58';g.beginPath();g.arc(q.x,q.y,Math.max(1,3.2*frame.scale),0,Math.PI*2);g.fill();}
     for(const offset of [-6.5,-29]){for(let z=Math.floor((p.z-span)/30)*30;z<p.z+span;z+=30){const count=this.traffic.list.filter(e=>e.type==='veh'&&Math.abs(e.x-offset)<8&&e.z>=z&&e.z<z+30&&e.speed<2).length;const a=project(roadCenterX(z)+offset,z),b=project(roadCenterX(z+30)+offset,z+30);g.strokeStyle=trafficColor(count);g.lineWidth=1.5;g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);g.stroke();}}

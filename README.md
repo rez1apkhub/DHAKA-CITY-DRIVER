@@ -227,3 +227,6 @@ Cumulative city-detail and higher-speed upgrade. See [V44 release notes](V44-CIT
 
 ## V45
 Cumulative character, passenger continuity, vehicle detail, district facade, and cockpit update. See [V45 release notes](V45-URBAN-DETAIL.md).
+
+## V46
+Emergency ambulance priority, police patrols, rough connected shortcuts, denser pedestrians, additional bridges, Parliament and commercial street detail. See [V46 release notes](V46-EMERGENCY-CITY.md).

@@ -1,3 +1,4 @@
+import {sirenLevel} from './urban46.js';
 import { hornProfile } from './streetLife.js';
 // Layered Dhaka street soundscape using Web Audio.
 // Attempt music immediately; user gesture retries when browser autoplay is blocked.
@@ -143,6 +144,14 @@ class AudioSys {
     else g.connect(destination || this.master);
     o.start(t);
     o.stop(t + dur + 0.03);
+  }
+
+  emergencySiren(distance=Infinity,pan=0){
+    const level=sirenLevel(distance);
+    if(!this.ctx||!this.enabled||!this.ambOn||level<=0)return;
+    const t=this.ctx.currentTime;if(t<(this.nextSiren??0))return;
+    this.nextSiren=t+.43;this.sirenHigh=!this.sirenHigh;
+    this.tone(this.sirenHigh?720:1350,.46,'triangle',level,this.sirenHigh?630:-630,this.master,pan);
   }
 
   noiseBurst(duration, volume, filterType, frequency, q = 0.7, pan = 0, destination = null) {

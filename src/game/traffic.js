@@ -1,8 +1,10 @@
+import {emergencyPlan,emergencyYield,shortcutZ} from '../core/urban46.js';
+import {bikeVariant46,policeDetails46} from './street46.js';
 import {poseWalk,characterDetail} from './human45.js';
 import {vehicleDetail45,roundedBody45,signalTraffic45,disposeVehicleDetail45} from './vehicle45.js';
 import {collisionSamples} from '../core/driving44.js';
 import {reflectiveGlass,contactShadow} from './visual44.js';
-import {approachingEmergency,yieldLane} from '../core/emergency.js';
+import {yieldLane} from '../core/emergency.js';
 import {bypassLane,bypassNear} from '../core/roundabout.js';
 import {nextBusStop,busStopTarget,crossingClear,turnBlocked} from '../core/cityTraffic.js';
 import {chooseLane,laneClear,laneStep} from '../core/laneAI.js';
@@ -20,7 +22,8 @@ import { carpetTex } from './textures.js';
 
 // Traffic vehicles, obstacles and pedestrians for the driving game. All sizes in metres, front of every model = -Z.
 export const KINDS = {
-  ambulance: {w:1.9,l:4.8,v:[8,11]},
+  ambulance: {w:1.9,l:4.8,v:[13,17]},
+  police: {w:1.9,l:4.8,v:[6,9]},
   car: { w: 1.8, l: 4.2, v: [5, 9] },
   bus: { w: 2.5, l: 10, v: [4, 7] },
   truck: { w: 2.4, l: 7.5, v: [4, 6.5] },
@@ -63,9 +66,10 @@ function carShell(width,suv=false,cabin=false){
 }
 export function makeVehicle(kind) {
   const g = new THREE.Group(), K = KINDS[kind];
-  if(kind==='ambulance'){
+  if(kind==='ambulance'||kind==='police'){
     put(g,new THREE.Mesh(bx(1.9,1.8,4.8),mat(0xf5f5ef)),0,1.2,0);put(g,new THREE.Mesh(bx(1.7,.65,.06),dark),0,1.65,-2.42);
-    for(const side of [-1,1]){wheel(g,side*.95,.36,-1.5);wheel(g,side*.95,.36,1.5);put(g,new THREE.Mesh(bx(.04,.24,4.5),mat(0xc92432)),side*.96,1.05,0);put(g,new THREE.Mesh(bx(.05,.65,.18),mat(0xc92432)),side*.98,1.65,.6);put(g,new THREE.Mesh(bx(.05,.18,.65),mat(0xc92432)),side*.98,1.65,.6);}
+    for(const side of [-1,1]){wheel(g,side*.95,.36,-1.5);wheel(g,side*.95,.36,1.5);put(g,new THREE.Mesh(bx(.04,.24,4.5),mat(kind==='police'?0x174579:0xc92432)),side*.96,1.05,0);if(kind==='ambulance')put(g,new THREE.Mesh(bx(.05,.65,.18),mat(0xc92432)),side*.98,1.65,.6);if(kind==='ambulance')put(g,new THREE.Mesh(bx(.05,.18,.65),mat(0xc92432)),side*.98,1.65,.6);}
+    if(kind==='police')policeDetails46(g);
     g.userData.beacons=[-1,1].map(side=>put(g,new THREE.Mesh(bx(.55,.15,.35),new THREE.MeshBasicMaterial({color:0x182035})),side*.4,2.2,-1.25));
   } else if (kind === 'car') {
     const c = pick(CAR_COLS); const suv=Math.random()<.35;
@@ -155,7 +159,7 @@ export function makeVehicle(kind) {
     for(const side of [-1,1])for(let i=0;i<5;i++)put(g,new THREE.Mesh(bx(.025,.6,.025),mat(0x283d31)),side*.71,1.28,-.35+i*.19);
     put(g,new THREE.Mesh(bx(.38,.12,.04),mat(0xe9e9d9)),0,.7,.94);
   }
-  vehicleDetail45(g,kind,K);
+  vehicleDetail45(g,kind,K);if(kind==='bike')bikeVariant46(g,Math.floor(Math.random()*4));
   g.add(contactShadow(K.w,K.l));
   g.userData = { ...g.userData, w: K.w, l: K.l };
   return g;
@@ -192,11 +196,11 @@ export class Traffic {
     }
     return null;
   }
-  spawnVehicle(pz, behind = false, near = false) {
-    const kind = Math.random()<.055&&!this.list.some(e=>e.kind==='ambulance')?'ambulance':pick(['car', 'car', 'car', 'bus', 'bus', 'truck', 'rickshaw', 'bike', 'bicycle', 'bus', 'truck', 'cng', 'cng', 'cng']);
+  spawnVehicle(pz, behind = false, near = false, forcedKind=null) {
+    const kind = forcedKind||( Math.random()<.055&&!this.list.some(e=>e.kind==='ambulance')?'ambulance':Math.random()<.09&&!this.list.some(e=>e.kind==='police')?'police':pick(['bike','bike','car', 'car', 'car', 'bus', 'bus', 'truck', 'rickshaw', 'bike', 'bicycle', 'bus', 'truck', 'cng', 'cng', 'cng']));
     const K = KINDS[kind], onc = !behind && Math.random() < 0.38; const dir = onc ? 1 : -1;
     const z = pz + (behind ? rand(40, 70) : -(near ? rand(25, 200) : rand(150, 240)));
-    const x = kind!=='ambulance'&&Math.random()<.25 ? (dir<0?-30.5:-27.5) : this.lanePicked(dir, z, K.w, K.l); if (x < -18 && bypassNear(z)) return; if (x === null || this.list.some(e=>Math.abs(e.x-x)<2.5&&Math.abs(e.z-z)<K.l+12)) return;
+    const x = kind!=='ambulance'&&kind!=='police'&&Math.random()<.32 ? (dir<0?-30.5:-27.5) : this.lanePicked(dir, z, K.w, K.l); if (x < -18 && bypassNear(z)) return; if (x === null || this.list.some(e=>Math.abs(e.x-x)<2.5&&Math.abs(e.z-z)<K.l+12)) return;
     const mesh = makeVehicle(kind); mesh.rotation.y = roadYaw(z) + (onc ? Math.PI : 0);
     mesh.position.set(roadCenterX(z) + x, 0, z); this.scene.add(mesh);
     const cruise = rand(K.v[0], K.v[1]) * this.diff.speedMul;
@@ -221,6 +225,7 @@ export class Traffic {
   /** Advance AI. player = {x,z,speed,yaw}. */
   update(dt, p) {
     this.signalClock=(this.signalClock||0)+dt;
+    this.serviceT=(this.serviceT||0)+dt;if(this.serviceT>20&&this.target>0){this.serviceT=0;for(const kind of ['ambulance','police'])if(!this.list.some(e=>e.kind===kind))this.spawnVehicle(p.z,false,true,kind);}
     const n = this.list.filter((e) => e.type === 'veh').length, o = this.list.filter((e) => e.type === 'obs').length;
     if (n < this.target && Math.random() < 3 * dt) this.spawnVehicle(p.z, Math.random() < .55);
     if (o < Math.round(this.diff.obstacles * this.qm) && Math.random() < 2 * dt) this.spawnObstacle(p.z, p.x);
@@ -232,9 +237,21 @@ export class Traffic {
       const e = this.list[i];
       if (e.type === 'veh') {
         if(e.kind==='ambulance')e.mesh.userData.beacons.forEach((b,i)=>b.material.color.setHex(Math.floor(this.signalClock*5)%2===i?(i?0x3388ff:0xff2222):0x182035));
+        if(e.kind==='police')e.mesh.userData.beacons?.forEach((b,i)=>b.material.color.setHex(Math.floor(this.signalClock*3)%2===i?0x326cff:0x182035));
+        if(e.kind==='ambulance'){
+          const jd=Math.abs(e.z-junctionAt(e.z).z),plan=emergencyPlan(e,this.list,p,jd);
+          if(e.emergencyLane==null||Math.abs(e.x-e.emergencyLane)<.08)e.emergencyLane=plan.x;
+          const lateral=e.emergencyLane;const step=Math.min(Math.abs(lateral-e.x),dt*6.0);
+          // Cross median only within a junction; no signal-related stopping.
+          if(e.x*lateral>=0||jd<5||Math.abs(e.x)<1.6)e.x+=Math.sign(lateral-e.x)*step;
+          e.speed+=clamp(plan.target-e.speed,-12*dt,5*dt);
+          e.z+=e.speed*e.dir*dt;e.mesh.position.set(roadCenterX(e.z)+e.x,0,e.z);
+          e.mesh.rotation.y=roadYaw(e.z)+(e.dir>0?Math.PI:0);rollWheels(e,dt);
+          if(Math.abs(e.z-p.z)>300||e.z-p.z>100)this.remove(i);continue;
+        }
         if(e.turn){
           const t=e.turn, blocked=turnBlocked(e,this.list,p);
-          e.speed=blocked?0:Math.min(3,e.cruise);const q=advanceTurn(t,e.speed*dt);const dx=roadCenterX(q.z)+q.x-roadCenterX(e.z)-e.x,dz=q.z-e.z;e.x=q.x;e.z=q.z;e.mesh.position.set(roadCenterX(e.z)+e.x,0,e.z);if(Math.hypot(dx,dz)>.0001)e.mesh.rotation.y=Math.atan2(-dx,-dz);signalTraffic45(e.mesh,blocked,-Math.sign(t.to-t.from)*e.dir,this.signalClock);rollWheels(e,dt);if(q.done){e.turn=null;e.lastTurn=t.z;}continue;
+          e.speed=blocked?0:Math.min(3,e.cruise);const q=advanceTurn(t,e.speed*dt);if(t.shortcut)q.z=t.z+(q.z-t.z)*.42;const dx=roadCenterX(q.z)+q.x-roadCenterX(e.z)-e.x,dz=q.z-e.z;e.x=q.x;e.z=q.z;e.mesh.position.set(roadCenterX(e.z)+e.x,0,e.z);if(Math.hypot(dx,dz)>.0001)e.mesh.rotation.y=Math.atan2(-dx,-dz);signalTraffic45(e.mesh,blocked,-Math.sign(t.to-t.from)*e.dir,this.signalClock);rollWheels(e,dt);if(q.done){e.turn=null;e.lastTurn=t.z;}continue;
         }
         let gap = 1e9, ls = e.cruise, playerAhead = false;
         for (const o2 of this.list) {
@@ -249,7 +266,7 @@ export class Traffic {
         const junctionDistance=Math.abs(nextJunction(e.z,e.dir)-e.z);
         e.laneCooldown=Math.max(0,(e.laneCooldown||0)-dt);
         if(e.laneTarget==null && !e.laneCooldown && !(e.kind==='bus' && e.x>-18 && (e.stopWait>0 || (e.lastStop!==nextBusStop(e.z,e.dir) && Math.abs(nextBusStop(e.z,e.dir)-e.z)<35)))){
-          e.laneTarget=(junctionDistance>=30&&approachingEmergency(e,this.list)?yieldLane(e,x=>laneClear(e,x,this.list,p)):null)??chooseLane(e,this.list,p,junctionDistance,gap,ls);
+          e.laneTarget=(emergencyYield(e,this.list)?yieldLane(e,x=>laneClear(e,x,this.list,p)):null)??chooseLane(e,this.list,p,junctionDistance,gap,ls);
           if(e.laneTarget!=null)e.laneOrigin=e.x;
         }
         if(e.laneTarget!=null){
@@ -264,9 +281,13 @@ export class Traffic {
         const j={z:nextJunction(e.z,e.dir)}, stop=j.z-e.dir*9, dist=(stop-e.z)*e.dir;
         if(dist>=0&&dist<25&&coordinatedPhase(this.signalClock,j.z)!=='green') target=Math.min(target,Math.sqrt(2*5*Math.max(0,dist-.5)));
         if(e.laneTarget!=null&&!laneClear(e,e.laneTarget,this.list,p))target=0;
+        if(emergencyYield(e,this.list)&&e.dir!==emergencyYield(e,this.list).dir)target=Math.min(target,1.0);
         e.speed += clamp(target - e.speed, -(playerAhead && e.impatient ? 2.4 : 9) * dt, 2.5 * dt);
-        const nextZ=e.z+e.dir*e.speed*dt, cross=nextJunction(e.z,e.dir);
+        let nextZ=e.z+e.dir*e.speed*dt;const cross=nextJunction(e.z,e.dir);
+        // Do not allow a normal vehicle to overshoot a red stop line during a single physics step.
+        if(coordinatedPhase(this.signalClock,j.z)!=='green'&&dist>=0&&(nextZ-stop)*e.dir>=-.5){nextZ=stop-e.dir*.5;e.speed=0;}
         if(e.wantTurn===undefined)e.wantTurn=e.kind!=='ambulance'&&Math.random()<.35;
+        const alley=shortcutZ(e.z);if(e.laneTarget==null&&e.dir<0&&e.kind!=='bus'&&e.kind!=='truck'&&e.wantTurn&&e.lastTurn!==alley&&(alley-e.z)*e.dir>=0&&(nextZ-alley)*e.dir>=0&&!this.list.some(o=>o!==e&&o.turn&&Math.abs(o.turn.z-alley)<5)){e.turn={...turnPlan(e,alley),shortcut:true};e.z=alley;e.wantTurn=undefined;continue;}
         if(e.laneTarget==null&&e.wantTurn&&e.lastTurn!==cross&&(nextZ-cross)*e.dir>=0&&coordinatedPhase(this.signalClock,cross)==='green'&&!this.list.some(o=>o!==e&&o.turn&&o.turn.z===cross)){e.turn=turnPlan(e,cross);e.z=cross;e.wantTurn=undefined;}else {const oldZ=e.z,oldX=e.x;e.z=nextZ;if(e.x<-18){e.x=bypassLane(e.z,e.dir);e.roundYaw=Math.atan2(-(roadCenterX(e.z)+e.x-roadCenterX(oldZ)-oldX),-(e.z-oldZ));}}
         signalTraffic45(e.mesh,target<e.speed-.25,e.laneTarget==null?0:-Math.sign(e.laneTarget-e.x)*e.dir,this.signalClock);
         rollWheels(e,dt);if(Math.abs(e.z-p.z)>300){this.remove(i);continue;} e.mesh.position.set(roadCenterX(e.z) + e.x, 0, e.z); e.mesh.rotation.y = e.x<-18&&bypassNear(e.z)&&Number.isFinite(e.roundYaw)?e.roundYaw:roadYaw(e.z) + (e.dir > 0 ? Math.PI : 0);

@@ -1,0 +1,39 @@
+// All coordinates are synthetic game coordinates, not real geography.
+export const shortcutZ=z=>Math.round((z+75)/180)*180-75;
+export const shortcutAt=(z,x,margin=0)=>x<-8.05&&x>=-33&&Math.abs(z-shortcutZ(z))<=3.1+margin;
+export const shortcutCenters=(lo,hi)=>{const a=[];for(let z=Math.ceil((lo+75)/180)*180-75;z<=hi;z+=180)a.push(z);return a;};
+export const isShortcutConnector=z=>Math.abs(z-shortcutZ(z))<=3.1;
+export const shortcutRoughness=(p,t)=>shortcutAt(p.z,p.x)&&p.x>-25? .12+.06*Math.sin(t*21):0;
+export function sirenLevel(distance){return Math.max(0,Math.min(.36,.36*(1-Math.max(0,distance-5)/85)**2))*(distance<90?1:0);}
+export function closestEmergency(p,actors){return actors.filter(a=>a.kind==='ambulance').sort((a,b)=>Math.hypot(a.x-p.x,a.z-p.z)-Math.hypot(b.x-p.x,b.z-p.z))[0]??null;}
+const laneCandidates=dir=>dir<0?[-1.5,-4.5,-7.5]:[1.5,4.5,7.5];
+function closingGap(e,x,actors,p,look=65){
+ let gap=look;
+ for(const a of [...actors,{...p,w:p.width||1.3,l:p.length||2.6}]){
+  if(a===e||a.type==='obs'&&!a.solid||Math.abs(a.x-x)>((a.w||.6)+e.w)/2+.25)continue;
+  const d=(a.z-e.z)*e.dir,clear=d-((a.l||.6)+e.l)/2;
+  if(d>=0)gap=Math.min(gap,Math.max(0,clear));
+ }
+ return gap;
+}
+// Emergency does NOT consult traffic signals. It may cross the median only at
+// an actual junction, and may remain in a clear contra-flow lane until the next one.
+export function emergencyPlan(e,actors,p,junctionDist){
+ const normal=laneCandidates(e.dir), opposite=laneCandidates(-e.dir),wrong=e.x*e.dir<0;
+ const choices=wrong?(junctionDist<5?[...normal,...opposite]:opposite):(junctionDist<5?[...normal,...opposite]:normal);
+ const clearBehind=x=>actors.every(a=>a===e||Math.abs(a.x-x)>((a.w||.6)+e.w)/2+.4||((a.z-e.z)*e.dir>0)||Math.abs(a.z-e.z)>8);
+ const gaps=choices.filter(clearBehind).map(x=>({x,gap:closingGap(e,x,actors,p)}));
+ const cur=closingGap(e,e.x,actors,p);
+ const best=gaps.filter(v=>Math.abs(v.x-e.x)<3.3||junctionDist<5||Math.abs(v.x-e.x)<.3).sort((a,b)=>(b.gap-(b.x*e.dir<0?5:0)-Math.abs(b.x-e.x)*.8)-(a.gap-(a.x*e.dir<0?5:0)-Math.abs(a.x-e.x)*.8))[0];
+ let x=e.x;if(best&&(best.gap>cur+3||(wrong&&junctionDist<5&&best.x*e.dir>0&&best.gap>15)))x=best.x;
+ // Real obstruction remains a physical constraint, even though red lights are ignored.
+ const closing=actors.some(a=>a!==e&&a.dir===-e.dir&&Math.abs(a.x-e.x)<(a.w+e.w)/2+.25&&(a.z-e.z)*e.dir>0&&(a.z-e.z)*e.dir<60);
+ const target=Math.min(e.cruise,Math.sqrt(2*7*Math.max(0,cur-(closing?6:1.2))));
+ return {x,target,contra:x*e.dir<0,gap:cur};
+}
+export function emergencyYield(e,actors){return actors.find(a=>a!==e&&a.kind==='ambulance'&&Math.abs(a.x-e.x)<2.2&&Math.abs(a.z-e.z)<50&&((e.z-a.z)*a.dir>0));}
+export function theftEvent({distance,seconds,policeNear,wallet}){
+ if(distance>9||policeNear)return {status:policeNear?'protected':'clear',loss:0};
+ if(seconds<4)return {status:'warning',loss:0};
+ return {status:'incident',loss:Math.min(60,Math.max(0,Math.floor(wallet||0)))};
+}
