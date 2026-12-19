@@ -124,7 +124,7 @@ export const screens = {
   settings: ({ d }) => `<section class="screen panel">${head(isBn(d) ? 'সেটিংস' : 'Settings', d, 'menu')}<div class="scroll">
     <label class="field">Language / ভাষা<select data-change="setLanguage"><option value="en" ${d.settings.language !== 'bn' ? 'selected' : ''}>English</option><option value="bn" ${d.settings.language === 'bn' ? 'selected' : ''}>বাংলা</option></select></label>
     <label class="field row"><span>Sound</span><input type="checkbox" data-change="setSound" ${d.settings.sound ? 'checked' : ''} /></label>
-    <label class="field row"><span>Driving music</span><input type="checkbox" data-change="setMusic" ${d.settings.music?'checked':''}/></label>
+    <label class="field row"><span>Background music (menu + gameplay)</span><input type="checkbox" data-change="setMusic" ${d.settings.music?'checked':''}/></label>
     <label class="field">Optional local music (licensed audio; session only)<input type="file" accept="audio/*" data-change="setLocalMusic"/></label><button class="btn alt" data-act="resetMusic">Restore original racing track</button><label class="field">Music volume<input type="range" min="0" max="1" step="0.05" value="${d.settings.musicVolume}" data-change="setMusicVolume"/></label>
     <label class="field">Overall volume<input type="range" min="0" max="1" step="0.05" value="${d.settings.volume}" data-change="setVolume" /></label>
     <label class="field">Dhaka city ambience<input type="range" min="0" max="1" step="0.05" value="${d.settings.cityVolume ?? 0.72}" data-change="setCityVolume" /></label>

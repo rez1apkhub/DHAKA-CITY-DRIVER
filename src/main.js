@@ -67,7 +67,7 @@ const app = {
   launch(cfg) {
     if (data.battery <= 10 && cfg.kind!=='free' || data.battery <= 0) { this.toast('Battery too low — recharge in the Garage', 'bad'); return this.go('garage', { tab: 'charge' }); }
     this.clearGame(); this.lastCfg = cfg; this.mode = 'drive'; uiEl.innerHTML = ''; uiEl.classList.add('hidden'); engine.idle = false;
-    const cb = { onCharge: cost=>store.spend(cost,"Roadside charging"), onEnergy: (battery)=>{data.battery=battery;store.save();}, onCollisionFine: (fine)=>store.collisionFine(fine), onPedestrianHit: (speed) => store.accident(speed), onUnsafeDriving: () => store.unsafe(), onRedLight: () => store.redLight(), onDamage: (condition) => {data.condition=condition;store.save();}, toast: (m, k) => this.toast(m, k), onPause: () => this.pause(), onFinish: (r) => this.finishRide(r), onFail: (reason, part) => this.failRide(reason, part), onFarePaid: (amount, destination,sat,collisions,violations,placeId,km) => { if (amount > 0) { store.earn(amount, `Roadside passenger: ${destination}`); data.stats.rides++; data.stats.km+=km; if(placeId&&!data.stats.places.includes(placeId))data.stats.places.push(placeId); if(!collisions&&!violations&&sat>=90)data.stats.perfect++; store.safeRide(collisions,violations,sat); store.checkAchievements(); data.stats.reputation=reputationAfter(data.stats.reputation,sat,collisions); store.save(); audio.coin(); this.toast(`যাত্রা সম্পন্ন! +৳${amount}`, 'good'); } } };
+    const cb = { onCharge: cost=>store.spend(cost,"Roadside charging"), onEnergy: (battery)=>{data.battery=battery;store.save();}, onCollisionFine: (fine)=>store.collisionFine(fine), onPedestrianHit: (speed) => store.accident(speed), onUnsafeDriving: () => store.unsafe(), onRedLight: () => store.redLight(), onDamage: (condition) => {data.condition=condition;store.save();}, toast: (m, k) => this.toast(m, k), onPause: () => this.pause(), onFinish: (r) => this.finishRide(r), onFail: (reason, part) => this.failRide(reason, part), onFarePaid: (amount, destination,sat,collisions,violations,placeId,km,payment) => { if (amount > 0) { store.earn(amount, `Roadside passenger: ${destination} (fare ৳${payment?.fare??amount}, tip ৳${payment?.tip??0})`); data.stats.rides++; data.stats.km+=km; if(placeId&&!data.stats.places.includes(placeId))data.stats.places.push(placeId); if(!collisions&&!violations&&sat>=90)data.stats.perfect++; store.safeRide(collisions,violations,sat); store.checkAchievements(); data.stats.reputation=reputationAfter(data.stats.reputation,sat,collisions); store.save(); audio.coin(); this.toast(`যাত্রা সম্পন্ন! +৳${amount}`, 'good'); } } };
     try {
       const nextGame = new DriveGame(data, cfg, cb, hudEl);
       this.screen = "game"; this.game = nextGame; engine.active = nextGame; resize();
@@ -198,6 +198,7 @@ uiEl.addEventListener('click', (e) => {
 });
 uiEl.addEventListener('change', (e) => { const c = e.target.closest('[data-change]'); if (c && C[c.dataset.change]) C[c.dataset.change](c); });
 addEventListener('pointerdown', () => audio.init(), { once: true });
+addEventListener('keydown', () => audio.init(), { once: true });
 // drag to rotate the showroom rickshaw
 let dragX = null;
 canvas.addEventListener('pointerdown', (e) => { if (engine.active === app.garage) dragX = e.clientX; });
@@ -208,7 +209,7 @@ audio.setEnabled(data.settings.sound); audio.setVolume(data.settings.volume); au
 
 applyControls();
 document.addEventListener('nativepause',()=>{releaseAll();if(app.game && app.screen==='game')app.pause();store.save();});
-document.addEventListener('visibilitychange',()=>{if(document.hidden){releaseAll();if(app.game && app.screen==='game')app.pause();store.save();}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){audio.music(false);releaseAll();if(app.game && app.screen==='game')app.pause();store.save();}else{audio.music(true);audio.init();}});
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();releaseAll();if(app.game && app.screen==='game')app.pause();app.toast('Graphics context lost. Reload if the display does not recover.','bad');});
 canvas.addEventListener('webglcontextrestored',()=>resize());
 app.go('menu'); resize(); requestAnimationFrame(loop);
@@ -216,4 +217,4 @@ $('boot').remove();
 if (import.meta.env.PROD && location.hostname!=='appassets.androidplatform.net' && 'serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register(import.meta.env.BASE_URL + 'sw.js').catch(() => {}));
 window.__dhaka = app; // handy for debugging in the browser console
 
-audio.setMusicEnabled(data.settings.music);audio.setMusicVolume(data.settings.musicVolume);
+audio.setMusicEnabled(data.settings.music);audio.setMusicVolume(data.settings.musicVolume);audio.music(true);audio.init();

@@ -12,51 +12,57 @@ const cyl = (r, h, s = 12) => geo(`c${r}_${h}_${s}`, () => new THREE.CylinderGeo
 const sph = (r) => geo(`s${r}`, () => new THREE.SphereGeometry(r, 12, 8));
 const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.55, metalness: 0.1, ...o });
 
-export function makePerson(shirt = 0x2a6f4e, legs = true) {
-  // Reusable low-poly human with more natural proportions, layered clothing and articulated limbs.
-  const g = new THREE.Group();
-  const skin = std([0xb97850,0x98613e,0xc48c66,0xa87452][Math.abs(shirt)%4], { roughness: 0.9 });
-  const cloth = std(shirt, { roughness: 0.94 });
-  const trouser = std(0x292d35, { roughness: 0.98 });
-  const shoeMat = std(0x211d1a, { roughness: 0.95 });
-  const hairMat = std(0x171311, { roughness: 1 });
-  const add = (parent, mesh, x, y, z) => { mesh.position.set(x, y, z); parent.add(mesh); return mesh; };
-  // Torso and neck
-  const torso = add(g, new THREE.Mesh(new THREE.CapsuleGeometry(0.17, 0.34, 5, 12), cloth), 0, 0.72, 0);
-  torso.scale.set(1.0, 1.04, 0.78);
-  add(g, new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.065, 0.12, 10), skin), 0, 0.98, 0);
-  // Collar and shirt hem provide a little garment structure.
-  add(g, new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.055, 0.13), std(0xd9d1c2)), 0, 0.91, -0.02);
-  add(g, new THREE.Mesh(new THREE.BoxGeometry(0.29, 0.035, 0.12), cloth), 0, 0.49, 0);
-  // Head, ears, nose, eyes and hair. Face points toward -Z.
-  const head = add(g, new THREE.Mesh(new THREE.SphereGeometry(0.125, 18, 14), skin), 0, 1.13, -0.015);
-  head.scale.set(0.94, 1.12, 0.92);
-  const hair = add(g, new THREE.Mesh(new THREE.SphereGeometry(0.13, 16, 10), hairMat), 0, 1.19, 0.015);
-  hair.scale.set(1.02, 0.62, 1.0);
-  add(g, new THREE.Mesh(new THREE.SphereGeometry(0.026, 8, 6), skin), -0.12, 1.12, 0);
-  add(g, new THREE.Mesh(new THREE.SphereGeometry(0.026, 8, 6), skin), 0.12, 1.12, 0);
-  add(g, new THREE.Mesh(new THREE.SphereGeometry(0.018, 8, 6), skin), 0, 1.115, -0.119);
-  for (const x of [-0.045, 0.045]) add(g, new THREE.Mesh(new THREE.SphereGeometry(0.012, 8, 6), std(0x181513)), x, 1.145, -0.108);
-  add(g, new THREE.Mesh(new THREE.BoxGeometry(.055,.009,.012), std(0x784b3c)),0,1.075,-.123);
-  for(const x of [-.045,.045]) add(g,new THREE.Mesh(new THREE.BoxGeometry(.035,.009,.012),hairMat),x,1.166,-.115);
-  add(g,new THREE.Mesh(new THREE.BoxGeometry(.075,.09,.012),cloth),.09,.77,-.135);
-  // Articulated arms with sleeves, forearms and hands.
-  const arms = [], legsOut = [];
-  for (const x of [-0.205, 0.205]) {
-    const pivot = new THREE.Group(); pivot.position.set(x, 0.86, 0); g.add(pivot);
-    const upper = add(pivot, new THREE.Mesh(new THREE.CapsuleGeometry(0.058, 0.2, 4, 8), cloth), 0, -0.14, 0);
-    const fore = add(pivot, new THREE.Mesh(new THREE.CapsuleGeometry(0.043, 0.16, 4, 8), skin), 0, -0.34, -0.005);
-    add(pivot, new THREE.Mesh(new THREE.SphereGeometry(0.048, 10, 8), skin), 0, -0.445, -0.015);
-    arms.push(pivot);
+// Shared low-cost anatomical pieces; individual figures retain independent limb pivots.
+const personMats=new Map();
+const personMat=color=>{if(!personMats.has(color))personMats.set(color,new THREE.MeshStandardMaterial({color,roughness:.88}));return personMats.get(color);};
+export function makePerson(shirt=0x2a6f4e,legs=true){
+ const g=new THREE.Group(),skin=personMat([0xb87953,0x9a6342,0xc38e68,0xa56f4a][Math.abs(shirt)%4]),cloth=personMat(shirt),trouser=personMat([0x292e37,0x43505b,0x504339][shirt%3]),hair=personMat(0x211a17),shoe=personMat(0x25211d);
+ const mesh=(parent,geometry,material,x,y,z,sx=1,sy=1,sz=1)=>{const m=new THREE.Mesh(geometry,material);m.position.set(x,y,z);m.scale.set(sx,sy,sz);parent.add(m);return m;};
+ const oval=(parent,material,x,y,z,sx,sy,sz)=>mesh(parent,sph(1),material,x,y,z,sx,sy,sz);
+ const tapered=(parent,material,x,y,z,top,bottom,len)=>mesh(parent,geo('human-taper-'+top+'-'+bottom+'-'+len,()=>new THREE.CylinderGeometry(top,bottom,len,9)),material,x,y,z);
+ const legsOut=[],arms=[],knees=[],elbows=[];
+ const torso=oval(g,cloth,0,.73,0,.172,.232,.102);torso.name='anatomical torso';
+ oval(g,cloth,0,.85,.005,.208,.095,.107);
+ oval(g,trouser,0,.49,.019,.145,.08,.102);
+ tapered(g,skin,0,.966,0,.051,.061,.10);
+ // Face silhouette, jaw, ears, nose and eye details.
+ oval(g,skin,0,1.092,-.009,.098,.136,.094);
+ oval(g,skin,0,1.035,-.021,.082,.071,.074);
+ oval(g,hair,0,1.172,.009,.104,.065,.099);
+ const longer=shirt%5===0;if(longer)oval(g,hair,0,1.075,.058,.104,.135,.061);
+ for(const side of [-1,1]){
+  oval(g,skin,side*.099,1.09,0,.018,.032,.019);
+  oval(g,personMat(0xe2d7cc),side*.038,1.113,-.092,.019,.009,.009);
+  oval(g,hair,side*.038,1.113,-.100,.008,.009,.006);
+  const brow=oval(g,hair,side*.038,1.132,-.089,.022,.005,.005);brow.rotation.z=side*.10;
+ }
+ oval(g,skin,0,1.087,-.103,.016,.024,.025);
+ oval(g,personMat(0x815044),0,1.052,-.090,.025,.004,.010);
+ if(shirt%4===1)oval(g,hair,0,1.061,-.091,.031,.008,.009);
+ mesh(g,box(.034,.32,.008),personMat(0xddd4be),0,.73,-.105);
+ for(let j=0;j<3;j++)oval(g,personMat(0x6c6760),0,.83-j*.092,-.113,.009,.009,.005);
+ if(shirt%3===0)mesh(g,box(.065,.065,.008),cloth,.085,.78,-.100);
+ for(const side of [-1,1]){
+  const upper=new THREE.Group();upper.position.set(side*.198,.855,0);g.add(upper);arms.push(upper);upper.rotation.z=side*.07;
+  oval(upper,cloth,0,-.052,0,.068,.10,.065);
+  tapered(upper,cloth,0,-.13,0,.060,.048,.15);
+  const elbow=new THREE.Group();elbow.position.set(0,-.205,0);upper.add(elbow);elbows.push(elbow);elbow.rotation.x=-.16;
+  oval(elbow,skin,0,-.073,0,.043,.10,.044);
+  oval(elbow,skin,0,-.176,-.006,.035,.055,.025);
+  oval(elbow,skin,-side*.031,-.16,-.012,.013,.028,.014);
+  if(legs){
+   const hip=new THREE.Group();hip.position.set(side*.081,.49,.015);g.add(hip);legsOut.push(hip);
+   tapered(hip,trouser,0,-.112,0,.076,.055,.23);
+   const knee=new THREE.Group();knee.position.set(0,-.225,0);hip.add(knee);knees.push(knee);
+   tapered(knee,trouser,0,-.095,0,.055,.041,.19);
+   oval(knee,shoe,0,-.222,-.043,.059,.038,.095);
+  }else{
+   // Seated legs are bent rather than missing beneath the seat.
+   const thigh=oval(g,trouser,side*.08,.47,-.11,.074,.065,.155);
+   oval(g,trouser,side*.08,.33,-.23,.048,.16,.051);
   }
-  if (legs) for (const x of [-0.078, 0.078]) {
-    const pivot = new THREE.Group(); pivot.position.set(x, 0.48, 0.015); g.add(pivot);
-    add(pivot, new THREE.Mesh(new THREE.CapsuleGeometry(0.064, 0.27, 4, 8), trouser), 0, -0.17, 0);
-    add(pivot, new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.075, 0.22), shoeMat), 0, -0.35, -0.045);
-    legsOut.push(pivot);
-  }
-  g.userData.walkParts = { arms, legs: legsOut, torso };
-  return g;
+ }
+ g.userData.walkParts={arms,legs:legsOut,torso,knees,elbows};return g;
 }
 
 export function buildRickshaw() {

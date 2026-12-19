@@ -1,6 +1,6 @@
 import { hornProfile } from './streetLife.js';
 // Layered Dhaka street soundscape using Web Audio.
-// Starts only after the player's first gesture; no remote audio requests or copyrighted recordings.
+// Attempt music immediately; user gesture retries when browser autoplay is blocked.
 class AudioSys {
   constructor() {
     this.ctx = null;
@@ -9,14 +9,14 @@ class AudioSys {
     this.cityVolume = 0.72;
     this.motorVolume = 0.22;
     this.engineOn = false;
-    this.musicEnabled=true; this.musicVolume=.35; this.musicOn=false; this.musicIndex=0;
+    this.musicEnabled=true; this.musicVolume=.35; this.musicOn=true; this.musicIndex=0;
     this.ambOn = false;
     this.eventTimer = null;
     this.nextEvent = 0;
   }
 
   init() {
-    if (this.ctx) { this.ctx.resume && this.ctx.resume(); return; }
+    if (this.ctx) { this.ctx.resume?.().catch(()=>{}); this.applyBuses(); return; }
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
     try {

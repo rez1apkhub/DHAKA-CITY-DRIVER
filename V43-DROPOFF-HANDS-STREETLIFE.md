@@ -1,0 +1,10 @@
+# V43 — Drop-off, cockpit hands, street-life and music
+Cumulative update of V42.
+- Red curb zone enlarged to 3.3 × 12 game metres. Vehicle footprint touching at low speed (≤0.7 m/s) or while braking (≤12 m/s) starts the 1.6-second exit animation, without a dwell timer. The vehicle is parked automatically on the curb and controls released. Applies to ordinary fixed and free-roam passenger trips, not timed challenge rules.
+- Fare and tips settled once; safe punctual rides with ≥95% satisfaction earn 15%; safe rides with ≥85% earn 10%; ≥75% earn 5%. Collisions or traffic violations remove tip eligibility; earned money uses the existing wallet/medical-debt rules. Receipt lists fare, tip, total. Fixed rides keep the results screen.
+- Camera-mounted hands with shaped palms, wrists, fingers, thumbs, nails, forearms and cuffs; steering, brake and throttle poses. Existing dashboard and dual live mirrors retained.
+- Brick-pattern footpaths and narrow tall debdaru-inspired 3D roadside trees with clustered foliage; previous broad trees retained.
+- Updated human proportions, facial features, clothes, articulated knees and elbows; standing exit animation. All models are procedural approximations, not scanned humans or true botanical models.
+- Original 152 BPM, ~50.6-second arcade-racing background loop replaces the bundled night-drive.mp3. Music attempts playback on menu launch, retries on first touch/key, and persists in-game and between screens when enabled. Browser autoplay may require interaction; Android WebView configured to allow autoplay (APK not built/tested here).
+- 93 automated checks pass, including actual Three.js scene construction with mocked Canvas/DOM/renderer, drop-off/tip settlement, cockpit hand controls, brick texture/debdaru geometry. Vite production build and asset verification pass. No real browser GPU/device render, audio listening or Android build was conducted. The generated visual assets are stylized approximations. No live GitHub deployment performed.
+- Both ZIPs must be extracted to the same repository root, keeping existing path structure.

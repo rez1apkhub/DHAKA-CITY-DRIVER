@@ -1,3 +1,4 @@
+import {drawStorefront,drawUpper,makeFacadeTexture,storefrontProfile} from './storefront42.js';
 import {makePerson} from './rickshawModel.js';
 import * as THREE from 'three';
 import { center } from '../core/roadplay.js';
@@ -8,7 +9,7 @@ export class Shyamoli3D {
  constructor(scene,quality='medium'){
   this.root=new THREE.Group();this.root.name='Shyamoli district';scene.add(this.root);
   this.quality=quality;this.boxGeo=new THREE.BoxGeometry(1,1,1);this.treeGeo=new THREE.IcosahedronGeometry(1,1);
-  this.mats=new Map();this.signs=[];this.items=[];this.layout=null;
+  this.mats=new Map();this.panels=new Map();this.extraMats=new Set();this.extraGeos=new Set();this.signs=[];this.items=[];this.layout=null;this.night=0;this.planeGeo=new THREE.PlaneGeometry(1,1);
  }
  mat(color,metalness=0,roughness=.85){
   const key=[color,metalness,roughness].join('/');
@@ -20,7 +21,7 @@ export class Shyamoli3D {
  }
  label(g,p,x,y,z,w,h,rotation){
   const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=256;const c=canvas.getContext('2d');
-  c.fillStyle=p.color;c.fillRect(0,0,1024,256);c.strokeStyle='#f5e5c9';c.lineWidth=8;c.strokeRect(9,9,1006,238);
+  const grad=c.createLinearGradient(0,0,0,256);grad.addColorStop(0,p.color);grad.addColorStop(1,'#15191e');c.fillStyle=grad;c.fillRect(0,0,1024,256);c.fillStyle=p.color;c.fillRect(0,0,1024,18);c.strokeStyle='#e5d8bd';c.lineWidth=4;c.strokeRect(10,10,1004,236);c.fillStyle='#ffffff19';c.fillRect(14,14,994,32);
   c.fillStyle='#fff';c.textAlign='center';c.textBaseline='middle';
   const line=(text,yy,sz)=>{do{c.font=`700 ${sz}px "Noto Sans Bengali", "Nirmala UI", Arial, sans-serif`;sz-=2;}while(c.measureText(text).width>950&&sz>16);c.fillText(text,512,yy);};
   line(p.bn,83,78);line(p.en,184,54);
@@ -29,61 +30,133 @@ export class Shyamoli3D {
   const m=new THREE.Mesh(geom,mat);m.position.set(x,y,z);m.rotation.y=rotation;g.add(m);
   this.signs.push({tex,geom,mat});return m;
  }
+ panel(g,key,draw,arg,x,y,z,w,h,rotation,nightLit=false){
+  if(!this.panels.has(key)){
+   const tx=makeFacadeTexture(draw,arg),mat=new THREE.MeshStandardMaterial({map:tx,roughness:.72,metalness:.03,emissive:0xffffff,emissiveMap:tx,emissiveIntensity:nightLit?this.night*.65:0});
+   this.panels.set(key,{tx,mat,nightLit});
+  }
+  const m=new THREE.Mesh(this.planeGeo,this.panels.get(key).mat);m.position.set(x,y,z);m.scale.set(w,h,1);m.rotation.y=rotation;m.name=key;g.add(m);return m;
+ }
+ extraMat(o){const m=new THREE.MeshStandardMaterial(o);this.extraMats.add(m);return m;}
+ extraGeo(o){this.extraGeos.add(o);return o;}
  facade(g,p){
-  const {side:s,depth:d,length:l,height:h,type}=p, f=-s*d/2, signColor=p.color;
+  const {side:s,depth:d,length:l,height:h,type}=p,f=-s*d/2,signColor=p.color,profile=storefrontProfile(type);
   const face=(x,y,z,w,h,d,c,metal=0,rough=.85)=>this.box(g,f-s*x,y,z,w,h,d,c,metal,rough);
-  const isLarge=h>6, glass=type==='mall'||type==='tower'?0x78a3b5:0x3c606e;
-  const wall=type==='hospital'?0xe6e8e2:type==='university'?0xdacbb2:type==='cinema'?0x85665e:isLarge?0xb6c1be:0xd7c9b2;
-  this.box(g,0,h/2,0,d,h,l,wall);
-  // Ground-floor glass doors, side panels, step and canopy.
-  face(.09,.18,0,.8,.36,l-.2,0x97928a);
-  face(.04,1.45,0,.13,2.55,l-.7,glass,.12,.27);
-  face(.14,1.42,0,.18,2.5,1.2,0x23363e,.15,.3);
-  for(const zz of [-l*.42,-l*.2,l*.2,l*.42])face(.16,1.55,zz,.22,2.7,.12,0xd2d0c5);
-  face(.28,2.92,0,.65,.16,l+.2,signColor);
-  face(.1,3.55,0,.24,1.2,l-.12,signColor);
-  this.label(g,p,f-s*.24,3.55,0,l-.45,1.08,-s*Math.PI/2);
-  if(isLarge){
-   for(let y=5.5;y<h-.6;y+=2.7){
-    face(.06,y,0,.12,1.55,l-.7,glass,.14,.24);
-    face(.09,y-.88,0,.26,.24,l-.15,wall);
-    for(let zz=-l/2+1;zz<l/2;zz+=2.15)face(.14,y,zz,.17,1.55,.15,0xcbd5d8);
-   }
-   this.box(g,0,h+.2,0,d+.3,.4,l+.3,0x627275);
-   this.box(g,s*d*.19,h+.85,l*.25,2.4,1.2,2.1,0x7b8588);
-  }
-  // Stagger the upper stories of small street shops instead of leaving flat rows of kiosks.
-  if(!isLarge&&type!=='atm'){
-   const floors=1+(p.id.length%3===0?1:0);
-   this.box(g,s*.2,h+floors*1.25,0,d-.4,floors*2.5,l-.25,wall);
-   for(let i=0;i<floors;i++){
-    const y=h+1.25+i*2.5;
-    for(let zz=-l/2+1.05;zz<l/2-.4;zz+=1.8)face(-.32,y,zz,.13,1.2,1.15,glass,.14,.32);
-    face(-.32,y-.85,0,.19,.15,l-.15,0xc7c1af);
-   }
-   this.box(g,s*.2,h+floors*2.5+.12,0,d-.15,.24,l,0x797e7a);
-  }
+  const large=h>6,glassTower=['mall','tower','office'].includes(type),masonry=type==='university'?'brick':'render',wall=type==='hospital'?0xe1e9e6:type==='university'?0xcdbb9a:type==='cinema'?0x74605d:glassTower?0x9baaaa:0xc0b8aa;
+  const metal=type==='sweets'||type==='restaurant'?0x81725b:0x4a5659;
+  const signY=type==='atm'?2.94:3.65,signH=type==='atm'?.65:1.06;
+  // Recessed ground-floor slab and continuous weathered building envelope.
+  this.box(g,s*.15,h/2,0,d-.3,h,l,wall);
+  face(.02,.15,0,.95,.30,l-.16,0x8c8b80);
+  face(.46,.055,0,.95,.11,l-.18,0xaca99e);
+  for(let z=-l/2+.4;z<l/2-.2;z+=.75)face(.48,.116,z,.91,.012,.012,0x797a71);
   if(type==='atm'){
-   const guard=makePerson(0x294162);guard.position.set(f-s*.9,.02,l*.32);guard.rotation.y=-s*Math.PI/2;g.add(guard);
-   for(const zz of [-l*.37,l*.37]){const frame=face(.7,1.45,zz,1.2,2.6,.075,0x4d616b);const glassMat=new THREE.MeshStandardMaterial({color:0xa6d5e1,transparent:true,opacity:.22,depthWrite:false});const pane=new THREE.Mesh(new THREE.BoxGeometry(1.15,2.45,.04),glassMat);pane.position.set(f-s*.68,1.45,zz);g.add(pane);}
-   face(.8,2.73,0,1.45,.13,l*.85,0x839696);
-   face(.32,1.35,0,.48,1.6,.78,0x263b45,.2,.42);face(.59,1.62,0,.05,.42,.55,0x84b1c0);
-   face(.6,1.13,0,.05,.13,.46,0xd7d7cf);
-  }else if(type==='pharmacy'||type==='hospital'){
-   const y=type==='hospital'?4.9:2.2,z=-l*.35;
-   face(.24,y,z,.13,.84,.2,0xf4fbef);face(.25,y,z,.14,.2,.84,0xf4fbef);
-  }else if(type==='cinema'){
-   face(.26,4.85,0,.7,.22,l-.15,0xc79753);
-   for(let i=0;i<9;i++)face(.64,4.83,(i-4)*l/10,.12,.12,.14,0xffd889);
-   for(const z of [-l*.27,l*.27]){face(.15,1.65,z,.2,1.8,1.1,0x352735);face(.28,1.65,z,.04,1.45,.85,z<0?0xd0a34c:0x8d393d);}
-  }else if(type==='university'){
-   for(const z of [-l*.34,l*.34])face(.29,2.1,z,.45,4.1,.45,0xe1dbcb);
-  }else if(type==='bus'||type==='courier'){
-   face(.32,1.05,-l*.28,.48,.9,1.7,0xa6a09a);
-  }else if(type==='sweets'||type==='restaurant'||type==='supermarket'){
-   for(let k=0;k<3;k++){face(.28,.83+k*.43,-l*.28,.28,.09,l*.30,0x96816b);for(let i=0;i<3;i++)face(.3,.94+k*.43,-l*.40+i*l*.12,.22,.18,.38,[0xe4b55b,0xb85734,0xd9d6ae][(i+k)%3]);}
-  }else if(type==='fashion'||type==='furniture'||type==='electronics'||type==='optical'){
-   for(let i=0;i<3;i++)face(.28,1.12,-l*.34+i*.75,.18,.65,.48,[0xc18d57,0x7e9ca4,0xa45b58][i]);
+   // Freestanding enclosed glazed booth. Front opening has a visible machine and security guard.
+   face(.05,1.35,0,.18,2.55,l-.34,0x5a6667);
+   face(.56,1.07,0,.77,1.82,.94,0x35464a,.12,.45);
+   face(.96,1.62,0,.045,.46,.65,0x172c34,.15,.2);
+   face(.99,1.62,0,.02,.30,.46,0x86cbb3);
+   face(.99,1.26,0,.045,.14,.56,0xc1c2b7);
+   for(let i=0;i<4;i++)for(let j=0;j<3;j++)face(1.019,1.19-i*.034,(j-1)*.075,.015,.018,.045,0x202a2d);
+   face(.985,.99,0,.045,.07,.45,0x0c171b);
+   const paneMat=this.extraMat({color:0xb9dbe3,transparent:true,opacity:.18,roughness:.16,depthWrite:false,metalness:.1});
+   for(const zz of [-l*.40,l*.40]){
+    const pane=new THREE.Mesh(this.boxGeo,paneMat);pane.position.set(f-s*.7,1.4,zz);pane.scale.set(1.25,2.5,.045);g.add(pane);
+    for(const x of [.1,1.28])face(x,1.4,zz,.07,2.62,.07,metal);
+    for(const yy of [.15,2.67])face(.7,yy,zz,1.25,.065,.075,metal);
+   }
+   for(const zz of [-l*.31,l*.31]){const pane=new THREE.Mesh(this.boxGeo,paneMat);pane.position.set(f-s*1.29,1.4,zz);pane.scale.set(.042,2.46,l*.22);g.add(pane);face(1.30,1.4,zz-l*.11,.07,2.59,.07,metal);face(1.3,1.30,zz+(zz<0?1:-1)*l*.085,.105,.2,.04,0xced0c8);}
+   face(.67,2.73,0,1.52,.15,l-.12,0x727d7d);
+   const guard=makePerson(0x243d57);guard.position.set(f-s*1.40,.13,l*.32);guard.rotation.y=s*Math.PI/2;g.add(guard);guard.name='ATM security guard';
+   this.box(guard,0,1.25,-.035,.24,.045,.25,0x1b334c);this.box(guard,0,.86,-.17,.075,.08,.025,0xd3c299);
+  }else{
+   // Product displays are textures in the building world, not GUI overlays.
+   this.panel(g,'shop:'+type,drawStorefront,type,f-s*.024,1.48,0,l-.56,2.70,-s*Math.PI/2,true);
+   // Deep stone jambs, aluminum mullions, actual handles and plinth.
+   for(const zz of [-l*.47,l*.47])face(.10,1.48,zz,.24,2.7,.20,metal);
+   for(const yy of [.14,2.82])face(.11,yy,0,.24,.09,l-.4,metal);
+   const bays=Math.max(3,Math.round(l/1.8));
+   for(let i=1;i<bays;i++){const z=-l/2+i*l/bays;face(.075,1.48,z,.13,2.66,.065,metal);}
+   face(.095,1.42,-.66,.16,2.52,.07,metal);face(.095,1.42,.66,.16,2.52,.07,metal);face(.11,2.68,0,.18,.08,1.37,metal);
+   for(const zz of [-.12,.12])face(.17,1.20,zz,.12,.34,.045,0xc8cbc4,.55,.25);
+   // Canopy, soffit, LED strips, and shop steps.
+   face(.57,2.97,0,1.30,.14,l-.1,signColor);face(.61,2.88,0,1.05,.045,l-.33,0xbbbbb0);
+   for(let i=0;i<Math.max(2,Math.floor(l/2));i++)face(.68,2.85,-l*.34+i*l*.68/Math.max(1,Math.floor(l/2)-1),.22,.045,.37,0xffeed0);
+   if(type==='sweets'){
+    // Shallow display case in one bay: glass, trays and individually modelled sweets.
+    const z=-l*.27,w=Math.min(2.45,l*.30);
+    face(.20,.53,z,.43,.72,w,0x776049);face(.24,.91,z,.50,.055,w,0xd0c6ae);
+    const glass=this.extraMat({color:0xc5e5e6,transparent:true,opacity:.16,roughness:.12,depthWrite:false});
+    const pane=new THREE.Mesh(this.boxGeo,glass);pane.position.set(f-s*.51,1.14,z);pane.scale.set(.035,.42,w);g.add(pane);
+    const top=new THREE.Mesh(this.boxGeo,glass);top.position.set(f-s*.25,1.37,z);top.scale.set(.5,.035,w);g.add(top);
+    for(const zz of [z-w*.49,z+w*.49])face(.48,1.14,zz,.06,.48,.045,0x8b9d9f);
+    for(let j=0;j<4;j++){const zz=z-w*.39+j*w*.26;face(.28,.95,zz,.34,.04,w*.22,0xb7b0a2);for(let k=0;k<4;k++){const m=new THREE.Mesh(this.treeGeo,this.mat([0xe3bc70,0xb78a46,0xf1dfb3,0xc88c47][(j+k)%4]));m.position.set(f-s*(.19+(k%2)*.13),1.015,zz+(Math.floor(k/2)-.5)*w*.12);m.scale.set(.058,.043,.058);g.add(m);}}
+   }
+   if(type==='pharmacy'){
+    for(let r=0;r<3;r++){const y=.68+r*.46,z=-l*.30;face(.16,y,z,.28,.055,1.55,0xe0e4d7);for(let i=0;i<8;i++)face(.19,y+.12,z-.65+i*.18,.19,.19,.125,[0xe9e7d8,0xc2d7d4,0xd1bf97,0xdba8a8][(i+r)%4]);}
+   }
+   if(type==='electronics'){
+    for(let i=0;i<3;i++){const z=-l*.36+i*.75;face(.20,.58,z,.4,.10,.66,0x969da1);face(.19,.96,z,.12,.55,.63,0x252f36);face(.26,.96,z,.025,.48,.55,[0x6e98af,0x485c76,0x668c7e][i]);}
+   }
+   if(type==='supermarket'){
+    for(let i=0;i<3;i++){const z=l*.20+i*.42;face(.38,.30,z,.56,.33,.36,0x8d6a42);face(.39,.51,z,.51,.07,.31,[0xbd7737,0x809648,0xc9a74d][i]);}
+   }
+   if(type==='sweets'||type==='restaurant'){
+    // Frieze with painted wood and valance edges, distinct from glass supermarkets.
+    for(let i=0;i<Math.floor(l/.55);i++)face(1.17,2.78,-l*.47+.28+i*.55,.05,.18,.52,i%2===0?signColor:0xe8d9b8);
+    for(const zz of [-l*.37,l*.37])face(.38,.32,zz,.5,.50,.6,0xb4a891);
+   }
+   if(type==='pharmacy'||type==='hospital'){
+    const z=-l*.39;face(.30,3.04,z,.15,.58,.19,0xeaf9f1);face(.31,3.04,z,.16,.19,.58,0xeaf9f1);
+   }
+   if(type==='bus'||type==='courier'){
+    face(.42,.48,-l*.34,.72,.78,1.35,0x54656e);face(.80,.87,-l*.34,.08,.12,1.42,0xb9bdba);
+    for(const z of [-l*.34,l*.34]){face(.38,1.0,z,.60,.12,.76,0x525353);face(.65,1.15,z,.08,.4,.76,0x8b9c9f);}
+   }
+   if(type==='cinema'){
+    face(.76,4.94,0,1.52,.19,l-.1,0x896b42);
+    for(let i=0;i<Math.floor(l/.6);i++)face(1.36,4.83,-l*.47+.3+i*.6,.13,.10,.11,0xffd889);
+    for(const z of [-l*.39,l*.39])face(.46,2.22,z,.58,4.25,.36,0xb98d56);
+   }
+  }
+  face(.17,signY,0,.36,signH+.16,l-.04,signColor);
+  this.label(g,p,f-s*.365,signY,0,l-.44,signH,-s*Math.PI/2);
+  if(type!=='atm'){
+   const top=large?h:h+2.55*(1+(p.id.length%3===0?1:0));
+   if(top>h)this.box(g,s*.15,(top+h)/2,0,d-.3,top-h,l,wall);
+   const style=glassTower?'glass':masonry;
+   // Upper stories are separate textured bays with real horizontal slabs and corner piers.
+   for(let y=5.45;y<top-.45;y+=2.65){
+    const height=Math.min(2.35,top-y+.10);
+    if(height<.65)break;
+    this.panel(g,'upper:'+style,drawUpper,style,f-s*.03,y,0,l-.46,height,-s*Math.PI/2,glassTower);
+    face(.10,y-height/2,0,.26,.12,l-.12,wall);
+    if(!glassTower){
+     for(let z=-l/2+1.1;z<l/2-.5;z+=2.25){face(.25,y-.72,z,.50,.13,1.54,0x968f82);if((Math.round(z+y)&1)===0){face(.15,y-.12,z,.27,.13,1.30,0x867f72);face(.32,y-.47,z,.36,.08,1.52,0x4f5a58);for(const a of [-.62,0,.62])face(.31,y-.65,z+a,.09,.33,.055,0x4f5a58);}}
+    }else{
+     for(let z=-l/2+1;z<l/2-.5;z+=2.3)face(.06,y,z,.12,height,.055,0x91a4aa);
+    }
+   }
+   // Landmark-specific architectural framing.
+   if(large)for(const zz of [-l*.47,l*.47])face(.19,(top+4.3)/2,zz,.44,top-4.3,.32,glassTower?0xa2b5ba:wall);
+   if(type==='hospital'||type==='university')for(const z of [-l*.30,l*.30])face(.31,2.18,z,.55,4.09,.46,wall);
+   if(type==='hospital'){
+    face(.85,3.15,0,1.70,.15,l*.55,0x3b8c93);
+    for(const z of [-l*.22,l*.22]){face(1.45,1.69,z,.14,2.92,.14,0xa2b5b7);face(.85,.42,z,.82,.12,.08,0x9eaab0);}
+    const ramp=face(.77,.18,l*.23,1.40,.10,1.6,0xb9bdb6);ramp.rotation.z=s*.16;
+    for(const z of [l*.17,l*.29]){face(.80,.75,z,1.36,.055,.055,0x6e8084);for(const x of [.22,1.38])face(x,.40,z,.06,.70,.06,0x6e8084);}
+    face(.42,4.54,0,.10,.72,.22,0xe9f0e8);face(.43,4.54,0,.11,.22,.72,0xe9f0e8);
+   }
+   if(type==='university'){
+    face(.54,4.25,0,1.15,.15,l*.63,0x9a8f7e);for(const z of [-l*.27,l*.27])face(.86,2.18,z,.24,4.0,.24,0xd3c8b0);
+    for(const z of [-l*.37,l*.37])face(.43,.34,z,.71,.64,1.25,0x867c65);
+   }
+   if(type==='mall'||type==='tower')face(.40,4.32,0,.85,.12,l-.05,0x9daeb0);
+   this.box(g,0,top+.13,0,d+.10,.26,l+.12,0x727a76);
+   this.box(g,s*d*.18,top+.60,l*.22,Math.min(d*.48,2.4),.94,Math.min(l*.32,2.3),0x969c97);
+   // Parapet and rooftop utility tank; no extending into street.
+   for(const z of [-l*.46,l*.46])this.box(g,0,top+.45,z,d-.10,.60,.11,wall);
+   for(const x of [-d*.43,d*.43])this.box(g,x,top+.45,0,.10,.60,l-.1,wall);
   }
  }
  park(g,p){
@@ -93,10 +166,20 @@ export class Shyamoli3D {
   for(const xx of [-d/2+.15,d/2-.15])for(let z=-l/2;z<=l/2;z+=2){if(xx===f+.15&&Math.abs(z)<2)continue;this.box(g,xx,.65,z,.11,1.3,.11,0x475b48);}
   for(const z of [-l/2+.1,l/2-.1]){this.box(g,0,.75,z,d,.11,.12,0x475b48);for(let x=-d/2;x<=d/2;x+=2.1)this.box(g,x,.65,z,.11,1.3,.12,0x475b48);}
   for(const x of [-d/2+.15,d/2-.15])for(const z of [-l*.29,l*.29])this.box(g,x,.75,z,.12,.11,l*.43,0x475b48);
+  const bark=this.mat(0x68513a),leafs=[0x365935,0x557b3a,0x668b44,0x3d6834].map(c=>this.mat(c));
   for(let i=0;i<8;i++){const x=(i%2?1:-1)*(4+(i%3)*.7),z=(Math.floor(i/2)-1.5)*5.3;
-   this.box(g,x,1.5,z,.28,3,.28,0x70513a);
-   for(let j=0;j<3;j++){const m=new THREE.Mesh(this.treeGeo,this.mat([0x365e35,0x577c3d,0x416c3b][j]));m.position.set(x+Math.sin(j*2.1)*.8,3.25+j*.35,z+Math.cos(j*2.1)*.6);m.scale.set(1.7,1.35,1.6);g.add(m);}
+   const trunk=new THREE.Mesh(this.extraGeo(new THREE.CylinderGeometry(.12,.24,3.3,9)),bark);trunk.position.set(x,1.65,z);g.add(trunk);
+   for(let j=0;j<4;j++){const a=j*Math.PI/2+i*.4;const limb=new THREE.Mesh(this.extraGeo(new THREE.CylinderGeometry(.045,.10,1.5,7)),bark);limb.position.set(x+Math.cos(a)*.42,2.7,z+Math.sin(a)*.42);limb.rotation.z=-Math.cos(a)*.6;limb.rotation.x=Math.sin(a)*.6;g.add(limb);}
+   for(let j=0;j<12;j++){const a=j*2.4;const m=new THREE.Mesh(this.treeGeo,leafs[j%4]);m.position.set(x+Math.sin(a)*(.7+j%3*.23),3.38+Math.sin(j)*.40,z+Math.cos(a)*(.7+j%3*.22));m.scale.set(.85+j%3*.25,.72+j%2*.25,.86+j%3*.17);g.add(m);}
   }
+  // Tiled intersecting walkways, raised planter beds and flower clusters.
+  for(let z=-l/2+1;z<l/2;z+=.85)this.box(g,0,.222,z,2.05,.016,.016,0x847c68);
+  for(let x=-d/2+1;x<d/2;x+=.85)this.box(g,x,.222,0,.016,.016,2.05,0x847c68);
+  for(const sx of [-1,1])for(const sz of [-1,1]){
+   const x=sx*3,z=sz*3;this.box(g,x,.12,z,1.85,.24,1.65,0xc4b5a0);this.box(g,x,.24,z,1.63,.07,1.43,0x426139);
+   for(let j=0;j<7;j++){const a=j*2.4;const leaf=new THREE.Mesh(this.treeGeo,this.mat(j%2?0xb33446:0xe5bd47));leaf.position.set(x+Math.sin(a)*.55,.35,z+Math.cos(a)*.43);leaf.scale.set(.11,.12,.12);g.add(leaf);}
+  }
+  for(const z of [-8,8]){this.box(g,-s*1.6,1.35,z,.08,2.7,.08,0x414d4f);this.box(g,-s*1.6,2.75,z,.22,.18,.22,0xf7e7b6);}
   for(const z of [-5,5]){this.box(g,-s*2,.57,z,.72,.12,2.0,0x875b36);this.box(g,-s*2.36,.86,z,.12,.6,2,0x875b36);for(const zz of [-.72,.72])this.box(g,-s*2,.28,z+zz,.1,.56,.12,0x475b48);}
   for(const zz of [-2,2])this.box(g,f+s*.4,1.35,zz,.35,2.7,.35,0xc5ba9e);
   this.box(g,f+s*.4,2.85,0,.4,1.1,4.2,p.color);
@@ -110,6 +193,12 @@ export class Shyamoli3D {
    this.box(g,0,h+1.18,z,28.4,.11,.13,steel);
    this.box(g,0,h+.66,z,28.4,.07,.09,steel);
    for(let x=-13.8;x<=14;x+=1.2)this.box(g,x,h+.7,z,.09,1.35,.09,steel);
+  }
+  // Roof, translucent looking sheets, structural truss and drain fascia.
+  this.box(g,0,h+2.65,0,28.6,.17,3.30,0x728f96);
+  for(const z of [-1.45,1.45]){
+   this.box(g,0,h+2.47,z,28.5,.16,.13,steel);
+   for(let x=-13.8;x<14;x+=2.4){this.box(g,x,h+1.38,z,.11,2.27,.11,steel);const beam=this.box(g,x+1.12,h+1.85,z,.10,1.56,.10,steel);beam.rotation.z=-.70;}
   }
   for(const side of [-1,1]){
    this.box(g,side*13.05,2.62,0,.56,5.24,.56,deck);
@@ -126,13 +215,14 @@ export class Shyamoli3D {
   // Batch static repeated boxes by material. This preserves every facade detail
   // while reducing the number of draw calls on phones.
   const batches=new Map();
-  for(const m of g.children)if(m.geometry===this.boxGeo){
-   if(!batches.has(m.material))batches.set(m.material,[]);
-   batches.get(m.material).push(m);
+  for(const m of g.children)if((m.geometry===this.boxGeo||m.geometry===this.treeGeo)&&!m.material.transparent){
+   const key=m.geometry.uuid+':'+m.material.uuid;
+   if(!batches.has(key))batches.set(key,[]);
+   batches.get(key).push(m);
   }
-  for(const [mat,items] of batches){
+  for(const items of batches.values()){
    if(items.length<2)continue;
-   const inst=new THREE.InstancedMesh(this.boxGeo,mat,items.length);
+   const inst=new THREE.InstancedMesh(items[0].geometry,items[0].material,items.length);
    items.forEach((m,i)=>{m.updateMatrix();inst.setMatrixAt(i,m.matrix);g.remove(m);});
    inst.instanceMatrix.needsUpdate=true;inst.computeBoundingSphere();g.add(inst);
   }
@@ -140,6 +230,7 @@ export class Shyamoli3D {
  clear(){
   for(const s of this.signs){s.tex.dispose();s.mat.dispose();s.geom.dispose();}
   this.root.traverse(o=>{if(o.isInstancedMesh)o.dispose();});
+  for(const mat of this.extraMats)mat.dispose();for(const geo of this.extraGeos)geo.dispose();this.extraMats.clear();this.extraGeos.clear();
   this.signs=[];this.items=[];this.root.clear();this.layout=null;
  }
  setAnchor(anchor,direction){
@@ -153,5 +244,6 @@ export class Shyamoli3D {
   this.update(anchor);return true;
  }
  update(z){const distance=this.quality==='low'?138:220;for(const {g,p} of this.items)g.visible=Math.abs(p.z-z)<distance+p.length/2;}
- dispose(){this.clear();this.boxGeo.dispose();this.treeGeo.dispose();for(const m of this.mats.values())m.dispose();this.root.removeFromParent();}
+ setNight(n){this.night=n;for(const {mat,nightLit} of this.panels.values())mat.emissiveIntensity=nightLit?n*.65:0;}
+ dispose(){this.clear();for(const {tx,mat} of this.panels.values()){tx.dispose();mat.dispose();}this.panels.clear();this.planeGeo.dispose();this.boxGeo.dispose();this.treeGeo.dispose();for(const m of this.mats.values())m.dispose();this.root.removeFromParent();}
 }

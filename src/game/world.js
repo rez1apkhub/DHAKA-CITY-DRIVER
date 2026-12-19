@@ -1,3 +1,5 @@
+import {brickFootpathTexture,deodarTree} from './footpath43.js';
+import { DROPOFF_ZONE } from '../core/journey.js';
 import {ROUND_X,ROUND_R,ISLAND_R,roundZ} from '../core/roundabout.js';
 import { junctionAt, branchOpen } from '../core/junctions.js';
 import * as THREE from 'three';
@@ -103,7 +105,7 @@ export class World {
     this.road = curvedStrip(18, this.roadMat, 0, 600, 0.018); scene.add(this.road);
     this.ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 600), new THREE.MeshStandardMaterial({ color: 0x777773, roughness: 1 }));
     this.ground.rotation.x = -Math.PI / 2; this.ground.position.y = -0.02; scene.add(this.ground);
-    const walkMat = new THREE.MeshStandardMaterial({ color: 0xa8a49c, roughness: 0.9 });
+    const walkMat = new THREE.MeshStandardMaterial({ map:brickFootpathTexture(),color:0xffffff, roughness: 0.94 });
     this.walks = [-1, 1].map((s) => { const m = curvedStrip(WALK_EDGE - ROAD_HALF, walkMat, 0, 600, 0.11, s); m.userData.s = s; scene.add(m); return m; });
     this.median = curvedStrip(0.7, new THREE.MeshStandardMaterial({ color: 0x8d8d88, roughness: 0.9 }), 0, 600, 0.22, 0); scene.add(this.median);
     this.bypass=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshStandardMaterial({color:0x45484b}));scene.add(this.bypass); this.zebras = []; this.junctionMeshes=[]; this.roundabouts=[];
@@ -148,6 +150,7 @@ export class World {
       const head = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.15, 0.3), this.lampMat); head.position.set(-s * 1.3, 6.9, 0); lamp.add(head);
       lamp.position.set(s * (ROAD_HALF + 0.8), 0, -10 - i * 30); group.add(lamp); props.push(lamp);
       const tree = new THREE.Group();
+      if((i+(s>0?1:0))%2===0){const tall=deodarTree(this.quality);tall.position.set(s*(ROAD_HALF+2.5),0,-25-i*30);group.add(tall);props.push(tall);continue;}
       const bark = new THREE.MeshStandardMaterial({ color: 0x59402e, roughness: 1 });
       const barkLight = new THREE.MeshStandardMaterial({ color: 0x79563a, roughness: 1 });
       const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.34, 4.1, 12), bark);
@@ -313,7 +316,7 @@ export class World {
     const pedestrianShirts = [0x2a6f4e, 0xb23a5a, 0x335c99, 0xd0a020, 0x6b4a8a, 0x8b5a35];
     for (const side of [-1, 1]) for(let i=0;i<({low:4,medium:7,high:10}[this.quality]||7);i++) {
       const person = makePerson(pedestrianShirts[randInt(0, pedestrianShirts.length - 1)]);
-      person.scale.setScalar(rand(0.88, 1.15));
+      person.scale.set(rand(.93,1.13),rand(1.12,1.36),rand(.93,1.13));
       if(i%2===0){const bag=new THREE.Mesh(this.bgeo,this.roofMat);bag.scale.set(.24,.32,.14);bag.position.set(0,.72,.18);person.add(bag);}
       person.position.set(side * rand(10.2, 11.9), 0.02, -(5+i*5.2+rand(0,2)));
       person.rotation.y = side < 0 ? 0 : Math.PI;
@@ -428,6 +431,8 @@ export class World {
         if (walk.legs.length) { walk.legs[0].rotation.x = swing; walk.legs[1].rotation.x = -swing; }
         walk.arms[0].rotation.x = -swing * 0.65; walk.arms[1].rotation.x = swing * 0.65;
         walk.torso.rotation.z = Math.sin(ped.phase * 0.5) * 0.018;
+        walk.knees?.forEach((k,i)=>k.rotation.x=Math.max(0,Math.sin(ped.phase+i*Math.PI))*.65);
+        walk.elbows?.forEach((e,i)=>e.rotation.x=-.18-Math.max(0,Math.sin(ped.phase+i*Math.PI))*.28);
       }
       ped.mesh.position.z = ped.baseZ + Math.sin(ped.phase * 0.18) * 2.1;
       ped.mesh.position.x = ped.baseX + roadCenterX(chunk.z+ped.mesh.position.z)-roadCenterX(chunk.z) + Math.sin(ped.phase * 0.11) * 0.18;
@@ -456,7 +461,7 @@ export class World {
     this.hemi.intensity = lerp(a.hemi, b.hemi, f);
     this.night = clamp((0.3 - Math.min(t, 1 - t) < 0 ? 0 : 1) * (1 - Math.min(1, Math.min(t, 1 - t) / 0.24)), 0, 1);
     const nt = t > 0.5 ? clamp((t - 0.7) / 0.08, 0, 1) : clamp((0.3 - t) / 0.08, 0, 1);
-    this.night = nt;
+    this.night = nt;this.shyamoli?.setNight(nt);
     this.bmats.forEach((m) => (m.emissiveIntensity = nt * 0.9)); this.lampMat.emissiveIntensity = nt * 2;
     return nt;
   }
@@ -473,10 +478,10 @@ export class World {
   }
   addDestinationBeacon(z,name) {
     const g=new THREE.Group();
-    const ring=new THREE.Mesh(new THREE.PlaneGeometry(1.9,5),new THREE.MeshBasicMaterial({color:0xff4040,transparent:true,opacity:.9,side:THREE.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.set(-7,.08,0);g.add(ring);
+    const ring=new THREE.Mesh(new THREE.PlaneGeometry(DROPOFF_ZONE.right-DROPOFF_ZONE.left,DROPOFF_ZONE.halfLength*2),new THREE.MeshBasicMaterial({color:0xff4040,transparent:true,opacity:.9,side:THREE.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.set((DROPOFF_ZONE.left+DROPOFF_ZONE.right)/2,.08,0);g.add(ring);
     const pole=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,3.4,12),new THREE.MeshBasicMaterial({color:0xff4545,transparent:true,opacity:.8}));pole.position.set(-11,1.7,0);g.add(pole);
     const beacon=new THREE.Mesh(new THREE.OctahedronGeometry(.58,1),new THREE.MeshStandardMaterial({color:0xffcaca,emissive:0xff3030,emissiveIntensity:2.2,roughness:.2}));beacon.position.set(-11,3.8,0);g.add(beacon);
-    const board=roadsideBoard('DESTINATION',name);board.scale.setScalar(.72);board.position.set(-12,0,0);g.add(board);
+    const board=roadsideBoard('BRAKE • DROP OFF',name);board.scale.setScalar(.72);board.position.set(-12,0,0);g.add(board);
     g.position.set(roadCenterX(z),0,z);g.rotation.y=roadYaw(z);this.scene.add(g);this.markers.push(g);return g;
   }
   removeDestinationBeacon(g) {

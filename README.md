@@ -215,3 +215,9 @@ Both ZIP parts belong in the same repository root. Keep both workflows; the Andr
 
 ## V41 — Cockpit, energy stations and vehicle career
 See [V41-COCKPIT-CAREER.md](V41-COCKPIT-CAREER.md). V41 contains V40 and supersedes V39. Both parts must be extracted into one repository root; keep deploy.yml and android.yml. The Android Actions debug artifact name is DHAKA-TRAFFIC-V41-debug-apk.
+
+## V42 — Shyamoli storefront visual upgrade
+See [V42-STORE-FRONT-DETAIL.md](V42-STORE-FRONT-DETAIL.md). V42 retains V41 gameplay and expands the visual detail of all 38 named Shyamoli locations. Extract both ZIPs into one repository root.
+
+## V43 — Drop-off, cockpit hands, brick footpaths, human models and music
+See [V43-DROPOFF-HANDS-STREETLIFE.md](V43-DROPOFF-HANDS-STREETLIFE.md). Extract both ZIPs into one repository root.
