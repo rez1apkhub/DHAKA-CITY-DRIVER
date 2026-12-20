@@ -133,7 +133,7 @@ export class World {
     this.median = curvedStrip(0.7, new THREE.MeshStandardMaterial({ map:ct, roughness: 0.9 }), 0, 600, 0.22, 0); scene.add(this.median);
     this.bypass=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshStandardMaterial({map:rt,color:0xa0a4a5,bumpMap:bump,bumpScale:.032,roughness:.95}));this.bypass.receiveShadow=true;scene.add(this.bypass); this.zebras = []; this.junctionMeshes=[]; this.roundabouts=[];
     for(let i=0;i<5;i++){const g=new THREE.Group();const road=new THREE.Mesh(new THREE.CircleGeometry(ROUND_R,48),new THREE.MeshStandardMaterial({color:0x45484b,roughness:.95}));road.rotation.x=-Math.PI/2;road.position.y=.035;g.add(road);const island=new THREE.Mesh(new THREE.CylinderGeometry(ISLAND_R,ISLAND_R,.3,40),new THREE.MeshStandardMaterial({color:0x74856a}));island.position.y=.15;g.add(island);const curb=new THREE.Mesh(new THREE.RingGeometry(ISLAND_R-.25,ISLAND_R,48),new THREE.MeshBasicMaterial({color:0xf0d9a0,side:THREE.DoubleSide}));curb.rotation.x=-Math.PI/2;curb.position.y=.31;g.add(curb);scene.add(g);this.roundabouts.push(g);}
-    for(let i=0;i<5;i++){const m=new THREE.Mesh(new THREE.PlaneGeometry(1,12),new THREE.MeshStandardMaterial({color:0x424448,roughness:.95}));m.receiveShadow=true;scene.add(m);this.junctionMeshes.push(m);}
+    for(let i=0;i<5;i++){const m=new THREE.Mesh(new THREE.PlaneGeometry(1,12),new THREE.MeshStandardMaterial({map:rt,color:0xaeb2b3,bumpMap:bump,bumpScale:.015,roughness:.95}));m.receiveShadow=true;scene.add(m);this.junctionMeshes.push(m);}
 
     // shared chunk materials
     this.bmats = [0, 1, 2, 3, 4, 5,6,7,8,9].map((i) => new THREE.MeshStandardMaterial({ map: facadeTex(i), emissive: 0xffffff, emissiveMap: facadeLit(i), emissiveIntensity: 0, roughness: 0.9 }));
@@ -365,7 +365,7 @@ export class World {
   }
   follow(pz) {
     this.paving52?.update(pz,this.shyamoli?.layout);this.lastPz52=pz;this.streetscape52?.update(pz,this.shyamoli?.layout,this.street46?.parliamentZ);
-    const snap = Math.round(pz / 24) * 24;this.roadDetail50?.update(pz);
+    const snap = Math.round(pz / 48) * 48;this.roadDetail50?.update(pz);
     // Rebuild curved strips around the moving player so the road keeps its bend over long runs.
     if (this.stripSnap !== snap) {
       const rebuild = (mesh, width, y, side = 0) => { const old = mesh.geometry; mesh.geometry = curvedStrip(width, mesh.material, snap, 600, y, mesh===this.median?0:mesh.userData.s??null).geometry; old.dispose(); mesh.position.set(roadCenterX(snap) + side, 0, snap); };
@@ -391,7 +391,7 @@ export class World {
     for (const chunk of this.chunks) for (const ped of chunk.pedestrians || []) {
       ped.phase += dt * 5.2 * ped.pace;
       if(Math.abs(chunk.z+ped.mesh.position.z-pz)>180){ped.mesh.visible=false;continue;}
-      if(Math.abs(chunk.z+ped.mesh.position.z-pz)>(this.quality==='low'?35:55)){ped.animT=(ped.animT||0)+dt;if(ped.animT<(this.quality==='low'?.18:.12)&&ped.mesh.visible)continue;ped.animT=0;}
+      if(Math.abs(chunk.z+ped.mesh.position.z-pz) >(this.quality==='low'?28:42)){ped.animT=(ped.animT||0)+dt;if(ped.animT<(this.quality==='low'?.27:.20)&&ped.mesh.visible)continue;ped.animT=0;}
       const motion=sidewalkMotion(ped.phase);
       poseWalk(ped.mesh,ped.phase,motion.amount,Math.sin(ped.phase*.22));
       characterDetail(ped.mesh,Math.abs(chunk.z+ped.mesh.position.z-pz),this.quality);

@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "DHAKA TRAFFIC - mobile-first 3D e-rickshaw and traffic-police game (Three.js + Vite)",
+  "description": "DHAKA TRAFFIC - mobile-first 3D rickshaw driving game (Three.js + Vite)",
   "author": "Md. Rezwanul Islam",
   "license": "MIT",
   "scripts": {

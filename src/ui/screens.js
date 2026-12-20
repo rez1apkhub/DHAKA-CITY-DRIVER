@@ -3,8 +3,7 @@ import {dhakaDay} from '../core/safetyCareer.js';
 import { repairCost, driverRank } from '../core/advanced.js';
 import { LOCATIONS, byId, roadKm, gameMeters } from '../data/locations.js';
 import { UPGRADES, CUSTOMS, upgradeCost, vehicleStats } from '../data/vehicleData.js';
-import { DIFFICULTIES, MISSIONS, CHALLENGES, ACHIEVEMENTS, RANKS, rankIndex } from '../data/missions.js';
-import { INFRA, infraCost } from '../game/policeGame.js';
+import { DIFFICULTIES, MISSIONS, CHALLENGES, ACHIEVEMENTS } from '../data/missions.js';
 import { fairFare } from '../game/negotiate.js';
 import { fmtMoney, fmtTime, esc } from '../core/util.js';
 
@@ -32,17 +31,16 @@ export const screens = {
         <button class="btn alt" data-go="map">🗺️ ${isBn(d) ? 'মানচিত্র' : 'Map'}</button><button class="btn alt" data-go="profile">👤 ${isBn(d) ? 'প্রোফাইল' : 'Profile'}</button>
         <button class="btn alt" data-go="wallet">💰 ${isBn(d) ? 'ওয়ালেট' : 'Wallet'}</button><button class="btn alt" data-go="settings">⚙️ ${isBn(d) ? 'সেটিংস' : 'Settings'}</button>
       </div>
-      <div class="career-strip">${driverRank(d.stats)} · Energy ${Math.round(d.driverEnergy??100)}% · Rickshaw ${fmtMoney(d.wallet)} · Police ${fmtMoney(d.police.wallet)}</div><p class="credit">Developed by Md. Rezwanul Islam</p>
+      <div class="career-strip">${driverRank(d.stats)} · Energy ${Math.round(d.driverEnergy??100)}% · Rickshaw ${fmtMoney(d.wallet)}</div><p class="credit">Developed by Md. Rezwanul Islam</p>
     </div>
   </section>`,
 
   modes: ({ d }) => `
-  <section class="screen panel">${head(isBn(d) ? 'গেম মোড' : 'Game Modes', d, 'menu')}
+  <section class="screen panel">${head(isBn(d) ? 'রিকশা চালান' : 'Rickshaw Driving', d, 'menu')}
     <div class="scroll">
       <button class="mode" data-go="missions" data-p='{"tab":"career"}'><span>🏆</span><div><b>${isBn(d) ? 'ক্যারিয়ার মোড' : 'Career Mode'}</b><small>${isBn(d) ? 'লক্ষ্য ও পুরস্কারসহ ১২টি গল্পভিত্তিক মিশন' : '12 story missions with objectives and rewards'}</small></div></button>
       <button class="mode" data-act="openSetup" data-v="free"><span>🛺</span><div><b>${isBn(d) ? 'মুক্ত ভ্রমণ' : 'Free Ride'}</b><small>${isBn(d) ? 'রাস্তার যাত্রী তুলুন, ভাড়া আয় করুন' : 'Find real roadside passengers • earn fares • survive traffic'}</small></div></button>
       <button class="mode" data-act="openSetup" data-v="ride"><span>🧍</span><div><b>${isBn(d) ? 'যাত্রী মিশন' : 'Passenger Mission'}</b><small>${isBn(d) ? 'ভাড়া ঠিক করে যাত্রীকে নিরাপদে পৌঁছে দিন' : 'Start in your chosen area and pick up passengers on the street'}</small></div></button>
-      <button class="mode" data-go="police"><span>👮</span><div><b>${isBn(d) ? 'ট্রাফিক পুলিশ' : 'Traffic Police'}</b><small>${isBn(d) ? 'মোড় নিয়ন্ত্রণ করুন, বেতন ও পুরস্কার অর্জন করুন' : 'Run an intersection, earn a salary, upgrade the city'}</small></div></button>
       <button class="mode" data-go="missions" data-p='{"tab":"challenges"}'><span>⚡</span><div><b>Challenge Mode</b><small>Timed, no-collision and efficiency challenges</small></div></button>
     </div></section>`,
 
@@ -106,10 +104,9 @@ export const screens = {
   },
 
   profile: ({ d }) => {
-    const ri = rankIndex(d.police.points), nx = RANKS[ri + 1];
     return `<section class="screen panel">${head('Profile', d, 'menu')}<div class="scroll">
       <label class="field">Driver name<input data-change="setName" maxlength="16" value="${esc(d.name)}" /></label>
-      <div class="card info"><div class="kv"><span>Rides completed</span><b>${d.stats.rides}</b></div><div class="kv"><span>Total earned</span><b>${fmtMoney(d.stats.earned)}</b></div><div class="kv"><span>Collisions</span><b>${d.stats.collisions}</b></div><div class="kv"><span>Perfect rides</span><b>${d.stats.perfect}</b></div><div class="kv"><span>Places delivered to</span><b>${d.stats.places.length}/24</b></div><div class="kv"><span>Police rank</span><b>${RANKS[ri].name}</b></div><div class="kv"><span>Police shifts</span><b>${d.police.shifts}</b></div><div class="kv"><span>Achievements</span><b>${Object.keys(d.achievements).length}/${ACHIEVEMENTS.length}</b></div>${nx ? `<p class="note">${nx.points - d.police.points} career points to ${nx.name}</p>` : ''}</div>
+      <div class="card info"><div class="kv"><span>Rides completed</span><b>${d.stats.rides}</b></div><div class="kv"><span>Total earned</span><b>${fmtMoney(d.stats.earned)}</b></div><div class="kv"><span>Collisions</span><b>${d.stats.collisions}</b></div><div class="kv"><span>Perfect rides</span><b>${d.stats.perfect}</b></div><div class="kv"><span>Places delivered to</span><b>${d.stats.places.length}/24</b></div><div class="kv"><span>Achievements</span><b>${ACHIEVEMENTS.filter(a=>d.achievements[a.id]).length}/${ACHIEVEMENTS.length}</b></div></div>
       <button class="btn alt" data-go="missions" data-p='{"tab":"ach"}'>🎖 View achievements</button></div></section>`;
   },
 
@@ -141,7 +138,7 @@ export const screens = {
   pause: ({ app }) => `<section class="screen overlay"><div class="dialog"><h2>Paused</h2>
     <button class="btn big green" data-act="resume">▶ Resume</button>
     <label class="field row"><span>Sound</span><input type="checkbox" data-change="setSound" ${app.data.settings.sound ? 'checked' : ''} /></label>
-    <button class="btn red" data-act="quit">✖ ${app.mode === 'police' ? 'End shift (no salary)' : 'Quit (no payment)'}</button></div></section>`,
+    <button class="btn red" data-act="quit">✖ Quit (no payment)</button></div></section>`,
 
   result: ({ app }) => {
     const r = app.result, rows = [];
@@ -158,25 +155,6 @@ export const screens = {
   gameover: ({ app }) => `<section class="screen overlay"><div class="dialog"><h2>💥 Trip Failed</h2><p class="sub">${esc(app.failReason)}</p>
     <div class="kv"><span>Collisions</span><b>${app.failInfo.collisions}</b></div><div class="kv"><span>Fines paid</span><b>${fmtMoney(app.failInfo.paid)}</b></div><div class="kv"><span>Time</span><b>${fmtTime(app.failInfo.elapsed)}</b></div>
     <button class="btn big green" data-act="retry">↻ Try again</button><button class="btn alt" data-go="garage">🔧 Garage</button><button class="btn alt" data-go="menu">🏠 Menu</button></div></section>`,
-
-  police: ({ d }) => {
-    const ri = rankIndex(d.police.points), rk = RANKS[ri], nx = RANKS[ri + 1], P = d.police, l = P.last;
-    return `<section class="screen panel">${head('Traffic Police', {...d, wallet:P.wallet}, 'modes')}<div class="scroll">
-      <div class="card info"><div class="kv"><span>Rank</span><b>${rk.name}</b></div><div class="kv"><span>Base hourly pay</span><b>${fmtMoney(rk.hourly)}/hr</b></div><div class="kv"><span>Career points</span><b>${P.points}${nx ? ` / ${nx.points}` : ' (max)'}</b></div><div class="battbar"><i style="width:${nx ? Math.min(100, ((P.points - rk.points) / (nx.points - rk.points)) * 100) : 100}%"></i></div><div class="kv"><span>Shifts · tickets issued</span><b>${P.shifts} · ${P.tickets}</b></div></div>
-      <div class="card"><b>How it works</b><small>Switch the signal with N–S / E–W / WALK. Tap red-flashing cars to ticket them, amber cars to tow. Clear emergency ambulances within 35 seconds using the indicated signal. Keep flow high, avoid accidents and illegal crossings. A shift lasts 3 minutes (08:00–16:00).</small></div>
-      <button class="btn big green" data-act="startPolice">👮 Start Shift</button>
-      ${l ? `<div class="card info"><b>Last shift</b><div class="kv"><span>Vehicles passed</span><b>${l.passed}/${l.target}</b></div><div class="kv"><span>Average flow</span><b>${Math.round(l.flowAvg * 100)}%</b></div><div class="kv"><span>Accidents · tickets</span><b>${l.accidents} · ${l.tickets}</b></div></div>` : ''}
-      <h4>Improve the city (uses police bank)</h4>
-      ${Object.entries(INFRA).map(([k, u]) => { const lv = P.infra[k], max = lv >= 5, cost = infraCost(k, lv); return `<div class="card up"><div class="ico">${u.icon}</div><div class="grow"><b>${u.name}</b> <span class="stars">${stars(lv)}</span><small>${u.desc}</small><small class="eff">Now: ${u.effect(lv)}${max ? '' : ` → ${u.effect(lv + 1)}`}</small></div><button class="btn sm ${P.wallet >= cost ? 'gold' : 'alt'}" data-act="buyInfra" data-v="${k}" ${max ? 'disabled' : ''}>${max ? 'MAX' : fmtMoney(cost)}</button></div>`; }).join('')}</div></section>`;
-  },
-
-  policeReport: ({ app }) => {
-    const r = app.report;
-    return `<section class="screen overlay"><div class="dialog wide"><h2>🕓 Shift Complete</h2><p class="sub">${r.promoted ? '🎖 Promoted to ' + RANKS[r.newRank].name + '! Bonus ' + fmtMoney(r.promoBonus) : RANKS[r.rank].name}</p>
-      <div class="kv"><span>Hourly salary</span><b>${fmtMoney(r.hourly)}</b></div><div class="kv"><span>Ticket & tow pay</span><b>${fmtMoney(r.ticketPay)}</b></div><div class="kv"><span>Throughput bonus (${r.passed}/${r.target})</span><b>${fmtMoney(r.bonusThru)}</b></div><div class="kv"><span>Safety bonus</span><b>${fmtMoney(r.bonusSafe)}</b></div><div class="kv"><span>Emergency response bonus</span><b>${fmtMoney(r.emergencyPay||0)}</b></div><div class="kv"><span>Ambulances cleared / missed</span><b>${r.emergencySaved||0} / ${r.emergencyFailed||0}</b></div><div class="kv total"><span>Daily salary</span><b>${fmtMoney(r.total + (r.promoBonus || 0))}</b></div>
-      <div class="kv"><span>Average flow</span><b>${Math.round(r.flowAvg * 100)}%</b></div><div class="kv"><span>Accidents · red-light runners · illegal crossings</span><b>${r.accidents} · ${r.runners} · ${r.jay}</b></div><div class="kv"><span>Career points</span><b>+${r.points}</b></div>
-      <button class="btn big green" data-act="startPolice">↻ Another shift</button><button class="btn alt" data-go="police">🏙 Improve city</button><button class="btn alt" data-go="menu">🏠 Menu</button></div></section>`;
-  },
 
   map: ({ d, app }) => `<section class="screen map-screen"><header class="bar-top">${back('menu')}<h2>Dhaka Map</h2><div class="wallet-chip">${fmtMoney(d.wallet)}</div></header>
     <div id="map"></div>

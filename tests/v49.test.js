@@ -25,9 +25,9 @@ test('pedestrian advances in traffic gaps, responds to horn toward safe curb and
 test('adaptive resolution reduces quality under load, recovers gradually, and respects floor',()=>{
  const g=new ResolutionGovernor();
  for(let i=0;i<45*12;i++)g.sample(35,16.7);
- assert.equal(g.scale,.63);
+ assert.equal(g.scale,.58);
  for(let i=0;i<45*4;i++)g.sample(16.7,16.7);
- assert.ok(g.scale>.63&&g.scale<.8);
+ assert.ok(g.scale>.58&&g.scale<.8);
 });
 test('game speed caps and turbo base upgraded',()=>{assert.equal(Math.round(speedForLevel(0)*3.6),82);assert.equal(Math.round(speedForLevel(5)*3.6),102);});
 test('actual traffic horn yields and moves pedestrian without teleport',()=>{

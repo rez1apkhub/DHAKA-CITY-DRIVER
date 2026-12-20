@@ -50,7 +50,8 @@ export class Streetscape52 {
  }
  build(t,i){
   const g=new THREE.Group();g.name='lot52-'+t.kind;const h=t.height,d=4.1,l=8,f=d/2,box=(...args)=>this.box(g,...args);
-  const shell=box(0,h/2,0,d,h,l,t.wall);shell.name='building-shell58';
+  const open=['hotel','restaurant','tea','paan'].includes(t.kind);const shell=box(0,open?(h+2.85)/2:h/2,0,d,open?h-2.85:h,l,t.wall);shell.name='building-shell58';
+  if(open){box(0,.10,0,d,.20,l,0xaaa292);box(-f+.13,1.5,0,.26,2.7,l,t.wall);for(const z of [-3.85,3.85])box(0,1.5,z,d,2.7,.25,t.wall);box(0,2.72,0,d,.15,l,t.wall);for(const z of [-2.9,2.9])box(f-.08,1.5,z,.24,2.7,.18,t.trim);}
   box(0,h+.18,0,d+.14,.36,l+.14,0x8f9189);
   // Varied roof profiles, service rooms and street-facing parapets.
   box(-.7,h+.7,-1.6,1.2,1.1,1.7,0x656e6e);
@@ -59,11 +60,11 @@ export class Streetscape52 {
 
   box(-.5,h+.60,1.8,2.4,1,2.0,t.wall);
   const front=canvasTex('shop52-'+t.kind,768,384,c=>drawStorefront(c,t.kind==='hotel'||t.kind==='tea'?'restaurant':t.kind==='paan'?'retail':t.kind));
-  this.panel(g,'shop52-'+t.kind,front,f+.013,1.48,0,l-.52,2.65,true);
+  if(!open)this.panel(g,'shop52-'+t.kind,front,f+.013,1.48,0,l-.52,2.65,true);
   // Secondary frontage faces the parallel road on the other side of the block.
   const rear=this.panel(g,'shop52-'+t.kind,front,-f-.013,1.48,0,l-.52,2.65,true);rear.rotation.y=-Math.PI/2;
   for(const z of [-3.7,-1.85,0,1.85,3.7])box(-f-.055,1.48,z,.12,2.75,.075,0x475354);
-  for(const z of [-3.84,-2,0,2,3.84])box(f+.055,1.48,z,.12,2.75,.075,0x475354);
+  for(const z of (open?[-3.84,3.84]:[-3.84,-2,0,2,3.84]))box(f+.055,1.48,z,.12,2.75,.075,0x475354);
   box(f+.10,.15,0,.20,.23,l,0x737b77);box(f+.22,.05,0,.58,.10,l,0xaaa496);
   box(f+.21,2.87,0,.58,.13,l+.05,t.trim);
   if(['restaurant','sweets','supermarket','retail','tea','hotel','paan'].includes(t.kind)){
@@ -78,15 +79,16 @@ export class Streetscape52 {
 
   // Tea stall counters, steel kettle, jars and benches, hotel tables and pan stall display.
   if(['tea','hotel','paan','restaurant'].includes(t.kind)){
-   for(const side of [-1,1]){const a=side*f;
-    box(a+side*.38,.56,0,.70,.80,2.5,0x79523a);box(a+side*.40,1.01,0,.74,.12,2.60,0xc0b7a0);
-    for(let k=0;k<5;k++){box(a+side*.43,1.19,-.95+k*.45,.30,.28,.28,k%2?0xd3b475:0x9bbaad);}
+   for(const side of [1]){const a=side*f;
+    box(a+side*.38,.56,1.15,.70,.80,2.5,0x79523a);box(a+side*.40,1.01,1.15,.74,.12,2.60,0xc0b7a0);
+    for(let k=0;k<5;k++){box(a+side*.43,1.19,.20+k*.45,.30,.28,.28,k%2?0xd3b475:0x9bbaad);}
     if(t.kind!=='paan'){box(a+side*.65,.44,2.60,.45,.12,1.65,0x7e5135);for(const z of [2,3.2])box(a+side*.65,.22,z,.10,.42,.14,0x69523b);}
    }
+   if(t.kind==='hotel'||t.kind==='restaurant'){for(const z of [-2.1,2.1]){box(-.4,.80,z,1.25,.10,1.05,0x856047);box(-.4,.40,z,.15,.8,.15,0x554c41);for(const x of [-1.35,.55])box(x,.43,z,.44,.11,.65,0x8b6d4f);}}
    if(t.kind==='tea'){const kettle=new THREE.Mesh(new THREE.SphereGeometry(.20,10,8),this.mat(0xaeb6b6));kettle.position.set(f+.44,1.25,.68);g.add(kettle);box(f+.43,1.46,.68,.13,.06,.13,0x393d3a);}
   }
   // Alternating canvas panels and metal framing, recessed shop-front visual detail.
-  for(const z of [-.11,.11])box(f+.13,1.18,z,.09,.35,.035,0xd7cfc0);
+  for(const z of [-.11,.11])if(!open)box(f+.13,1.18,z,.09,.35,.035,0xd7cfc0);
   const sign=canvasTex('shop52-label-'+i,768,148,(c,w,h)=>{
    c.fillStyle='#18262a';c.fillRect(0,0,w,h);c.fillStyle='#'+t.trim.toString(16).padStart(6,'0');c.fillRect(5,5,w-10,h-10);
    c.fillStyle='#fff3d4';c.textAlign='center';c.font='bold 52px sans-serif';c.fillText(t.bn,w/2,60,w-25);c.font='bold 27px sans-serif';c.fillText(t.en,w/2,113,w-25);
@@ -113,8 +115,8 @@ export class Streetscape52 {
    for(const side of [-1,1]){const a=this.panel(g,'ad58-'+i,tx,side*.105,h+2.05,0,6.05,1.87,true);a.name='billboard58';a.rotation.y=side*Math.PI/2;}
   }
   g.traverse(o=>{if(o.isMesh){o.receiveShadow=false;o.castShadow=o===shell;}});
-  const far=new THREE.Group();far.name=g.name+'-distance';const distantShell=shell.clone();distantShell.castShadow=false;far.add(distantShell);
-  g.children.forEach(o=>{if(o.geometry===this.plane)far.add(o.clone());});
+  const far=new THREE.Group();far.name=g.name+'-distance';const distantShell=shell.clone();distantShell.position.y=h/2;distantShell.scale.y=h;distantShell.castShadow=false;far.add(distantShell);
+  g.children.forEach(o=>{if(o.geometry===this.plane&&o.position.y<4)far.add(o.clone());});
   this.farTemplates[i]=far;batchStaticChildren(g,new Set([shell]));return g;
  }
  update(z,layout,parliamentZ){
@@ -125,15 +127,15 @@ export class Streetscape52 {
   const begin=Math.floor(z/15)-22;
   for(const lot of this.lots){
    const n=begin+((lot.i-begin%30+30)%30),p=n*15+7.5,s=lot.s;
-   const count=STREET_TYPES52.length,variant=((n*5+(s>0?3:0))%count+count)%count;
+   const count=STREET_TYPES52.length,variant=(((n+(s>0?2:0))%5+5)%5===0)?8:(((n+(s>0?2:0))%5+5)%5===2)?9:(((n+(s>0?2:0))%5+5)%5===4)?10:((n*5+(s>0?3:0))%count+count)%count;
    lot.slot.visible=Math.abs(p-z)<265&&lotVisible52(p,s,layout,parliamentZ);
    if(!lot.slot.visible)continue;
-   const near=Math.abs(p-z)<({low:55,medium:85,high:110,ultra:135}[this.quality]??85);
+   const near=Math.abs(p-z)<({low:42,medium:68,high:100,ultra:135}[this.quality]??85);
    if(variant!==lot.variant||near!==lot.near){if(lot.building){lot.building.traverse(o=>{if(o.isInstancedMesh)o.dispose();});lot.slot.remove(lot.building);}lot.building=(near?this.templates:this.farTemplates)[variant].clone(true);lot.slot.add(lot.building);lot.variant=variant;lot.near=near;}
    const pose=lotPose52(p,s);lot.slot.position.set(pose.x,0,p);lot.slot.rotation.y=s>0?Math.PI:0;lot.slot.userData={z:p,side:s,variant};
   }
  }
- restLots58(){return this.lots.filter(l=>l.slot.visible&&['tea','hotel','paan','restaurant'].includes(STREET_TYPES52[l.variant]?.kind)).map(l=>({z:l.slot.position.z,side:l.s,kind:STREET_TYPES52[l.variant].kind,name:STREET_TYPES52[l.variant].bn}));}
+ restLots58(){return this.lots.filter(l=>l.slot.visible&&['tea','hotel','paan','restaurant'].includes(STREET_TYPES52[l.variant]?.kind)).map(l=>({z:l.slot.position.z,side:l.s,kind:STREET_TYPES52[l.variant].kind,name:STREET_TYPES52[l.variant].bn,doorX:l.slot.position.x-l.s*1.65,doorZ:l.slot.position.z-l.s*(-1.8)}));}
  setNight(n){for(const m of this.panels.values())m.emissiveIntensity=m.userData.lit?n*.58:0;}
  dispose(){for(const l of this.lots)l.slot.traverse(o=>{if(o.isInstancedMesh)o.dispose();});for(const g of this.templates)g.traverse(o=>{if(o.isInstancedMesh)o.dispose();});for(const m of this.mats.values())m.dispose();for(const m of this.panels.values())m.dispose();this.geo.dispose();this.plane.dispose();this.root.removeFromParent();}
 }

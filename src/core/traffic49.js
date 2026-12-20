@@ -13,7 +13,7 @@ export function hornLane(e,actors,p,junctionDistance){
 }
 export function pedestrianPath(e,actors,p,dt,horn=false){
  const direction=Math.sign(e.vx)||1;
- const speed=Math.abs(e.vx)*(horn?1.85:1.25);
+ const speed=(Math.abs(e.vx)|| (horn?1:0))*(horn?1.85:1.25);
  const blocked=d=> {
   const next=e.x+d*Math.max(.65,speed*dt);
   for(const a of [...actors,{...p,type:'veh',w:p.width||1.3,l:p.length||2.6,dir:-Math.sign(Math.cos(p.yaw||0))}]){
@@ -35,9 +35,9 @@ export function pedestrianPath(e,actors,p,dt,horn=false){
 }
 export class ResolutionGovernor{
  constructor(){this.scale=1;this.frames=0;this.total=0;this.stable=0;}
- sample(ms,budget){this.frames++;this.total+=Math.min(ms,150);if(this.frames<45)return false;
+ sample(ms,budget){this.frames++;this.total+=Math.min(ms,150);if(this.frames<24)return false;
   const avg=this.total/this.frames;this.frames=0;this.total=0;const prev=this.scale;
-  if(avg>budget*1.27){this.scale=Math.max(.63,this.scale-.10);this.stable=0;}
+  if(avg>budget*1.17){this.scale=Math.max(.58,this.scale-.10);this.stable=0;}
   else if(avg<budget*1.08){if(++this.stable>=4){this.scale=Math.min(1,this.scale+.05);this.stable=0;}}else this.stable=0;
   return prev!==this.scale;
  }

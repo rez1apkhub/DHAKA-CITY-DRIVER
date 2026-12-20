@@ -36,7 +36,7 @@ export function paintGeometry(snap,kind='white',span=360){
  }else if(kind==='yellow'){
   for(let z=Math.ceil(lo/3)*3;z<hi;z+=3)if(Math.abs(z-junctionAt(z).z)>8)for(const x of [-.46,.46])quad(x-.045,x+.045,z,z+3);
  }else{
-  for(const j of shortcutCenters(lo,hi))for(let x=-24;x<-10;x+=2.6){const z=j+Math.sin(x)*1.65;quad(x-.45,x+.55,z-.15,z+.22,0,.225);}
+  for(const j of shortcutCenters(lo,hi))for(let x=-24;x<-10;x+=2.6){const z=j+Math.sin(x)*1.65;quad(x-.45,x+.55,z-.15,z+.22,0,.034);}
   // Dark repaired asphalt sections, flush with surface, deterministic by world index.
   for(let z=Math.ceil(lo/17)*17;z<hi;z+=17){if(Math.abs(z-junctionAt(z).z)<13)continue;const x=[-5.1,-2.2,4.8,7.0][Math.abs(Math.round(z/17))%4];quad(x-.34,x+.42,z-.7,z+1.1,0,.039);}
  }
@@ -44,14 +44,20 @@ export function paintGeometry(snap,kind='white',span=360){
 }
 export class RoadDetail50{
  constructor(scene){this.root=new THREE.Group();this.root.name='road-detail50';scene.add(this.root);this.layers=['white','yellow','patch'].map((k,i)=>{const m=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshStandardMaterial({color:[0xe4e3d8,0xe5be46,0x424545][i],roughness:.94,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1}));this.root.add(m);return {k,m};});this.snap=null;}
- update(z){const s=Math.round(z/24)*24;if(s===this.snap)return;this.snap=s;const x=center(s);this.root.position.set(x,0,s);for(const {k,m} of this.layers){m.geometry.dispose();m.geometry=paintGeometry({z:s,x},k);}}
+ update(z){const s=Math.round(z/48)*48;if(s===this.snap)return;this.snap=s;const x=center(s);this.root.position.set(x,0,s);for(const {k,m} of this.layers){m.geometry.dispose();m.geometry=paintGeometry({z:s,x},k);}}
  dispose(){for(const {m} of this.layers){m.geometry.dispose();m.material.dispose();}this.root.removeFromParent();}
 }
 
 // Cross-road mesh follows the same center curve used by navigation, instead of a flat
 // transverse plane that drifts away from collision geometry on sharp bends.
 export function junctionSurface55(j,four){
- const pts=[],ix=[],lo=-33,hi=four?29:0;
- for(let i=0;i<=12;i++){const z=j-6+i;const x=center(z)-center(j);pts.push(x+lo,0,z-j,x+hi,0,z-j);if(i<12){const k=2*i;ix.push(k,k+2,k+1,k+1,k+2,k+3);}}
- const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));g.setIndex(ix);g.computeVertexNormals();return g;
+ const pts=[],uv=[],ix=[],lo=-33,hi=four?29:0;
+ for(let i=0;i<=24;i++){const z=j-6+i*.5;const x=center(z)-center(j);pts.push(x+lo,0,z-j,x+hi,0,z-j);uv.push(0,i/24,(hi-lo)/8,i/24);if(i<24){const k=i*2;ix.push(k,k+2,k+1,k+1,k+2,k+3);}}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(ix);g.computeVertexNormals();return g;
+}
+// Flush connector, same centerline as collision, no raised asphalt slab.
+export function shortcutSurface59(j){
+ const pts=[],uv=[],ix=[];
+ for(let i=0;i<=16;i++){const dz=-3.1+i*6.2/16,x=center(j+dz)-center(j);pts.push(x-33,.027,dz,x-8,.027,dz);uv.push(0,i/16,3,i/16);if(i<16){const k=i*2;ix.push(k,k+2,k+1,k+1,k+2,k+3);}}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(ix);g.computeVertexNormals();return g;
 }

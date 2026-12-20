@@ -22,10 +22,9 @@ const defaults = () => ({
   missionsDone: {},
   challengesDone: {},
   achievements: {},
-  police: { wallet: 500, points: 0, shifts: 0, tickets: 0, best: 0, infra: { signals: 0, markings: 0, crossings: 0, barriers: 0, signage: 0, management: 0 }, last: null },
   daily: {},
   log: [],
-  settings: { music: true, musicVolume: .35, sound: true, volume: 0.7, cityVolume: 0.72, motorVolume: 0.22, quality: 'medium', controlSize: 'normal', controlLayout: 'standard', frameLimit: '60', cam: 'chase', language: 'en' },
+  settings: { music: true, musicVolume: .35, sound: true, volume: 0.7, cityVolume: 0.72, motorVolume: 0.22, quality: 'medium', controlSize: 'normal', controlLayout: 'standard', frameLimit: '30', cam: 'chase', language: 'en' },
 });
 
 function merge(base, saved) {
@@ -72,8 +71,6 @@ class Store {
     if (this.data.wallet < n) return false;
     this.data.wallet -= n; this.logTx(-n, reason); this.save(); return true;
   }
-  policeEarn(n) { if (Number.isFinite(n) && n > 0) { this.data.police.wallet += Math.round(n); this.save(); } }
-  policeSpend(n) { if (!Number.isFinite(n) || n < 0 || this.data.police.wallet < n) return false; this.data.police.wallet -= n; this.save(); return true; }
   todayIncome() { return this.data.daily[todayKey()] || 0; }
   owns(key) { return this.data.owned.includes(key); }
   buyCustom(cat, id) {
@@ -94,7 +91,7 @@ class Store {
   checkAchievements() {
     const out = [];
     for (const a of ACHIEVEMENTS) {
-      if (!this.data.achievements[a.id] && a.test(this.data)) { this.data.achievements[a.id] = Date.now(); out.push(a.name); if (["officer", "chief"].includes(a.id)) this.data.police.wallet += 100; else { this.earn(100, "Achievement: " + a.name); } }
+      if (!this.data.achievements[a.id] && a.test(this.data)) { this.data.achievements[a.id] = Date.now(); out.push(a.name); this.earn(100, "Achievement: " + a.name); }
     }
     if (out.length) this.save();
     return out;
