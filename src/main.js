@@ -12,11 +12,10 @@ import { screens } from './ui/screens.js';
 import { mountMap, unmountMap } from './ui/mapScreen.js';
 import { GarageView } from './game/garageView.js';
 import { DriveGame } from './game/driveGame.js';
-import { PoliceGame, INFRA, infraCost } from './game/policeGame.js';
 import { createPassenger, counterOffer, startSatisfaction, fairFare } from './game/negotiate.js';
 import { byId, roadKm, gameMeters } from './data/locations.js';
 import { UPGRADES, upgradeCost } from './data/vehicleData.js';
-import { MISSIONS, CHALLENGES, RANKS, rankIndex } from './data/missions.js';
+import { MISSIONS, CHALLENGES } from './data/missions.js';
 import { round5, fmtMoney } from './core/util.js';
 
 const $ = (id) => document.getElementById(id);
@@ -25,7 +24,7 @@ const canvas = $('gl'), uiEl = $('ui'), hudEl = $('hud');
 
 /* ---------- renderer / loop ---------- */
 let renderer = null;
-try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); }
+try { renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); }
 catch (e) { $('boot').innerHTML = '<p>Sorry — WebGL is not available on this device/browser, so the 3D game cannot start.</p>'; throw e; }
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.12; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const governor=new ResolutionGovernor();
@@ -59,7 +58,7 @@ function loop(now) {
   lastRender=now;
   // Keep shadows cached between updates; mirror passes never redraw the shadow atlas.
   renderer.shadowMap.autoUpdate=false;a.renderMirrors?.(renderer,now,governor.scale);
-  if(renderer.shadowMap.enabled&&now-shadowT>=(governor.scale<.8?140:85)){renderer.shadowMap.needsUpdate=true;shadowT=now;}
+  if(renderer.shadowMap.enabled&&now-shadowT>=(governor.scale<.8?200:125)){renderer.shadowMap.needsUpdate=true;shadowT=now;}
   renderer.render(a.scene,a.camera);
 }
 addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 150));
@@ -67,7 +66,7 @@ addEventListener('resize', resize); addEventListener('orientationchange', () => 
 /* ---------- app controller ---------- */
 const app = {
   data, setup: { pickup: 'shyamoli', dest: 'mohammadpur', diff: 0, tod: 0.5, mode: 'ride' }, screen: 'menu', params: {}, game: null, mode: 'menu',
-  garage: new GarageView(data), neg: null, brief: null, result: null, report: null, newAch: [], failReason: '', failInfo: {}, lastCfg: null,
+  garage: new GarageView(data), neg: null, brief: null, result: null, newAch: [], failReason: '', failInfo: {}, lastCfg: null,
   go(name, params = {}) {
     unmountMap(); this.screen = name; this.params = params;
     if (name === 'map') engine.idle = true; else engine.idle = false;
@@ -126,7 +125,6 @@ const app = {
   },
   lastBattery(p) { return this.lastCfg.kind === 'free' ? undefined : data.battery - p.battUsed; },
   quit() {
-    if (this.mode === 'police') { this.clearGame(); this.mode = 'menu'; return this.go('police'); }
     const g = this.game, p = g.partial(), b = g.battery; this.clearGame(); this.settleTrip(b, p.collisions, p.fines); this.mode = 'menu'; this.go('menu');
   },
   /* --- ride setup --- */
@@ -179,24 +177,12 @@ const A = {
   buyCustom: (el) => { if (store.buyCustom(el.dataset.cat, el.dataset.v)) { audio.click(); app.garage.refresh(data); } else app.toast('Not enough money', 'bad'); app.render(); },
   repair: () => { const cost = repairCost(data.condition); if (cost > 0 && store.spend(cost, 'Workshop repair')) { data.condition = 100; store.save(); audio.coin(); } app.render(); },
   recharge: () => { const cost = Math.ceil((100 - Math.round(data.battery)) * 0.6); if (store.spend(cost, 'Battery recharge')) { data.battery = 100; store.save(); audio.coin(); } app.render(); },
-  startPolice: () => {
-    app.clearGame(); app.mode = 'police'; uiEl.innerHTML = ''; uiEl.classList.add('hidden'); engine.idle = false;
-    const cb = { toast: (m, k) => app.toast(m, k), onPause: () => app.pause(), onFinish: (r) => finishShift(r) };
-    app.screen = "game"; app.game = new PoliceGame(data, cb, hudEl, canvas); engine.active = app.game; resize();
-  },
-  buyInfra: (el) => { const k = el.dataset.v, l = data.police.infra[k]; if (l >= 5) return; if (store.policeSpend(infraCost(k, l))) { data.police.infra[k]++; store.save(); audio.coin(); } else app.toast('Not enough money', 'bad'); app.render(); },
   resume: () => app.resume(),
   quit: () => app.quit(),
   again: () => { const c = app.lastCfg; if (c.kind === 'challenge') app.go('missions', { tab: 'challenges' }); else if (c.id) app.go('missions', { tab: 'career' }); else app.go('setup', { mode: 'ride' }); },
   retry: () => { const c = app.lastCfg; if (c.kind === 'ride') app.openNegotiation(c, c.id ? MISSIONS.find((m) => m.id === c.id) : null); else app.launch(c); },
   resetAll: () => { if (confirm('Delete all progress?')) { store.reset(); location.reload(); } },
 };
-function finishShift(r) {
-  app.clearGame(); const P = data.police, before = rankIndex(P.points);
-  P.points += r.points; P.shifts++; P.tickets += r.tickets; P.best = Math.max(P.best, r.passed); P.last = { passed: r.passed, target: r.target, flowAvg: r.flowAvg, accidents: r.accidents, tickets: r.tickets };
-  const after = rankIndex(P.points); r.promoted = after > before; r.newRank = after; r.promoBonus = r.promoted ? 500 * after : 0;
-  store.policeEarn(r.total + r.promoBonus); store.checkAchievements(); store.save(); app.report = r; app.mode = 'menu'; app.go('policeReport');
-}
 const C = {
   setPickup: (el) => { app.setup.pickup = el.value; app.render(); }, setDest: (el) => { app.setup.dest = el.value; app.render(); },
   setName: (el) => { data.name = el.value.trim().slice(0, 16) || 'Driver'; store.save(); },

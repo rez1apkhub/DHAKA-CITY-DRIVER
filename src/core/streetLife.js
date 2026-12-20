@@ -24,3 +24,12 @@ export function restReady58(p,lot){
  const x=p.x,side=lot.side;
  return side===-1?x>=-8.45&&x<=-7.15:side===1&&x>=7.15&&x<=8.45;
 }
+
+// Walk time depends on the actual curb-to-door distance, meal time remains unchanged.
+export function restStage59(t,walk,eat){
+ const w=Math.max(.1,walk),e=Math.max(0,eat);
+ if(t<w)return {stage:'enter',progress:Math.max(0,t/w)};
+ if(t<w+e)return {stage:'eat',progress:1};
+ if(t<2*w+e)return {stage:'return',progress:1-(t-w-e)/w};
+ return {stage:'done',progress:0};
+}

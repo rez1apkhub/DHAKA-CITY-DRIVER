@@ -1,8 +1,12 @@
+# V63 — Rickshaw Exclusive Release Candidate
+
+Traffic-police playable mode retired. NPC traffic and driving modes remain. See V60-RELEASE.md for verification limits. Older release notes below are historical.
+
 # DHAKA TRAFFIC 🛺
 
 Mobile-first 3D web game / PWA built with **Three.js + Vite** (+ Leaflet for the real map).
 Drive a Bangladeshi battery-powered three-wheeler through Dhaka-style traffic, negotiate fares,
-upgrade your rickshaw, or become a traffic police officer and run a busy intersection.
+upgrade your rickshaw.
 
 Developed by Md. Rezwanul Islam.
 
@@ -46,11 +50,10 @@ it is now committed and the workflow caches against it (`cache-dependency-path: 
 | Passenger rides: choose pickup/destination, passenger offer, accept / counter / reject, boarding, drive, stop in drop-off zone, paid fare + tip − fines | Working |
 | Battery management (drain per metre, recharge in garage for money, battery-dead failure) | Working |
 | Garage: 7 upgrades × 5 levels with real stat effects; body/seat/roof colours; 5 accessories | Working. Visible on the model: colours, accessories, headlight level, side lamps (lighting ≥3), speed stripes (speed ≥3), battery LEDs (battery ≥3), brake calipers (brakes ≥2), grip colour (steering ≥3), spring size/colour (suspension) |
-| Career mode (12 missions), Challenge mode (5), Free Ride, Passenger Mission, Traffic Police | Working |
+| Career mode (12 missions), Challenge mode (5), Free Ride, Passenger Mission | Working |
 | Difficulty Beginner → Expert (unlocked by completed rides: 0 / 3 / 10 / 25) | Working |
 | Objectives (no collision, satisfaction, time, battery) | Measured from the real trip; rewards only when they pass |
 | Achievements (10) | Evaluated from real stats |
-| Traffic Police: signals, on-foot officer gesture animations, radio dispatch summary, pedestrians phase, red-light runners (tap to ticket), breakdowns (tap to tow), accidents, hourly + daily salary, 4 ranks, 6 infrastructure upgrades that change simulation parameters | Working (single intersection) |
 | Profile, wallet (daily income + transactions), settings, pause, game over, completion screens; English/Bangla language option for main menu and game-mode selection | Working |
 | Real map screen: 24 Dhaka landmarks on OpenStreetMap tiles, OSRM road route | Needs internet; falls back to a straight line + estimate |
 | PWA manifest + service worker (offline cache of the game files) | Working once deployed over HTTPS |
@@ -63,7 +66,7 @@ it is now committed and the workflow caches against it (`cache-dependency-path: 
   During a ride the HUD only reports which real landmark is nearest to your progress along the straight line between the two places.
 * Landmark coordinates are typed in from general knowledge (`src/data/locations.js`), not downloaded from OSM. Please verify them before relying on them.
 * The driver starts at the pickup point (there is no separate "drive to the passenger" leg).
-* Only one police intersection exists; no multiplayer; no saved-game cloud sync (progress is in `localStorage`).
+* No multiplayer; no saved-game cloud sync (progress is in `localStorage`).
 * OSRM's public demo server and OSM tiles are used lightly for the map; for heavy use host your own or use a provider.
 * Performance was reasoned about (shared geometry, chunk recycling, quality setting) but not benchmarked on real phones. Weather and added foliage/crowds should be checked on low-end Android devices.
 * No real-device Android performance/touch test was completed for this update; see TEST-REPORT.md for the exact verification status.
@@ -77,7 +80,7 @@ scripts/     make-icons.py, icon-source.png
 src/main.js              app controller (screens, actions, game launch)
 src/core/                state (save), audio, controls, utils
 src/data/                locations (map), missions, vehicle upgrades
-src/game/                rickshawModel, world, traffic, driveGame, policeGame, negotiate, garageView, textures
+src/game/                rickshawModel, world, traffic, driveGame, negotiate, garageView, textures
 src/ui/                  screens (HTML templates), mapScreen (Leaflet)
 .github/workflows/deploy.yml
 ```
@@ -302,3 +305,13 @@ Cumulative on V57. Removes the nearest Shop/POI floating HUD overlay: shop names
 - Fictional gameplay pricing and recovery: tobacco-free paan & water ৳15 (+9%, 4s), tea & biscuits ৳25 (+18%, 6s), singara & tea ৳40 (+28%, 8s), rice/dal/vegetables ৳75 (+50%, 12s), rice with fish/meat and vegetables ৳120 (+75%, 16s). Prices and recovery are game balance values, not real market prices or dietary advice.
 - Tests: 161 automated Node tests passed, including actual DriveGame payment/cancel/recovery, migrated state normalization, shop type/price/capacity gates, geometry and far building models; previous V57 regression coverage retained. The local production build and asset verification are recorded separately by the build scripts. No live device/browser WebGL visual test, FPS benchmark, audio playback, actual APK build, or GitHub deployment. Independent full eating/walking animation not included; timed HUD break interaction is implemented.
 - Deploy both V58 source packages (99 files each), preserving paths. No earlier deployments are needed.
+
+## V59 — Signal Safety, Rest Animation & Smoother Roads
+- Paired traffic signals are now on sidewalk bases at ±9.27 m lateral offset, with real swept player collision, stop, damage and a fictional ৳12–40 fine. One fine per sustained contact.
+- Side-road junction asphalt uses curved, textured, UV-mapped geometry; shortcuts use the same coordinate corridor and a flush surface instead of a raised slab, with gentler roughness.
+- More food storefronts, open generic tea/meal/paan stalls with benches, counters and tables. At a valid curb stop, the driver's break menu parks the vehicle. A walking character enters the shop, waits for the selected meal, pays once and returns. Driving input is locked during the break; the previous camera mode resumes after return. Cancellation before payment returns the character without cost.
+- The right-side digital HUD keeps the left sightline clear, with bigger driver-energy text. The route-based current district label uses simulated location, not live GPS; free roam shows last known district and distance from that anchor.
+- Lower-cost rendering: faster adaptive resolution, lower distant building detail/animation frequency, longer road geometry and navigation refresh intervals, cached shadows and reduced mirror rendering when overloaded.
+- No tobacco energy benefit. Dhoom/Turbo, legacy game modes and save data remain.
+- Source deployment: both parts, 99 files each. Existing V58 repo is not required.
+- Tests: Node automated regression suite and Vite production build; actual device FPS, WebGL visual review and APK are not verified in this environment.

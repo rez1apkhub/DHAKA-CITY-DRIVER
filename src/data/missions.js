@@ -32,12 +32,6 @@ export const CHALLENGES = [
   { id: 'c5', title: 'Efficiency Master', desc: 'Mirpur 10 to Shyamoli on under 10% battery.', from: 'mirpur-10', to: 'shyamoli', diff: 1, tod: 0.5, reward: 500, obj: [{ type: 'battery', maxUse: 10 }] },
 ];
 
-export const RANKS = [
-  { name: 'Starting Officer', points: 0, hourly: 40 },
-  { name: 'Experienced Officer', points: 150, hourly: 60 },
-  { name: 'Senior Traffic Officer', points: 500, hourly: 90 },
-  { name: 'Traffic Supervisor', points: 1200, hourly: 130 },
-];
 
 export const ACHIEVEMENTS = [
   { id: 'first', name: 'First Fare', desc: 'Complete 1 ride', test: (s) => s.stats.rides >= 1 },
@@ -46,9 +40,6 @@ export const ACHIEVEMENTS = [
   { id: 'clean', name: 'Smooth Operator', desc: '3 perfect rides (no collision, 90%+ satisfaction)', test: (s) => s.stats.perfect >= 3 },
   { id: 'tuner', name: 'Garage Regular', desc: 'Buy 5 performance upgrade levels', test: (s) => Object.values(s.upgrades).reduce((a, b) => a + b, 0) >= 5 },
   { id: 'explorer', name: 'City Explorer', desc: 'Deliver to 10 different places', test: (s) => s.stats.places.length >= 10 },
-  { id: 'officer', name: 'On Duty', desc: 'Finish a police shift', test: (s) => s.police.shifts >= 1 },
-  { id: 'chief', name: 'Traffic Supervisor', desc: 'Reach the top police rank', test: (s) => s.police.points >= RANKS[3].points },
   { id: 'challenger', name: 'Challenger', desc: 'Win 3 challenges', test: (s) => Object.keys(s.challengesDone).length >= 3 },
   { id: 'career', name: 'Career Complete', desc: 'Finish all career missions', test: (s) => MISSIONS.every((m) => s.missionsDone[m.id]) },
 ];
-export const rankIndex = (points) => RANKS.reduce((r, k, i) => (points >= k.points ? i : r), 0);

@@ -40,8 +40,14 @@ test('DriveGame scene construction, charging, mirrors, U-turn and camera cycle i
  game.updatePassengerTrip(2);assert.equal(payments,1);assert.equal(game.receipt.tip,30);assert.ok(game.driverEnergy<89);
  game.world.streetscape52.update(game.p.z,null,null);const lot=game.world.streetscape52.restLots58().find(v=>v.side===-1&&v.kind==='tea');assert.ok(lot);
  game.p.x=-7.95;game.p.z=lot.z;game.p.speed=0;game.driverEnergy=60;const wallet=store.data.wallet;
- assert.ok(game.openRest58());assert.equal(game.phase,'restmenu58');assert.ok(game.startRest58('tea'));assert.equal(game.phase,'resting58');game.tickRest58(5);assert.equal(store.data.wallet,wallet);assert.equal(game.driverEnergy,60);game.tickRest58(1);assert.equal(game.driverEnergy,78);assert.equal(store.data.wallet,wallet-25);game.tickRest58(20);assert.equal(store.data.wallet,wallet-25);
- assert.ok(game.openRest58());assert.ok(game.startRest58('tea'));game.closeRest58();assert.equal(store.data.wallet,wallet-25);assert.equal(game.driverEnergy,78);assert.equal(game.phase,'drive');
+ assert.ok(game.openRest58());assert.equal(game.phase,'restmenu58');assert.ok(game.startRest58('tea'));assert.equal(game.phase,'resting58');
+ const walk=game.rest58.walk;game.tickRest58(walk/2);game.updateCamera(.1,true);assert.ok(game.restWalker59.visible);assert.equal(game.model.driver.visible,false);assert.equal(game.cockpit.visible,false);
+ assert.equal(store.data.wallet,wallet);assert.equal(game.driverEnergy,60);
+ game.tickRest58(walk/2+1);assert.equal(game.rest58.stage,'eat');assert.equal(game.restWalker59.visible,false);
+ game.tickRest58(5);assert.equal(game.rest58.stage,'return');assert.equal(game.driverEnergy,78);assert.equal(store.data.wallet,wallet-25);
+ game.tickRest58(walk+.01);assert.equal(game.phase,'drive');game.updateCamera(.1,true);assert.ok(game.cockpit.visible);assert.equal(store.data.wallet,wallet-25);
+ assert.ok(game.openRest58());assert.ok(game.startRest58('tea'));game.tickRest58(.5);game.closeRest58();game.tickRest58(game.rest58.walk+.1);assert.equal(store.data.wallet,wallet-25);assert.equal(game.driverEnergy,78);assert.equal(game.phase,'drive');
+ assert.ok(game.hudEl.innerHTML.includes('h-area'));assert.ok(game.junctionSignals59.length===6);
  assert.ok(!game.hudEl.innerHTML.includes('h-district'));
  const chunk=game.world.chunks[0],waiting=chunk.waiters[0],id=waiting.mesh.userData.identity;
  game.waiter={ref:waiting,chunk};game.dialog={km:1.5,destination:LOCATIONS[2],passenger:{name:'Test',trait:'normal'}};

@@ -1,5 +1,6 @@
 import {roadAllowed} from './network.js';
-import { lateralLimit } from './junctions.js';
+import { sweptImpact, worldPose } from './physics50.js';
+import { junctionAt, lateralLimit } from './junctions.js';
 import { center, yaw } from './roadplay.js';
 export const ROAD_LIMIT = 8.05;
 export function advanceRoad(p, dt) {
@@ -21,3 +22,25 @@ export function safeFront(z, depth, side, clearance=14) {
 export function roadPreview(z, x) {
   return Array.from({length:61},(_,i)=>{const ahead=i*2-20;return {ahead,x:center(z-ahead)-center(z)-x};});
 }
+
+// Rendering and collision share the exact same sidewalk signal positions.
+export function signalPoles59(z, radius=1) {
+ const j=junctionAt(z).z, poles=[];
+ for(let n=-radius;n<=radius;n++)for(const side of [-1,1]){
+  const junction=j+n*180, zz=junction-side*8.8;
+  poles.push({id:junction+':'+side,junction,side,z:zz,x:side*9.27,w:.54,l:.54});
+ }
+ return poles;
+}
+export function signalImpact59(before,after){
+ const a=worldPose(before),b=worldPose(after);let first=null;
+ for(const pole of signalPoles59(before.z)){
+  const ob=worldPose({...pole,heading:0},true),hit=sweptImpact(a,b,ob,ob);
+  if(hit&&(!first||hit.t<first.t))first={...hit,pole};
+ }
+ if(!first)return null;
+ const t=first.safe,z=a.z+(b.z-a.z)*t,x=a.x+(b.x-a.x)*t-center(z);
+ const dy=Math.atan2(Math.sin((after.yaw||0)-(before.yaw||0)),Math.cos((after.yaw||0)-(before.yaw||0)));
+ return {...first,x,z,yaw:(before.yaw||0)+dy*t};
+}
+export const signalFine59=speed=>Math.round(12+Math.min(28,Math.abs(speed)*1.2));

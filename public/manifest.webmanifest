@@ -1,7 +1,7 @@
 {
   "name": "DHAKA TRAFFIC GAME",
   "short_name": "Dhaka Traffic",
-  "description": "Drive a Bangladeshi battery-powered rickshaw through Dhaka, or manage traffic as a police officer.",
+  "description": "Drive a Bangladeshi battery-powered rickshaw through Dhaka.",
   "id": "./",
   "start_url": "./",
   "scope": "./",

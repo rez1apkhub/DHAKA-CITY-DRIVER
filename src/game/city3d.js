@@ -64,9 +64,12 @@ export class City3D {
     if(this.trainZ>z+250)this.trainZ=z+105;
     this.cars.forEach((car,i)=>{const p=this.trainZ+i*12;const pose=trackPose(this.center,p,12);car.position.set(pose.x,1.4,p);car.rotation.y=pose.yaw;});
     this.train.visible=this.trainZ>snap-150&&this.trainZ+24<snap+78;
-    this.stations.forEach((g,i)=>{const p=Math.round((z+30)/240)*240-30+(i-1)*240;const pose=trackPose(this.center,p,24);g.position.set(pose.x,1.4,p);g.rotation.y=pose.yaw;g.visible=Math.abs(p-z)<145&&!(district?.places??[]).some(q=>q.type==='bridge'&&Math.abs(p-q.z)<25)&&Math.abs(p-junctionAt(p).z)>25;});
+    this.stations.forEach((g,i)=>{const p=Math.round((z+30)/240)*240-30+(i-1)*240;if(g.userData.stationZ!==p){g.userData.stationZ=p;const pose=trackPose(this.center,p,24);g.position.set(pose.x,1.4,p);g.rotation.y=pose.yaw;}g.visible=Math.abs(p-z)<145&&!(district?.places??[]).some(q=>q.type==='bridge'&&Math.abs(p-q.z)<25)&&Math.abs(p-junctionAt(p).z)>25;});
     const wet=Number(rain)||0,base=Math.floor(z/9)-Math.floor(this.puddles.length*.7);
-    this.puddles.forEach((m,i)=>{const n=base+((i-base%this.puddles.length+this.puddles.length)%this.puddles.length),p=n*9;const v=((n%6)+6)%6;m.position.set(this.center(p)+(n%2===0?1:-1)*(7.2+(v%3)*.25),.035,p);m.visible=wet>.12&&Math.abs(p-junctionAt(p).z)>10;m.material.opacity=wet*.48;});
+    if(wet<=.12){if(this.puddlesWet62!==false)this.puddles.forEach(m=>m.visible=false);this.puddlesWet62=false;this.puddleBase62=undefined;return;}
+    this.puddlesWet62=true;this.puddles[0].material.opacity=wet*.48;
+    if(this.puddleBase62===base)return;this.puddleBase62=base;
+    this.puddles.forEach((m,i)=>{const n=base+((i-base%this.puddles.length+this.puddles.length)%this.puddles.length),p=n*9;const v=((n%6)+6)%6;m.position.set(this.center(p)+(n%2===0?1:-1)*(7.2+(v%3)*.25),.035,p);m.visible=wet>.12&&Math.abs(p-junctionAt(p).z)>10;});
   }
   dispose(){const geometries=new Set(),materials=new Set();this.root.traverse(o=>{if(o.geometry)geometries.add(o.geometry);if(o.material)materials.add(o.material);});geometries.forEach(g=>g.dispose());materials.forEach(m=>{if(!m.map)m.dispose();});this.root.removeFromParent();}
 }

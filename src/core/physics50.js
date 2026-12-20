@@ -63,7 +63,7 @@ export const smoothAngle57=(current,target,dt,rate=6)=>current+Math.atan2(Math.s
 export function mirrorPlan57(now,state,quality='medium',scale=1,visible=true){
  if(!visible)return {index:null,state:{last:-Infinity,next:0}};
  const pair={low:300,medium:190,high:130,ultra:100}[quality]??190;
- const interval=pair/2*(scale<.8?1.35:1);
+ const interval=pair/2*(scale<.8?1.8:1);
  if(now-(state?.last??-Infinity)<interval)return {index:null,state};
  const index=state?.next??0;
  return {index,state:{last:now,next:1-index}};

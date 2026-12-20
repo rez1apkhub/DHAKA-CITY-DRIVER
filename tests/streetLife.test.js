@@ -18,3 +18,12 @@ test('V58 saved wallet transaction and energy changes atomically, insufficient b
  const {store}=await import('../src/core/state.js');store.reset();store.data.driverEnergy=40;store.data.wallet=80;const q=store.buyRest58('rice','hotel',40);assert.equal(q.target,90);assert.equal(store.data.driverEnergy,90);assert.equal(store.data.wallet,5);assert.equal(store.data.log[0].amount,-75);
  assert.equal(store.buyRest58('tea','tea',90),false);assert.equal(store.data.driverEnergy,90);assert.equal(store.data.wallet,5);store.reset();
 });
+
+import {restStage59} from '../src/core/streetLife.js';
+test('V59 break stages walk to door, eat, walk back and only then resume',()=>{
+ assert.deepEqual(restStage59(0,4,12),{stage:'enter',progress:0});
+ assert.deepEqual(restStage59(2,4,12),{stage:'enter',progress:.5});
+ assert.equal(restStage59(4,4,12).stage,'eat');
+ assert.deepEqual(restStage59(18,4,12),{stage:'return',progress:.5});
+ assert.deepEqual(restStage59(20,4,12),{stage:'done',progress:0});
+});

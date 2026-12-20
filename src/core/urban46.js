@@ -3,7 +3,7 @@ export const shortcutZ=z=>Math.round((z+75)/180)*180-75;
 export const shortcutAt=(z,x,margin=0)=>x<-8.05&&x>=-33&&Math.abs(z-shortcutZ(z))<=3.1+margin;
 export const shortcutCenters=(lo,hi)=>{const a=[];for(let z=Math.ceil((lo+75)/180)*180-75;z<=hi;z+=180)a.push(z);return a;};
 export const isShortcutConnector=z=>Math.abs(z-shortcutZ(z))<=3.1;
-export const shortcutRoughness=(p,t)=>shortcutAt(p.z,p.x)&&p.x>-25? .12+.06*Math.sin(t*21):0;
+export const shortcutRoughness=(p,t)=>shortcutAt(p.z,p.x)&&p.x>-25? .035+.015*Math.sin(t*12):0;
 export function sirenLevel(distance){return Math.max(0,Math.min(.36,.36*(1-Math.max(0,distance-5)/85)**2))*(distance<90?1:0);}
 export function closestEmergency(p,actors){return actors.filter(a=>a.kind==='ambulance').sort((a,b)=>Math.hypot(a.x-p.x,a.z-p.z)-Math.hypot(b.x-p.x,b.z-p.z))[0]??null;}
 const laneCandidates=dir=>dir<0?[-1.5,-4.5,-7.5]:[1.5,4.5,7.5];
