@@ -125,7 +125,7 @@ export const screens = {
     <label class="field">Language / ভাষা<select data-change="setLanguage"><option value="en" ${d.settings.language !== 'bn' ? 'selected' : ''}>English</option><option value="bn" ${d.settings.language === 'bn' ? 'selected' : ''}>বাংলা</option></select></label>
     <label class="field row"><span>Sound</span><input type="checkbox" data-change="setSound" ${d.settings.sound ? 'checked' : ''} /></label>
     <label class="field row"><span>Background music (menu + gameplay)</span><input type="checkbox" data-change="setMusic" ${d.settings.music?'checked':''}/></label>
-    <label class="field">Optional local music (licensed audio; session only)<input type="file" accept="audio/*" data-change="setLocalMusic"/></label><div class="card"><b>Soundtrack</b><small id="now-playing47">Night Drive — Original</small><button class="btn alt" data-act="resetMusic">Restore original Night Drive</button><small>Use the Radio button while driving to play the optional Dhoom playlist.</small></div><label class="field">Music volume<input type="range" min="0" max="1" step="0.05" value="${d.settings.musicVolume}" data-change="setMusicVolume"/></label>
+    <label class="field">Optional local music (licensed audio; session only)<input type="file" accept="audio/*" data-change="setLocalMusic"/></label><div class="card"><b>Soundtrack</b><small id="now-playing47">Night Drive — Original</small><button class="btn alt" data-act="resetMusic">Restore original Night Drive</button><small>Dhoom mixes play automatically while Turbo is active; normal music resumes when released.</small></div><label class="field">Music volume<input type="range" min="0" max="1" step="0.05" value="${d.settings.musicVolume}" data-change="setMusicVolume"/></label>
     <label class="field">Overall volume<input type="range" min="0" max="1" step="0.05" value="${d.settings.volume}" data-change="setVolume" /></label>
     <label class="field">Dhaka city ambience<input type="range" min="0" max="1" step="0.05" value="${d.settings.cityVolume ?? 0.72}" data-change="setCityVolume" /></label>
     <label class="field">Rickshaw motor volume<input type="range" min="0" max="1" step="0.05" value="${d.settings.motorVolume ?? 0.22}" data-change="setMotorVolume" /></label>
@@ -181,6 +181,6 @@ export const screens = {
   map: ({ d, app }) => `<section class="screen map-screen"><header class="bar-top">${back('menu')}<h2>Dhaka Map</h2><div class="wallet-chip">${fmtMoney(d.wallet)}</div></header>
     <div id="map"></div>
     <div class="map-panel"><div class="row2"><select id="m-from">${locOpts(app.setup.pickup)}</select><select id="m-to">${locOpts(app.setup.dest)}</select></div>
-      <div id="m-info" class="note">Real map: OpenStreetMap tiles + OSRM route (internet required). Tap a marker to pick it.</div>
+      <div id="m-info" class="note">Real map: OpenStreetMap tiles + OSRM route (internet required). Choose start and destination from the lists.</div>
       <div class="row2"><button class="btn alt sm" id="m-route">Show route</button><button class="btn green sm" id="m-use">Use for a ride</button></div></div></section>`,
 };

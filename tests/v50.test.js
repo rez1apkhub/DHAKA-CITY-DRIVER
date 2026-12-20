@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import {worldPose,overlap,sweptImpact,relativeImpact,driveResponse,suspensionStep} from '../src/core/physics50.js';
+import {worldPose,overlap,sweptImpact,relativeImpact,driveResponse,suspensionStep,simulationSteps57,smoothAngle57,mirrorPlan57} from '../src/core/physics50.js';
 import {paintGeometry,RoadDetail50} from '../src/game/road50.js';
 import {batchStaticChildren} from '../src/game/batching50.js';
 import {updateTrafficLOD50} from '../src/game/trafficLOD50.js';
@@ -55,4 +55,23 @@ test('traffic model recycling is bounded and scene teardown clears retained inst
  const scene=new THREE.Scene(),t=new Traffic(scene,{vehicles:0,obstacles:0,ped:0,speedMul:1},'low');
  for(let i=0;i<4;i++){const mesh=new THREE.Group();scene.add(mesh);t.list.push({type:'veh',kind:'car',mesh});t.remove(0);}
  assert.equal(t.pool50.get('car').length,2);assert.equal(scene.children.length,0);t.clear();assert.equal(t.pool50.size,0);
+});
+
+test('V57 bounded simulation catch-up, invalid delta and wrapped camera yaw',()=>{
+ const a=simulationSteps57(8);assert.equal(a.total,.12);assert.equal(a.n,4);assert.ok(a.dt<=1/30);
+ assert.equal(simulationSteps57(NaN).total,0);assert.equal(simulationSteps57(-1).total,0);
+ const b=simulationSteps57(.095);assert.equal(b.n,3);assert.ok(Math.abs(b.dt*b.n-.095)<1e-9);
+ const yaw=smoothAngle57(Math.PI-.02,-Math.PI+.02,.2);assert.ok(yaw>Math.PI-.02&&yaw<Math.PI+.02);
+});
+test('V57 mirror cadence alternates, adapts to quality, resets on hidden',()=>{
+ const a=mirrorPlan57(0,null,'low',1);assert.equal(a.index,0);
+ assert.equal(mirrorPlan57(149,a.state,'low',1).index,null);
+ const b=mirrorPlan57(150,a.state,'low',1);assert.equal(b.index,1);
+ assert.equal(mirrorPlan57(300,b.state,'low',.7).index,null);
+ const c=mirrorPlan57(400,b.state,'low',.7,false);assert.equal(c.index,null);assert.equal(mirrorPlan57(401,c.state,'low').index,0);
+});
+test('V57 rotation-only sweep detects mid-turn contact even with clear endpoints',()=>{
+ const a=pose(0,0,0,1,4),b=pose(0,0,Math.PI,1,4),ob=pose(1.8,0,0,.5,.5);
+ assert.equal(overlap(a,ob),false);assert.equal(overlap(b,ob),false);
+ const h=sweptImpact(a,b,ob,ob);assert.ok(h&&h.t>0&&h.t<1);
 });

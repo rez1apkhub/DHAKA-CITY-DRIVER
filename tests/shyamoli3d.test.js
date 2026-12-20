@@ -71,3 +71,28 @@ test('V42 textured interiors and glass booths, day/night lighting, safe geometry
   }
  }finally{globalThis.document=previous;}
 });
+import {DHAKA54} from '../src/data/dhaka54.js';
+import {makeShyamoliLayout} from '../src/core/shyamoliDistrict.js';
+import {City3D} from '../src/game/city3d.js';
+test('V56 special landmark models have safe world-space bounds and distinct geometry',()=>{
+ const old=globalThis.document,grad={addColorStop(){}};const ctx=new Proxy({createLinearGradient:()=>grad,measureText:s=>({width:s.length*18})},{get:(t,k)=>t[k]??(()=>{})});globalThis.document={createElement:()=>({getContext:()=>ctx})};
+ try{const scene=new THREE.Scene(),w=new Shyamoli3D(scene,'high'),seen=new Set();
+ for(const list of Object.values(DHAKA54)){w.setLayout(makeShyamoliLayout(0,-1,list));scene.updateMatrixWorld(true);
+ for(const {g,p} of w.items){if(!['stadium','market','heritage','museum','terminal','metro'].includes(p.type))continue;seen.add(p.type);assert.ok(g.children.length>=5);const b=new THREE.Box3().setFromObject(g);assert.ok(!b.isEmpty());for(let z=b.min.z;z<=b.max.z;z+=.5)assert.ok((b.min.x-center(z))>9.4,p.id);}}
+ assert.equal(seen.size,6);w.dispose();
+ }finally{globalThis.document=old;}
+});
+test('V56 metro rail and train remain visible across broad named districts; bridge support excluded',()=>{
+ const old=globalThis.document;globalThis.document={createElement:()=>({getContext:()=>new Proxy({createLinearGradient:()=>({addColorStop(){}}),createRadialGradient:()=>({addColorStop(){}})}, {get:(t,k)=>t[k]??(()=>{})})})};
+ try{const scene=new THREE.Scene(),city=new City3D(scene,center,'low');city.trainZ=-36;city.update(0,.01,0,{min:-500,max:500,places:[{type:'bridge',z:12,length:27}]});assert.ok(city.sections.every(g=>g.visible&&g.position.y===1.4));assert.ok(city.train.visible);assert.ok(city.cars.every(c=>c.position.y===1.4));assert.ok(city.supports.some(g=>!g.visible));assert.ok(city.supports.some(g=>g.visible));city.dispose();assert.equal(scene.children.length,0);}
+ finally{globalThis.document=old;}
+});
+
+test('V57 route layout streams nearby facades then bounded distant geometry',()=>{
+ const old=globalThis.document,grad={addColorStop(){}};const ctx=new Proxy({createLinearGradient:()=>grad,measureText:s=>({width:s.length*18})},{get:(t,k)=>t[k]??(()=>{})});globalThis.document={createElement:()=>({getContext:()=>ctx})};
+ try{const w=new Shyamoli3D(new THREE.Scene(),'low'),layout=makeShyamoliLayout(0,-1);
+ const p=layout.places[0];w.setLayout({...layout,stream57:true,places:[...layout.places,...Array.from({length:5},(_,i)=>({...p,id:'far'+i,z:-600-i*12}))]});
+ assert.ok(w.items.some(v=>v.g));assert.ok(w.items.slice(-5).every(v=>!v.g));const before=w.items.filter(v=>v.g).length;
+ w.update(-620);assert.equal(w.items.filter(v=>v.g).length-before,2);w.update(-620);w.update(-620);assert.ok(w.items.slice(-5).every(v=>v.g?.visible));w.dispose();
+ }finally{globalThis.document=old;}
+});

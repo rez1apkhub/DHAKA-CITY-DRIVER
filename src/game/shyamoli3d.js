@@ -39,6 +39,45 @@ export class Shyamoli3D {
  }
  extraMat(o){const m=new THREE.MeshStandardMaterial(o);this.extraMats.add(m);return m;}
  extraGeo(o){this.extraGeos.add(o);return o;}
+ landmark56(g,p){
+  const {side:s,depth:d,length:l,type}=p, f=-s*d/2, rot=-s*Math.PI/2, B=(x,y,z,w,h,dd,c)=>this.box(g,x,y,z,w,h,dd,c);
+  const sign=(y,w=l-.8)=>this.label(g,p,f-.055*s,y,0,w,.94,rot);
+  B(0,.12,0,d,.24,l,0x96968d);
+  if(type==='stadium'){
+   // Open cricket ground and concentric terraced stands, not a rectangular shop.
+   B(0,.26,0,d*.79,.08,l*.83,0x5b844b);B(0,.32,0,1.4,.045,4.0,0xb99b6d);
+   for(let k=0;k<4;k++){
+    const n=28,r=1-k*.09,h=2.0-k*.41;
+    for(let i=0;i<n;i++){const a=i*Math.PI*2/n,x=Math.cos(a)*d*.43*r,z=Math.sin(a)*l*.44*r;const seat=B(x,h/2+.2,z,.88,h,2.2,k%2?0x999d96:0xc4c6bd);seat.rotation.y=Math.atan2(Math.sin(a)*l,Math.cos(a)*d)*-1;}
+   }
+   for(const x of [-d*.39,d*.39])for(const z of [-l*.36,l*.36]){B(x,3.7,z,.19,7.4,.19,0x596468);B(x,7.45,z,.78,.45,.20,0xe7e9db);}
+   B(f+s*.16,2.95,0,.32,1.25,l*.73,p.color);sign(2.95,l*.7);
+  }else if(type==='market'){
+   B(s*.4,2.75,0,d-.8,5,l,0xa99c80);
+   for(let z=-l/2+1.4;z<l/2-1;z+=2.8){B(f+s*.25,1.45,z,.55,2.35,2.65,0x293b3c);B(f+s*.05,.69,z,.76,1.08,2.31,0x8a694b);B(f+s*.35,2.75,z,1.25,.18,2.65,p.color);for(let j=0;j<6;j++)B(f+s*.03,1.29,z-1+j*.4,.55,.15,.32,[0x9ba64a,0xc09e55,0xb55e39][j%3]);}
+   B(f+s*.12,3.85,0,.28,1.1,l-.3,p.color);sign(3.85);
+  }else if(type==='heritage'){
+   B(0,2.35,0,d-.7,4.3,l-.5,0xc58c8f);B(s*.4,5.47,0,d*.68,2.0,l*.74,0xd7a7a4);
+   for(let z=-l*.41;z<l*.43;z+=2.1){B(f+s*.25,2.23,z,.5,3.67,.33,0xe8c9bb);B(f+s*.40,2.23,z+.93,.28,2.9,1.14,0x694a55);B(f+s*.75,4.2,z,.65,.24,1.8,0xe8c9bb);}
+   const dome=new THREE.Mesh(this.extraGeo(new THREE.SphereGeometry(2.2,20,10,0,Math.PI*2,0,Math.PI/2)),this.mat(0xc07c83));dome.position.set(s*.4,6.5,0);g.add(dome);
+   for(let i=0;i<4;i++)B(f+s*(.46+i*.22),.32+i*.10,0,.47,.22,5.1,0xcdb7a6);
+   B(f+s*.1,4.8,0,.23,1.1,l*.68,p.color);sign(4.8,l*.65);
+  }else if(type==='museum'){
+   B(s*.3,3.9,0,d-.6,7.5,l-.7,0xb6b2a6);
+   for(const z of [-l*.27,l*.27]){const a=B(f+s*.30,4.45,z,.72,7.4,l*.25,0x9d9b90);a.rotation.x=z<0?.12:-.12;}
+   B(f+s*.12,2.7,0,.26,4.6,l*.36,0x304a54);
+   for(let z=-l*.14;z<=l*.15;z+=.7)B(f-.01*s,2.7,z,.11,4.65,.055,0xa5b7b3);
+   B(f+.12*s,6.1,0,.28,1.24,l*.92,p.color);sign(6.1);
+  }else{
+   // Open shelter / metro entrance with visible access aisle and boarding bays.
+   B(s*.5,2.3,0,d-.8,4.1,l-.6,0xadb5af);
+   B(f+s*.15,2.2,0,.31,3.9,l-.8,0x344b54);
+   for(let z=-l/2+.65;z<l/2;z+=2.3){B(f+s*.02,2.35,z,.38,4.3,.29,0x899b9e);B(f+s*.4,.56,z+.8,.55,.12,1.3,0x637576);}
+   B(f+s*.15,4.7,0,1.1,.28,l-.1,0x7a8990);
+   if(type==='metro'){for(let i=0;i<10;i++)B(f+s*(.3+i*.22),.28+i*.19,0,.42,.26,3.5,0xb8c2be);B(f+s*.1,5.35,0,.35,1.1,l-.4,p.color);sign(5.35);}
+   else{B(f+s*.1,5.3,0,.35,1.1,l-.4,p.color);sign(5.3);for(const z of [-l*.31,l*.31])B(f+s*.02,1.42,z,.065,.66,2.1,0x8fb6be);}
+  }
+ }
  facade(g,p){
   const {side:s,depth:d,length:l,height:h,type}=p,f=-s*d/2,signColor=p.color,profile=storefrontProfile(type);
   const face=(x,y,z,w,h,d,c,metal=0,rough=.85)=>this.box(g,f-s*x,y,z,w,h,d,c,metal,rough);
@@ -260,15 +299,30 @@ export class Shyamoli3D {
  }
  setAnchor(anchor,direction){
   if(this.layout&&districtContains(this.layout,anchor,24))return false;
-  this.clear();this.layout=makeShyamoliLayout(anchor,direction);
-  for(const p of this.layout.places){
-   const g=new THREE.Group();g.name=p.en;g.position.set(p.x,0,p.z);this.root.add(g);
-   if(p.type==='bridge')this.bridge(g,p);else if(p.type==='park')this.park(g,p);else this.facade(g,p);
-   this.compact(g);this.items.push({g,p});
-  }
-  this.update(anchor);return true;
+  return this.setLayout(makeShyamoliLayout(anchor,direction));
  }
- update(z){const distance=this.quality==='low'?138:220;for(const {g,p} of this.items)g.visible=Math.abs(p.z-z)<distance+p.length/2;}
+ buildItem57(item){
+  if(item.g)return;
+  const p=item.p,g=new THREE.Group();g.name=p.en;g.position.set(p.x,0,p.z);this.root.add(g);
+  if(p.type==='bridge')this.bridge(g,p);else if(p.type==='park')this.park(g,p);else if(['stadium','market','heritage','museum','terminal','metro'].includes(p.type))this.landmark56(g,p);else this.facade(g,p);
+  this.compact(g);item.g=g;
+ }
+ setLayout(layout){
+  this.clear();this.layout=layout;
+  this.items=layout.places.map(p=>({g:null,p}));
+  // Existing single-district layouts build synchronously; route layouts stream
+  // distant custom geometry after nearby buildings are ready.
+  for(const item of this.items)if(!layout.stream57||Math.abs(item.p.z-layout.anchor)<95+item.p.length/2)this.buildItem57(item);
+  this.update(layout.anchor);return true;
+ }
+ update(z){
+  const distance=this.quality==='low'?138:220;
+  if(this.layout?.stream57){
+   const pending=this.items.filter(({g,p})=>!g&&Math.abs(p.z-z)<distance+55+p.length/2).sort((a,b)=>Math.abs(a.p.z-z)-Math.abs(b.p.z-z));
+   for(const item of pending.slice(0,2))this.buildItem57(item);
+  }
+  for(const {g,p} of this.items)if(g)g.visible=Math.abs(p.z-z)<distance+p.length/2;
+ }
  setNight(n){this.night=n;for(const {mat,nightLit} of this.panels.values())mat.emissiveIntensity=nightLit?n*.65:0;}
  dispose(){this.clear();for(const {tx,mat} of this.panels.values()){tx.dispose();mat.dispose();}this.panels.clear();this.planeGeo.dispose();this.boxGeo.dispose();this.treeGeo.dispose();for(const m of this.mats.values())m.dispose();this.root.removeFromParent();}
 }

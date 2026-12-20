@@ -11,7 +11,7 @@ export class AudioSys {
     this.cityVolume = 0.72;
     this.motorVolume = 0.22;
     this.engineOn = false;
-    this.musicEnabled=true; this.musicVolume=.35; this.musicOn=true; this.musicIndex=0; this.musicMode='original';this.musicFailures=0;this.radioReturn='original';this.radioIndex=0;
+    this.musicEnabled=true; this.musicVolume=.35; this.musicOn=true; this.musicIndex=0; this.musicMode='original';this.musicFailures=0;this.radioReturn='original';this.radioIndex=0;this.turboMusic=false;this.normalPosition=0;this.turboPosition=0;
     this.ambOn = false;
     this.eventTimer = null;
     this.nextEvent = 0;
@@ -75,6 +75,7 @@ export class AudioSys {
       this.musicBus=this.ctx.createGain(); this.musicBus.gain.value=0; this.musicBus.connect(this.master);
       this.musicTrack=new Audio();
       this.musicTrack.preload='auto';this.musicTrack.addEventListener('ended',()=>{if(this.musicMode==='playlist')this.nextMusic();});
+      this.musicTrack.addEventListener('loadedmetadata',()=>{if(this.pendingMusicSeek!=null){try{this.musicTrack.currentTime=this.pendingMusicSeek;}catch(_){}this.pendingMusicSeek=null;}});
       this.musicTrack.addEventListener('playing',()=>{this.musicFailures=0;this.updateMusicLabel();});
       this.musicTrack.addEventListener('error',()=>{if(this.musicMode==='playlist'&&++this.musicFailures<MUSIC_TRACKS.length)this.nextMusic(false);else if(this.musicMode!=='original')this.setMusicMode('original');});
       this.musicSource=this.ctx.createMediaElementSource(this.musicTrack);this.musicSource.connect(this.musicBus);this.loadMusic();
@@ -93,20 +94,34 @@ export class AudioSys {
 
   applyBuses() {
     if (!this.ctx) return;
-    if(this.musicTrack){if(this.musicOn&&(this.musicEnabled||this.isRadioOn())&&this.enabled){if(this.musicTrack.paused)this.musicTrack.play().catch(()=>{});}else this.musicTrack.pause();}
-    if(this.musicBus)this.musicBus.gain.setTargetAtTime(musicGain(this.musicVolume,{enabled:this.enabled&&(this.musicEnabled||this.isRadioOn()),on:this.musicOn,call:this.callActive,siren:this.ctx.currentTime<(this.musicDuckUntil||0)}),this.ctx.currentTime,.08);
+    if(this.musicTrack){if(this.musicOn&&(this.musicEnabled)&&this.enabled){if(this.musicTrack.paused)this.musicTrack.play().catch(()=>{});}else this.musicTrack.pause();}
+    if(this.musicBus)this.musicBus.gain.setTargetAtTime(musicGain(this.musicVolume,{enabled:this.enabled&&(this.musicEnabled),on:this.musicOn,call:this.callActive,siren:this.ctx.currentTime<(this.musicDuckUntil||0)}),this.ctx.currentTime,.08);
     if (this.cityBus) this.cityBus.gain.setTargetAtTime(this.ambOn ? this.cityVolume : 0, this.ctx.currentTime, 0.2);
     if (this.engGain && !this.engineOn) this.engGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.12);
   }
 
+  setTurboMusic(active){
+    active=!!active;if(active===this.turboMusic)return;
+    this.turboMusic=active;
+    if(active){
+      this.normalPosition=this.musicTrack?.currentTime||0;
+      this.radioReturn=this.musicMode;
+      this.musicMode='playlist';this.musicIndex=this.radioIndex;this.musicFailures=0;
+      if(this.musicTrack){this.loadMusic(this.turboPosition||0);}
+    }else{
+      this.radioIndex=this.musicIndex;this.turboPosition=this.musicTrack?.currentTime||0;
+      this.musicMode=this.radioReturn==='local'&&this.localMusicURL?'local':'original';
+      if(this.musicTrack){this.loadMusic(this.normalPosition||0);}
+    }
+  }
   isRadioOn(){return this.musicMode==='playlist';}
   toggleRadio(){if(this.isRadioOn()){this.radioIndex=this.musicIndex;this.musicMode=this.radioReturn==='local'&&this.localMusicURL?'local':'original';}else{this.radioReturn=this.musicMode;this.musicMode='playlist';this.musicIndex=this.radioIndex;this.musicFailures=0;}if(!this.musicTrack)this.init();else this.loadMusic();return this.isRadioOn();}
   stopRadio(){if(this.isRadioOn())this.toggleRadio();}
   currentMusic(){return this.musicMode==='local'?{title:this.localMusicName||'Local audio'}:this.musicMode==='original'?ORIGINAL_TRACK:MUSIC_TRACKS[this.musicIndex];}
   updateMusicLabel(){const e=typeof document!=='undefined'?document.querySelector?.('#now-playing47'):null;if(e)e.textContent=this.currentMusic().title;}
-  loadMusic(){if(!this.musicTrack)return;this.musicTrack.pause();this.musicTrack.loop=this.musicMode!=='playlist';this.musicTrack.src=this.musicMode==='local'?this.localMusicURL:new URL(this.currentMusic().file,document.baseURI).href;this.updateMusicLabel();this.applyBuses();}
+  loadMusic(position=0){if(!this.musicTrack)return;this.pendingMusicSeek=position;this.musicTrack.pause();this.musicTrack.loop=this.musicMode!=='playlist';this.musicTrack.src=this.musicMode==='local'?this.localMusicURL:new URL(this.currentMusic().file,document.baseURI).href;try{this.musicTrack.currentTime=position;}catch(_){}this.updateMusicLabel();this.applyBuses();}
   setMusicMode(mode){if(this.localMusicURL){URL.revokeObjectURL(this.localMusicURL);this.localMusicURL=null;}this.musicMode=mode==='original'?'original':'playlist';this.musicIndex=0;this.musicFailures=0;if(!this.musicTrack)this.init();else this.loadMusic();}
-  nextMusic(reset=true){if(this.musicMode!=='playlist'){this.setMusicMode('playlist');return;}if(reset)this.musicFailures=0;this.musicIndex=nextMusicIndex(this.musicIndex);this.loadMusic();}
+  nextMusic(reset=true){this.turboPosition=0;if(this.musicMode!=='playlist'){this.setMusicMode('playlist');return;}if(reset)this.musicFailures=0;this.musicIndex=nextMusicIndex(this.musicIndex);this.loadMusic();}
   setLocalMusic(file){if(!file){this.setMusicMode('original');return;}if(!this.musicTrack)this.init();if(!this.musicTrack)return;if(this.localMusicURL)URL.revokeObjectURL(this.localMusicURL);this.localMusicURL=URL.createObjectURL(file);this.localMusicName=file.name;this.musicMode='local';this.loadMusic();}
   duckForSiren(){if(!this.ctx)return;this.musicDuckUntil=this.ctx.currentTime+.65;this.applyBuses();clearTimeout(this.musicDuckTimer);this.musicDuckTimer=setTimeout(()=>{this.musicDuckUntil=0;this.applyBuses();},720);}
 

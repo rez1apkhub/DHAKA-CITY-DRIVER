@@ -1,33 +1,26 @@
 import {batchStaticChildren} from './batching50.js';
 import {reflectiveGlass} from './visual44.js';
 import {junctionAt} from '../core/junctions.js';
-import { districtContains } from '../core/shyamoliDistrict.js';
-import { trackPose } from '../core/livingCity.js';
+import { trackPose, metroSupportAllowed56 } from '../core/livingCity.js';
 import * as THREE from 'three';
 // Original procedural scenery; no external models or network requests.
 export class City3D {
   constructor(scene, center, quality) {
     this.center = center; this.root = new THREE.Group(); scene.add(this.root);
     this.geo = new THREE.BoxGeometry(1,1,1); this.mats = new Map();
-    this.sections = []; this.time = 0;
+    this.sections = []; this.supports=[]; this.time = 0;
     for(let i=0;i<22;i++) {
       const g = new THREE.Group(); this.root.add(g); this.sections.push(g);
+      const support=new THREE.Group();this.root.add(support);this.supports.push(support);
       this.box(g,0,8.5,0,4.8,0.85,12,0x9a9b95);
-      const pillar=this.box(g,0,4.1,0,.58,8.2,1.1,0xa5a39b);pillar.castShadow=true;
-      this.box(g,0,.48,0,.67,.96,1.24,0x777b78);
-      this.box(g,0,7.45,0,1.55,.55,1.55,0x9da4a5).castShadow=true;
+      const pillar=this.box(support,0,4.8,0,.85,9.6,1.3,0xa5a39b);pillar.castShadow=true;
+      this.box(support,0,.48,0,.67,.96,1.24,0x777b78);
+      this.box(support,0,8.85,0,1.55,.55,1.55,0x9da4a5).castShadow=true;
       for(const side of [-1,1]){this.box(g,side*2.22,8.35,0,.15,.37,12,0x828783);this.box(g,side*1.65,8.93,0,.11,.12,12,0x31383a);}
       this.box(g,0,8.12,0,4.6,.18,12,0x777c7b).castShadow=true;
-      this.box(g,0,7.8,0,2.8,.6,1.8,0x777d7d);
+      this.box(support,0,9.2,0,2.8,.6,1.8,0x777d7d);
       for(const x of [-2.1,2.1]) this.box(g,x,9.1,0,.22,.65,12,0x777e80);
       for(const x of [-.85,.85]) this.box(g,x,9,0,.09,.1,12,0x353d42);
-      if(i%3===0) for(const s of [-1,1]) {
-        this.box(g,s*19,.14,0,.35,.12,29,0x555d60);
-        for(let j=0;j<3;j++) this.box(g,s*19,.21,-10+j*10,.38,.04,.65,0x252d31);
-        this.box(g,s*19,4.2,0,.13,8.4,.13,0x666b69);
-        this.box(g,s*19,7.9,0,1.6,.13,.13,0x666b69);
-        for(const dx of [-.55,.55]) this.box(g,s*19+dx,7.8,0,.035,.035,30,0x252b2e);
-      }
     }
     this.stations=[];
     for(let i=0;i<3;i++){
@@ -54,7 +47,7 @@ export class City3D {
       for(const side of [-1,1]){this.box(car,side*.93,9.7,z-5.85,.25,.17,.055,0xffe6b5);for(const dz of [-3.5,3.1]){this.box(car,side*1.43,10.4,dz,.035,1.65,.08,0x8d9da1);this.box(car,side*1.43,10.4,dz+.85,.035,1.65,.06,0x8d9da1);}}
       for(const dz of [-3.5,3.5])this.box(car,0,9.17,dz,2.25,.25,1.2,0x323b40);
     }
-    for(const g of [...this.sections,...this.stations,...this.cars])batchStaticChildren(g);
+    for(const g of [...this.sections,...this.supports,...this.stations,...this.cars])batchStaticChildren(g);
     this.puddles=[];
     const count=quality==='low'?8:18;
     const pg=new THREE.CircleGeometry(1,20); const pm=new THREE.MeshStandardMaterial({color:0x627d8c,roughness:.19,metalness:.25,transparent:true,opacity:.55,depthWrite:false});
@@ -63,15 +56,15 @@ export class City3D {
   box(g,x,y,z,w,h,d,color){if(!this.mats.has(color))this.mats.set(color,new THREE.MeshStandardMaterial({color,roughness:.78}));const m=new THREE.Mesh(this.geo,this.mats.get(color));m.position.set(x,y,z);m.scale.set(w,h,d);g.add(m);return m;}
   update(z,dt,rain,district=null){
     this.time+=dt;const snap=Math.round(z/12)*12;
-    if(this.sectionSnap!==snap||this.lastDistrict!==district){this.sectionSnap=snap;this.lastDistrict=district;this.sections.forEach((g,i)=>{const p=snap+84-i*12;const pose=trackPose(this.center,p,12);g.position.set(pose.x,0,p);g.rotation.y=pose.yaw;g.scale.z=pose.length/12+.025;g.visible=!districtContains(district,p,7);});}
+    if(this.sectionSnap!==snap||this.lastDistrict!==district){this.sectionSnap=snap;this.lastDistrict=district;this.sections.forEach((g,i)=>{const p=snap+84-i*12;const pose=trackPose(this.center,p,12);g.position.set(pose.x,1.4,p);g.rotation.y=pose.yaw;g.scale.z=pose.length/12+.025;g.visible=true;const support=this.supports[i];support.position.set(pose.x,0,p);support.rotation.y=pose.yaw;support.visible=metroSupportAllowed56(p,district);});}
     // Absolute world motion; recycle only outside the visible corridor.
     if(this.trainZ===undefined)this.trainZ=z+105;
     this.trainZ-=dt*13;
     if(this.trainZ<z-240)this.trainZ=z+105;
     if(this.trainZ>z+250)this.trainZ=z+105;
-    this.cars.forEach((car,i)=>{const p=this.trainZ+i*12;const pose=trackPose(this.center,p,12);car.position.set(pose.x,0,p);car.rotation.y=pose.yaw;});
-    this.train.visible=this.trainZ>snap-150&&this.trainZ+24<snap+78&&!this.cars.some((_,i)=>districtContains(district,this.trainZ+i*12,14));
-    this.stations.forEach((g,i)=>{const p=Math.round((z+30)/240)*240-30+(i-1)*240;const pose=trackPose(this.center,p,24);g.position.set(pose.x,0,p);g.rotation.y=pose.yaw;g.visible=Math.abs(p-z)<145&&!districtContains(district,p,22)&&Math.abs(p-junctionAt(p).z)>25;});
+    this.cars.forEach((car,i)=>{const p=this.trainZ+i*12;const pose=trackPose(this.center,p,12);car.position.set(pose.x,1.4,p);car.rotation.y=pose.yaw;});
+    this.train.visible=this.trainZ>snap-150&&this.trainZ+24<snap+78;
+    this.stations.forEach((g,i)=>{const p=Math.round((z+30)/240)*240-30+(i-1)*240;const pose=trackPose(this.center,p,24);g.position.set(pose.x,1.4,p);g.rotation.y=pose.yaw;g.visible=Math.abs(p-z)<145&&!(district?.places??[]).some(q=>q.type==='bridge'&&Math.abs(p-q.z)<25)&&Math.abs(p-junctionAt(p).z)>25;});
     const wet=Number(rain)||0,base=Math.floor(z/9)-Math.floor(this.puddles.length*.7);
     this.puddles.forEach((m,i)=>{const n=base+((i-base%this.puddles.length+this.puddles.length)%this.puddles.length),p=n*9;const v=((n%6)+6)%6;m.position.set(this.center(p)+(n%2===0?1:-1)*(7.2+(v%3)*.25),.035,p);m.visible=wet>.12&&Math.abs(p-junctionAt(p).z)>10;m.material.opacity=wet*.48;});
   }

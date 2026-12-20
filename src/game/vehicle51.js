@@ -33,7 +33,7 @@ export function cng51(g,wheel,person,paint){
  b(g,chrome,0,1.04,-.89,1.12,.045,.06);b(g,chrome,0,1.67,-.63,1.17,.045,.05);
  b(g,black,0,.76,.57,1.0,.16,.55,'passenger bench');
  b(g,black,0,.99,.84,1.02,.44,.10,'bench back');
- const driver=person(0x344b72,false);driver.position.set(0,.56,-.38);driver.scale.setScalar(.68);g.add(driver);
+ b(g,black,0,.78,-.38,.49,.12,.44,'driver seat cushion');b(g,black,0,.66,-.38,.31,.23,.28,'driver seat support');b(g,black,0,.98,-.12,.49,.32,.09,'driver seat back');const driver=person(0x344b72,false);driver.position.set(0,.56,-.38);driver.scale.setScalar(.68);g.add(driver);
  g.userData.premium51='open-cabin CNG';
 }
 // Shared surface details use the same box/torus geometry and are bulk-batched by traffic.
