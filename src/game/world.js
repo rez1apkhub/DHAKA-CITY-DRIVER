@@ -99,7 +99,7 @@ export class World {
     this.hemi = new THREE.HemisphereLight(0xffffff, 0x555566, 1); scene.add(this.hemi);
     this.sun = new THREE.DirectionalLight(0xffffff, 1.5); this.sun.position.set(30,60,20);scene.add(this.sun,this.sun.target);
     const profile=graphicsProfile(this.quality);this.sun.castShadow=!!profile.shadow;
-    if(profile.shadow){this.sun.shadow.mapSize.set(profile.shadow,profile.shadow);Object.assign(this.sun.shadow.camera,{left:-27,right:27,top:32,bottom:-32,near:2,far:115});this.sun.shadow.normalBias=.025;this.sun.shadow.bias=-.0002;this.sun.shadow.camera.updateProjectionMatrix();}
+    if(profile.shadow){this.sun.shadow.mapSize.set(profile.shadow,profile.shadow);Object.assign(this.sun.shadow.camera,{left:-27,right:27,top:32,bottom:-32,near:2,far:115});this.sun.shadow.normalBias=.075;this.sun.shadow.bias=-.00035;this.sun.shadow.camera.updateProjectionMatrix();}
     scene.fog = new THREE.Fog(0x9fc8ff, 60, 240);
     // sky dome with vertical gradient
     this.skyU = {top:{value:new THREE.Color()},bot:{value:new THREE.Color()},day:{value:1},cloud:{value:.35},clock:{value:0},sunDir:{value:new THREE.Vector3(.4,.7,.3).normalize()}};
@@ -139,7 +139,7 @@ export class World {
     this.bmats = [0, 1, 2, 3, 4, 5,6,7,8,9].map((i) => new THREE.MeshStandardMaterial({ map: facadeTex(i), emissive: 0xffffff, emissiveMap: facadeLit(i), emissiveIntensity: 0, roughness: 0.9 }));
     this.smats = Array.from({ length: SIGN_COUNT }, (_, i) => new THREE.MeshBasicMaterial({ map: signTex(i), fog: true }));
     this.lampMat = new THREE.MeshStandardMaterial({ color: 0xfff1c0, emissive: 0xffe08a, emissiveIntensity: 0 });
-    this.bgeo = new THREE.BoxGeometry(1, 1, 1); this.roofMat=new THREE.MeshStandardMaterial({color:0x77766e,roughness:.88}); this.glassTrim=new THREE.MeshStandardMaterial({color:0x53666c,roughness:.32,metalness:.2}); this.sgeo = new THREE.PlaneGeometry(5, 1.25);
+    this.bgeo = new THREE.BoxGeometry(1, 1, 1); this.roofMat=new THREE.MeshStandardMaterial({color:0x77766e,roughness:.88});this.wallFaces58=this.bmats.map(m=>[m,m,this.roofMat,this.roofMat,m,m]); this.glassTrim=new THREE.MeshStandardMaterial({color:0x53666c,roughness:.32,metalness:.2}); this.sgeo = new THREE.PlaneGeometry(5, 1.25);
     this.poleMat = new THREE.MeshStandardMaterial({ color: 0x555a60 });
     this.trunkMat = new THREE.MeshStandardMaterial({ color: 0x5b3b22 }); this.leafMat = new THREE.MeshStandardMaterial({ color: 0x2f7d32, roughness: 1 });
     this.chunks = [];
@@ -156,7 +156,7 @@ export class World {
   makeChunk() {
     const group = new THREE.Group(), blds = [], signs = [], pedestrians = [], waiters = [];
     for (const s of [-1, 1]) for (let i = 0; i < 4; i++) {
-      const b = new THREE.Mesh(this.bgeo, this.bmats[0]);b.castShadow=true;b.receiveShadow=true;group.add(b); const details=new THREE.Group();group.add(details);
+      const b = new THREE.Mesh(this.bgeo, this.wallFaces58[0]);b.castShadow=true;b.receiveShadow=false;group.add(b); const details=new THREE.Group();group.add(details);
       const roof=new THREE.Mesh(this.bgeo,this.roofMat);details.add(roof);
       const tank=new THREE.Mesh(this.bgeo,this.roofMat);details.add(tank);
       const balconies=[];for(let k=0;k<4;k++){const g=new THREE.Group();details.add(g);const slab=new THREE.Mesh(this.bgeo,this.roofMat);slab.scale.set(1.1,.16,3.4);g.add(slab);const rail=new THREE.Mesh(this.bgeo,this.glassTrim);rail.scale.set(.09,.65,3.4);rail.position.set(-s*.52,.39,0);g.add(rail);balconies.push(g);}
@@ -313,14 +313,14 @@ export class World {
     for (const w of (c.waiters || [])) { w.used = false; w.lastCall=-Infinity; w.mesh.visible = !branchOpen(z-38,-1,2); w.mesh.position.z = -38; w.mesh.position.y = .16; w.mesh.position.x = -10.7 + roadCenterX(z+w.mesh.position.z)-roadCenterX(z); }
     for (const b of c.blds) {
       const n=Math.round(z/CHUNK)*8+b.i*2+(b.s>0?1:0),v=((n*17)%29+29)%29;
-      const w=11.5,d=10+v%7,h=9+(v%12)*3.3;
-      b.m.material=this.bmats[v%10];
+      const w=11.5,d=10+v%7,h=12+(v%5)*3.1;
+      b.m.material=this.wallFaces58[v%10];
       b.m.scale.set(d, h, w);
       const bz = -b.i * 15 - 7.5;
       b.m.position.set(safeFront(z+bz,13,b.s,b.s<0?47:27)-roadCenterX(z)+b.s*d/2,h/2,bz);
       b.m.scale.set(d, h, 11.5+((b.i+Math.round(z/60)+10000)%3)*.65); b.m.visible=b.s<0||!branchOpen(z+bz,b.s,10);
       b.details.visible=b.m.visible;b.details.position.copy(b.m.position);
-      b.roof.scale.set(d+.25,.32,13.2);b.roof.position.set(0,h/2+.16,0);
+      b.roof.scale.set(d+.25,.32,b.m.scale.z+.25);b.roof.position.set(0,h/2+.16,0);
       b.tank.visible=b.i!==2;b.tank.scale.set(b.i===1?4.2:2.1,1.5,2.5);b.tank.position.set(b.s*d*.22,h/2+1,2);
       b.balconies.forEach((g,k)=>{g.visible=h>14&&b.i!==2&&k<Math.floor(h/5);g.position.set(-b.s*(d/2+.48),-h/2+4+k*3.2,(k%2?3:-3));});
       b.bands.forEach((m,k)=>{m.visible=h>12&&k<Math.floor(h/4);m.scale.set(.35,.22,11.7);m.position.set(-b.s*(d/2+.1),-h/2+(k+1)*h/6,0);});

@@ -32,7 +32,7 @@ export const screens = {
         <button class="btn alt" data-go="map">🗺️ ${isBn(d) ? 'মানচিত্র' : 'Map'}</button><button class="btn alt" data-go="profile">👤 ${isBn(d) ? 'প্রোফাইল' : 'Profile'}</button>
         <button class="btn alt" data-go="wallet">💰 ${isBn(d) ? 'ওয়ালেট' : 'Wallet'}</button><button class="btn alt" data-go="settings">⚙️ ${isBn(d) ? 'সেটিংস' : 'Settings'}</button>
       </div>
-      <div class="career-strip">${driverRank(d.stats)} · Rickshaw ${fmtMoney(d.wallet)} · Police ${fmtMoney(d.police.wallet)}</div><p class="credit">Developed by Md. Rezwanul Islam</p>
+      <div class="career-strip">${driverRank(d.stats)} · Energy ${Math.round(d.driverEnergy??100)}% · Rickshaw ${fmtMoney(d.wallet)} · Police ${fmtMoney(d.police.wallet)}</div><p class="credit">Developed by Md. Rezwanul Islam</p>
     </div>
   </section>`,
 

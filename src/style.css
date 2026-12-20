@@ -138,10 +138,6 @@ input[type=checkbox]{width:24px;height:24px}
 @media(max-width:600px){.ctl-left,.ctl-right{gap:4px}.ctl:not(.sm){width:min(65px,15vw);height:min(65px,15vw);font-size:15px}.ctl.big{width:min(78px,17vw);height:min(78px,17vw)}#hud[data-size="large"] .ctl:not(.sm){width:min(78px,16vw);height:min(78px,16vw)}#hud[data-size="large"] .ctl.big{width:min(90px,17vw);height:min(90px,17vw)}}
 
 /* V40: contextual landmark label; shown only in the active Shyamoli district. */
-.district-status{position:absolute;top:145px;left:50%;transform:translateX(-50%);max-width:calc(100vw - 30px);padding:5px 10px;border:1px solid #dfce8866;background:#102b3dd9;color:#fff0bb;border-radius:10px;font-size:12px;text-align:center;pointer-events:none;z-index:3}
-.district-status[hidden]{display:none}
-@media(max-width:600px){.district-status{left:10px;transform:none;max-width:calc(100vw - 155px);top:145px}}
-@media(max-height:480px){.district-status{top:142px;left:12px;transform:none;max-width:calc(100vw - 120px);font-size:11px}}
 
 /* V41 reference cockpit: separate live mirrors and instruments, tactile controls */
 .ctl-left .ctl {border-radius:50%;background:radial-gradient(circle at 38% 26%,#575d61,#202429 53%,#080b0d);border:2px solid #a1a6a9;box-shadow:0 4px 0 #0a0a0b,0 6px 14px #0009,inset 0 2px 4px #fff4;color:#fff;text-shadow:0 2px 2px #000}
@@ -204,3 +200,15 @@ input[type=checkbox]{width:24px;height:24px}
  .instruments48{width:93px}.instruments48 .hud-chip.speed b{font-size:34px}.battery48 b{font-size:25px}
  .ctl-right .ctl[data-ctl="turbo"]{width:78px;height:40px}
 }
+
+/* V58 independent driver stamina and roadside break interaction. */
+.driver-energy58{display:flex;align-items:center;gap:4px;color:#e6f9bc;border-color:#a5bc6688}
+.driver-energy58 i{width:28px;height:5px;border-radius:4px;background:#263c32;overflow:hidden;display:inline-block}
+.driver-energy58 em{display:block;height:100%;width:100%;background:#a8e264}
+.driver-energy58.warn{color:#ffc07a;border-color:#f0894d}.driver-energy58.warn em{background:#fb995a}
+.service-controls #h-break{background:#704b24e8;border-color:#f1c67e}
+.service-controls #h-break-status{color:#ffe0a9;background:#382d1de6}
+.driver-break58 .ride-dialog-card{max-height:min(65vh,410px);overflow:auto}
+.rest-item58{display:flex;flex-direction:column;gap:3px;align-items:start;width:100%;padding:10px;margin:6px 0;border:1px solid #997e4a;border-radius:10px;background:#352f24;color:#fff5d9;cursor:pointer}
+.rest-item58 span{font-size:12px;color:#f2cd86}.rest-item58:disabled{opacity:.45;cursor:not-allowed}
+@media(max-height:480px){.driver-break58{bottom:10%;width:min(70vw,420px)}.driver-break58 .ride-dialog-card{max-height:70vh;padding:10px}.driver-energy58 span{display:none}}

@@ -81,7 +81,7 @@ export class Shyamoli3D {
  facade(g,p){
   const {side:s,depth:d,length:l,height:h,type}=p,f=-s*d/2,signColor=p.color,profile=storefrontProfile(type);
   const face=(x,y,z,w,h,d,c,metal=0,rough=.85)=>this.box(g,f-s*x,y,z,w,h,d,c,metal,rough);
-  const large=h>6,glassTower=['mall','tower','office'].includes(type),masonry=type==='university'?'brick':'render',wall=type==='hospital'?0xe1e9e6:type==='university'?0xcdbb9a:type==='cinema'?0x74605d:glassTower?0x9baaaa:0xc0b8aa;
+  const large=h>6,glassTower=['mall','tower','office'].includes(type),masonry=type==='university'?'redbrick':['brick','cream','sage','blue','white'][[...p.id].reduce((n,c)=>n+c.charCodeAt(0),0)%5],wall=type==='hospital'?0xe1e9e6:type==='university'?0xb5785c:type==='cinema'?0x74605d:glassTower?0x9baaaa:({brick:0x9e583b,cream:0xd8c6a8,sage:0xb1c1a5,blue:0xa6bac7,white:0xdddcd4}[masonry]);
   const metal=type==='sweets'||type==='restaurant'?0x81725b:0x4a5659;
   const signY=type==='atm'?2.94:3.65,signH=type==='atm'?.65:1.06;
   // Recessed ground-floor slab and continuous weathered building envelope.
