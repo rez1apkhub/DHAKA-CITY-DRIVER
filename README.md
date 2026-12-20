@@ -251,3 +251,41 @@ World-anchored mixed-use storefronts, safer parcel layout, paved sidewalks, deod
 
 ## V53 — Final release candidate
 Cumulative source, including V49–52. Swept pickup/drop-off contact, reserve-charge routing, unused charge refund, independent touch/keyboard holds, and offline build precaching. See [V53 release candidate](V53-RELEASE-CANDIDATE.md) for verification and deployment limitations.
+
+## V54 — Turbo & District Navigation
+See [V54-TURBO-DISTRICTS.md](V54-TURBO-DISTRICTS.md) for cumulative changes, tests, limitations and deployment.
+
+## V55 — Smart Traffic & Side Street (development step 1 of 3)
+
+Cumulative on V54; no separate deployment required if deploying the subsequent cumulative release.
+
+- Replaced live AI lane-to-connector movement with sampled, arc-length curved paths on actual main/parallel/shortcut roads. Four-way junctions can now receive small vehicles making a right-spur loop and rejoining the original travel lane after cross-axis green. A small share of safe spawns also starts on the spur. Buses, trucks and ambulances remain on their existing main/bypass patterns; ambulances still use emergency logic.
+- Junction entry occupancy checks, conflict yielding and projected oriented clearance for turning vehicles. Queue speed follows lead speed and spacing; overtaking now prefers adjacent lanes providing genuinely more space. This is a simulation, not a complete realistic intersection solver.
+- Curved junction road surfaces follow the same coordinate logic as traffic; new cross-road markings, shortcut repair patches and side-road sidewalks with animated pedestrians. Added category-specific storefront awnings, displays, entrance detailing and varied roof silhouettes to generic city templates. Existing named landmarks remain original procedural approximations, not surveyed/photorealistic replicas.
+- V54 turbo soundtrack, clean nav, career, charging, ambulance and other cumulative features retained. Service worker/Android metadata raised to V55.
+- Verification: 148 automated tests passed, including five new tests for smooth trajectories, right-spur signals, queue/entry safety, actual Traffic update loop, and road mesh coordinates. Production build and offline asset checks passed. Mocked/synthetic tests do not confirm live WebGL visuals, actual traffic density/FPS, mobile controls, audio, Android APK or GitHub deployment; those remain unverified. Existing headless Chromium binary was unavailable in V54. Further multi-car intersection deadlock testing and accurate geography remain necessary.
+- V55 checkpoint contains the two complete source ZIPs (99 files per ZIP); preserve relative paths and use both only if deploying this version. Planned next steps: V56 visual and navigation refinement, V57 overall stability and cumulative deployment package.
+
+## V56 — District World & Metro (development step 2 of 3)
+
+Cumulative on V55. Keep this as a checkpoint; the intended deployment is V57 after the next development step.
+
+- 25 districts connected by a hand-curated, bidirectional approximate area graph. Route signs and area HUD follow the same sequence and the actual drop-off Z anchor, including branch destinations. The offline map now previews an approximate district route (not a false straight GPS route). Live in-game path still uses the procedural road network; shorter cache intervals and skipping stale initial points improve map tracing. No additional POI pins; charging guidance remains visible when needed.
+- Added 17 new named district entries, with original procedural stadium, market, metro entrance, heritage, museum and terminal model types. Existing commercial facades remain. Placement is compressed and approximate; buildings are not exact real-world facades, sign artwork, or maps. Overlapping parcels are omitted automatically; not all named places appear on every ride.
+- Metro sections and trains no longer vanish across the full combined district bounds. Elevated track and train share the raised elevation; support columns are skipped at junctions/bridges. Generic footbridges are suppressed near named footbridges. Long-span supports and station geometry remain simplified.
+- Location references used for named entries: MRT Line 6 station list (DMTCL), Liberation War Museum contact (https://liberationwarmuseumbd.org/page/contact-us), Bangladesh Tourism Board Ahsan Manzil (https://beautifulbangladesh.gov.bd/district-destination/dhaka/landmarks/115), Bangladesh Bank contact (https://www.bb.org.bd/en/index.php/about/contact), DGHS facility registry (https://hrm.dghs.gov.bd/public/facility-registry/facilities/8/profile?tab=detailed-information), Happy Mart showroom locator. The remaining corridor layout is hand-authored rather than a measured road survey.
+- V54 Turbo soundtrack, V55 traffic behavior, control and progression features retained. No extra dependencies or assets; service worker and Android release metadata are V56.
+- Verification: 153 Node tests (including 5 new graph, district-geometry and metro integration tests) and production build/offline precache checks. Node tests instantiate Three.js with canvas mocks; no real WebGL frame, gameplay visual comparison, FPS, mobile touch, audio playback, Android build, or GitHub deployment verification. V57 will focus on release performance and regression validation.
+
+
+## V57 — Performance & Stability (development step 3 of 3)
+
+Deploy V57 only; V55 and V56 are included cumulatively. Both source ZIPs are required, with relative paths preserved.
+
+- Render/update cadence follows the selected 30/60 FPS cap. The simulation divides frame time into integration steps no longer than 1/30 second (maximum 120 ms catch-up) and updates the visual scene once per scheduled frame. Background tabs and pause do not accumulate movement; the pause screen refreshes at reduced cadence. Old scenes are not rendered after a synchronous finish/fail transition.
+- Dual live mirrors alternate updates instead of rendering both on the same frame; mirror cadence adapts to quality and rendering scale. Cached shadows and render-target/visibility restoration limit overhead. Driver dashboard continues to show speed, charge and hands; chase yaw uses shortest-angle smoothing, including U-turns.
+- Rotation-aware swept collisions, correct world-space rewind on contact, and reverse obstacle detection. Existing normal/Turbo speed and charge balance retained.
+- Distant custom district facades stream in bounded groups; static street details use instanced batching while animated people remain individual. Far pedestrian pose and traffic LOD updates are throttled independently of movement. Bus-stop, station-placement, and street visibility updates are cached. These reduce expected workload, not a measured FPS guarantee.
+- V54 Turbo music, V55 branch-road traffic/shortcuts, V56 25-district approximate route network and metro improvements remain included, along with charging, career progression and passenger drop-off. No radio UI restored.
+- Local verification: 157/157 Node tests; Vite production build successful; build asset checks and all 21 offline manifest entries verified. Mirrors, substeps and route streaming verified with synthetic/mock scene tests. No actual WebGL screenshot/visual comparison, FPS or long-session memory benchmark, Android/mobile touch playback, APK build or live GitHub Pages deployment was performed. Exact surveyed Dhaka geography and real storefront photography/logos are not implemented; existing original procedural models are approximations. Audio rights were not independently checked.
+- Two GitHub-ready source packages contain 99 files each, excluding node_modules and dist. Extract both into the same project root, preserve hidden .github/workflows and other nested paths, upload both sets to main, and wait for the final GitHub Pages workflow after both commits. Android workflow is optional for APK builds. 

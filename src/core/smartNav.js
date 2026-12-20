@@ -1,8 +1,8 @@
 import {center} from './roadplay.js';
 // North-up world projection; both player and destination share one scale.
-export function navigationFrame(p,target){
+export function navigationFrame(p,target,targetX=-6.5){
  const x=center(p.z)+p.x, z=p.z;
- const tx=target==null?x:center(target)-6.5;
+ const tx=target==null?x:center(target)+targetX;
  const scale=Math.min(1.15, 58/Math.max(50,Math.abs((target??z)-z),Math.abs(tx-x)));
  return {scale, project:(wx,wz)=>({x:75+(wx-x)*scale,y:75+(wz-z)*scale}), distance:target==null?null:Math.hypot(tx-x,target-z)};
 }

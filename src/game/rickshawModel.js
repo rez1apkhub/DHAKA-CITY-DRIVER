@@ -75,9 +75,11 @@ export function buildRickshaw() {
   // front: windshield, grab rail, driver seat
   const ws = add(root, part(box(1.02, 0.78, 0.015), m.glass), 0, 1.38, -0.9); ws.rotation.x = 0.3; ws.renderOrder = 2;
   add(root, part(cyl(0.018, 1.4, 8), m.chrome), 0.05, 1.1, -0.1);
-  add(root, part(box(0.46, 0.1, 0.36), m.black), 0, 0.6, -0.4);
-  const driver = makePerson(0x3b4b6b, false,{style:"shirt"}); driver.position.set(0, 0.62, -0.38); driver.scale.setScalar(0.95); root.add(driver);
-  const passenger = makePerson(0xb23a5a, false); passenger.position.set(0, 0.7, 0.55); passenger.scale.setScalar(0.95); passenger.visible = false; root.add(passenger);
+  const driverSeat=add(root,part(box(.48,.12,.42),m.black),0,.56,-.38);driverSeat.name='driver seat cushion';
+  add(root,part(box(.24,.13,.24),m.body),0,.475,-.38).name='driver seat pedestal';
+  add(root,part(box(.46,.29,.09),m.black),0,.73,-.13).name='driver seat back';
+  const driver = makePerson(0x3b4b6b, false,{style:"shirt"}); driver.position.set(0, 0.26, -0.38); driver.scale.setScalar(0.95); driver.name="seated driver"; root.add(driver);
+  const passenger = makePerson(0xb23a5a, false); passenger.position.set(0, 0.35, 0.55); passenger.scale.setScalar(0.95); passenger.visible = false; root.add(passenger);
   // side mirror, tail lights
   add(root, part(cyl(0.012, 0.3, 6), m.black), 0.55, 1.15, -0.85);
   add(root, part(box(0.14, 0.09, 0.02), m.chrome), 0.58, 1.3, -0.85);

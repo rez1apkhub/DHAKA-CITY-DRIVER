@@ -1,11 +1,33 @@
-import { LOCATIONS, distanceKm, interpolate } from '../data/locations.js';
+import {junctionAt} from './junctions.js';
+import { LOCATIONS, byId, distanceKm } from '../data/locations.js';
 export const bnNames = {'nilkhet':'নীলক্ষেত','shyamoli':'শ্যামলী','mohammadpur':'মোহাম্মদপুর','asad-gate':'আসাদ গেট','sangsad-bhaban':'সংসদ ভবন','dhanmondi':'ধানমন্ডি','new-market':'নিউ মার্কেট','bashundhara-city':'বসুন্ধরা সিটি','mirpur-10':'মিরপুর দশ','farmgate':'ফার্মগেট','shahbag':'শাহবাগ','gulistan':'গুলিস্তান','sadarghat':'সদরঘাট','uttara':'উত্তরা','banani':'বনানী','mohakhali':'মহাখালী','karwan-bazar':'কারওয়ান বাজার','jatrabari':'যাত্রাবাড়ী','sayedabad':'সায়েদাবাদ','dhanmondi-15':'ধানমন্ডি পনেরো','motijheel':'মতিঝিল','gulshan-1':'গুলশান এক','agargaon':'আগারগাঁও','pallabi':'পল্লবী','new-eskaton':'নিউ ইস্কাটন'};
 export const banglaName = l => bnNames[l.id] || l.name;
-// Geographic approximation only: project nearby landmarks onto the trip's coordinate segment.
-export function routeLandmarks(a,b,meters){
- const dx=b.lng-a.lng,dy=b.lat-a.lat, den=dx*dx+dy*dy;
- if(!den)return [];
- return LOCATIONS.filter(l=>l.id!==a.id&&l.id!==b.id).map(l=>({l,t:((l.lng-a.lng)*dx+(l.lat-a.lat)*dy)/den})).filter(v=>v.t>.12&&v.t<.88&&distanceKm(v.l,interpolate(a,b,v.t))<.45).sort((x,y)=>x.t-y.t).filter((v,i,arr)=>!i||(v.t-arr[i-1].t)*meters>90);
+// Curated district connectivity, not a surveyed street network.
+const chains=['uttara pallabi mirpur-10 agargaon farmgate karwan-bazar shahbag motijheel',
+'shyamoli asad-gate sangsad-bhaban farmgate','shyamoli mohammadpur dhanmondi-15 dhanmondi new-market nilkhet shahbag',
+'asad-gate dhanmondi','agargaon shyamoli','sangsad-bhaban dhanmondi','farmgate bashundhara-city karwan-bazar',
+'mohakhali banani uttara','mohakhali gulshan-1 banani','farmgate mohakhali','karwan-bazar new-eskaton shahbag',
+'new-eskaton motijheel','motijheel gulistan sadarghat','gulistan sayedabad jatrabari','motijheel sayedabad','nilkhet gulistan'];
+const graph=new Map(LOCATIONS.map(l=>[l.id,new Map()]));
+for(const chain of chains){const ids=chain.split(' ');for(let i=1;i<ids.length;i++){const a=ids[i-1],b=ids[i],d=distanceKm(byId[a],byId[b]);graph.get(a).set(b,d);graph.get(b).set(a,d);}}
+export function areaRoute56(a,b){
+ if(!a||!b||!graph.has(a.id)||!graph.has(b.id))return [];
+ const dist=new Map([[a.id,0]]),prev=new Map(),pending=new Set(graph.keys());
+ while(pending.size){let u=null,min=Infinity;for(const k of pending){const d=dist.get(k)??Infinity;if(d<min){min=d;u=k;}}if(u===null)break;pending.delete(u);if(u===b.id)break;
+ for(const [v,w] of graph.get(u)){if(!pending.has(v))continue;const d=min+w;if(d<(dist.get(v)??Infinity)){dist.set(v,d);prev.set(v,u);}}}
+ if(!dist.has(b.id))return [];
+ const ids=[b.id];while(ids[0]!==a.id)ids.unshift(prev.get(ids[0]));
+ const total=dist.get(b.id);return ids.map(id=>({l:byId[id],t:total?dist.get(id)/total:0}));
+}
+export function areaProgress56(route,start,target,z){
+ const fraction=start===target?1:Math.max(0,Math.min(1,(z-start)/(target-start)));
+ let i=0;while(i+1<route.length&&route[i+1].t<=fraction)i++;
+ return {fraction,current:route[i]?.l,next:route[i+1]?.l};
+}
+export function routeLandmarks(a,b){return areaRoute56(a,b).slice(1,-1);}
+export function metroSupportAllowed56(z,layout){
+ return Math.abs(z-junctionAt(z).z)>8 && Math.abs(z-(Math.round((z+160)/360)*360-160))>4 &&
+ !(layout?.places??[]).some(p=>p.type==='bridge'&&Math.abs(z-p.z)<p.length/2+1);
 }
 export function bargain(p,quote,round=0){
  if(quote<=p.offer)return {kind:'accept',fare:quote,line:'আচ্ছা মামা, চলেন।'};

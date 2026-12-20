@@ -36,23 +36,30 @@ function resize() {
   if (a.fit) a.fit(innerWidth / innerHeight); else { a.camera.aspect = innerWidth / innerHeight; a.camera.updateProjectionMatrix(); }
 }
 const engine = { active: null, idle: false };
-let last = performance.now();
+let updateAt=performance.now(), wasInactive=true, wasPaused=false;
 let lastRender = 0, nextRender=0, shadowT=-Infinity, renderActive=null, renderInterval=0;
 function applyControls(){hudEl.dataset.size=data.settings.controlSize;hudEl.dataset.layout=data.settings.controlLayout;}
 function loop(now) {
   requestAnimationFrame(loop);
-  const dt = Math.min(0.1, (now - last) / 1000); last = now;
-  const a = engine.active; if (!a || engine.idle || document.hidden) return;
-  a.update(dt);const interval=1000/(data.settings.frameLimit==='30'?30:60);
+  const a=engine.active;
+  if(!a||engine.idle||document.hidden){wasInactive=true;updateAt=now;return;}
+  // Match expensive scene updates to the selected rendering cadence.
+  const interval=a.paused?200:1000/(data.settings.frameLimit==='30'?30:60);
+  if(wasInactive||wasPaused!==!!a.paused||renderActive!==a){updateAt=now;nextRender=now;wasInactive=false;wasPaused=!!a.paused;}
+
   if(renderActive!==a||renderInterval!==interval||now-nextRender>250){renderActive=a;renderInterval=interval;nextRender=now;lastRender=0;shadowT=-Infinity;}
   if(now+.7<nextRender)return;
   nextRender+=interval; if(nextRender<now-interval)nextRender=now+interval;
+  const dt=Math.max(0,Math.min(.12,(now-updateAt)/1000));updateAt=now;
+  if(a.stepFrame)a.stepFrame(dt);else a.update(Math.min(dt,.05));
+  // Finish/fail can synchronously dispose the scene and switch to the garage.
+  if(engine.active!==a||a.disposed)return;
   const frameMs=now-lastRender;
-  if(lastRender&&frameMs<250&&governor.sample(frameMs,interval)){renderer.setPixelRatio(pr());renderer.setSize(innerWidth,innerHeight,false);}
+  if(!a.paused&&lastRender&&frameMs<250&&governor.sample(frameMs,interval)){renderer.setPixelRatio(pr());renderer.setSize(innerWidth,innerHeight,false);}
   lastRender=now;
   // Keep shadows cached between updates; mirror passes never redraw the shadow atlas.
-  renderer.shadowMap.autoUpdate=false;a.renderMirrors?.(renderer,now);
-  if(renderer.shadowMap.enabled&&now-shadowT>=75){renderer.shadowMap.needsUpdate=true;shadowT=now;}
+  renderer.shadowMap.autoUpdate=false;a.renderMirrors?.(renderer,now,governor.scale);
+  if(renderer.shadowMap.enabled&&now-shadowT>=(governor.scale<.8?140:85)){renderer.shadowMap.needsUpdate=true;shadowT=now;}
   renderer.render(a.scene,a.camera);
 }
 addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 150));
@@ -76,7 +83,7 @@ const app = {
     setTimeout(() => t.remove(), 2600); while ($('toasts').children.length > 3) $('toasts').firstChild.remove();
   },
   /* --- shared launch/teardown --- */
-  clearGame() { if (this.game) { if (this.mode === "drive") { this.game.cancelCharge?.(); data.condition = this.game.condition; data.battery=this.game.battery; store.save(); } this.game.dispose(); this.game = null; } },
+  clearGame() { if (this.game) { if (this.mode === "drive") { this.game.cancelCharge?.(); data.condition = this.game.condition; data.battery=this.game.battery; store.save(); } this.game.dispose();renderer.renderLists.dispose(); this.game = null; } },
   launch(cfg) {
     if (data.battery <= 10 && cfg.kind!=='free' || data.battery <= 0) { this.toast('Battery too low — recharge in the Garage', 'bad'); return this.go('garage', { tab: 'charge' }); }
     this.clearGame(); this.lastCfg = cfg; this.mode = 'drive'; uiEl.innerHTML = ''; uiEl.classList.add('hidden'); engine.idle = false;
@@ -203,7 +210,7 @@ const C = {
   setControlSize: el=>{data.settings.controlSize=el.value;applyControls();store.save();},
   setControlLayout: el=>{data.settings.controlLayout=el.value;applyControls();store.save();},
   setFrameLimit: el=>{data.settings.frameLimit=el.value;store.save();},
-  setQuality: (el) => { data.settings.quality = el.value; store.save(); resize(); }, setCam: (el) => { data.settings.cam = el.value; store.save(); },
+  setQuality: (el) => { data.settings.quality = el.value; store.save(); resize(); }, setCam: (el) => { data.settings.cam = el.value; app.game?.updateCamera?.(0,true); store.save(); },
   setLanguage: (el) => { data.settings.language = el.value; store.save(); app.render(); },
 };
 uiEl.addEventListener('click', (e) => {

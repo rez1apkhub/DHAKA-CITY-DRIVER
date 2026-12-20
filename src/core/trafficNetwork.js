@@ -7,6 +7,66 @@ export function coordinatedPhase(seconds,z,axis='main') {
 export function turnPlan(e,j){const bypass=e.x<-18;return {z:j,from:e.x,to:bypass?(e.dir<0?-4.5:4.5):(e.dir<0?-30.5:-27.5),dir:e.dir,progress:0};}
 export function advanceTurn(t,meters){const length=Math.abs(t.to-t.from);t.progress=Math.min(1,t.progress+meters/length);const u=t.progress;const x=t.from+(t.to-t.from)*(u*u*(3-2*u));const z=t.z+t.dir*3*Math.sin(2*Math.PI*u);return {x,z,done:u>=1};}
 export function trafficColor(count){return count>=5?'#e05247':count>=2?'#e9a42c':'#35a568';}
-export function turnGuidance(path){for(let i=1;i<path.length;i++){const a=path[i-1],b=path[i];if(Math.abs(b.x-a.x)>10&&Math.abs(b.z-a.z)<1){const dir=i>1?Math.sign(a.z-path[i-2].z):-1;return {distance:path.slice(1,i).reduce((sum,v,k)=>sum+Math.hypot(v.x-path[k].x,v.z-path[k].z),0),side:(b.x-a.x)*dir>0?'Left':'Right'};}}return null;}
+export function turnGuidance(path){for(let i=1;i<path.length;i++){const a=path[i-1],b=path[i];if(Math.abs(b.x-a.x)>10&&Math.abs(b.z-a.z)<=6){const dir=i>1?Math.sign(a.z-path[i-2].z):-1;return {distance:path.slice(1,i).reduce((sum,v,k)=>sum+Math.hypot(v.x-path[k].x,v.z-path[k].z),0),side:(b.x-a.x)*dir>0?'Left':'Right'};}}return null;}
 export function trafficCost(list,a,b){if(a.x!==b.x)return 0;const lo=Math.min(a.z,b.z),hi=Math.max(a.z,b.z);return list.filter(e=>e.type==='veh'&&e.z>=lo&&e.z<hi&&Math.abs(e.x-a.x)<9&&e.speed<2).length*18;}
 export function nextJunction(z,dir){let j=junctionAt(z).z;if((j-z)*dir<0)j+=dir*180;return j;}
+
+// V55: arc-length sampled turns. Offset coordinates match procedural road geometry;
+// headings are calculated in world space by the rendering/physics caller.
+const point55=(x,z)=>({x,z});
+function curve55(out,a,b,c,d){
+ for(let i=1;i<=24;i++){const t=i/24,u=1-t;out.push({x:u*u*u*a.x+3*u*u*t*b.x+3*u*t*t*c.x+t*t*t*d.x,z:u*u*u*a.z+3*u*u*t*b.z+3*u*t*t*c.z+t*t*t*d.z});}
+}
+export function makeTurn55(e,j,mode='connector'){
+ const dir=e.dir,from=e.x,side=mode==='spur'&&junctionAt(j).four&&from>-8&&from<8,alley=mode==='alley';
+ const to=side?from:from<-18?(dir<0?-4.5:4.5):(dir<0?-30.5:-27.5);
+ const offset=alley?2.4:5.7,start=point55(from,j-dir*offset),end=point55(to,j+dir*offset),out=[start];
+ const p=(x,dz)=>point55(x,j+dz);
+ let holdIndex=-1;
+ if(side){
+  curve55(out,start,p(from,-dir*2.6),p(9,-2),p(13,-2));
+  curve55(out,out.at(-1),p(18,-2),p(24,-2),p(25,-1.8));
+  curve55(out,out.at(-1),p(27,-1.5),p(27,1.5),p(25,2));
+  curve55(out,out.at(-1),p(21,2),p(16,2),p(13,2));holdIndex=out.length-1;
+  curve55(out,out.at(-1),p(9,2),p(to,dir*2.6),end);
+ }else{
+  const laneZ=(to>from?-1:1)*(alley?1.2:2.2),span=to-from;
+  curve55(out,start,p(from,-dir*offset*.28),p(from+span*.18,laneZ),p(from+span*.34,laneZ));
+  curve55(out,out.at(-1),p(from+span*.52,laneZ),p(from+span*.72,laneZ),p(from+span*.82,laneZ));
+  curve55(out,out.at(-1),p(to,laneZ),p(to,dir*offset*.36),end);
+ }
+ let length=0;for(let i=0;i<out.length;i++){if(i)length+=Math.hypot(out[i].x-out[i-1].x,out[i].z-out[i-1].z);out[i].s=length;}
+ return {z:j,from,to,dir,mode:side?'spur':alley?'alley':'connector',points:out,length,distance:0,hold:holdIndex<0?null:out[holdIndex].s};
+}
+export function sampleTurn55(t,distance=t.distance){
+ const s=Math.max(0,Math.min(t.length,distance));let lo=0,hi=t.points.length-1;while(hi-lo>1){const mid=(lo+hi)>>1;if(t.points[mid].s<=s)lo=mid;else hi=mid;}
+ const a=t.points[lo],b=t.points[hi],f=(s-a.s)/Math.max(.0001,b.s-a.s);
+ return {x:a.x+(b.x-a.x)*f,z:a.z+(b.z-a.z)*f,done:s>=t.length};
+}
+export function nextTurnDistance55(t,step,seconds){
+ let next=Math.min(t.length,t.distance+Math.max(0,step));
+ // Right-spur vehicles await a safe cross-axis phase before returning to main.
+ if(t.hold!==null&&t.distance<=t.hold+.0001&&next>t.hold&&coordinatedPhase(seconds,t.z,'cross')!=='green')next=t.hold;
+ return Math.max(t.distance,next);
+}
+export function turnConflict55(e,actors,j){
+ return actors.some(o=>o!==e&&o.type==='veh'&&o.turn&&Math.abs(o.turn.z-j)<1&&
+   ((e.x<-18&&o.x<-18)||(e.x>=-18&&o.x>-18&&o.x<11)));
+}
+export function turnEntry55(e,t,actors,p){
+ if(actors.some(o=>o!==e&&o.turn&&Math.abs(o.turn.z-t.z)<7))return false;
+ // Do not initiate across an occupied connector or into a stopped exit lane.
+ return [...actors,{...p,w:p.width||1.3,l:p.length||2.6,type:'player'}].every(o=>{
+  if(o===e||o.type==='obs'&&!o.solid)return true;
+  if(Math.abs(o.z-t.z)>9+(o.l||1)/2)return true;
+  if(Math.abs(o.x-e.x)<1.5&&(o.z-e.z)*e.dir<0&&Math.abs(o.z-e.z)>(e.l+(o.l||1))/2)return true;
+  return Math.abs(o.x-t.from)>Math.abs(t.to-t.from)+5&&!(t.mode==='spur'&&o.x>0&&o.x<28);
+ });
+}
+// Headway-based speed cap prevents the ordinary AI from repeatedly nudging
+// a stationary queue while still allowing faster following on open road.
+export function queueSpeed55(gap,lead,cruise,speed){
+ const safe=1.35+Math.max(0,speed)*.45;
+ if(gap<=1.2)return 0;
+ return Math.min(cruise,Math.max(0,lead)+Math.sqrt(2*3.5*Math.max(0,gap-safe)));
+}

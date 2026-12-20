@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {center} from '../core/roadplay.js';
 import {junctionAt,branchOpen} from '../core/junctions.js';
+import {shortcutCenters} from '../core/urban46.js';
 import {roundDistance,ROUND_R} from '../core/roundabout.js';
 // World-space paint follows the same curved centerline as collision and traffic.
 export function paintGeometry(snap,kind='white',span=360){
@@ -18,6 +19,12 @@ export function paintGeometry(snap,kind='white',span=360){
    if(!branchOpen(z,-1,2)&&roundDistance(z,-29)>ROUND_R+3){for(const x of [-32.85,-25.15])quad(x-.045,x+.045,z,z+3,0,.061);if(Math.floor(z/3)%3===0)quad(-29.055,-28.945,z,z+3,0,.061);}
   }
   for(let j=junctionAt(lo).z;j<=hi+10;j+=180){
+   // Cross-road edge lines, broken center lane and yield lines.
+   for(const [a,b] of [[-25,-9.2],...(junctionAt(j).four?[[9.2,29]]:[])]){
+     for(const k of [-5.65,5.65])quad(a,b,j+k-.055,j+k+.055,0,.058);
+     for(let x=a+.4;x+1.6<b;x+=3.2)quad(x,x+1.6,j-.055,j+.055,0,.058);
+     const stop=a<0?-9.7:9.7;quad(stop-.15,stop+.15,j+(a<0?-5.3:.3),j+(a<0?-.3:5.3),0,.058);
+   }
    for(const dir of [-1,1]){
     const left=dir<0?-8.9:.45,right=dir<0?-.45:8.9, line=j-dir*9.35;
     quad(left,right,line-.16,line+.16);
@@ -29,6 +36,7 @@ export function paintGeometry(snap,kind='white',span=360){
  }else if(kind==='yellow'){
   for(let z=Math.ceil(lo/3)*3;z<hi;z+=3)if(Math.abs(z-junctionAt(z).z)>8)for(const x of [-.46,.46])quad(x-.045,x+.045,z,z+3);
  }else{
+  for(const j of shortcutCenters(lo,hi))for(let x=-24;x<-10;x+=2.6){const z=j+Math.sin(x)*1.65;quad(x-.45,x+.55,z-.15,z+.22,0,.225);}
   // Dark repaired asphalt sections, flush with surface, deterministic by world index.
   for(let z=Math.ceil(lo/17)*17;z<hi;z+=17){if(Math.abs(z-junctionAt(z).z)<13)continue;const x=[-5.1,-2.2,4.8,7.0][Math.abs(Math.round(z/17))%4];quad(x-.34,x+.42,z-.7,z+1.1,0,.039);}
  }
@@ -38,4 +46,12 @@ export class RoadDetail50{
  constructor(scene){this.root=new THREE.Group();this.root.name='road-detail50';scene.add(this.root);this.layers=['white','yellow','patch'].map((k,i)=>{const m=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshStandardMaterial({color:[0xe4e3d8,0xe5be46,0x424545][i],roughness:.94,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1}));this.root.add(m);return {k,m};});this.snap=null;}
  update(z){const s=Math.round(z/24)*24;if(s===this.snap)return;this.snap=s;const x=center(s);this.root.position.set(x,0,s);for(const {k,m} of this.layers){m.geometry.dispose();m.geometry=paintGeometry({z:s,x},k);}}
  dispose(){for(const {m} of this.layers){m.geometry.dispose();m.material.dispose();}this.root.removeFromParent();}
+}
+
+// Cross-road mesh follows the same center curve used by navigation, instead of a flat
+// transverse plane that drifts away from collision geometry on sharp bends.
+export function junctionSurface55(j,four){
+ const pts=[],ix=[],lo=-33,hi=four?29:0;
+ for(let i=0;i<=12;i++){const z=j-6+i;const x=center(z)-center(j);pts.push(x+lo,0,z-j,x+hi,0,z-j);if(i<12){const k=2*i;ix.push(k,k+2,k+1,k+1,k+2,k+3);}}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));g.setIndex(ix);g.computeVertexNormals();return g;
 }
