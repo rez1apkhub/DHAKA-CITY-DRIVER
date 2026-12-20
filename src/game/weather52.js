@@ -1,0 +1,63 @@
+// Bounded visual weather effects; shared between chase, driver and mirror cameras.
+import * as THREE from 'three';
+import {center} from '../core/roadplay.js';
+import {branchOpen} from '../core/junctions.js';
+import {canvasTex} from './textures.js';
+
+export function weatherVisual52(prev,weather,dt){
+ const kind=weather?.name||'Clear',rain=weather?.rain?1:0,cloud=rain?.94:kind==='Cloudy'?.76:kind==='Fog'?.68:.25;
+ const fog=weather?.visibility??240,k=Math.min(1,Math.max(0,dt)*.55),a=Math.min(1,Math.max(0,dt)*(rain?.55:.075));
+ const mix=(x,y,t)=>x+(y-x)*t;
+ return {rain:mix(prev.rain,rain,k),wet:mix(prev.wet,rain,a),cloud:mix(prev.cloud,cloud,k),visibility:mix(prev.visibility,fog,k)};
+}
+export function sunVector52(t){
+ const a=(t-.25)*Math.PI*2;
+ return new THREE.Vector3(Math.cos(a)*.8,Math.max(.24,Math.sin(a)),.30).normalize();
+}
+function hash(n){const a=Math.sin(n*127.1+311.7)*43758.5453;return a-Math.floor(a);}
+export class Atmosphere52{
+ constructor(scene,quality='medium'){
+  this.scene=scene;this.state={rain:0,wet:0,cloud:.25,visibility:240};this.clock=0;
+  this.count={low:160,medium:320,high:560,ultra:760}[quality]??320;
+  const geo=new THREE.BufferGeometry();this.positions=new Float32Array(this.count*6);
+  geo.setAttribute('position',new THREE.BufferAttribute(this.positions,3).setUsage(THREE.DynamicDrawUsage));
+  this.rain=new THREE.LineSegments(geo,new THREE.LineBasicMaterial({color:0xc6deed,transparent:true,opacity:0,depthWrite:false}));
+  this.rain.frustumCulled=false;this.rain.name='rain-streaks52';scene.add(this.rain);
+  // Road and footpath light pools, one instanced draw. Not realtime reflections or point lights.
+  const tex=canvasTex('lamp-pool52',128,128,(c,w,h)=>{
+   const gr=c.createRadialGradient(w/2,h/2,0,w/2,h/2,w/2);gr.addColorStop(0,'rgba(255,211,134,.65)');gr.addColorStop(.42,'rgba(255,201,115,.27)');gr.addColorStop(1,'rgba(255,201,115,0)');c.fillStyle=gr;c.fillRect(0,0,w,h);
+  });
+  this.pools=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:tex,transparent:true,opacity:0,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,blending:THREE.AdditiveBlending}),24);
+  this.pools.name='streetlight-pools52';this.pools.frustumCulled=false;scene.add(this.pools);this.snap=null;
+ }
+ update(world,z,dt,weather){
+  this.state=weatherVisual52(this.state,weather,dt);this.clock+=dt;
+  const s=this.state,night=world.night||0;
+  // Weather softens daylight consistently with the sky, road and fog.
+  world.skyU.cloud.value=s.cloud;world.skyU.clock.value=this.clock;
+  world.sun.intensity=world.baseSun52*(1-s.cloud*.48);
+  world.hemi.intensity=world.baseHemi52*(1-s.rain*.17);
+  const mist=new THREE.Color(0xa6afb3).lerp(new THREE.Color(0x233046),night);
+  const fogBlend=Math.min(.65,(240-s.visibility)/240*.83);
+  this.scene.fog.color.copy(world.skyU.bot.value).lerp(mist,fogBlend);
+  this.scene.fog.near=Math.min(60,s.visibility*.30);this.scene.fog.far=s.visibility;
+  world.roadMat.roughness=.93-s.wet*.53;world.roadMat.metalness=.02+s.wet*.09;if(world.bypass){world.bypass.material.roughness=.95-s.wet*.46;world.bypass.material.metalness=.02+s.wet*.06;}
+  this.rain.material.opacity=s.rain*.64;this.rain.visible=s.rain>.015;
+  if(this.rain.visible){
+   const cx=center(z);this.rain.position.set(cx,0,z);
+   for(let i=0;i<this.count;i++){
+    const x=(hash(i*3+2)-.5)*64,y=((hash(i*3+3)*25-this.clock*18)%25+25)%25;
+    const dz=(hash(i*3+4)-.76)*125;
+    const k=i*6;this.positions[k]=x;this.positions[k+1]=y;this.positions[k+2]=dz;this.positions[k+3]=x+.11;this.positions[k+4]=y+.62;this.positions[k+5]=dz-.10;
+   }this.rain.geometry.attributes.position.needsUpdate=true;
+  }
+  const snap=Math.floor(z/30)*30;this.pools.material.opacity=night*(.55+s.wet*.3);this.pools.visible=night>.08;
+  if(snap!==this.snap){
+   this.snap=snap;const d=new THREE.Object3D();
+   for(let i=0;i<24;i++){const p=snap+60-Math.floor(i/2)*30-10,side=i%2?1:-1;
+    d.position.set(center(p)+side*7.7,.065,p);d.rotation.x=-Math.PI/2;d.scale.set(branchOpen(p,side,2)?0:7,12,1);d.updateMatrix();this.pools.setMatrixAt(i,d.matrix);
+   }this.pools.instanceMatrix.needsUpdate=true;
+  }
+ }
+ dispose(){this.rain.geometry.dispose();this.rain.material.dispose();this.pools.geometry.dispose();this.pools.material.dispose();this.pools.dispose();this.rain.removeFromParent();this.pools.removeFromParent();}
+}

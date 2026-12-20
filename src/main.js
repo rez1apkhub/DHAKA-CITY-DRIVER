@@ -1,3 +1,4 @@
+import {ResolutionGovernor} from './core/traffic49.js';
 import {graphicsProfile} from './core/driving44.js';
 import {buyVehicle,vehicleTier} from './core/career41.js';
 import {reputationAfter} from './core/ridePhysics.js';
@@ -27,7 +28,8 @@ let renderer = null;
 try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); }
 catch (e) { $('boot').innerHTML = '<p>Sorry — WebGL is not available on this device/browser, so the 3D game cannot start.</p>'; throw e; }
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.12; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-const pr = () => Math.min(devicePixelRatio || 1, graphicsProfile(data.settings.quality).pixelRatio);
+const governor=new ResolutionGovernor();
+const pr = () => Math.min(devicePixelRatio || 1, graphicsProfile(data.settings.quality).pixelRatio)*governor.scale;
 function resize() {
   renderer.shadowMap.enabled=!!graphicsProfile(data.settings.quality).shadow; renderer.setPixelRatio(pr()); renderer.setSize(innerWidth, innerHeight, false);
   const a = engine.active; if (!a) return;
@@ -35,13 +37,23 @@ function resize() {
 }
 const engine = { active: null, idle: false };
 let last = performance.now();
-let lastRender = 0;
+let lastRender = 0, nextRender=0, shadowT=-Infinity, renderActive=null, renderInterval=0;
 function applyControls(){hudEl.dataset.size=data.settings.controlSize;hudEl.dataset.layout=data.settings.controlLayout;}
 function loop(now) {
   requestAnimationFrame(loop);
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
   const a = engine.active; if (!a || engine.idle || document.hidden) return;
-  a.update(dt); const interval=1000/(data.settings.frameLimit==='30'?30:60); if(now-lastRender>=interval-1){lastRender=now;a.renderMirrors?.(renderer,now);renderer.render(a.scene,a.camera);}
+  a.update(dt);const interval=1000/(data.settings.frameLimit==='30'?30:60);
+  if(renderActive!==a||renderInterval!==interval||now-nextRender>250){renderActive=a;renderInterval=interval;nextRender=now;lastRender=0;shadowT=-Infinity;}
+  if(now+.7<nextRender)return;
+  nextRender+=interval; if(nextRender<now-interval)nextRender=now+interval;
+  const frameMs=now-lastRender;
+  if(lastRender&&frameMs<250&&governor.sample(frameMs,interval)){renderer.setPixelRatio(pr());renderer.setSize(innerWidth,innerHeight,false);}
+  lastRender=now;
+  // Keep shadows cached between updates; mirror passes never redraw the shadow atlas.
+  renderer.shadowMap.autoUpdate=false;a.renderMirrors?.(renderer,now);
+  if(renderer.shadowMap.enabled&&now-shadowT>=75){renderer.shadowMap.needsUpdate=true;shadowT=now;}
+  renderer.render(a.scene,a.camera);
 }
 addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 150));
 
@@ -64,11 +76,11 @@ const app = {
     setTimeout(() => t.remove(), 2600); while ($('toasts').children.length > 3) $('toasts').firstChild.remove();
   },
   /* --- shared launch/teardown --- */
-  clearGame() { if (this.game) { if (this.mode === "drive") { data.condition = this.game.condition; data.battery=this.game.battery; store.save(); } this.game.dispose(); this.game = null; } },
+  clearGame() { if (this.game) { if (this.mode === "drive") { this.game.cancelCharge?.(); data.condition = this.game.condition; data.battery=this.game.battery; store.save(); } this.game.dispose(); this.game = null; } },
   launch(cfg) {
     if (data.battery <= 10 && cfg.kind!=='free' || data.battery <= 0) { this.toast('Battery too low — recharge in the Garage', 'bad'); return this.go('garage', { tab: 'charge' }); }
     this.clearGame(); this.lastCfg = cfg; this.mode = 'drive'; uiEl.innerHTML = ''; uiEl.classList.add('hidden'); engine.idle = false;
-    const cb = { onTheft: loss=>store.spend(loss,'Roadside incident'), onCharge: cost=>store.spend(cost,"Roadside charging"), onEnergy: (battery)=>{data.battery=battery;store.save();}, onCollisionFine: (fine)=>store.collisionFine(fine), onPedestrianHit: (speed) => store.accident(speed), onUnsafeDriving: () => store.unsafe(), onRedLight: () => store.redLight(), onDamage: (condition) => {data.condition=condition;store.save();}, toast: (m, k) => this.toast(m, k), onPause: () => this.pause(), onFinish: (r) => this.finishRide(r), onFail: (reason, part) => this.failRide(reason, part), onFarePaid: (amount, destination,sat,collisions,violations,placeId,km,payment) => { if (amount > 0) { store.earn(amount, `Roadside passenger: ${destination} (fare ৳${payment?.fare??amount}, tip ৳${payment?.tip??0})`); data.stats.rides++; data.stats.km+=km; if(placeId&&!data.stats.places.includes(placeId))data.stats.places.push(placeId); if(!collisions&&!violations&&sat>=90)data.stats.perfect++; store.safeRide(collisions,violations,sat); store.checkAchievements(); data.stats.reputation=reputationAfter(data.stats.reputation,sat,collisions); store.save(); audio.coin(); this.toast(`যাত্রা সম্পন্ন! +৳${amount}`, 'good'); } } };
+    const cb = { onTheft: loss=>store.spend(loss,'Roadside incident'), onCharge: cost=>store.spend(cost,"Roadside charging"), onChargeRefund: n=>{data.wallet+=n;store.logTx(n,"Unused charging credit refund");store.save();}, onEnergy: (battery)=>{data.battery=battery;store.save();}, onCollisionFine: (fine)=>store.collisionFine(fine), onPedestrianHit: (speed) => store.accident(speed), onUnsafeDriving: () => store.unsafe(), onRedLight: () => store.redLight(), onDamage: (condition) => {data.condition=condition;store.save();}, toast: (m, k) => this.toast(m, k), onPause: () => this.pause(), onFinish: (r) => this.finishRide(r), onFail: (reason, part) => this.failRide(reason, part), onFarePaid: (amount, destination,sat,collisions,violations,placeId,km,payment) => { if (amount > 0) { store.earn(amount, `Roadside passenger: ${destination} (fare ৳${payment?.fare??amount}, tip ৳${payment?.tip??0})`); data.stats.rides++; data.stats.km+=km; if(placeId&&!data.stats.places.includes(placeId))data.stats.places.push(placeId); if(!collisions&&!violations&&sat>=90)data.stats.perfect++; store.safeRide(collisions,violations,sat); store.checkAchievements(); data.stats.reputation=reputationAfter(data.stats.reputation,sat,collisions); store.save(); audio.coin(); this.toast(`যাত্রা সম্পন্ন! +৳${amount}`, 'good'); } } };
     try {
       const nextGame = new DriveGame(data, cfg, cb, hudEl);
       this.screen = "game"; this.game = nextGame; engine.active = nextGame; resize();
@@ -212,7 +224,7 @@ audio.setEnabled(data.settings.sound); audio.setVolume(data.settings.volume); au
 
 applyControls();
 document.addEventListener('nativepause',()=>{releaseAll();if(app.game && app.screen==='game')app.pause();store.save();});
-document.addEventListener('visibilitychange',()=>{if(document.hidden){audio.music(false);releaseAll();if(app.game && app.screen==='game')app.pause();store.save();}else{audio.music(true);audio.init();}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(app.mode==='drive'&&app.game){data.battery=app.game.battery;data.condition=app.game.condition;}audio.music(false);releaseAll();if(app.game && app.screen==='game')app.pause();store.save();}else{audio.music(true);audio.init();}});
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();releaseAll();if(app.game && app.screen==='game')app.pause();app.toast('Graphics context lost. Reload if the display does not recover.','bad');});
 canvas.addEventListener('webglcontextrestored',()=>resize());
 app.go('menu'); resize(); requestAnimationFrame(loop);
@@ -221,3 +233,5 @@ if (import.meta.env.PROD && location.hostname!=='appassets.androidplatform.net' 
 window.__dhaka = app; // handy for debugging in the browser console
 
 audio.setMusicEnabled(data.settings.music);audio.setMusicVolume(data.settings.musicVolume);audio.music(true);audio.init();
+
+addEventListener('pagehide',()=>{if(app.mode==='drive'&&app.game){app.game.cancelCharge?.();data.battery=app.game.battery;data.condition=app.game.condition;store.save();}});

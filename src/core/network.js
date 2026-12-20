@@ -2,14 +2,14 @@ import {shortcutAt,shortcutCenters, isShortcutConnector} from './urban46.js';
 import {roundDistance,roundRoad,ISLAND_R,bypassLane} from './roundabout.js';
 import {center} from './roadplay.js';
 export const bypassOffset=-29;
-export function networkRoute(p,target,cost=()=>0){
- const start={x:p.x,z:p.z}, end={x:-6.5,z:target};
+export function networkRoute(p,target,cost=()=>0,endX=-6.5){
+ const start={x:p.x,z:p.z}, end={x:endX,z:target};
  const lo=Math.floor((Math.min(p.z,target)+120)/180)-1, hi=Math.ceil((Math.max(p.z,target)+120)/180)+1;
  const zs=[...new Set([p.z,target,...shortcutCenters(lo*180-120,hi*180-120),...Array.from({length:hi-lo+1},(_,i)=>(lo+i)*180-120)])].sort((a,b)=>a-b);
  const nodes=zs.flatMap(z=>[{x:-6.5,z},{x:bypassOffset,z}]); nodes.push(start,end); const s=nodes.length-2,t=s+1;
  const edges=nodes.map(()=>[]); const link=(a,b)=>{const w=Math.hypot(nodes[a].x-nodes[b].x,nodes[a].z-nodes[b].z);edges[a].push([b,w+cost(nodes[a],nodes[b])]);edges[b].push([a,w+cost(nodes[b],nodes[a])]);};
  zs.forEach((z,i)=>{if(i) {link(i*2,i*2-2);link(i*2+1,i*2-1);}if(Math.abs((z+120)/180-Math.round((z+120)/180))<1e-6||isShortcutConnector(z))link(i*2,i*2+1);});
- link(s,zs.indexOf(p.z)*2+(p.x<-18?1:0));link(t,zs.indexOf(target)*2);
+ const si=zs.indexOf(p.z)*2;link(s,si+(p.x<-18?1:0));if(p.x<-8.05&&p.x>-25&& (isShortcutConnector(p.z)||Math.abs(p.z-(Math.round((p.z+120)/180)*180-120))<=6))link(s,si+(p.x<-18?0:1));link(t,zs.indexOf(target)*2);
  const d=nodes.map(()=>Infinity),prev=[],seen=new Set();d[s]=0;
  while(seen.size<nodes.length){let u=-1;for(let i=0;i<nodes.length;i++)if(!seen.has(i)&&(u<0||d[i]<d[u]))u=i;if(u<0||!Number.isFinite(d[u])||u===t)break;seen.add(u);for(const [v,w] of edges[u])if(d[u]+w<d[v]){d[v]=d[u]+w;prev[v]=u;}}
  const path=[];for(let u=t;u!==undefined;u=prev[u]){path.unshift(nodes[u]);if(u===s)break;}return {path,distance:path.slice(1).reduce((sum,v,i)=>sum+Math.hypot(v.x-path[i].x,v.z-path[i].z),0),cost:d[t]};

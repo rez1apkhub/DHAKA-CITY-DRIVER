@@ -31,7 +31,7 @@ function leafTexture(flower=false){return canvasTex('leaf44'+flower,256,256,(c,w
  });}
 export function avenueTree(type='banyan',detail=1){
  const g=new THREE.Group();g.name=type+'-tree44';const bark=mat(0x655546),isPalm=type==='palm',flower=type==='krishnachura';
- const trunk=new THREE.Mesh(new THREE.CylinderGeometry(isPalm?.12:.16,isPalm?.24:.4,isPalm?7:4,12),bark);trunk.position.y=isPalm?3.5:2;g.add(trunk);
+ const trunk=new THREE.Mesh(new THREE.CylinderGeometry(isPalm?.12:.16,isPalm?.24:.4,isPalm?7:4,12),bark);trunk.position.y=isPalm?3.5:2;trunk.castShadow=detail>=2;g.add(trunk);
  const end=(x,y,z,base)=>{const a=new THREE.Vector3(x,y,z),b=new THREE.Vector3(...base),v=a.clone().sub(b);const m=new THREE.Mesh(new THREE.CylinderGeometry(.045,.10,v.length(),8),bark);m.position.copy(a.add(b).multiplyScalar(.5));m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),v.normalize());g.add(m);};
  const material=new THREE.MeshStandardMaterial({map:leafTexture(flower),side:THREE.DoubleSide,alphaTest:.44,roughness:1,color:0xffffff});
  const n=detail===0?18:detail===3?60:38;const leaves=new THREE.InstancedMesh(leafGeo,material,n),d=new THREE.Object3D();
@@ -41,7 +41,7 @@ export function avenueTree(type='banyan',detail=1){
   d.scale.set(isPalm?3.5:2.2,isPalm?.85:2.1,1);d.updateMatrix();leaves.setMatrixAt(i,d.matrix);}
  for(let i=0;i<5;i++){const a=i*1.256;end(Math.sin(a)*(isPalm?2.2:1.7),isPalm?6.9:4,Math.cos(a)*(isPalm?2.2:1.7),[0,isPalm?6.5:2.6,0]);}
  if(type==='banyan')for(let i=0;i<5;i++){const a=i*1.3;end(Math.cos(a)*1.3,.15,Math.sin(a)*1.3,[Math.cos(a)*1.6,3.8,Math.sin(a)*1.6]);}
- leaves.computeBoundingSphere();g.add(leaves);return g;
+ leaves.computeBoundingSphere();leaves.castShadow=detail>=2;g.add(leaves);return g;
 }
 // Small building between the left sidewalk and bypass, outside the drivable corridor.
 export function narrowFrontage(variant,roofMat,facadeMat){

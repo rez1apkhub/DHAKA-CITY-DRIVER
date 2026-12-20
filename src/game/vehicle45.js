@@ -20,7 +20,7 @@ function plate(g,z,y,width,front=false){
  const p=part(g,plateGeo,plates[n],0,y,z,width,width*.36,1);if(front)p.rotation.y=Math.PI;
 }
 export function vehicleDetail45(g,kind,k){
- const rear=kind==='cng'?.94:kind==='truck'?3.8:k.l/2,front=kind==='cng'?-1.04:kind==='truck'?-3.72:-k.l/2;g.userData.visual45=kind;
+ const rear=kind==='cng'?1.08:kind==='truck'?3.8:k.l/2,front=kind==='cng'?-1.04:kind==='truck'?-3.72:-k.l/2;g.userData.visual45=kind;
  if(['bus','truck','car','cng','ambulance'].includes(kind)){
   const y=kind==='bus'?.98:kind==='truck'?.88:kind==='car'?.75:kind==='ambulance'?.9:.76;
   const tail=[],amber=[];
@@ -69,11 +69,10 @@ export function vehicleDetail45(g,kind,k){
   }
  }
  if(kind==='cng'){
-  box(g,reflectiveGlass(),0,1.43,-.85,1.07,.59,.044);
-  const w=box(g,black,-.19,1.34,-.879,.023,.40,.024);w.rotation.z=.37;
+  const w=box(g,black,-.19,1.34,-.879,.023,.40,.024);w.rotation.z=.37;w.rotation.x=.29;
   for(const s of [-1,1]){box(g,metal,s*.70,.85,.06,.035,.05,1.69);box(g,black,s*.72,1.31,-.68,.15,.14,.15);}
-  box(g,material(0x20392d),0,1.37,.923,1.03,.39,.035);
-  for(let i=0;i<6;i++)box(g,metal,-.42+i*.168,1.37,.95,.022,.39,.025);
+  box(g,material(0x20392d),0,1.37,1.085,1.03,.39,.035);
+  for(let i=0;i<6;i++)box(g,metal,-.42+i*.168,1.37,1.11,.022,.39,.025);
  }
  if(kind==='bike'||kind==='bicycle'){
   const fork=box(g,metal,0,.59,-.61,.06,.64,.055);fork.rotation.x=.2;

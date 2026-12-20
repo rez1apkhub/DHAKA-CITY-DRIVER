@@ -13,7 +13,7 @@ export function canvasTex(key, w, h, draw, opts = {}) {
 const rnd = (a, b) => a + Math.random() * (b - a);
 
 /** Asphalt road, 18 m wide x 24 m long per tile. Lanes: 6 x 3 m, double yellow median line. */
-export const roadTex = () => canvasTex('road', 1024, 1024, (g, w, h) => {
+export const roadTex = (markings=true) => canvasTex(markings?'road':'road50-clean', 1024, 1024, (g, w, h) => {
   g.fillStyle='#595b5b';g.fillRect(0,0,w,h);
   let state=44;const r=()=>((state=Math.imul(state,1664525)+1013904223|0)>>>0)/4294967296;
   for(let i=0;i<42000;i++){const v=48+Math.floor(r()*90);g.fillStyle='rgba('+v+','+v+','+v+',.38)';g.fillRect(r()*w,r()*h,1+r()*3,1+r()*3);}
@@ -22,6 +22,7 @@ export const roadTex = () => canvasTex('road', 1024, 1024, (g, w, h) => {
     g.strokeStyle='#25272938';g.lineWidth=2;g.stroke();}
   for(let i=0;i<65;i++){let x=r()*w,y=r()*h;g.strokeStyle='#22282b60';g.lineWidth=.8+r()*1.5;g.beginPath();g.moveTo(x,y);for(let j=0;j<5;j++){x+=(r()-.5)*16;y+=3+r()*11;g.lineTo(x,y);}g.stroke();}
   for(const x of [w*.19,w*.36,w*.64,w*.81]){const gr=g.createLinearGradient(x-22,0,x+22,0);gr.addColorStop(0,'#19191900');gr.addColorStop(.5,'#1d1d1d25');gr.addColorStop(1,'#19191900');g.fillStyle=gr;g.fillRect(x-22,0,44,h);}
+  if(!markings)return;
   const X = (m) => ((m + 9) / 18) * w;
   g.fillStyle = '#dcded9';
   g.fillRect(X(-8.9), 0, 6, h); g.fillRect(X(8.9) - 6, 0, 6, h);

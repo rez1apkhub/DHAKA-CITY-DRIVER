@@ -1,3 +1,4 @@
+import {batchStaticChildren} from './batching50.js';
 import {reflectiveGlass} from './visual44.js';
 import {junctionAt} from '../core/junctions.js';
 import { districtContains } from '../core/shyamoliDistrict.js';
@@ -53,6 +54,7 @@ export class City3D {
       for(const side of [-1,1]){this.box(car,side*.93,9.7,z-5.85,.25,.17,.055,0xffe6b5);for(const dz of [-3.5,3.1]){this.box(car,side*1.43,10.4,dz,.035,1.65,.08,0x8d9da1);this.box(car,side*1.43,10.4,dz+.85,.035,1.65,.06,0x8d9da1);}}
       for(const dz of [-3.5,3.5])this.box(car,0,9.17,dz,2.25,.25,1.2,0x323b40);
     }
+    for(const g of [...this.sections,...this.stations,...this.cars])batchStaticChildren(g);
     this.puddles=[];
     const count=quality==='low'?8:18;
     const pg=new THREE.CircleGeometry(1,20); const pm=new THREE.MeshStandardMaterial({color:0x627d8c,roughness:.19,metalness:.25,transparent:true,opacity:.55,depthWrite:false});
@@ -61,7 +63,7 @@ export class City3D {
   box(g,x,y,z,w,h,d,color){if(!this.mats.has(color))this.mats.set(color,new THREE.MeshStandardMaterial({color,roughness:.78}));const m=new THREE.Mesh(this.geo,this.mats.get(color));m.position.set(x,y,z);m.scale.set(w,h,d);g.add(m);return m;}
   update(z,dt,rain,district=null){
     this.time+=dt;const snap=Math.round(z/12)*12;
-    this.sections.forEach((g,i)=>{const p=snap+84-i*12;const pose=trackPose(this.center,p,12);g.position.set(pose.x,0,p);g.rotation.y=pose.yaw;g.scale.z=pose.length/12+.025;g.visible=!districtContains(district,p,7);});
+    if(this.sectionSnap!==snap||this.lastDistrict!==district){this.sectionSnap=snap;this.lastDistrict=district;this.sections.forEach((g,i)=>{const p=snap+84-i*12;const pose=trackPose(this.center,p,12);g.position.set(pose.x,0,p);g.rotation.y=pose.yaw;g.scale.z=pose.length/12+.025;g.visible=!districtContains(district,p,7);});}
     // Absolute world motion; recycle only outside the visible corridor.
     if(this.trainZ===undefined)this.trainZ=z+105;
     this.trainZ-=dt*13;
@@ -70,7 +72,8 @@ export class City3D {
     this.cars.forEach((car,i)=>{const p=this.trainZ+i*12;const pose=trackPose(this.center,p,12);car.position.set(pose.x,0,p);car.rotation.y=pose.yaw;});
     this.train.visible=this.trainZ>snap-150&&this.trainZ+24<snap+78&&!this.cars.some((_,i)=>districtContains(district,this.trainZ+i*12,14));
     this.stations.forEach((g,i)=>{const p=Math.round((z+30)/240)*240-30+(i-1)*240;const pose=trackPose(this.center,p,24);g.position.set(pose.x,0,p);g.rotation.y=pose.yaw;g.visible=Math.abs(p-z)<145&&!districtContains(district,p,22)&&Math.abs(p-junctionAt(p).z)>25;});
-    this.puddles.forEach((m,i)=>{const p=snap+25-i*9;m.position.set(this.center(p)+(i%2?1:-1)*(7.2+(i%3)*.25),.035,p);m.visible=!!rain;});
+    const wet=Number(rain)||0,base=Math.floor(z/9)-Math.floor(this.puddles.length*.7);
+    this.puddles.forEach((m,i)=>{const n=base+((i-base%this.puddles.length+this.puddles.length)%this.puddles.length),p=n*9;const v=((n%6)+6)%6;m.position.set(this.center(p)+(n%2===0?1:-1)*(7.2+(v%3)*.25),.035,p);m.visible=wet>.12&&Math.abs(p-junctionAt(p).z)>10;m.material.opacity=wet*.48;});
   }
   dispose(){const geometries=new Set(),materials=new Set();this.root.traverse(o=>{if(o.geometry)geometries.add(o.geometry);if(o.material)materials.add(o.material);});geometries.forEach(g=>g.dispose());materials.forEach(m=>{if(!m.map)m.dispose();});this.root.removeFromParent();}
 }

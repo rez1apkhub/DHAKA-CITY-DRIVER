@@ -1,6 +1,6 @@
 // Same-direction main-road lane changes; curb lane remains reserved for pickups.
 export function laneClear(e,x,actors,player){
- return [...actors, {...player,w:1.3,l:2.6}].every(o=>{
+ return [...actors, {...player,w:player.width||1.3,l:player.length||2.6}].every(o=>{
   if(o===e || (o.type==='obs'&&!o.solid))return true;
   const lateral=Math.abs(o.x-x), d=(o.z-e.z)*e.dir;
   const buffer=(e.l+(o.l||.6))/2+(d>=0?Math.max(5,e.speed*1.5):Math.max(6,(o.speed||0)*1.5));
