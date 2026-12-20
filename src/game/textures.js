@@ -59,10 +59,10 @@ export const flagTex = () => canvasTex('flag', 128, 80, (g, w, h) => {
 /** Window facade, colour index decides the wall tint; the matching emissive map lights random windows at night. */
 const WALLS = ['#c9b79c', '#b8c4cf', '#d8a47f', '#9fb59a', '#cfc8bd', '#b39ca0'];
 export const facadeTex = (i) => canvasTex('fac' + i, 512, 512, (g, w, h) => {
-  const walls = ['#b9ad98', '#a99e8b', '#c5b9a4', '#8f9692', '#b7a28e', '#9daba8','#a66d58','#b7d2c1','#d9c9ad','#49717f'];
+  const walls = ['#e4dfd0', '#b9c6d2', '#b7764e', '#aab59d', '#d2ae92', '#a6a4b7','#a34c35','#b7d2c1','#d9c9ad','#49717f'];
   const wall = walls[i % walls.length];
   g.fillStyle = wall; g.fillRect(0, 0, w, h);
-  if(i===6){for(let y=0;y<h;y+=17)for(let x=-20;x<w;x+=40){g.strokeStyle='#c1a394';g.strokeRect(x+(y%34?20:0),y,39,16);}}
+  if(i===6||i===2){for(let y=0;y<h;y+=17)for(let x=-20;x<w;x+=40){const xx=x+(y%34?20:0);g.fillStyle=(x+y)%3?'#6e2c1d20':'#f5a17a32';g.fillRect(xx+1,y+1,38,15);g.strokeStyle='#d2b5a2';g.strokeRect(xx,y,39,16);}}
   if(i===9){for(let y=0;y<h;y+=64)for(let x=0;x<w;x+=64){g.fillStyle=(x+y)%128?'#3e6377':'#537b8d';g.fillRect(x+2,y+2,60,60);}return;}
   // Weathered plaster/concrete grain and subtle vertical staining.
   for (let n = 0; n < 9500; n++) {

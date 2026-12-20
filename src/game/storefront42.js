@@ -80,9 +80,10 @@ export function drawStorefront(c,type){
  c.fillStyle='#f3ffff15';c.beginPath();c.moveTo(0,30);c.lineTo(W*.17,0);c.lineTo(W*.7,H);c.lineTo(W*.55,H);c.closePath();c.fill();
 }
 export function drawUpper(c,style){
- const palette=style==='glass'?['#28404e','#adc6cb','#263d4c']:style==='brick'?['#a18c79','#dbd0c2','#4c625f']:['#bcb6a7','#e8ddca','#4b6571'];
+ const palettes={glass:['#28404e','#adc6cb','#263d4c'],brick:['#93462e','#b9694f','#41545e'],redbrick:['#773b2d','#bd7358','#344a56'],cream:['#c0a788','#f0debd','#4b6571'],sage:['#7b9484','#c0c9a5','#435960'],blue:['#738d9f','#c4d8df','#314f60'],white:['#a5a9a5','#eeeae2','#475c64'],render:['#bcb6a7','#e8ddca','#4b6571']};
+ const palette=palettes[style]||palettes.render;
  rect(c,gradient(c,0,0,0,H,palette[1],palette[0]),0,0,W,H);
- if(style==='brick'){for(let y=0;y<H;y+=24){rect(c,'#60554844',0,y,W,2);for(let x=-40;x<W;x+=80)rect(c,'#60554844',x+(y%48?40:0),y,2,24);}}
+ if(style==='brick'||style==='redbrick'){for(let y=0;y<H;y+=24){rect(c,'#d7b49c',0,y,W,2);for(let x=-40;x<W;x+=80){rect(c,'#d7b49c',x+(y%48?40:0),y,2,24);rect(c,(x+y)%3?'#753e2d22':'#edb38b25',x+(y%48?40:0)+2,y+2,77,21);}}}
  const bays=style==='glass'?5:3;
  for(let i=0;i<bays;i++){const x=i*W/bays+12,w=W/bays-24,y=style==='glass'?22:45,h=style==='glass'?H-44:246;rect(c,'#272f34',x-4,y-4,w+8,h+8);rect(c,gradient(c,x,y,x+w,y+h,'#a6c7d2',palette[2]),x,y,w,h);
  rect(c,'#f1f7ed3a',x+w*.13,y+8,w*.12,h-16);rect(c,'#c3d1d3',x+w*.49,y,3,h);rect(c,'#c3d1d3',x,y+h*.64,w,3);

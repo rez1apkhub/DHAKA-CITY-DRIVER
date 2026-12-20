@@ -9,8 +9,8 @@ import {World} from '../src/game/world.js';
 import {deodarTree} from '../src/game/footpath43.js';
 const grad={addColorStop(){}},ctx=new Proxy({createLinearGradient:()=>grad,createRadialGradient:()=>grad,measureText:t=>({width:String(t).length*10}),getImageData:()=>({data:new Uint8ClampedArray(4)})},{get:(t,k)=>t[k]??(()=>{})});
 globalThis.document={createElement:()=>({getContext:()=>ctx})};
-test('eight storefront designs, safe lots outside both roads and reserved landmarks / branches',()=>{
- assert.equal(STREET_TYPES52.length,8);const layout=makeShyamoliLayout(0);
+test('eleven storefront designs, safe lots outside both roads and reserved landmarks / branches',()=>{
+ assert.equal(STREET_TYPES52.length,11);const layout=makeShyamoliLayout(0);
  for(let z=-500;z<=500;z+=7.5)for(const s of [-1,1]){
   const lot=lotPose52(z,s);
   for(const dz of [-4,0,4])for(const x of [lot.x-2.5,lot.x+2.5]){
@@ -52,4 +52,13 @@ test('real World integrates bounded rain, wet road, lamp pools, paving and landm
 test('deodar keeps recognizable tree form with instanced branch geometry and extra foliage at high',()=>{
  const low=deodarTree('low'),high=deodarTree('high');assert.equal(low.name,'debdaru-tree');assert.ok(high.children.length>low.children.length);
  assert.ok(high.children.some(o=>o.isInstancedMesh&&o.material.alphaTest>.3));
+});
+
+test('V58 food lots and fictional billboards have stable physical signage and far building shells',()=>{
+ const city=new Streetscape52(new THREE.Scene(),'low');city.update(0,null,null);
+ const kinds=city.restLots58().map(p=>p.kind);for(const kind of ['tea','hotel','paan','restaurant'])assert.ok(kinds.includes(kind),kind);
+ assert.ok(city.templates.some(g=>{let ad=false;g.traverse(o=>{if(o.name==='billboard58'||o.material?.map===city.panels.get('ad58-0')?.map)ad=true});return ad;}));
+ for(const g of city.farTemplates){assert.ok(g.getObjectByName('building-shell58'));assert.ok(g.children.some(o=>o.geometry===city.plane));}
+ for(const lot of city.lots.filter(l=>l.slot.visible)){assert.equal(lot.slot.rotation.x,0);assert.equal(lot.slot.rotation.z,0);assert.ok(lot.slot.rotation.y===0||lot.slot.rotation.y===Math.PI);}
+ city.dispose();
 });

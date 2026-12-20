@@ -1,3 +1,4 @@
+import {stamina58,restQuote58} from './streetLife.js';
 import {careerXP} from './career41.js';
 import {dailySafety,manualRepayment,chargeSignal} from './safetyCareer.js';
 import {medicalCharge,debtPayment,safeTrip} from './medical.js';
@@ -13,7 +14,7 @@ const defaults = () => ({
   name: 'Driver',
   wallet: 500,
   medical: { debt:0,total:0,count:0,streak:0,history:[], day:"",dayTrips:0,dayUnsafe:false,dayAward:false,trafficDebt:0,redLights:0 },
-  battery: 100, condition: 100,
+  battery: 100, condition: 100, driverEnergy:100,
   stats: { reputation: 75, rides: 0, earned: 0, collisions: 0, perfect: 0, km: 0, places: [] },
   upgrades: { motor: 0, battery: 0, speed: 0, brake: 0, suspension: 0, steering: 0, lighting: 0 },
   custom: { body: 'lime', seat: 'black', roof: 'green', acc: [] },
@@ -44,7 +45,7 @@ class Store {
     try { const raw = localStorage.getItem(KEY); if (raw) merge(this.data, JSON.parse(raw)); } catch (e) { console.warn('Save load failed', e); }
     if(this.data.custom.body==="blue"&&this.data.custom.seat==="orange"){this.data.custom.body="lime";this.data.custom.seat="black";for(const k of ["body:lime","seat:black"])if(!this.data.owned.includes(k))this.data.owned.push(k);}
     if(this.data.settings.cam==="side")this.data.settings.cam="driver";
-    this.listeners = [];
+    this.data.driverEnergy=stamina58(this.data.driverEnergy);this.listeners = [];
   }
   save() { try { localStorage.setItem(KEY, JSON.stringify(this.data)); } catch (e) { /* private mode: progress will not persist */ } this.listeners.forEach((f) => f(this.data)); }
   onChange(f) { this.listeners.push(f); }
@@ -66,6 +67,7 @@ class Store {
   collisionFine(fine){const amount=Math.max(0,Math.round(fine));const paid=Math.min(this.data.wallet,amount);this.data.wallet-=paid;this.data.medical.trafficDebt+=amount-paid;this.logTx(-paid,"Collision fine");this.save();return paid;}
   redLight(){const paid=chargeSignal(this.data);this.logTx(-paid,"Red light violation");this.save();return paid;}
   repayMedical(){const paid=manualRepayment(this.data);if(paid)this.logTx(-paid,"Manual medical repayment");this.save();return paid;}
+  buyRest58(id,kind,energy) { const q=restQuote58(id,energy,this.data.wallet,kind); if(!q)return false;this.data.wallet-=q.cost;this.data.driverEnergy=q.target;this.logTx(-q.cost,"Driver break: "+q.name);this.save();return q; }
   spend(n, reason) {
     if (this.data.wallet < n) return false;
     this.data.wallet -= n; this.logTx(-n, reason); this.save(); return true;
