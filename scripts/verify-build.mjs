@@ -6,3 +6,7 @@ const html=readFileSync(resolve(root,'index.html'),'utf8');
 for(const [,p] of html.matchAll(/(?:src|href)="(\.\/[^"#?]+)"/g)) if(!existsSync(resolve(root,p))) throw Error('Missing HTML asset '+p);
 if(!html.includes('./assets/')) throw Error('Expected relative bundled assets');
 console.log('Build asset verification passed');
+const precache=JSON.parse(readFileSync(resolve(root,'precache53.json'),'utf8'));
+for(const p of precache)if(!existsSync(resolve(root,p)))throw Error('Missing offline asset '+p);
+for(const [,p] of html.matchAll(/(?:src|href)="(\.\/[^"#?]+)"/g))if(!precache.includes(p))throw Error('HTML asset not precached '+p);
+console.log('Offline precache verified:',precache.length,'entries');

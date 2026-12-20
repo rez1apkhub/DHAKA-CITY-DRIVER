@@ -1,6 +1,41 @@
-const CACHE = 'dhaka-traffic-v48-radio-turbo';
-self.addEventListener('install', e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(['./','manifest.webmanifest','icons/icon-192.png','audio/night-drive.mp3','audio/dhoom-01.mp3','audio/dhoom-02.mp3','audio/dhoom-03.mp3','audio/dhoom-04.mp3','audio/dhoom-05.mp3'])));self.skipWaiting();});
-self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('dhaka-traffic-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
-self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET'||new URL(r.url).origin!==self.location.origin )return;
-if(r.headers.has('range')){if(!new URL(r.url).pathname.endsWith('.mp3'))return;e.respondWith((async()=>{const cache=await caches.open(CACHE),cached=await cache.match(r.url);if(!cached)return fetch(r);const bytes=await cached.arrayBuffer(),size=bytes.byteLength,m=/^bytes=(\d*)-(\d*)$/.exec(r.headers.get('range'));if(!m||(!m[1]&&!m[2]))return fetch(r);let start=m[1]?Number(m[1]):Math.max(0,size-Number(m[2])),end=m[1]&&m[2]?Math.min(size-1,Number(m[2])):size-1;if(start>=size||end<start)return new Response(null,{status:416,headers:{'Content-Range':'bytes */'+size}});return new Response(bytes.slice(start,end+1),{status:206,headers:{'Content-Type':'audio/mpeg','Accept-Ranges':'bytes','Content-Range':`bytes ${start}-${end}/${size}`,'Content-Length':String(end-start+1)}});})());return;}
-e.respondWith(fetch(r).then(res=>{if(res.ok){const copy=res.clone();e.waitUntil(caches.open(CACHE).then(c=>c.put(r,copy)).catch(()=>{}));}return res;}).catch(async()=>{const c=await caches.open(CACHE);return (await c.match(r))||(r.mode==='navigate'?await c.match('./'):null)||Response.error();}));});
+const scope=self.registration.scope;
+const prefix='dhaka-traffic:'+scope+':';
+const CACHE=prefix+'v53';
+self.addEventListener('install',e=>e.waitUntil((async()=>{
+ const r=await fetch(new URL('precache53.json',scope),{cache:'no-store'});
+ if(!r.ok)throw Error('Offline manifest unavailable');
+ const list=await r.json();
+ const c=await caches.open(CACHE);
+ await c.addAll(list.map(p=>new Request(new URL(p,scope),{cache:'reload'})));
+ await self.skipWaiting();
+})()));
+self.addEventListener('activate',e=>e.waitUntil((async()=>{
+ for(const k of await caches.keys())if(k.startsWith(prefix)&&k!==CACHE)await caches.delete(k);
+ await self.clients.claim();
+})()));
+self.addEventListener('fetch',e=>{
+ const r=e.request,u=new URL(r.url);
+ if(r.method!=='GET'||u.origin!==self.location.origin||!u.href.startsWith(scope))return;
+ if(r.headers.has('range')){
+  if(!u.pathname.endsWith('.mp3'))return;
+  e.respondWith((async()=>{
+   const c=await caches.open(CACHE),cached=await c.match(r.url);
+   if(!cached)return fetch(r);
+   const bytes=await cached.arrayBuffer(),size=bytes.byteLength,m=/^bytes=(\d*)-(\d*)$/.exec(r.headers.get('range'));
+   const invalid=()=>new Response(null,{status:416,headers:{'Content-Range':'bytes */'+size}});
+   if(!m||(!m[1]&&!m[2])||(!m[1]&&Number(m[2])===0))return invalid();
+   const start=m[1]?Number(m[1]):Math.max(0,size-Number(m[2]));
+   const end=m[1]&&m[2]?Math.min(size-1,Number(m[2])):size-1;
+   if(!Number.isSafeInteger(start)||start<0||start>=size||end<start)return invalid();
+   return new Response(bytes.slice(start,end+1),{status:206,headers:{'Content-Type':'audio/mpeg','Accept-Ranges':'bytes','Content-Range':`bytes ${start}-${end}/${size}`,'Content-Length':String(end-start+1)}});
+  })());return;
+ }
+ e.respondWith((async()=>{
+  const c=await caches.open(CACHE);
+  if(r.mode!=='navigate'){
+   const cached=await c.match(r);if(cached)return cached;
+  }
+  try{const res=await fetch(r);if(res.ok&&r.mode!=='navigate'&&res.type!=='opaque')await c.put(r,res.clone()).catch(()=>{});return res;}
+  catch{return (await c.match(r))||(r.mode==='navigate'?await c.match(new URL('./',scope).href):null)||Response.error();}
+ })());
+});

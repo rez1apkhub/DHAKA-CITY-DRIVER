@@ -236,3 +236,18 @@ Cumulative V46 with the five user-provided Dhoom soundtrack recordings, normaliz
 
 ## V48
 Original Night Drive background music restored; optional Dhoom radio, color-coded controls, hold-to-boost Turbo and enlarged chase/far instruments. See [V48 release notes](V48-RADIO-TURBO.md).
+
+## V49
+Responsive horn, pedestrian clearance, faster arcade driving, adaptive render resolution and richer traffic vehicles. See [V49 release notes](V49-TRAFFIC-RESPONSE.md).
+
+## V50
+Swept oriented contact, smooth torque and suspension, junction paint and crossing AI, adaptive traffic LOD, mesh batching and bounded vehicle recycling. See [V50 release notes](V50-PHYSICS-RENDERING.md).
+
+## V51
+Career-specific CNG and right-hand-drive private-car cockpits, animated hands, retained dual live mirrors, upgraded player/showroom rickshaw trim and exterior vehicle detailing. See [V51 release notes](V51-VEHICLE-COCKPITS.md).
+
+## V52
+World-anchored mixed-use storefronts, safer parcel layout, paved sidewalks, deodar foliage and gradual weather/wetness/daylight transitions. See [V52 release notes](V52-CITY-ATMOSPHERE.md).
+
+## V53 — Final release candidate
+Cumulative source, including V49–52. Swept pickup/drop-off contact, reserve-charge routing, unused charge refund, independent touch/keyboard holds, and offline build precaching. See [V53 release candidate](V53-RELEASE-CANDIDATE.md) for verification and deployment limitations.
