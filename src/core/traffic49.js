@@ -13,7 +13,12 @@ export function hornLane(e,actors,p,junctionDistance){
 }
 export function pedestrianPath(e,actors,p,dt,horn=false){
  const direction=Math.sign(e.vx)||1;
- const speed=Math.abs(e.vx)*(horn?1.85:1.25);
+ const movingSpeed=Math.abs(Number(e.vx)||0);
+ // A stationary pedestrian may retreat when honked at, but never enter
+ // the carriageway merely because a horn sounded from behind the curb.
+ const inRoad=Math.abs(e.x)<9.3;
+ const speed=(movingSpeed||(horn&&inRoad?1.1:0))*(horn?1.85:1.25);
+ if(!speed)return 0;
  const player={x:p.x,z:p.z,type:"veh",w:p.width||1.3,l:p.length||2.6,dir:-Math.sign(Math.cos(p.yaw||0)),speed:p.speed};
  const blocked=d=> {
   const next=e.x+d*Math.max(.65,speed*dt);
@@ -28,7 +33,6 @@ export function pedestrianPath(e,actors,p,dt,horn=false){
   }return false;
  };
  // Already in the road: finish crossing or retreat to a nearer safe curb.
- const inRoad=Math.abs(e.x)<9.3;
  if(horn&&!inRoad&&direction*e.x<0)return 0;
  if(horn&&inRoad){const near=e.x<0?-1:1;if(!blocked(near))return near*speed;if(!blocked(-near))return -near*speed;return 0;}
  if(!blocked(direction))return direction*speed;

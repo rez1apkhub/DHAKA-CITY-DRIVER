@@ -1,7 +1,28 @@
+// Replaces an incompatible historical test left in GitHub by upload-only releases.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync,existsSync} from 'node:fs';
+import {readFileSync} from 'node:fs';
+import * as retiredGame from '../src/game/policeGame.js';
+import * as retiredDuty from '../src/core/policeDuty.js';
+import {screens} from '../src/ui/screens.js';
 import {pedestrianPath} from '../src/core/traffic49.js';
-import {ACHIEVEMENTS} from '../src/data/missions.js';
-test('retired mode has no launch path or gameplay module',()=>{for(const file of ['src/main.js','src/ui/screens.js'])assert.doesNotMatch(readFileSync(file,'utf8'),/PoliceGame|startPolice|policeReport|data-go="police"/);assert.equal(existsSync('src/game/policeGame.js'),false);assert.ok(!ACHIEVEMENTS.some(a=>['officer','chief'].includes(a.id)));assert.ok(existsSync('src/game/traffic.js'));});
-test('stationary pedestrian yields on horn only when safe',()=>{const e={type:'ped',x:-2,z:-10,vx:0},p={x:0,z:0,yaw:0};assert.ok(pedestrianPath(e,[],p,.05,true)<0);assert.equal(pedestrianPath(e,[],p,.05,false),0);const blockers=[{type:'veh',x:-3,z:-10,w:2,l:4},{type:'veh',x:-1,z:-10,w:2,l:4}];assert.equal(pedestrianPath(e,blockers,p,.05,true),0);});
+import {Traffic} from '../src/game/traffic.js';
+const read=p=>readFileSync(new URL(p,import.meta.url),'utf8');
+test('retired mode cannot launch; upload-compatible modules are inert',()=>{
+ assert.deepEqual(Object.keys(retiredGame),[]);
+ assert.deepEqual(Object.keys(retiredDuty),[]);
+ assert.equal(screens.police,undefined);
+ assert.equal(screens.policeReport,undefined);
+ assert.doesNotMatch(read('../src/main.js'),/PoliceGame|startPolice|finishShift|buyInfra/);
+ assert.match(read('../src/game/traffic.js'),/emergencyPlan/);
+});
+test('stationary pedestrian yields on horn only when safe',()=>{
+ const e={type:'ped',x:-3,z:-10,vx:0,w:.6,l:.6};
+ const p={x:-4.5,z:0,yaw:0,speed:0,width:1.3,length:2.6};
+ assert.equal(pedestrianPath(e,[],p,.05,false),0);
+ assert.ok(pedestrianPath(e,[],p,.05,true)<0);
+ assert.ok(pedestrianPath({...e,x:3},[],p,.05,true)>0);
+ assert.equal(pedestrianPath({...e,x:-10},[],p,.05,true),0);
+ assert.equal(pedestrianPath(e,[{type:'veh',x:-3,z:-10,w:2,l:4,dir:-1,speed:0}],p,.05,true),0);
+ assert.equal(typeof Traffic.prototype.update,'function');
+});
