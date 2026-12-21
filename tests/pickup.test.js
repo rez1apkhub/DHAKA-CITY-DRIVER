@@ -14,3 +14,13 @@ test('V67 pickup supports both main and local curb sides without touching wrong 
  assert(Math.abs(waiterOffset67(z,side,local)-x)>1);
  }
 });
+
+import {selectPickup70} from '../src/core/pickup.js';
+test('V70 touched curb wins over nearer passenger body and opposite-side heading',()=>{
+ const mk=(bayX,worldZ,distance,side)=>({bayX,worldZ,distance,ref:{side,used:false,mesh:{visible:true}}});
+ const touched=mk(7.85,0,8,1),other=mk(-7.85,0,2,-1),p={x:7.8,z:0};
+ assert.equal(selectPickup70([other,touched],p,p,false),touched);
+ touched.ref.used=true;assert.equal(selectPickup70([other,touched],p,p,false),null);
+ const local=mk(-53,0,6,-1);assert.equal(selectPickup70([local],{x:-7,z:0},null,false),null);
+ const behind=mk(-7.85,10,10,-1);assert.equal(selectPickup70([behind],{x:-4,z:0},null,false),null);
+});

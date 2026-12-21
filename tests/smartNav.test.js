@@ -18,3 +18,16 @@ test('V68 selects reachable station on the real road network from each road type
   for(const k of routeWorld(q.route.path))assert(roadAllowed(k.z,k.x-center(k.z)));
  }
 });
+import {reroute71,guidance71} from '../src/core/smartNav.js';
+test('V71 long route projection, cache cadence and wrong-road deviation',()=>{
+ const world=Array.from({length:121},(_,i)=>({x:0,z:-i})),p={x:-center(-100),z:-100};
+ const progress=routeProgress68(world,p);assert.equal(progress.distance,20);assert.equal(progress.error,0);
+ const cache={target:-120,targetX:-7,z:-95,x:p.x,t:1,route:{cost:140}};
+ assert(!reroute71(cache,p,-120,-7,2,progress));assert(reroute71(cache,p,-120,-7,4,progress));assert(reroute71(cache,p,-120,-7,2,{error:4}));assert(reroute71(cache,p,-120,7,2,progress));
+});
+test('V71 approaching same lateral turn with opposite heading changes guidance',()=>{
+ const path=[{x:-6.5,z:-120},{x:-29,z:-120}],progress={distance:25,error:0};
+ assert.equal(guidance71(path,{z:-120,yaw:0},progress,25).side,'Left');
+ assert.equal(guidance71(path,{z:-120,yaw:Math.PI},progress,25).side,'Right');
+ assert.deepEqual(guidance71([{x:0,z:0}],{z:0}, {distance:5,error:0},5),{side:'Stop',distance:5});
+});

@@ -1,5 +1,6 @@
 import {MUSIC_TRACKS,ORIGINAL_TRACK,nextMusicIndex,musicGain} from './music47.js';
 import {sirenLevel} from './urban46.js';
+import {bengaliVoice69} from './driveAudio.js';
 import { hornProfile } from './streetLife.js';
 // Layered Dhaka street soundscape using Web Audio.
 // Attempt music immediately; user gesture retries when browser autoplay is blocked.
@@ -128,7 +129,7 @@ export class AudioSys {
   music(on){this.musicOn=!!on;this.applyBuses();}
   setMusicEnabled(v){this.musicEnabled=!!v;this.applyBuses();}
   setMusicVolume(v){this.musicVolume=Math.max(0,Math.min(1,Number(v)||0));this.applyBuses();}
-  stopCall(){window.speechSynthesis?.cancel();this.callActive=false;this.applyBuses();}
+  stopCall(){this.callToken69=(this.callToken69||0)+1;clearTimeout(this.callTimer69);if(this.callActive)window.speechSynthesis?.cancel();this.callActive=false;this.applyBuses();}
   setEnabled(v) { this.enabled = !!v; if(!v)this.stopCall(); this.apply(); }
   setVolume(v) { this.volume = Math.max(0, Math.min(1, Number(v) || 0)); this.apply(); }
   setCityVolume(v) { this.cityVolume = Math.max(0, Math.min(1, Number(v) || 0)); this.applyBuses(); }
@@ -205,13 +206,20 @@ export class AudioSys {
     s.stop(t + duration + 0.15);
   }
 
-  passengerCall(profile,distance) {
-    if(!this.enabled || !this.ambOn || !window.speechSynthesis || !window.SpeechSynthesisUtterance || window.speechSynthesis.speaking) return;
-    const synth=window.speechSynthesis, voices=synth.getVoices().filter(v=>v.lang.toLowerCase().startsWith('bn'));
-    if(!voices.length)return; // avoid robotic wrong-language fallback
-    const u=new window.SpeechSynthesisUtterance(profile.line);u.lang='bn-BD';u.voice=voices.find(v=>v.lang.toLowerCase()==='bn-bd')||voices[0];
-    u.volume=Math.min(1,this.volume*1.5)*profile.volume;u.rate=profile.rate;u.pitch=profile.pitch;
-    this.callActive=true;this.applyBuses();u.onend=u.onerror=()=>{this.callActive=false;this.applyBuses();};synth.speak(u);
+  passengerCall(profile,distance,index=0) {
+    const synth=window.speechSynthesis;
+    if(!this.enabled || !this.ambOn || !synth || !window.SpeechSynthesisUtterance || this.callActive || synth.speaking || synth.pending) return false;
+    const voice=bengaliVoice69(synth.getVoices(),index);
+    if(!voice)return false; // text call remains visible when Bengali TTS is unavailable
+    const u=new window.SpeechSynthesisUtterance(profile.line);u.lang=voice.lang;u.voice=voice;
+    u.volume=Math.min(1,this.volume*1.65)*profile.volume;u.rate=profile.rate;u.pitch=profile.pitch;
+    const token=this.callToken69=(this.callToken69||0)+1;
+    const finish=()=>{if(token!==this.callToken69)return;clearTimeout(this.callTimer69);this.callActive=false;this.applyBuses();};
+    u.onend=u.onerror=finish;
+    this.callActive=true;this.applyBuses();
+    // A failed synthesis callback must never leave the soundtrack ducked indefinitely.
+    this.callTimer69=setTimeout(()=>{if(token===this.callToken69)this.stopCall();},4200);
+    try{synth.speak(u);return true;}catch(_){finish();return false;}
   }
   vehicleHorn(kind,distance,pan) {
     if(!this.ambOn || !this.enabled)return;

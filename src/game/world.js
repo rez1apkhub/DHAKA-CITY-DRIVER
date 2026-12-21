@@ -303,7 +303,7 @@ export class World {
     const waiterSide = -1;
     waiter.position.set(waiterSide * 10.7, 0.02, -38);
     waiter.rotation.y = waiterSide < 0 ? -Math.PI / 2 : Math.PI / 2;
-    if (waiter.userData.walkParts?.arms?.[1]) waiter.userData.walkParts.arms[1].rotation.z = -2.0;
+    if (waiter.userData.walkParts?.arms?.[1]) waiter.userData.walkParts.arms[1].rotation.z = .10;
     group.add(waiter); waiters.push({ mesh: waiter, used: false, phase: rand(0, 6.28), side: waiterSide });
     // One additional passenger per streamed chunk; alternate right-side and local-road stops.
     const other=makePerson([0xd18a24,0x496a98,0x8a4167,0x387b58,0xe4e0ce][randInt(0,4)]);other.scale.setScalar(1.31);other.position.set(10.7,.16,-18);group.add(other);waiters.push({mesh:other,used:false,phase:rand(0,6.28),side:1,extra67:true});
@@ -314,7 +314,7 @@ export class World {
     for (const child of c.group.children) { if (child.userData.baseX === undefined) child.userData.baseX = child.position.x; child.position.x = child.userData.baseX + roadCenterX(z + child.position.z) - roadCenterX(z); }
     for(const prop of c.group.children){if(c.blds.some(b=>b.m===prop||b.details===prop)||c.signs.some(b=>b.m===prop)||c.waiters.some(w=>w.mesh===prop))continue;prop.visible=((prop.userData.baseX??prop.position.x)>-12||prop.userData.allowLeftFront)&&!branchOpen(z+prop.position.z,Math.sign(prop.userData.baseX??prop.position.x),10);}
     for (const w of (c.waiters || [])) {
-      w.used=false;w.lastCall=-Infinity;
+      w.used=false;w.lastCall=-Infinity;w.callVoice69=undefined;w.wave70=0;
       const n=Math.round(z/CHUNK),local=!!w.extra67&&Math.abs(n)%2===1;w.local67=local;w.side=w.extra67?(local?(Math.abs(n)%4===1?-1:1):1):-1;
       const zz=z+(w.extra67?-18:-38);w.mesh.position.z=zz-z;w.mesh.position.y=.16;
       w.bay67=pickupBay67(zz,w.side,local);w.mesh.position.x=waiterOffset67(zz,w.side,local)+roadCenterX(zz)-roadCenterX(z);
@@ -419,7 +419,15 @@ export class World {
       w.phase += dt * 4.2;
       if(Math.abs(chunk.z+w.mesh.position.z-pz)>90)continue;
       const arms = w.mesh.userData.walkParts?.arms;
-      if (arms?.[1]) { arms[1].rotation.z = -2.0 + Math.sin(w.phase) * 0.18; arms[1].rotation.x = Math.sin(w.phase * 0.7) * 0.12; }
+      w.wave70=Math.max(0,(w.wave70||0)-dt);
+      if(arms?.[1]){
+        const active=w.wave70>0,blend=1-Math.exp(-dt*9);
+        const z=active?1.8+Math.sin(w.phase*1.8)*.22:.10;
+        arms[1].rotation.z+=(z-arms[1].rotation.z)*blend;
+        arms[1].rotation.x+=((active?-.45+Math.sin(w.phase)*.18:0)-arms[1].rotation.x)*blend;
+        const elbow=w.mesh.userData.walkParts.elbows?.[1];
+        if(elbow)elbow.rotation.x+=((active?-.65:-.12)-elbow.rotation.x)*blend;
+      }
       w.mesh.position.y = .16 + Math.abs(Math.sin(w.phase)) * .009; characterDetail(w.mesh,Math.abs(chunk.z+w.mesh.position.z-pz),this.quality);
     }
     for (const c of this.chunks) if (c.z - pz > CHUNK * 1.6) this.fillChunk(c, Math.min(...this.chunks.map(v => v.z)) - CHUNK);
