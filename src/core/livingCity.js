@@ -5,7 +5,7 @@ export const banglaName = l => bnNames[l.id] || l.name;
 // Curated district connectivity, not a surveyed street network.
 const chains=['uttara pallabi mirpur-10 agargaon farmgate karwan-bazar shahbag motijheel',
 'shyamoli asad-gate sangsad-bhaban farmgate','shyamoli mohammadpur dhanmondi-15 dhanmondi new-market nilkhet shahbag',
-'asad-gate dhanmondi','agargaon shyamoli','sangsad-bhaban dhanmondi','farmgate bashundhara-city karwan-bazar',
+'mirpur-10 shyamoli asad-gate dhanmondi new-market nilkhet','agargaon sangsad-bhaban farmgate','asad-gate dhanmondi','agargaon shyamoli','sangsad-bhaban dhanmondi','farmgate bashundhara-city karwan-bazar',
 'mohakhali banani uttara','mohakhali gulshan-1 banani','farmgate mohakhali','karwan-bazar new-eskaton shahbag',
 'new-eskaton motijheel','motijheel gulistan sadarghat','gulistan sayedabad jatrabari','motijheel sayedabad','nilkhet gulistan'];
 const graph=new Map(LOCATIONS.map(l=>[l.id,new Map()]));

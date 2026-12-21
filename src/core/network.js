@@ -1,21 +1,53 @@
 import {junctionAt} from './junctions.js';
 import {shortcutAt,shortcutCenters, isShortcutConnector} from './urban46.js';
-import {roundDistance,roundRoad,ISLAND_R,bypassLane} from './roundabout.js';
-import {center} from './roadplay.js';
+import {roundDistance,roundRoad,ISLAND_R,bypassLane,roundZ} from './roundabout.js';
+import {center,localX65,localHalf65,localJunction65,localConnector65} from './roadplay.js';
 export const bypassOffset=-29;
+// Virtual route centerline keeps clear of the island, including graph endpoints.
+const bypass65=z=>{const d=Math.abs(z-roundZ(z));return -29-(d<10?5.7*Math.cos(d*Math.PI/20)**2:0);};
 export function networkRoute(p,target,cost=()=>0,endX=-6.5){
  const start={x:p.x,z:p.z}, end={x:endX,z:target};
  const lo=Math.floor((Math.min(p.z,target)+120)/180)-1, hi=Math.ceil((Math.max(p.z,target)+120)/180)+1;
- const startBranch=p.x>8.05?junctionAt(p.z).z:null,endBranch=endX>8.05?junctionAt(target).z:null;
+ const branch=(x,z)=>roundRoad(z,x)?null:x>8.05?junctionAt(z).z:x<-33&&Math.abs(x-localX65(z))>localHalf65&&localConnector65(z,x)?Math.round((z+120)/360)*360-120:x<-8.05&&x>-25?(isShortcutConnector(z)?shortcutCenters(z-4,z+4)[0]??null:junctionAt(z).z):null;
+ const startBranch=branch(p.x,p.z),endBranch=branch(endX,target);
  const zs=[...new Set([p.z,target,...[startBranch,endBranch].filter(v=>v!==null),...shortcutCenters(lo*180-120,hi*180-120),...Array.from({length:hi-lo+1},(_,i)=>(lo+i)*180-120)])].sort((a,b)=>a-b);
- const nodes=zs.flatMap(z=>[{x:-6.5,z},{x:bypassOffset,z}]); nodes.push(start,end); const s=nodes.length-2,t=s+1;
- const edges=nodes.map(()=>[]); const link=(a,b)=>{const w=Math.hypot(nodes[a].x-nodes[b].x,nodes[a].z-nodes[b].z);edges[a].push([b,w+cost(nodes[a],nodes[b])]);edges[b].push([a,w+cost(nodes[b],nodes[a])]);};
- zs.forEach((z,i)=>{if(i) {link(i*2,i*2-2);link(i*2+1,i*2-1);}if(Math.abs((z+120)/180-Math.round((z+120)/180))<1e-6||isShortcutConnector(z))link(i*2,i*2+1);});
- const si=zs.indexOf(startBranch??p.z)*2;link(s,si+(p.x<-18?1:0));if(p.x<-8.05&&p.x>-25&& (isShortcutConnector(p.z)||Math.abs(p.z-(Math.round((p.z+120)/180)*180-120))<=6))link(s,si+(p.x<-18?0:1));link(t,zs.indexOf(endBranch??target)*2+(endX<-18?1:0));
- if(startBranch!==null&&startBranch===endBranch)link(s,t);
+ const nodes=zs.flatMap(z=>[{x:-6.5,z},{x:bypass65(z),z,bypass65:true},{x:localX65(z),z},{x:6.5,z}]); nodes.push(start,end); const s=nodes.length-2,t=s+1;
+ const edges=nodes.map(()=>[]); const link=(a,b)=>{const w=worldDistance65(routeWorld([nodes[a],nodes[b]]));edges[a].push([b,w+cost(nodes[a],nodes[b])]);edges[b].push([a,w+cost(nodes[b],nodes[a])]);};
+ zs.forEach((z,i)=>{if(i)for(let lane=0;lane<4;lane++)link(i*4+lane,(i-1)*4+lane);
+ if(Math.abs((z+120)/180-Math.round((z+120)/180))<1e-6||isShortcutConnector(z))link(i*4,i*4+1);
+ if(localJunction65(z))link(i*4+1,i*4+2);
+ if(Math.abs(z-junctionAt(z).z)<.001)link(i*4,i*4+3);});
+ const attach=(id,branchZ)=>{
+  const a=nodes[id],z=branchZ??a.z,i=zs.indexOf(z)*4;
+  const lane=a.x<-39?2:a.x<-18?1:a.x>0?3:0;
+  if(branchZ!==null&&a.z!==z){
+   const corner={x:a.x,z};const c=nodes.length;nodes.push(corner);edges.push([]);link(id,c);id=c;
+  }
+  link(id,i+lane);
+  if(branchZ!==null&&a.x<=-8.05&&a.x>=-25)link(id,i+(lane===1?0:1));
+  if(branchZ!==null&&a.x<-33&&localConnector65(a.z,a.x)){link(id,i+1);link(id,i+2);}
+ };
+ attach(s,startBranch);attach(t,endBranch);
+ if(startBranch!==null&&startBranch===endBranch&&Math.abs(p.z-target)<.001)link(s,t);
  const d=nodes.map(()=>Infinity),prev=[],seen=new Set();d[s]=0;
  while(seen.size<nodes.length){let u=-1;for(let i=0;i<nodes.length;i++)if(!seen.has(i)&&(u<0||d[i]<d[u]))u=i;if(u<0||!Number.isFinite(d[u])||u===t)break;seen.add(u);for(const [v,w] of edges[u])if(d[u]+w<d[v]){d[v]=d[u]+w;prev[v]=u;}}
- const path=[];for(let u=t;u!==undefined;u=prev[u]){path.unshift(nodes[u]);if(u===s)break;}return {path,distance:path.slice(1).reduce((sum,v,i)=>sum+Math.hypot(v.x-path[i].x,v.z-path[i].z),0),cost:d[t]};
+ const path=[];for(let u=t;u!==undefined;u=prev[u]){path.unshift(nodes[u]);if(u===s)break;}return {path,distance:worldDistance65(routeWorld(path)),cost:d[t]};
 }
-export function roadAllowed(z,x){const j=Math.round((z+120)/180)*180-120;if(roundDistance(z,x)<ISLAND_R+.7)return false;return shortcutAt(z,x)||Math.abs(x)<=8.05||roundRoad(z,x)||Math.abs(x-bypassOffset)<=4|| (Math.abs(z-j)<=6&&x>=-33&&x<=(junctionAt(z).four?29:8.05));}
-export function routeWorld(path){return path.flatMap((a,i)=>{if(!i)return [{x:center(a.z)+a.x,z:a.z}];const b=path[i-1],n=Math.max(1,Math.ceil(Math.abs(a.z-b.z)/2));return Array.from({length:n},(_,k)=>{const t=(k+1)/n,z=b.z+(a.z-b.z)*t;const x=a.x===bypassOffset&&b.x===bypassOffset?bypassLane(z,Math.sign(a.z-b.z)):b.x+(a.x-b.x)*t;return {x:center(z)+x,z};});});}
+export function roadAllowed(z,x){const j=Math.round((z+120)/180)*180-120;if(roundDistance(z,x)<ISLAND_R+.7)return false;return localConnector65(z,x)||Math.abs(x-localX65(z))<=localHalf65||shortcutAt(z,x)||Math.abs(x)<=8.05||roundRoad(z,x)||Math.abs(x-bypassOffset)<=4|| (Math.abs(z-j)<=6&&x>=-33&&x<=(junctionAt(z).four?29:8.05));}
+export function worldDistance65(points){return points.slice(1).reduce((n,p,i)=>n+Math.hypot(p.x-points[i].x,p.z-points[i].z),0);}
+export function routeWorld(path){return path.flatMap((a,i)=>{
+ if(!i)return [{x:center(a.z)+a.x,z:a.z}];
+ const b=path[i-1],n=Math.max(1,Math.ceil(Math.hypot(a.x-b.x,a.z-b.z)/1.5));
+ const local=Math.abs(a.x-localX65(a.z))<.001&&Math.abs(b.x-localX65(b.z))<.001;
+ const parallel=a.bypass65&&b.bypass65&&a.z!==b.z;
+ // If the player is on the opposite arc of the roundabout, follow the island
+ // circumference rather than drawing a chord through the raised center.
+ const j=roundZ(b.z),ar=Math.hypot(a.x+29,a.z-j),br=Math.hypot(b.x+29,b.z-j);
+ if(!parallel&&ar>=ISLAND_R+.7&&br>=ISLAND_R+.7&&ar<=8.01&&br<=8.01&&Array.from({length:n+1},(_,k)=>{const t=k/n;return Math.hypot(b.x+29+(a.x-b.x)*t,b.z-j+(a.z-b.z)*t)<ISLAND_R+.7;}).some(Boolean)){
+  const from=Math.atan2(b.z-j,b.x+29),to=Math.atan2(a.z-j,a.x+29),delta=Math.atan2(Math.sin(to-from),Math.cos(to-from)),count=Math.max(4,Math.ceil(Math.abs(delta)*6));
+  return Array.from({length:count},(_,k)=>{const t=(k+1)/count,angle=from+delta*t,r=br+(ar-br)*t,z=j+Math.sin(angle)*r;return {x:center(z)-29+Math.cos(angle)*r,z};});
+ }
+ return Array.from({length:n},(_,k)=>{const t=(k+1)/n,z=b.z+(a.z-b.z)*t;
+ const x=local?localX65(z):parallel?bypass65(z):b.x+(a.x-b.x)*t;
+ return {x:center(z)+x,z};});
+});}

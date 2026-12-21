@@ -7,12 +7,16 @@ export function advanceRoad(p, dt) {
   const heading = yaw(p.z) + p.yaw;
   const x = center(p.z) + p.x - Math.sin(heading)*p.speed*dt;
   const z = p.z - Math.cos(heading)*p.speed*dt;
-  const lateral = x-center(z);
-  if(roadAllowed(z,lateral)) return {z,x:lateral,hit:false};
-  if(p.x<-8.05) return {z:p.z,x:p.x,hit:true};
-  const limit=lateralLimit(z,Math.sign(lateral));
-  if(Math.abs(p.x)>ROAD_LIMIT && Math.abs(lateral)>limit) return {z:p.z,x:p.x,hit:true};
-  return {z, x: Math.max(-limit,Math.min(limit,lateral)), hit:Math.abs(lateral)>limit};
+  // Sweep the actual center path; stop at the last legal position, not a snapped lane.
+  const n=Math.max(1,Math.ceil(Math.abs(p.speed*dt)/.25));
+  let safe={z:p.z,x:p.x,hit:false};
+  for(let i=1;i<=n;i++){
+    const t=i/n,zz=p.z+(z-p.z)*t,xx=center(p.z)+p.x+(x-center(p.z)-p.x)*t-center(zz);
+    const median=Math.abs(xx)<1&&Math.abs(zz-junctionAt(zz).z)>=7;
+    if(!roadAllowed(zz,xx)||median)return {...safe,hit:true};
+    safe={z:zz,x:xx,hit:false};
+  }
+  return safe;
 }
 export function safeFront(z, depth, side, clearance=14) {
   // Derivative bound guarantees clearance even between sample points.

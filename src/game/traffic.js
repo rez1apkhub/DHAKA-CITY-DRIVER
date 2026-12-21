@@ -11,6 +11,7 @@ import {poseWalk,characterDetail,crowdDetail61} from './human45.js';
 import {vehicleDetail45,roundedBody45,signalTraffic45,disposeVehicleDetail45} from './vehicle45.js';
 import {reflectiveGlass,contactShadow} from './visual44.js';
 import {yieldLane} from '../core/emergency.js';
+import {localX65} from '../core/roadplay.js';
 import {bypassLane,bypassNear} from '../core/roundabout.js';
 import {nextBusStop,busStopTarget} from '../core/cityTraffic.js';
 import {chooseLane,laneClear,laneStep} from '../core/laneAI.js';
@@ -198,12 +199,13 @@ export class Traffic {
       }
     }
     if(!turn)x=kind!=='ambulance'&&kind!=='police'&&Math.random()<.32 ? (dir<0?-30.5:-27.5) : this.lanePicked(dir,z,K.w,K.l);
-    if (x < -18 && bypassNear(z)) return; if (x === null || this.list.some(e=>Math.abs(e.x-x)<2.5&&Math.abs(e.z-z)<K.l+12)) return;
+    const local65=!turn&&!forcedKind&&['bike','bicycle','rickshaw','erickshaw','cng','car'].includes(kind)&&Math.random()<.17;if(local65)x=localX65(z)+dir*1.7;
+    if (!local65 && x < -18 && bypassNear(z)) return; if (x === null || this.list.some(e=>Math.abs(e.x-x)<2.5&&Math.abs(e.z-z)<K.l+12)) return;
     const bucket=this.pool50.get(kind),mesh=bucket?.pop()||makeVehicle(kind);mesh.userData.kind61=kind;updateTrafficLOD50(mesh,kind,Math.abs(z-pz),this.quality);mesh.rotation.set(0,0,0);mesh.rotation.y = roadYaw(z) + (onc ? Math.PI : 0);
     if(turn){const n=sampleTurn55(turn,turn.distance+.25);mesh.rotation.y=Math.atan2(-(roadCenterX(n.z)+n.x-roadCenterX(z)-x),-(n.z-z));}
     mesh.position.set(roadCenterX(z) + x, 0, z); this.scene.add(mesh);
     const cruise = rand(K.v[0], K.v[1]) * this.diff.speedMul;
-    this.list.push({ type: 'veh', kind, mesh, x, z, w: K.w, l: K.l, dir, cruise, speed: turn?Math.min(cruise,3):cruise, turn, impatient: Math.random() < .35 });
+    this.list.push({ type: 'veh', kind, mesh, x, z, w: K.w, l: K.l, dir, cruise, speed: turn?Math.min(cruise,3):local65?Math.min(cruise,5):cruise, turn,local65, impatient: Math.random() < .35 });
   }
   spawnObstacle(pz, playerX = -4.5) {
     const kind = pick(['cone', 'cone', 'cart', 'pothole', 'pothole']); const O = OBS[kind];
@@ -251,6 +253,15 @@ export class Traffic {
           e.z+=e.speed*e.dir*dt;e.mesh.position.set(roadCenterX(e.z)+e.x,0,e.z);
           e.mesh.rotation.y=roadYaw(e.z)+(e.dir>0?Math.PI:0);rollWheels(e,dt);
           if(Math.abs(e.z-p.z)>300||e.z-p.z>100)this.remove(i);continue;
+        }
+        if(e.local65){
+          let gap=1e5,lead=e.cruise;
+          for(const o of [...this.list,p]){if(o===e||Math.abs(o.x-e.x)>2.2)continue;const d=(o.z-e.z)*e.dir;if(d>0&&d-(e.l+(o.l||o.length||2.6))/2<gap){gap=d-(e.l+(o.l||o.length||2.6))/2;lead=o.dir===e.dir?o.speed:0;}}
+          const desired=queueSpeed55(gap,lead,Math.min(e.cruise,7),e.speed);e.speed+=clamp(desired-e.speed,-10*dt,3*dt);
+          const oldZ=e.z,oldX=e.x;e.z+=e.dir*e.speed*dt;e.x=localX65(e.z)+e.dir*1.7;
+          const dx=roadCenterX(e.z)+e.x-roadCenterX(oldZ)-oldX,dz=e.z-oldZ;
+          e.mesh.position.set(roadCenterX(e.z)+e.x,0,e.z);if(Math.hypot(dx,dz)>.0001)e.mesh.rotation.y=Math.atan2(-dx,-dz);
+          if(Math.abs(e.z-p.z)>300){this.remove(i);continue;}if(Math.abs(e.z-p.z)<145)rollWheels(e,dt);continue;
         }
         if(e.turn){
           const t=e.turn,limit=t.mode==='alley'?2.5:4.2;

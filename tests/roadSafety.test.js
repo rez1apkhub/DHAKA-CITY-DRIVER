@@ -22,3 +22,18 @@ test('V59 actual legal-lane approach turning into the footpath pole stops before
  assert.equal(next.hit,false);const hit=signalImpact59(p,{...p,...next});
  assert.ok(hit&&!hit.initial);assert.ok(hit.z>next.z);assert.ok(Math.abs(hit.x)<8.05);
 });
+
+import {yaw,steerHeading65,headingAfterMove65,wrapHeading65,localX65} from '../src/core/roadplay.js';
+test('V65 steering supports full rotations and preserves world heading without input',()=>{
+ let p={x:-4.5,z:-120,yaw:0,speed:0};
+ for(let i=0;i<80;i++)p.yaw=steerHeading65(p,1,.1);
+ assert.ok(Math.abs(wrapHeading65(p.yaw-8))<1e-9);
+ p.yaw=-yaw(p.z);p.speed=2;
+ const q=advanceRoad(p,.1);assert(!q.hit);assert(Math.abs(headingAfterMove65(p.z,q.z,p.yaw)+yaw(q.z))<1e-9);
+});
+test('V65 manual turn into a connecting road and reverse without snapping',()=>{
+ const start={x:-6.5,z:-120,yaw:Math.PI/2-yaw(-120),speed:12};
+ const q=advanceRoad(start,2);assert(!q.hit);assert(q.x<-29);assert(Math.abs(q.z+120)<1e-8);
+ const back=advanceRoad({...start,...q,speed:-12},2);assert(!back.hit);assert(Math.abs(back.x-start.x)<1e-8);
+ const edge=advanceRoad({x:localX65(-160),z:-160,yaw:Math.PI/2-yaw(-160),speed:20},1);assert(edge.hit);assert(Math.abs(edge.x-localX65(-160))<4);
+});
