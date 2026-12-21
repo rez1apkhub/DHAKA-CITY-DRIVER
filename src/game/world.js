@@ -27,15 +27,15 @@ export const LANES_ONC = [1.5, 4.5, 7.5];       // oncoming: +Z
 
 // Shared centerline: gentle bends and tighter S-curves in the main drivable road.
 export { center as roadCenterX, yaw as roadYaw } from '../core/roadplay.js';
-import { center as roadCenterX, yaw as roadYaw } from '../core/roadplay.js';
+import { center as roadCenterX, yaw as roadYaw, localX65, localHalf65 } from '../core/roadplay.js';
 
-function curvedStrip(width, material, centerZ, span = 600, y = 0.018, gapSide = null) {
+function curvedStrip(width, material, centerZ, span = 600, y = 0.018, gapSide = null, offsetFn = null) {
   const positions = [], uvs = [], indices = [];
   const steps = 300;
   const baseX = roadCenterX(centerZ);
   for (let i = 0; i <= steps; i++) {
     const localZ = -span / 2 + span * i / steps, globalZ = centerZ + localZ;
-    const x = roadCenterX(globalZ) - baseX;
+    const x = roadCenterX(globalZ) - baseX + (offsetFn?offsetFn(globalZ):0);
     const dx = roadCenterX(globalZ + 0.5) - roadCenterX(globalZ - 0.5);
     const nx = 1, nz = 0; // same lateral coordinate as vehicle AI
     positions.push(x + nx * width / 2, y, localZ + nz * width / 2, x - nx * width / 2, y, localZ - nz * width / 2);
@@ -131,7 +131,7 @@ export class World {
     const cm=new THREE.MeshStandardMaterial({map:ct,roughness:.82});
     this.curbs=[-1,1].map(side=>{const m=curvedStrip(.23,cm,0,600,.145,side);m.userData.s=side;scene.add(m);m.receiveShadow=true;return m;});
     this.median = curvedStrip(0.7, new THREE.MeshStandardMaterial({ map:ct, roughness: 0.9 }), 0, 600, 0.22, 0); scene.add(this.median);
-    this.bypass=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshStandardMaterial({map:rt,color:0xa0a4a5,bumpMap:bump,bumpScale:.032,roughness:.95}));this.bypass.receiveShadow=true;scene.add(this.bypass); this.zebras = []; this.junctionMeshes=[]; this.roundabouts=[];
+    this.bypass=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshStandardMaterial({map:rt,color:0xa0a4a5,bumpMap:bump,bumpScale:.032,roughness:.95}));this.bypass.receiveShadow=true;scene.add(this.bypass); this.localRoad65=curvedStrip(localHalf65*2,this.bypass.material,0,600,.027,null,localX65);this.localRoad65.receiveShadow=true;scene.add(this.localRoad65);this.localWalk65=[-1,1].map(side=>{const offset=z=>localX65(z)+side*(localHalf65+1);const m=curvedStrip(2,walkMat,0,600,.11,side===1?-1:null,offset);m.userData.offset65=offset;m.userData.gap65=side===1?-1:null;scene.add(m);m.receiveShadow=true;return m;}); this.zebras = []; this.junctionMeshes=[]; this.roundabouts=[];
     for(let i=0;i<5;i++){const g=new THREE.Group();const road=new THREE.Mesh(new THREE.CircleGeometry(ROUND_R,48),new THREE.MeshStandardMaterial({color:0x45484b,roughness:.95}));road.rotation.x=-Math.PI/2;road.position.y=.035;g.add(road);const island=new THREE.Mesh(new THREE.CylinderGeometry(ISLAND_R,ISLAND_R,.3,40),new THREE.MeshStandardMaterial({color:0x74856a}));island.position.y=.15;g.add(island);const curb=new THREE.Mesh(new THREE.RingGeometry(ISLAND_R-.25,ISLAND_R,48),new THREE.MeshBasicMaterial({color:0xf0d9a0,side:THREE.DoubleSide}));curb.rotation.x=-Math.PI/2;curb.position.y=.31;g.add(curb);scene.add(g);this.roundabouts.push(g);}
     for(let i=0;i<5;i++){const m=new THREE.Mesh(new THREE.PlaneGeometry(1,12),new THREE.MeshStandardMaterial({map:rt,color:0xaeb2b3,bumpMap:bump,bumpScale:.015,roughness:.95}));m.receiveShadow=true;scene.add(m);this.junctionMeshes.push(m);}
 
@@ -317,7 +317,7 @@ export class World {
       b.m.material=this.wallFaces58[v%10];
       b.m.scale.set(d, h, w);
       const bz = -b.i * 15 - 7.5;
-      b.m.position.set(safeFront(z+bz,13,b.s,b.s<0?47:27)-roadCenterX(z)+b.s*d/2,h/2,bz);
+      b.m.position.set(safeFront(z+bz,13,b.s,b.s<0?66:27)-roadCenterX(z)+b.s*d/2,h/2,bz);
       b.m.scale.set(d, h, 11.5+((b.i+Math.round(z/60)+10000)%3)*.65); b.m.visible=b.s<0||!branchOpen(z+bz,b.s,10);
       b.details.visible=b.m.visible;b.details.position.copy(b.m.position);
       // V62 silhouette variants reuse existing geometry (no extra per-building draw calls).
@@ -332,7 +332,7 @@ export class World {
     for (const s of c.signs) {
       s.m.material = this.smats[randInt(0, SIGN_COUNT - 1)];
       const sz=-s.i*15-7.5;
-      s.m.position.set(safeFront(z+sz,13,s.s,s.s<0?47:27)-roadCenterX(z)-s.s*.1,3+rand(0,1.5),sz);
+      s.m.position.set(safeFront(z+sz,13,s.s,s.s<0?66:27)-roadCenterX(z)-s.s*.1,3+rand(0,1.5),sz);
       s.m.rotation.y = s.s < 0 ? Math.PI / 2 : -Math.PI / 2;
       s.m.visible=false;
     }
@@ -379,7 +379,7 @@ export class World {
       this.stripSnap = snap;
       if(this.wires){const points=[];for(const side of [-1,1])for(let z=Math.floor((snap-240+10)/30)*30-10;z<snap+90;z+=30){for(let j=0;j<3;j++)for(let k=0;k<7;k++){const a=z+k*30/7,b=z+(k+1)*30/7;for(const [v,t] of [[a,k/7],[b,(k+1)/7]])points.push(roadCenterX(v)+side*12.25+(j-1)*.45,7.4-.5*Math.sin(t*Math.PI),v);}}const old=this.wires.geometry;this.wires.geometry=new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(points,3));old.dispose();}
       const stopBase=Math.round((snap+60)/180)*180-60;this.busStops.forEach((b,i)=>{const z=stopBase+(Math.floor(i/2)-2)*180,side=i%2?1:-1;b.position.set(roadCenterX(z)+side*11.2,0,z);b.rotation.y=roadYaw(z);});
-      const oldBypass=this.bypass.geometry; this.bypass.geometry=curvedStrip(8,this.bypass.material,snap,600,.025).geometry;oldBypass.dispose();this.bypass.position.set(roadCenterX(snap)-29,0,snap); this.roundabouts.forEach((g,i)=>{const z=roundZ(snap)+(i-2)*180;g.position.set(roadCenterX(z)+ROUND_X,0,z);for(const m of g.children){if(!m.userData.original){m.geometry=m.geometry.clone();m.geometry.rotateX(m.rotation.x);m.rotation.x=0;m.userData.original=m.geometry.attributes.position.array.slice();}const a=m.geometry.attributes.position,orig=m.userData.original;for(let k=0;k<a.count;k++){const x=orig[k*3],y=orig[k*3+1],dz=orig[k*3+2];a.setXYZ(k,x+roadCenterX(z+dz)-roadCenterX(z),y,dz);}a.needsUpdate=true;m.geometry.computeBoundingSphere();}}); const j=junctionAt(snap); this.junctionMeshes.forEach((m,i)=>{const q=junctionAt(j.z+(i-2)*180);if(m.userData.junctionZ!==q.z){m.geometry.dispose();m.geometry=junctionSurface55(q.z,q.four);m.userData.junctionZ=q.z;}m.position.set(roadCenterX(q.z),.026,q.z);});
+      for(const m of [this.localRoad65,...this.localWalk65]){const old=m.geometry;m.geometry=curvedStrip(m===this.localRoad65?localHalf65*2:2,m.material,snap,600,m===this.localRoad65?.027:.11,m.userData.gap65??null,m===this.localRoad65?localX65:m.userData.offset65).geometry;old.dispose();m.position.set(roadCenterX(snap),0,snap);} const oldBypass=this.bypass.geometry; this.bypass.geometry=curvedStrip(8,this.bypass.material,snap,600,.025).geometry;oldBypass.dispose();this.bypass.position.set(roadCenterX(snap)-29,0,snap); this.roundabouts.forEach((g,i)=>{const z=roundZ(snap)+(i-2)*180;g.position.set(roadCenterX(z)+ROUND_X,0,z);for(const m of g.children){if(!m.userData.original){m.geometry=m.geometry.clone();m.geometry.rotateX(m.rotation.x);m.rotation.x=0;m.userData.original=m.geometry.attributes.position.array.slice();}const a=m.geometry.attributes.position,orig=m.userData.original;for(let k=0;k<a.count;k++){const x=orig[k*3],y=orig[k*3+1],dz=orig[k*3+2];a.setXYZ(k,x+roadCenterX(z+dz)-roadCenterX(z),y,dz);}a.needsUpdate=true;m.geometry.computeBoundingSphere();}}); const j=junctionAt(snap); this.junctionMeshes.forEach((m,i)=>{const q=junctionAt(j.z+(i-2)*180);if(m.userData.junctionZ!==q.z){m.geometry.dispose();m.geometry=junctionSurface55(q.z,q.four);m.userData.junctionZ=q.z;}m.position.set(roadCenterX(q.z),.026,q.z);});
     }
     this.ground.position.set(roadCenterX(pz), -0.02, pz);
     this.sky.position.set(roadCenterX(pz), 0, pz);
@@ -451,6 +451,7 @@ export class World {
     if(target&&target.type!=='main'){
       // Keep the painted bay and its sign together on the actual branch road.
       if(target.type==='side'){ring.geometry.dispose();ring.geometry=new THREE.PlaneGeometry(3,8);}ring.position.set(0,.08,0);pole.position.set(3.7,1.7,0);beacon.position.set(3.7,3.8,0);board.position.set(4.3,0,0);
+      if(target.type==='local'){pole.position.set(-2.5,1.7,0);beacon.position.set(-2.5,3.8,0);board.position.set(-3.3,0,0);}
       if(target.type==='parallel'){pole.position.set(-3,1.7,0);beacon.position.set(-3,3.8,0);board.position.set(-4,0,0);}
       g.position.set(roadCenterX(z)+target.x,0,z);g.rotation.y=roadYaw(z)+target.rotation;
     }else{g.position.set(roadCenterX(z),0,z);g.rotation.y=roadYaw(z);}
