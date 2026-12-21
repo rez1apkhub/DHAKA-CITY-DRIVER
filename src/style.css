@@ -248,3 +248,8 @@ input[type=checkbox]{width:24px;height:24px}
  #hud .drive-stats59~.road-nav,#hud.external48 .drive-stats59~.road-nav{top:calc(65px + env(safe-area-inset-top));right:7px;width:104px;height:104px}
 }
 @media(max-height:390px){#hud .drive-stats59~.road-nav,#hud.external48 .drive-stats59~.road-nav{width:84px;height:84px}}
+
+/* V68: map is a tap-accessible local/full-route zoom control. */
+#hud .road-nav{pointer-events:auto;cursor:zoom-in;touch-action:manipulation}
+#hud .road-nav[aria-pressed="true"]{cursor:zoom-out}
+#hud .road-nav:focus-visible{outline:2px solid #50e2a4;outline-offset:2px}
