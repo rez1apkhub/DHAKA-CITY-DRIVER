@@ -233,3 +233,18 @@ input[type=checkbox]{width:24px;height:24px}
  .area59{font-size:12px;padding:3px 8px}
 }
 @media(max-height:390px){#hud .drive-stats59~.road-nav,#hud.external48 .drive-stats59~.road-nav{top:calc(153px + env(safe-area-inset-top));width:62px;height:62px}}
+
+/* V65 – left information cluster with signal-aware visibility and separate map. */
+#hud .drive-top59 .instruments48{order:-1;width:clamp(70px,11vw,106px);transition:opacity .18s}
+#hud .drive-top59 .hud-mid{order:0}
+#hud .drive-top59 .hud-btn{order:1}
+#hud .drive-stats59,#hud.external48 .drive-stats59{left:9px;right:auto;top:calc(108px + env(safe-area-inset-top));align-items:flex-start;justify-content:flex-start;max-width:27vw;transition:opacity .18s}
+#hud.external48 .drive-stats59{top:calc(145px + env(safe-area-inset-top))}
+#hud .drive-stats59~.road-nav,#hud.external48 .drive-stats59~.road-nav{right:9px;top:calc(96px + env(safe-area-inset-top));width:clamp(105px,17vw,150px);height:clamp(105px,17vw,150px);opacity:.89;border:1px solid #7d9890}
+#hud.signal-clear65 .drive-stats59,#hud.signal-clear65 .instruments48{opacity:.13}
+@media(max-height:480px){
+ #hud .drive-stats59,#hud.external48 .drive-stats59{top:calc(75px + env(safe-area-inset-top));left:7px;max-width:25vw;gap:2px;flex-direction:row;flex-wrap:wrap}
+ #hud.external48 .drive-stats59{top:calc(120px + env(safe-area-inset-top))}
+ #hud .drive-stats59~.road-nav,#hud.external48 .drive-stats59~.road-nav{top:calc(65px + env(safe-area-inset-top));right:7px;width:104px;height:104px}
+}
+@media(max-height:390px){#hud .drive-stats59~.road-nav,#hud.external48 .drive-stats59~.road-nav{width:84px;height:84px}}
