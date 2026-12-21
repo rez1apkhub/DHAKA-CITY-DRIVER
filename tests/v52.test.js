@@ -62,3 +62,25 @@ test('V58 food lots and fictional billboards have stable physical signage and fa
  for(const lot of city.lots.filter(l=>l.slot.visible)){assert.equal(lot.slot.rotation.x,0);assert.equal(lot.slot.rotation.z,0);assert.ok(lot.slot.rotation.y===0||lot.slot.rotation.y===Math.PI);}
  city.dispose();
 });
+
+test('V62 facade window layouts are bounded and emission masks use the same coordinates',async()=>{
+ const {facadeWindows62,facadeTex,facadeLit}=await import('../src/game/textures.js');
+ const counts=new Set();
+ for(let i=0;i<10;i++){
+  const windows=facadeWindows62(i);counts.add(windows.length);
+  assert.ok(windows.some(w=>w.lit)&&windows.some(w=>!w.lit));
+  for(const w of windows)assert.ok(w.x>0&&w.y>0&&w.x+w.ww<512&&w.y+w.wh<512);
+  assert.equal(facadeTex(i).image.width,facadeLit(i).image.width);
+  assert.equal(facadeTex(i).image.height,facadeLit(i).image.height);
+ }
+ assert.ok(counts.size>=3);
+});
+test('V62 distant commercial upper detail stays bounded to two additional planes',()=>{
+ const city=new Streetscape52(new THREE.Scene(),'low');
+ for(let i=0;i<city.farTemplates.length;i++){
+  const g=city.farTemplates[i],upper=g.children.filter(o=>o.name==='distant-upper62');
+  assert.equal(upper.length,STREET_TYPES52[i].height>=6.7?2:0);
+  for(const m of upper){assert.ok(m.position.y>3.8&&m.material.map);assert.ok(Math.abs(m.rotation.y)===Math.PI/2);}
+ }
+ city.dispose();
+});

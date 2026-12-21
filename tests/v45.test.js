@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import {buildPerson45,personIdentity,poseWalk,sidewalkMotion,characterDetail} from '../src/game/human45.js';
+import {buildPerson45,personIdentity,poseWalk,sidewalkMotion,characterDetail,crowdDetail61} from '../src/game/human45.js';
 import {roundedBody45,vehicleDetail45,signalTraffic45,disposeVehicleDetail45} from '../src/game/vehicle45.js';
 const mockCanvas=fn=>{const old=globalThis.document;const gradient={addColorStop(){}};const ctx=new Proxy({createLinearGradient:()=>gradient,createRadialGradient:()=>gradient},{get:(o,k)=>o[k]??(()=>{})});globalThis.document={createElement:()=>({getContext:()=>ctx})};try{return fn();}finally{globalThis.document=old;}};
 test('six visible character archetypes, seated identity continuity, joint and material sharing',()=>{
@@ -31,3 +31,13 @@ test('rounded vehicle bounds, front/rear plates and independent traffic brake/tu
  assert.ok(a.userData.trafficLights.amber.filter(o=>o.side===-1).every(o=>o.m.material.emissiveIntensity===2));
  disposeVehicleDetail45(a);disposeVehicleDetail45(b);
 }));
+
+test('V61 crowd LOD detaches full model, keeps identity and restores articulated detail',()=>{
+ const p=buildPerson45(0x345678,true,{seed:33}),head=p.userData.walkParts.head,identity=p.userData.identity;
+ const count=()=>{let n=0;p.traverse(o=>{if(o.isMesh)n++;});return n;};const full=count();
+ crowdDetail61(p,80,'medium');assert.equal(head.parent,null);assert.equal(p.userData.crowd61.far,true);assert.ok(count()<full/2);
+ poseWalk(p,Math.PI/2,1);assert.ok(p.userData.crowd61.legs[0].rotation.x>0);
+ crowdDetail61(p,43,'medium');assert.equal(p.userData.crowd61.far,true);
+ crowdDetail61(p,25,'medium');assert.equal(head.parent,p);assert.equal(p.userData.identity,identity);assert.equal(count(),full);
+ const seated=buildPerson45(0x654321,false);crowdDetail61(seated,100,'low');assert.equal(seated.userData.crowd61,undefined);
+});

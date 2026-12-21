@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import {worldPose,overlap,sweptImpact,relativeImpact,driveResponse,suspensionStep,simulationSteps57,smoothAngle57,mirrorPlan57} from '../src/core/physics50.js';
+import {worldPose,overlap,sweptImpact,relativeImpact,driveResponse,suspensionStep,simulationSteps57,smoothAngle57,mirrorPlan57,sweepZMayOverlap61,mirrorSize61} from '../src/core/physics50.js';
 import {paintGeometry,RoadDetail50} from '../src/game/road50.js';
 import {batchStaticChildren} from '../src/game/batching50.js';
 import {updateTrafficLOD50} from '../src/game/trafficLOD50.js';
@@ -41,8 +41,8 @@ test('opaque static batching preserves transforms and excludes dynamic objects',
 });
 test('distance vehicle LOD uses hysteresis and restores original visibility',()=>{
  const g=new THREE.Group();g.userData={w:1.8,l:4.2};const a=new THREE.Group(),b=new THREE.Group();b.visible=false;g.add(a,b);
- updateTrafficLOD50(g,'car',80,'medium');assert.equal(g.userData.far50,true);assert.equal(a.visible,false);assert.ok(g.userData.proxy50.visible);
- updateTrafficLOD50(g,'car',60,'medium');assert.equal(g.userData.far50,true);updateTrafficLOD50(g,'car',40,'medium');assert.equal(a.visible,true);assert.equal(b.visible,false);assert.equal(g.userData.proxy50.visible,false);
+ updateTrafficLOD50(g,'car',80,'medium');assert.equal(g.userData.far50,true);assert.equal(a.parent,null);assert.equal(b.parent,null);assert.ok(g.userData.proxy50.visible);
+ updateTrafficLOD50(g,'car',60,'medium');assert.equal(g.userData.far50,true);updateTrafficLOD50(g,'car',40,'medium');assert.equal(a.visible,true);assert.equal(b.visible,false);assert.equal(a.parent,g);assert.equal(b.parent,g);assert.equal(g.userData.proxy50.parent,null);assert.equal(g.userData.proxy50.visible,false);
 });
 test('actual Traffic collision detects moving actor contact and parked non-contact',()=>{
  const t=new Traffic(new THREE.Scene(),{vehicles:0,obstacles:0,ped:0,speedMul:1},'low');
@@ -74,4 +74,30 @@ test('V57 rotation-only sweep detects mid-turn contact even with clear endpoints
  const a=pose(0,0,0,1,4),b=pose(0,0,Math.PI,1,4),ob=pose(1.8,0,0,.5,.5);
  assert.equal(overlap(a,ob),false);assert.equal(overlap(b,ob),false);
  const h=sweptImpact(a,b,ob,ob);assert.ok(h&&h.t>0&&h.t<1);
+});
+
+test('V61 broad phase rejects distant traffic but never rejects swept collisions',()=>{
+ assert.equal(sweepZMayOverlap61(pose(0,0),pose(0,2),100,110,1.8,4.2),false);
+ assert.equal(sweepZMayOverlap61(pose(0,4),pose(0,-4),-4,4,1.8,4.2),true);
+ let seed=921;const r=()=>((seed=Math.imul(seed,1664525)+1013904223|0)>>>0)/4294967296;
+ for(let i=0;i<1000;i++){
+  const randomPose=()=>pose(r()*12-6,r()*40-20,r()*Math.PI*2,1+r()*2,1+r()*6);
+  const a=randomPose(),b={...a,z:(r()-.5)*40,yaw:r()*6.28},c=randomPose(),d={...c,z:(r()-.5)*40,yaw:r()*6.28};
+  if(sweptImpact(a,b,c,d))assert.ok(sweepZMayOverlap61(a,b,c.z,d.z,d.w,d.l));
+ }
+});
+test('V61 mirror resolution uses hysteresis while retaining two live mirror passes',()=>{
+ assert.equal(mirrorSize61('low',1,320),192);
+ assert.equal(mirrorSize61('medium',.71,320),192);
+ assert.equal(mirrorSize61('medium',.80,192),192);
+ assert.equal(mirrorSize61('medium',.86,192),320);
+ assert.equal(mirrorSize61('high',1,320),320);
+});
+test('V61 detached far vehicle detail is restored for disposal, even when pooled',()=>{
+ const t=new Traffic(new THREE.Scene(),{vehicles:0,obstacles:0,ped:0,speedMul:1},'medium');
+ const g=new THREE.Group();g.userData={kind61:'car',w:1.8,l:4.2};
+ const child=new THREE.InstancedMesh(new THREE.BoxGeometry(),new THREE.MeshBasicMaterial(),1);let disposed=0;
+ child.addEventListener('dispose',()=>disposed++);g.add(child);
+ updateTrafficLOD50(g,'car',100,'medium');assert.equal(child.parent,null);
+ t.pool50.set('car',[g]);t.clear();assert.equal(disposed,1);
 });

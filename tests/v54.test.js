@@ -11,6 +11,12 @@ import {Traffic} from '../src/game/traffic.js';
 import {buildRickshaw} from '../src/game/rickshawModel.js';
 import {GarageView} from '../src/game/garageView.js';
 import {Scene} from 'three';
+test('Turbo audio switches only on state transitions and restores sound position',()=>{
+ const old=globalThis.document;globalThis.document={baseURI:'https://example.test/game/',querySelector:()=>null};
+ try{const a=new AudioSys();let srcWrites=0,src='';a.musicTrack={currentTime:19,loop:false,pause(){},play(){return Promise.resolve();},get src(){return src},set src(v){src=v;srcWrites++;}};
+ a.loadMusic();a.musicTrack.currentTime=22;a.setTurboMusic(true);assert.ok(src.endsWith('dhoom-01.mp3'));a.musicTrack.currentTime=8;const c=srcWrites;a.setTurboMusic(true);assert.equal(srcWrites,c);a.setTurboMusic(false);assert.ok(src.endsWith('night-drive.mp3'));assert.equal(a.musicTrack.currentTime,22);a.setTurboMusic(true);assert.equal(a.musicTrack.currentTime,8);a.nextMusic();assert.ok(src.endsWith('dhoom-02.mp3'));a.setTurboMusic(false);
+ }finally{globalThis.document=old;}
+});
 test('actual multi-road endpoints and wrong-road rejection',()=>{
  const seen=new Set();for(const p of LOCATIONS){const d=destination54(p,-324);seen.add(d.type);assert.ok(roadAllowed(d.z,d.x));const route=networkRoute({x:-4.5,z:0},d.z,()=>0,d.x);assert.deepEqual(route.path.at(-1),{x:d.x,z:d.z});assert.ok(route.distance>0);assert.ok(routeWorld(route.path).length>0);assert.ok(arrival54({...d,speed:0},null,d,false));if(d.type!=='main')assert.equal(arrival54({x:-7.15,z:d.z,speed:0},null,d,false),false);}
  assert.equal(seen.size,3);const side=destination54(null,-324,'side');assert.ok(junctionAt(side.z).four);assert.equal(roadAllowed(side.z+22,22),false);assert.ok(networkRoute({x:side.x,z:side.z},-30,()=>0,-7.4).path.some(p=>p.x===-6.5));
