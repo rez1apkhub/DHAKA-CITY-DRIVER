@@ -51,8 +51,11 @@ test('DriveGame scene construction, charging, mirrors, U-turn and camera cycle i
  assert.ok(!game.hudEl.innerHTML.includes('h-district'));
  const chunk=game.world.chunks[0],waiting=chunk.waiters[0],id=waiting.mesh.userData.identity;
  game.waiter={ref:waiting,chunk};game.dialog={km:1.5,destination:LOCATIONS[2],passenger:{name:'Test',trait:'normal'}};
- game.confirmPassengerRide(100);
+ game.battery=10;game.confirmPassengerRide(100);assert.equal(game.phase,'drive');
+ game.battery=75;input.gas=1;game.confirmPassengerRide(100);assert.equal(input.gas,0);
  assert.deepEqual(game.rideIdentity,id);assert.deepEqual(game.model.passenger.userData.identity,id);assert.equal(game.phase,'boarding');
+ const seat=game.passengerSeat63.clone();game.updateVisual(.1);assert.ok(game.model.passenger.position.equals(seat));
+ game.world.setParliament(-300);assert.equal(game.world.street46.parliamentZ,-300);game.world.setParliament(null);assert.equal(game.world.street46.parliament.visible,false);
  assert.ok(game.world.walks.every(w=>w.material.map.repeat.y===600));
  assert.ok(game.world.chunks.some(c=>c.group.getObjectByName('debdaru-tree')));
  game.dispose();

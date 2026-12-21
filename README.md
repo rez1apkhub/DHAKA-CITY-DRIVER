@@ -1,14 +1,14 @@
-# V63 — Rickshaw Exclusive Release Candidate
-
-Traffic-police playable mode retired. NPC traffic and driving modes remain. See V60-RELEASE.md for verification limits. Older release notes below are historical.
-
 # DHAKA TRAFFIC 🛺
 
 Mobile-first 3D web game / PWA built with **Three.js + Vite** (+ Leaflet for the real map).
 Drive a Bangladeshi battery-powered three-wheeler through Dhaka-style traffic, negotiate fares,
-upgrade your rickshaw.
+upgrade your rickshaw and progress to CNG and private car.
 
 Developed by Md. Rezwanul Islam.
+
+## V60 — Driving-only edition
+
+The playable police mode has been retired; AI police patrols, traffic signals, emergency vehicles, fines and all driving modes remain. Upload both parts to the same repository root; all workflows are in Part 1. See the V60 section below for testing and limitations.
 
 ## Quick start
 
@@ -53,7 +53,7 @@ it is now committed and the workflow caches against it (`cache-dependency-path: 
 | Career mode (12 missions), Challenge mode (5), Free Ride, Passenger Mission | Working |
 | Difficulty Beginner → Expert (unlocked by completed rides: 0 / 3 / 10 / 25) | Working |
 | Objectives (no collision, satisfaction, time, battery) | Measured from the real trip; rewards only when they pass |
-| Achievements (10) | Evaluated from real stats |
+| Achievements (8) | Evaluated from real stats |
 | Profile, wallet (daily income + transactions), settings, pause, game over, completion screens; English/Bangla language option for main menu and game-mode selection | Working |
 | Real map screen: 24 Dhaka landmarks on OpenStreetMap tiles, OSRM road route | Needs internet; falls back to a straight line + estimate |
 | PWA manifest + service worker (offline cache of the game files) | Working once deployed over HTTPS |
@@ -315,3 +315,40 @@ Cumulative on V57. Removes the nearest Shop/POI floating HUD overlay: shop names
 - No tobacco energy benefit. Dhoom/Turbo, legacy game modes and save data remain.
 - Source deployment: both parts, 99 files each. Existing V58 repo is not required.
 - Tests: Node automated regression suite and Vite production build; actual device FPS, WebGL visual review and APK are not verified in this environment.
+
+## V60 — Driving-only edition (2026-12-20)
+
+- Playable Traffic Police game, menu, shift reports, infrastructure purchases, rank and separate police bank retired. Two old source paths now contain empty modules so uploading over an older GitHub repository replaces the obsolete implementation without needing manual deletion.
+- Driving career, free ride, passenger mission, challenges, garage, driving wallet, vehicle upgrades, NPC police patrols, signal officer, ambulance and traffic fines retained. Existing driver progress remains on the same browser origin. Previous police progress is archived locally when possible, not transferred to driving cash.
+- Showroom rendering capped at 30 FPS; driving still respects selected 30/60 FPS. Reduced temporary traffic/pedestrian arrays and repeated signal transforms/material writes during driving. Traffic density and visual assets are unchanged.
+- Validation: 166/166 Node regression tests, Vite production build, asset and offline manifest checks passed. No Chromium executable in this environment; no interactive driving or physical-device FPS measurement. Removing the playable police mode reduces download/bundle size, but it was not running concurrently during driving, so lag-free performance is not guaranteed.
+- Deployment: extract both V60 ZIPs, upload their contents to the same repository root. Part 1 includes the complete .github folder, with deploy.yml and android.yml. Existing repositories can overwrite matching files. On a new repository, wait until both parts are uploaded before judging the last workflow. Prior release documents are historical.
+
+## V61 — Driving performance pass
+
+Cumulative from V60, intended as an intermediate checkpoint; deployment is planned after V63.
+- Detailed distant traffic subtrees are detached from rendering traversal and reattached near the driver, preserving state, wheel/light references, identity and collision dimensions. Traffic pool teardown restores detached detail before disposal.
+- Ambient footpath, side-road and crossing pedestrians use a lightweight animated distance proxy with hysteresis. Near models, passengers, driver and waiting passenger gestures remain detailed. This is a visual LOD only; pedestrian safety and traffic counts are unchanged.
+- Conservative longitudinal collision broad phase skips obviously separated actors before detailed swept contact. Includes randomized regression coverage.
+- Lower mirror resolution under pressure or Low quality (192x96 instead of 320x160); both rear views continue to update on separate targets. This trades far mirror sharpness for less rendering work.
+- Skip motion transforms of invisible metro train; stop updating dry puddles. Showroom frame timing no longer trains driving resolution scaling.
+- Validation: 170/170 Node regression tests, production Vite build and offline precache/assets verification passed. The environment lacks a runnable Chromium browser; no live frame-rate, Android or visual road test completed. Improvements are structural, not a measured FPS claim.
+- V61 is cumulative; no separate deployment necessary. All workflows remain in Part 1 in the split release.
+
+## V62 — Streetscape and model visual pass (cumulative)
+- Distinct background building window layouts and matching night emissive map (no glowing wall pixels).
+- Distant commercial buildings retain upper facade detail with at most two extra planes per lot; LOD hysteresis prevents repeated switching near the boundary.
+- Added original storefront product packing details, upper-floor curtains/grilles, textured bricks, leaf veins, shaped palm fronds and deodar foliage. More garment and shoe detailing close up.
+- Car, truck, CNG and bus proxy paint stays consistent with the full model.
+- All earlier rickshaw-only gameplay, controls and V61 performance optimizations retained. No third-party photographic likeness or exact logo added. Visual appearance and device FPS require physical browser/device evaluation; Node scene tests do not establish photo-realism or frame rates.
+- V62 is a checkpoint for cumulative V63; no separate deployment required. Keep all .github workflows in Part 1 only.
+
+## V63 — Cumulative deployment candidate
+- Passenger seat alignment is preserved in the actual live model; CNG passengers are scaled and positioned to meet the bench, while the rickshaw keeps its original seated anchor.
+- Input and torque reset when negotiating, boarding, unloading, charging, or resuming. A low battery or invalid fare cannot accept a roadside ride. Existing swept marker contact, departure animation and one-time fare/tip settlement preserved.
+- Roadside charging now persists prepaid credit, battery progress and wallet in the same save. On reload, unused credit is refunded against latest saved battery once. Normal completion/cancel clears the credit. Existing saves use the same localStorage key. Battery percentages are no longer rounded when a trip finishes/exits.
+- Minimap shows a nearby charging point when not on a trip; at reserve charge, routing and distance display the actual charging bay, then return to the trip destination. No extra unrelated location points. Old route signs and stale parliament anchor removed when applicable.
+- Release includes V60 driving-only mode, V61 performance pass, V62 visual pass, and all earlier cumulative functionality. Models and geographic layouts remain approximate procedural representations, not exact photographs/maps.
+- Both ZIP contents belong in the same repository root. Prefer one commit after extracting both archives to the same folder. GitHub web upload: upload Part 2 first and commit, then Part 1 and commit (only Part 1 contains .github/workflows/deploy.yml and android.yml). An interim workflow can start before all files are present; judge the final commit's workflow. Do not upload ZIPs themselves or extra enclosing folders. GitHub Pages source must be GitHub Actions. Android workflow is manual and optional.
+- Local validation: Node scene/logic tests, production build, asset and service-worker offline manifest checks. No functional local Chromium, physical Android device, GitHub runner, or APK validation; actual FPS, app install, rendered appearance and audio require device testing.
+- Keyboard auto-repeat cannot silently resume a held accelerator after a service reset; emergency nearest-vehicle lookup now uses a single pass with no per-step sort.

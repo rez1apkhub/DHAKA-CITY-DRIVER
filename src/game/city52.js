@@ -6,7 +6,7 @@ import {branchOpen} from '../core/junctions.js';
 import {roundDistance,ROUND_R} from '../core/roundabout.js';
 import {districtOccupies} from '../core/shyamoliDistrict.js';
 import {drawStorefront,drawUpper,makeFacadeTexture} from './storefront42.js';
-import {canvasTex} from './textures.js';
+import {canvasTex,facadeTex} from './textures.js';
 import {batchStaticChildren} from './batching50.js';
 
 export const STREET_TYPES52=[
@@ -117,6 +117,14 @@ export class Streetscape52 {
   g.traverse(o=>{if(o.isMesh){o.receiveShadow=false;o.castShadow=o===shell;}});
   const far=new THREE.Group();far.name=g.name+'-distance';const distantShell=shell.clone();distantShell.position.y=h/2;distantShell.scale.y=h;distantShell.castShadow=false;far.add(distantShell);
   g.children.forEach(o=>{if(o.geometry===this.plane&&o.position.y<4)far.add(o.clone());});
+  // Two full-height upper faces rather than blank distant concrete, independent of floor count.
+  if(h>=6.7){
+   const tx=facadeTex(({glass:9,brick:2,redbrick:6,cream:8,sage:3,render:0})[t.style]??1);
+   for(const side of [-1,1]){
+    const m=this.panel(far,'distant-upper62-'+t.style,tx,side*(f+.016),(h+3.8)/2,0,l-.25,h-3.8);
+    m.rotation.y=side*Math.PI/2;m.name='distant-upper62';
+   }
+  }
   this.farTemplates[i]=far;batchStaticChildren(g,new Set([shell]));return g;
  }
  update(z,layout,parliamentZ){
@@ -130,7 +138,7 @@ export class Streetscape52 {
    const count=STREET_TYPES52.length,variant=(((n+(s>0?2:0))%5+5)%5===0)?8:(((n+(s>0?2:0))%5+5)%5===2)?9:(((n+(s>0?2:0))%5+5)%5===4)?10:((n*5+(s>0?3:0))%count+count)%count;
    lot.slot.visible=Math.abs(p-z)<265&&lotVisible52(p,s,layout,parliamentZ);
    if(!lot.slot.visible)continue;
-   const near=Math.abs(p-z)<({low:42,medium:68,high:100,ultra:135}[this.quality]??85);
+   const near=Math.abs(p-z)<({low:42,medium:68,high:100,ultra:135}[this.quality]??85)+(lot.near?8:-8);
    if(variant!==lot.variant||near!==lot.near){if(lot.building){lot.building.traverse(o=>{if(o.isInstancedMesh)o.dispose();});lot.slot.remove(lot.building);}lot.building=(near?this.templates:this.farTemplates)[variant].clone(true);lot.slot.add(lot.building);lot.variant=variant;lot.near=near;}
    const pose=lotPose52(p,s);lot.slot.position.set(pose.x,0,p);lot.slot.rotation.y=s>0?Math.PI:0;lot.slot.userData={z:p,side:s,variant};
   }

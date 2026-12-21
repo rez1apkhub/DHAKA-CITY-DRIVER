@@ -5,7 +5,11 @@ export const shortcutCenters=(lo,hi)=>{const a=[];for(let z=Math.ceil((lo+75)/18
 export const isShortcutConnector=z=>Math.abs(z-shortcutZ(z))<=3.1;
 export const shortcutRoughness=(p,t)=>shortcutAt(p.z,p.x)&&p.x>-25? .035+.015*Math.sin(t*12):0;
 export function sirenLevel(distance){return Math.max(0,Math.min(.36,.36*(1-Math.max(0,distance-5)/85)**2))*(distance<90?1:0);}
-export function closestEmergency(p,actors){return actors.filter(a=>a.kind==='ambulance').sort((a,b)=>Math.hypot(a.x-p.x,a.z-p.z)-Math.hypot(b.x-p.x,b.z-p.z))[0]??null;}
+export function closestEmergency(p,actors){
+ let nearest=null,best=Infinity;
+ for(const a of actors){if(a.kind!=='ambulance')continue;const d=(a.x-p.x)**2+(a.z-p.z)**2;if(d<best){best=d;nearest=a;}}
+ return nearest;
+}
 const laneCandidates=dir=>dir<0?[-1.5,-4.5,-7.5]:[1.5,4.5,7.5];
 function closingGap(e,x,actors,p,look=65){
  let gap=look;

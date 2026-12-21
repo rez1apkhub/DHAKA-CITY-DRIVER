@@ -13,10 +13,12 @@ export function hornLane(e,actors,p,junctionDistance){
 }
 export function pedestrianPath(e,actors,p,dt,horn=false){
  const direction=Math.sign(e.vx)||1;
- const speed=(Math.abs(e.vx)|| (horn?1:0))*(horn?1.85:1.25);
+ const speed=Math.abs(e.vx)*(horn?1.85:1.25);
+ const player={x:p.x,z:p.z,type:"veh",w:p.width||1.3,l:p.length||2.6,dir:-Math.sign(Math.cos(p.yaw||0)),speed:p.speed};
  const blocked=d=> {
   const next=e.x+d*Math.max(.65,speed*dt);
-  for(const a of [...actors,{...p,type:'veh',w:p.width||1.3,l:p.length||2.6,dir:-Math.sign(Math.cos(p.yaw||0))}]){
+  for(let i=0;i<=actors.length;i++){
+   const a=i===actors.length?player:actors[i];
    if(a===e||a.type==='ped'||(a.type==='obs'&&!a.solid))continue;
    const half=(a.w||1.8)/2+.38, min=Math.min(e.x,next),max=Math.max(e.x,next);
    if(a.x+half<min||a.x-half>max)continue;

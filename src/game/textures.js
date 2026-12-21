@@ -57,13 +57,22 @@ export const flagTex = () => canvasTex('flag', 128, 80, (g, w, h) => {
 });
 
 /** Window facade, colour index decides the wall tint; the matching emissive map lights random windows at night. */
-const WALLS = ['#c9b79c', '#b8c4cf', '#d8a47f', '#9fb59a', '#cfc8bd', '#b39ca0'];
+// Shared window coordinates ensure night illumination never lands on solid walls.
+export function facadeWindows62(i){
+ const cols=i%3===0?3:i%3===1?4:5,rows=i%4===0?4:5;
+ const cw=512/cols,ch=512/rows,out=[];
+ for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){
+  const x=col*cw+cw*.18,y=row*ch+ch*.14;
+  out.push({x,y,ww:cw*(i%3===0?.64:.60),wh:ch*(i%2?.62:.56),row,col,lit:(row*7+col*3+i)%5<2});
+ }
+ return out;
+}
 export const facadeTex = (i) => canvasTex('fac' + i, 512, 512, (g, w, h) => {
   const walls = ['#e4dfd0', '#b9c6d2', '#b7764e', '#aab59d', '#d2ae92', '#a6a4b7','#a34c35','#b7d2c1','#d9c9ad','#49717f'];
   const wall = walls[i % walls.length];
   g.fillStyle = wall; g.fillRect(0, 0, w, h);
   if(i===6||i===2){for(let y=0;y<h;y+=17)for(let x=-20;x<w;x+=40){const xx=x+(y%34?20:0);g.fillStyle=(x+y)%3?'#6e2c1d20':'#f5a17a32';g.fillRect(xx+1,y+1,38,15);g.strokeStyle='#d2b5a2';g.strokeRect(xx,y,39,16);}}
-  if(i===9){for(let y=0;y<h;y+=64)for(let x=0;x<w;x+=64){g.fillStyle=(x+y)%128?'#3e6377':'#537b8d';g.fillRect(x+2,y+2,60,60);}return;}
+  if(i===9){g.fillStyle='#354e59';g.fillRect(0,0,w,h);}
   // Weathered plaster/concrete grain and subtle vertical staining.
   for (let n = 0; n < 9500; n++) {
     const v = Math.random() < 0.5 ? 0 : 255;
@@ -75,9 +84,7 @@ export const facadeTex = (i) => canvasTex('fac' + i, 512, 512, (g, w, h) => {
     g.fillStyle = 'rgba(255,255,255,0.10)'; g.fillRect(x + 5, 0, 3, h);
   }
   // Repeated apartment/shop windows with concrete reveals, glass reflections and balcony rails.
-  for (let row = 0; row < 5; row++) for (let col = 0; col < 4; col++) {
-    const x = 15 + col * 124 + rnd(-3, 3), y = 18 + row * 98 + rnd(-2, 2);
-    const ww = 76 + rnd(-5, 5), wh = 58 + rnd(-4, 4);
+  for (const {x,y,ww,wh,row,col} of facadeWindows62(i)) {
     g.fillStyle = 'rgba(45,39,32,0.24)'; g.fillRect(x - 7, y - 7, ww + 14, wh + 16);
     g.fillStyle = '#6c7475'; g.fillRect(x - 4, y - 4, ww + 8, wh + 8);
     const grad = g.createLinearGradient(x, y, x + ww, y + wh);
@@ -86,9 +93,14 @@ export const facadeTex = (i) => canvasTex('fac' + i, 512, 512, (g, w, h) => {
     g.fillStyle = grad; g.fillRect(x, y, ww, wh);
     g.fillStyle = 'rgba(220,232,230,0.32)'; g.fillRect(x + 5, y + 5, 5, wh - 10);
     g.fillStyle = 'rgba(10,18,24,0.72)'; g.fillRect(x + ww * .49, y, 4, wh);
+    if((row+col+i)%4===0){
+      g.fillStyle='#c9b49c88';g.fillRect(x+ww*.08,y+3,ww*.23,wh-6);g.fillRect(x+ww*.69,y+3,ww*.22,wh-6);
+      g.fillStyle='#4e514b66';for(let k=1;k<5;k++)g.fillRect(x+ww*k/5,y,1,wh);
+    }
+    if(i===9){g.fillStyle='#b6c4cb38';g.fillRect(x+ww*.12,y+4,ww*.25,wh*.8);}
     g.fillStyle = '#b6b0a4'; g.fillRect(x - 7, y + wh + 5, ww + 14, 7);
     // Some windows have projecting balcony slabs and metal railings.
-    if ((row + col + i) % 3 !== 0) {
+    if (i!==9 && (row + col + i) % 3 !== 0) {
       g.fillStyle = '#a59c8e'; g.fillRect(x - 9, y + wh + 12, ww + 18, 8);
       g.fillStyle = '#454e50'; g.fillRect(x - 7, y + wh + 19, ww + 14, 3);
       for (let k = 0; k < 8; k++) { g.fillStyle = '#5a6262'; g.fillRect(x + k * (ww / 8), y + wh + 15, 2, 9); }
@@ -104,9 +116,12 @@ export const facadeTex = (i) => canvasTex('fac' + i, 512, 512, (g, w, h) => {
   g.fillStyle = 'rgba(70,62,52,0.22)'; g.fillRect(0, h - 16, w, 16);
   g.fillStyle = 'rgba(255,255,255,0.12)'; g.fillRect(0, 0, w, 5);
 });
-export const facadeLit = (i) => canvasTex('lit' + i, 128, 256, (g, w, h) => {
-  g.fillStyle = '#000'; g.fillRect(0, 0, w, h);
-  for (let y = 12; y < h - 10; y += 28) for (let x = 10; x < w - 10; x += 30) if (Math.random() < 0.5) { g.fillStyle = Math.random() < 0.7 ? '#ffd88a' : '#bfe3ff'; g.fillRect(x, y, 18, 16); }
+export const facadeLit = (i) => canvasTex('lit' + i, 512, 512, (g, w, h) => {
+  g.fillStyle = '#000'; g.fillRect(0,0,w,h);
+  for(const {x,y,ww,wh,row,col,lit} of facadeWindows62(i))if(lit){
+   g.fillStyle=(row+col+i)%3?'#ffd88a':'#bfe3ff';
+   g.fillRect(x+3,y+3,ww*.45-4,wh-6);g.fillRect(x+ww*.53,y+3,ww*.45-4,wh-6);
+  }
 });
 
 const SIGNS = [['ঢাকা হোটেল', '#a3121f'], ['ফার্মেসি', '#0b7a3e'], ['মোবাইল বাজার', '#1b4fd1'], ['মিষ্টি ও বেকারি', '#c26a00'], ['বইয়ের দোকান', '#5a2a8c'], ['ফাস্ট ফুড', '#d4a017'],['হাসপাতাল','#176875'],['ব্যাংক','#254782'],['বিশ্ববিদ্যালয়','#326c4e'],['ATM','#166e6a'],['শপিং মল','#824047'],['কাঁচাবাজার','#47783c'],['পার্ক','#247244'],['বাস কাউন্টার','#9e2a25']];

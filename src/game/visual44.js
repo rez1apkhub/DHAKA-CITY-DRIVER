@@ -27,13 +27,22 @@ function leafTexture(flower=false){return canvasTex('leaf44'+flower,256,256,(c,w
  c.clearRect(0,0,w,h);let s=193;const r=()=>((s=Math.imul(s,1664525)+1013904223|0)>>>0)/4294967296;
  for(let i=0;i<330;i++){const a=r()*Math.PI*2,d=Math.sqrt(r())*110,x=128+Math.cos(a)*d,y=128+Math.sin(a)*d;
  c.fillStyle=flower&&i%6===0?['#de642d','#e9953d','#c34e27'][i%3]:['#304f29','#406c33','#637b39','#80924b','#284d31'][i%5];
- c.save();c.translate(x,y);c.rotate(r()*Math.PI);c.beginPath();c.ellipse(0,0,4+r()*10,2+r()*4,0,0,Math.PI*2);c.fill();c.restore();}
+ c.save();c.translate(x,y);c.rotate(r()*Math.PI);c.beginPath();c.ellipse(0,0,4+r()*10,2+r()*4,0,0,Math.PI*2);c.fill();
+ if(i%4===0){c.strokeStyle='#cee0a650';c.lineWidth=.6;c.beginPath();c.moveTo(-5,0);c.lineTo(5,0);c.stroke();}
+ c.restore();}
  });}
+// Feather-shaped palm crown with leaflets, rather than stretched banyan cards.
+function palmTexture62(){return canvasTex('palm-frond62',256,128,(c,w,h)=>{
+ c.clearRect(0,0,w,h);c.strokeStyle='#8b9a46';c.lineWidth=2.5;c.beginPath();c.moveTo(5,66);c.quadraticCurveTo(130,44,250,68);c.stroke();
+ for(let i=0;i<25;i++){const x=12+i*9.5,dy=Math.sin((i+1)/26*Math.PI)*53;
+  for(const side of [-1,1]){c.fillStyle=['#365c2b','#62833c','#77934a'][(i+(side+1))%3];c.beginPath();c.moveTo(x,58);c.quadraticCurveTo(x+19,58+side*dy*.5,x+28,58+side*dy);c.quadraticCurveTo(x+11,58+side*dy*.55,x-3,58);c.closePath();c.fill();}
+ }
+});}
 export function avenueTree(type='banyan',detail=1){
  const g=new THREE.Group();g.name=type+'-tree44';const bark=mat(0x655546),isPalm=type==='palm',flower=type==='krishnachura';
  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(isPalm?.12:.16,isPalm?.24:.4,isPalm?7:4,12),bark);trunk.position.y=isPalm?3.5:2;trunk.castShadow=detail>=2;g.add(trunk);
  const end=(x,y,z,base)=>{const a=new THREE.Vector3(x,y,z),b=new THREE.Vector3(...base),v=a.clone().sub(b);const m=new THREE.Mesh(new THREE.CylinderGeometry(.045,.10,v.length(),8),bark);m.position.copy(a.add(b).multiplyScalar(.5));m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),v.normalize());g.add(m);};
- const material=new THREE.MeshStandardMaterial({map:leafTexture(flower),side:THREE.DoubleSide,alphaTest:.44,roughness:1,color:0xffffff});
+ const material=new THREE.MeshStandardMaterial({map:isPalm?palmTexture62():leafTexture(flower),side:THREE.DoubleSide,alphaTest:.44,roughness:1,color:0xffffff});
  const n=detail===0?18:detail===3?60:38;const leaves=new THREE.InstancedMesh(leafGeo,material,n),d=new THREE.Object3D();
  for(let i=0;i<n;i++){const a=i*2.39996,r=isPalm?1.4+(i%4)*.26:.65+(i%7)*.26;
   d.position.set(Math.sin(a)*r,isPalm?6.9+Math.sin(i)*.5:3.65+Math.sin(i*1.2)*.65,Math.cos(a)*r);

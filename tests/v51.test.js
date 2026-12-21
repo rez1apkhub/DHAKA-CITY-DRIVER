@@ -41,8 +41,17 @@ test('real DriveGame constructs purchased vehicle and uses matching cockpit, inc
   const game=new DriveGame(d,{kind:'free',tod:.5,diff:0},{toast(){},onFail(){throw Error('unexpected failure');}},el());
   assert.equal(game.cockpit.userData.tier,tier);assert.ok(game.cockpit.visible);assert.equal(game.model.group.visible,false);
   assert.equal(game.model.group.userData.wheels.length,tier==='car'?4:3);
-  game.traffic.clear();game.update(.016);assert.ok(Number.isFinite(game.camera.position.x));
+  game.traffic.clear();game.update(.016);assert.ok(Number.isFinite(game.camera.position.x));assert.ok(game.model.passenger.position.equals(game.passengerSeat63));if(tier==='cng')assert.ok(Math.abs(game.model.passenger.position.y+.43*game.model.passenger.scale.y-.84)<.001);
   game.cycleCam();assert.ok(!game.cockpit.visible&&game.model.group.visible);game.cycleCam();game.cycleCam();assert.ok(game.cockpit.visible);
   game.dispose();
+ }
+});
+
+test('V62 far vehicle paint follows the actual near paint instead of default grey',()=>{
+ for(const kind of ['car','bus','truck','cng']){
+  const g=makeVehicle(kind);assert.ok(Number.isInteger(g.userData.paint62));
+  updateTrafficLOD50(g,kind,200,'medium');
+  assert.equal(g.userData.proxy50.children[0].material.color.getHex(),g.userData.paint62);
+  updateTrafficLOD50(g,kind,8,'medium');assert.equal(g.userData.far50,false);
  }
 });

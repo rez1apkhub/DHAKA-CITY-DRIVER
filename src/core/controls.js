@@ -9,7 +9,7 @@ export function bindKeyboard(onPause){
  addEventListener('keydown',e=>{
   if(e.code==='Escape'||e.code==='KeyP'){if(!e.repeat)onPause?.();return;}
   const k=KEYS[e.code];if(k==='cam'){if(!e.repeat)document.getElementById('h-cam')?.click();return;}
-  if(k){setControl(k,'key:'+e.code,true);if(e.code.startsWith('Arrow')||e.code==='Space')e.preventDefault();}
+  if(k){if(!e.repeat)setControl(k,'key:'+e.code,true);if(e.code.startsWith('Arrow')||e.code==='Space')e.preventDefault();}
  });
  addEventListener('keyup',e=>setControl(KEYS[e.code],'key:'+e.code,false));
  addEventListener('blur',releaseAll);

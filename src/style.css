@@ -88,7 +88,7 @@ input[type=checkbox]{width:24px;height:24px}
 .ctl{width:min(72px,16.5vw);height:min(72px,16.5vw);border-radius:22px;background:rgba(10,20,55,.7);border:2px solid #fff4;font-size:22px;font-weight:800;touch-action:none}
 .ctl.big{width:min(92px,21vw);height:min(92px,21vw);background:rgba(11,122,62,.85);font-size:24px}.ctl.sm{width:52px;height:52px;font-size:12px;border-radius:16px;position:absolute;right:0;bottom:calc(100% + 10px)}
 .ctl.on{background:var(--gold);color:#3a2600;transform:scale(.95)}
-.hud-stats .chip{pointer-events:none}.flow i{transition:width .3s}
+.hud-stats .chip{pointer-events:none}
 #toasts{position:fixed;top:calc(130px + env(safe-area-inset-top));left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;z-index:50}
 .toast{background:#0d2056ee;border:1px solid #fff4;padding:8px 14px;border-radius:12px;font-size:14px;font-weight:600;max-width:88vw;text-align:center}.toast.bad{background:#8e1220ee}.toast.good{background:#0b6a35ee}
 @media (orientation:landscape) and (max-height:520px){.ctl{width:62px;height:62px}.ctl.big{width:78px;height:78px}.hud-stats{top:auto;bottom:90px;flex-direction:row}.gpanel{height:62%;width:50%;margin-left:auto;border-radius:20px 0 0 0}.hud-msg{top:25%}}

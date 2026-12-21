@@ -1,4 +1,4 @@
-// Mission, challenge, achievement, difficulty and rank definitions.
+// Mission, challenge, achievement, difficulty definitions.
 // Every objective type below is actually checked by evaluateObjectives() in game/driveGame.js.
 export const DIFFICULTIES = [
   { id: 0, name: 'Beginner', vehicles: 9, obstacles: 4, ped: 0.05, speedMul: 0.8, unlockRides: 0 },
@@ -31,7 +31,6 @@ export const CHALLENGES = [
   { id: 'c4', title: 'Expert Gauntlet', desc: 'Agargaon to Banani in Expert traffic, no collisions.', from: 'agargaon', to: 'banani', diff: 3, tod: 0.6, reward: 900, obj: [{ type: 'noCollision' }] },
   { id: 'c5', title: 'Efficiency Master', desc: 'Mirpur 10 to Shyamoli on under 10% battery.', from: 'mirpur-10', to: 'shyamoli', diff: 1, tod: 0.5, reward: 500, obj: [{ type: 'battery', maxUse: 10 }] },
 ];
-
 
 export const ACHIEVEMENTS = [
   { id: 'first', name: 'First Fare', desc: 'Complete 1 ride', test: (s) => s.stats.rides >= 1 },

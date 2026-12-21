@@ -53,3 +53,12 @@ test('service worker precaches scoped assets, serves offline shell and audio ran
  const part=await request('audio/test.mp3',{range:'bytes=1-3'});assert.equal(part.status,206);assert.deepEqual([...new Uint8Array(await part.arrayBuffer())],[2,3,4]);
  const invalid=await request('audio/test.mp3',{range:'bytes=-0'});assert.equal(invalid.status,416);
 });
+
+import {bindKeyboard} from '../src/core/controls.js';
+test('V63 held keyboard cannot reactivate throttle by auto-repeat after service reset',()=>{
+ const prev=globalThis.addEventListener,events={};globalThis.addEventListener=(name,fn)=>events[name]=fn;
+ try{bindKeyboard(()=>{});const key={code:'KeyW',repeat:false};events.keydown(key);assert.equal(input.gas,1);
+ releaseAll();events.keydown({...key,repeat:true});assert.equal(input.gas,0);
+ events.keyup(key);events.keydown(key);assert.equal(input.gas,1);events.keyup(key);assert.equal(input.gas,0);
+ }finally{releaseAll();globalThis.addEventListener=prev;}
+});

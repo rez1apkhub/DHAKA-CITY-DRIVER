@@ -38,6 +38,9 @@ function stock(c,kind,row,x,y,w,h,i){
  }else if(kind==='medicine'||kind==='grocery'||kind==='parcel'){
   rect(c,shadow,x+3,y+3,w-3,h);rect(c,kind==='medicine'?'#edf1e8':kind==='parcel'?'#c49b68':color,x,y,w-4,h);
   rect(c,kind==='medicine'?color:'#f3ead0',x+2,y+h*.23,w-8,Math.max(3,h*.16));rect(c,'#30383066',x+3,y+h*.56,w-10,2);
+  // Tiny packaging stripes and folded edges, without additional scene meshes.
+  rect(c,'#fff6',x+1,y+1,w-6,2);rect(c,'#302d2b33',x+w-7,y+2,3,h-3);
+  if(w>24)for(let b=0;b<5;b++)rect(c,'#242e2a77',x+4+b*2,y+h*.78,1,h*.12);
   if(kind==='medicine'||kind==='grocery'){rect(c,'#4b4f4655',x+3,y+h*.68,w-13,2);}
  }else{
   rect(c,color,x,y,w-4,h);rect(c,'#fff3',x+3,y+3,w-10,4);
@@ -87,6 +90,10 @@ export function drawUpper(c,style){
  const bays=style==='glass'?5:3;
  for(let i=0;i<bays;i++){const x=i*W/bays+12,w=W/bays-24,y=style==='glass'?22:45,h=style==='glass'?H-44:246;rect(c,'#272f34',x-4,y-4,w+8,h+8);rect(c,gradient(c,x,y,x+w,y+h,'#a6c7d2',palette[2]),x,y,w,h);
  rect(c,'#f1f7ed3a',x+w*.13,y+8,w*.12,h-16);rect(c,'#c3d1d3',x+w*.49,y,3,h);rect(c,'#c3d1d3',x,y+h*.64,w,3);
+ if(style!=='glass'&&i%2===1){
+  rect(c,'#d7c6ad80',x+5,y+5,w*.19,h-10);rect(c,'#d7c6ad80',x+w*.76,y+5,w*.19,h-10);
+  for(let k=1;k<6;k++)rect(c,'#2c3f4855',x+w*k/6,y+4,2,h-8);
+ }
  if(style!=='glass'){rect(c,'#918b7d',x-6,y+h+2,w+12,14);if(i%2===0){rect(c,'#cacbc3',x+w*.56,y+h+28,w*.4,39);for(let k=0;k<5;k++)rect(c,'#686d69',x+w*.58,y+h+31+k*6,w*.35,2);}}
  }
 }

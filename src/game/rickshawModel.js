@@ -22,8 +22,8 @@ export function makePerson(shirt=0x2a6f4e,legs=true,options={}){
 export function buildRickshaw() {
   const root = new THREE.Group();root.add(contactShadow(1.4,2.6));
   const m = {
-    body: std(0x238b45, { metalness: 0.35, roughness: 0.35 }),
-    seat: std(0x272a29, { map: seatTex(), roughness: 0.7 }),
+    body: std(0x1236b8, { metalness: 0.35, roughness: 0.35 }),
+    seat: std(0xe0701f, { map: seatTex(), roughness: 0.7 }),
     fringe: std(0x8cf03a, { map: fringeTex(), transparent: true, alphaTest: 0.4, side: THREE.DoubleSide }),
     roofTop: std(0x75c932, { roughness: 0.6 }),
     chrome: std(0xcfd6dc, { metalness: 0.7, roughness: 0.35 }),
@@ -81,7 +81,8 @@ export function buildRickshaw() {
   const driver = makePerson(0x3b4b6b, false,{style:"shirt"}); driver.position.set(0, 0.26, -0.38); driver.scale.setScalar(0.95); driver.name="seated driver"; root.add(driver);
   const passenger = makePerson(0xb23a5a, false); passenger.position.set(0, 0.35, 0.55); passenger.scale.setScalar(0.95); passenger.visible = false; root.add(passenger);
   // side mirror, tail lights
-  for(const s of [-1,1]){const stem=add(root,part(cyl(.012,.34,8),m.chrome),s*.55,1.18,-.85);stem.rotation.z=-s*.22;add(root,part(box(.17,.11,.035),m.black),s*.59,1.34,-.85);add(root,part(box(.145,.085,.012),m.chrome),s*.59,1.34,-.825); }
+  add(root, part(cyl(0.012, 0.3, 6), m.black), 0.55, 1.15, -0.85);
+  add(root, part(box(0.14, 0.09, 0.02), m.chrome), 0.58, 1.3, -0.85);
   for (const s of [-1, 1]) add(root, part(box(0.1, 0.08, 0.03), std(0xff1a1a, { emissive: 0xff0000, emissiveIntensity: 0.8 })), s * 0.5, 0.58, 1.27);
 
   // steering assembly (rotates around Y at the front)

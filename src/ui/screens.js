@@ -31,12 +31,12 @@ export const screens = {
         <button class="btn alt" data-go="map">🗺️ ${isBn(d) ? 'মানচিত্র' : 'Map'}</button><button class="btn alt" data-go="profile">👤 ${isBn(d) ? 'প্রোফাইল' : 'Profile'}</button>
         <button class="btn alt" data-go="wallet">💰 ${isBn(d) ? 'ওয়ালেট' : 'Wallet'}</button><button class="btn alt" data-go="settings">⚙️ ${isBn(d) ? 'সেটিংস' : 'Settings'}</button>
       </div>
-      <div class="career-strip">${driverRank(d.stats)} · Energy ${Math.round(d.driverEnergy??100)}% · Rickshaw ${fmtMoney(d.wallet)}</div><p class="credit">Developed by Md. Rezwanul Islam</p>
+      <div class="career-strip">${driverRank(d.stats)} · Energy ${Math.round(d.driverEnergy??100)}% · Balance ${fmtMoney(d.wallet)}</div><p class="credit">Developed by Md. Rezwanul Islam</p>
     </div>
   </section>`,
 
   modes: ({ d }) => `
-  <section class="screen panel">${head(isBn(d) ? 'রিকশা চালান' : 'Rickshaw Driving', d, 'menu')}
+  <section class="screen panel">${head(isBn(d) ? 'গেম মোড' : 'Game Modes', d, 'menu')}
     <div class="scroll">
       <button class="mode" data-go="missions" data-p='{"tab":"career"}'><span>🏆</span><div><b>${isBn(d) ? 'ক্যারিয়ার মোড' : 'Career Mode'}</b><small>${isBn(d) ? 'লক্ষ্য ও পুরস্কারসহ ১২টি গল্পভিত্তিক মিশন' : '12 story missions with objectives and rewards'}</small></div></button>
       <button class="mode" data-act="openSetup" data-v="free"><span>🛺</span><div><b>${isBn(d) ? 'মুক্ত ভ্রমণ' : 'Free Ride'}</b><small>${isBn(d) ? 'রাস্তার যাত্রী তুলুন, ভাড়া আয় করুন' : 'Find real roadside passengers • earn fares • survive traffic'}</small></div></button>
@@ -106,7 +106,7 @@ export const screens = {
   profile: ({ d }) => {
     return `<section class="screen panel">${head('Profile', d, 'menu')}<div class="scroll">
       <label class="field">Driver name<input data-change="setName" maxlength="16" value="${esc(d.name)}" /></label>
-      <div class="card info"><div class="kv"><span>Rides completed</span><b>${d.stats.rides}</b></div><div class="kv"><span>Total earned</span><b>${fmtMoney(d.stats.earned)}</b></div><div class="kv"><span>Collisions</span><b>${d.stats.collisions}</b></div><div class="kv"><span>Perfect rides</span><b>${d.stats.perfect}</b></div><div class="kv"><span>Places delivered to</span><b>${d.stats.places.length}/24</b></div><div class="kv"><span>Achievements</span><b>${ACHIEVEMENTS.filter(a=>d.achievements[a.id]).length}/${ACHIEVEMENTS.length}</b></div></div>
+      <div class="card info"><div class="kv"><span>Rides completed</span><b>${d.stats.rides}</b></div><div class="kv"><span>Total earned</span><b>${fmtMoney(d.stats.earned)}</b></div><div class="kv"><span>Collisions</span><b>${d.stats.collisions}</b></div><div class="kv"><span>Perfect rides</span><b>${d.stats.perfect}</b></div><div class="kv"><span>Places delivered to</span><b>${d.stats.places.length}/24</b></div><div class="kv"><span>Achievements</span><b>${Object.keys(d.achievements).length}/${ACHIEVEMENTS.length}</b></div></div>
       <button class="btn alt" data-go="missions" data-p='{"tab":"ach"}'>🎖 View achievements</button></div></section>`;
   },
 

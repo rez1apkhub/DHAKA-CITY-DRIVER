@@ -100,20 +100,22 @@ export class AudioSys {
     if (this.engGain && !this.engineOn) this.engGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.12);
   }
 
-  setTurboMusic(active){this.turboMusic=!!active;}
-  isRadioOn(){return this.musicMode==='playlist';}
-  toggleRadio(){
-    const position=this.musicTrack?.currentTime||0;
-    if(this.isRadioOn()){
-      this.radioIndex=this.musicIndex;this.turboPosition=position;
-      this.musicMode=this.radioReturn==='local'&&this.localMusicURL?'local':'original';
-      if(this.musicTrack)this.loadMusic(this.normalPosition||0);
+  setTurboMusic(active){
+    active=!!active;if(active===this.turboMusic)return;
+    this.turboMusic=active;
+    if(active){
+      this.normalPosition=this.musicTrack?.currentTime||0;
+      this.radioReturn=this.musicMode;
+      this.musicMode='playlist';this.musicIndex=this.radioIndex;this.musicFailures=0;
+      if(this.musicTrack){this.loadMusic(this.turboPosition||0);}
     }else{
-      this.normalPosition=position;this.radioReturn=this.musicMode;this.musicMode='playlist';this.musicIndex=this.radioIndex;this.musicFailures=0;
-      if(this.musicTrack)this.loadMusic(this.turboPosition||0);
+      this.radioIndex=this.musicIndex;this.turboPosition=this.musicTrack?.currentTime||0;
+      this.musicMode=this.radioReturn==='local'&&this.localMusicURL?'local':'original';
+      if(this.musicTrack){this.loadMusic(this.normalPosition||0);}
     }
-    if(!this.musicTrack)this.init();return this.isRadioOn();
   }
+  isRadioOn(){return this.musicMode==='playlist';}
+  toggleRadio(){if(this.isRadioOn()){this.radioIndex=this.musicIndex;this.musicMode=this.radioReturn==='local'&&this.localMusicURL?'local':'original';}else{this.radioReturn=this.musicMode;this.musicMode='playlist';this.musicIndex=this.radioIndex;this.musicFailures=0;}if(!this.musicTrack)this.init();else this.loadMusic();return this.isRadioOn();}
   stopRadio(){if(this.isRadioOn())this.toggleRadio();}
   currentMusic(){return this.musicMode==='local'?{title:this.localMusicName||'Local audio'}:this.musicMode==='original'?ORIGINAL_TRACK:MUSIC_TRACKS[this.musicIndex];}
   updateMusicLabel(){const e=typeof document!=='undefined'?document.querySelector?.('#now-playing47'):null;if(e)e.textContent=this.currentMusic().title;}

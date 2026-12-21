@@ -7,7 +7,7 @@ function part(g,m,x,y,z,w,h,l,geo=box){const o=new THREE.Mesh(geo,m);o.position.
 export function simpleVehicle50(g,kind){
  const simple=new THREE.Group();simple.name='traffic-proxy50';const {w=1.3,l=2.6}=g.userData;
  const big=kind==='bus'||kind==='truck',car=kind==='car',cng=kind==='cng',rick=kind==='rickshaw'||kind==='erickshaw',bike=kind==='bike'||kind==='bicycle';
- const main=kind==='cng'?0x148447:g.userData.busStyle?.[1]??(rick?0xb84d50:0x697e8b);
+ const main=g.userData.paint62??(kind==='cng'?0x148447:g.userData.busStyle?.[1]??(rick?0xb84d50:0x697e8b));
  const c=paint(main);
  if(bike){part(simple,c,0,.7,0,.32,.45,l*.64);part(simple,dark,0,1.22,.12,.34,.70,.28);}
  else if(rick){part(simple,c,0,.64,.30,w,.22,l*.65);part(simple,c,0,1.73,.38,w,.2,l*.66);part(simple,c,0,1.20,l*.39,w,.95,.15);part(simple,dark,0,1.10,-.55,.37,.85,.35);}
@@ -23,8 +23,9 @@ export function updateTrafficLOD50(g,kind,distance,quality='medium'){
  const far=distance>threshold+(g.userData.far50?-8:8);
  if(far===!!g.userData.far50)return;
  if(far){
-  if(!g.userData.proxy50){g.userData.full50=g.children.map(o=>[o,o.visible]);g.userData.proxy50=simpleVehicle50(g,kind);g.add(g.userData.proxy50);}
-  for(const [o,v] of g.userData.full50){o.visible=false;}g.userData.proxy50.visible=true;
- }else if(g.userData.proxy50){for(const [o,v] of g.userData.full50)o.visible=v;g.userData.proxy50.visible=false;}
+  if(!g.userData.proxy50){g.userData.full50=g.children.slice();g.userData.proxy50=simpleVehicle50(g,kind);}
+  // Detach expensive subtrees: Three still visits invisible children during world-matrix updates.
+  g.remove(...g.userData.full50);g.add(g.userData.proxy50);g.userData.proxy50.visible=true;
+ }else if(g.userData.proxy50){g.remove(g.userData.proxy50);g.userData.proxy50.visible=false;if(g.userData.full50.length)g.add(...g.userData.full50);}
  g.userData.far50=far;
 }

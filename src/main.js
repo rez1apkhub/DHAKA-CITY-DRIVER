@@ -43,7 +43,7 @@ function loop(now) {
   const a=engine.active;
   if(!a||engine.idle||document.hidden){wasInactive=true;updateAt=now;return;}
   // Match expensive scene updates to the selected rendering cadence.
-  const interval=a.paused?200:1000/(data.settings.frameLimit==='30'?30:60);
+  const interval=a.paused?200:1000/(a===app.garage||data.settings.frameLimit==='30'?30:60);
   if(wasInactive||wasPaused!==!!a.paused||renderActive!==a){updateAt=now;nextRender=now;wasInactive=false;wasPaused=!!a.paused;}
 
   if(renderActive!==a||renderInterval!==interval||now-nextRender>250){renderActive=a;renderInterval=interval;nextRender=now;lastRender=0;shadowT=-Infinity;}
@@ -54,7 +54,7 @@ function loop(now) {
   // Finish/fail can synchronously dispose the scene and switch to the garage.
   if(engine.active!==a||a.disposed)return;
   const frameMs=now-lastRender;
-  if(!a.paused&&lastRender&&frameMs<250&&governor.sample(frameMs,interval)){renderer.setPixelRatio(pr());renderer.setSize(innerWidth,innerHeight,false);}
+  if(a!==app.garage&&!a.paused&&lastRender&&frameMs<250&&governor.sample(frameMs,interval)){renderer.setPixelRatio(pr());renderer.setSize(innerWidth,innerHeight,false);}
   lastRender=now;
   // Keep shadows cached between updates; mirror passes never redraw the shadow atlas.
   renderer.shadowMap.autoUpdate=false;a.renderMirrors?.(renderer,now,governor.scale);
@@ -68,6 +68,7 @@ const app = {
   data, setup: { pickup: 'shyamoli', dest: 'mohammadpur', diff: 0, tod: 0.5, mode: 'ride' }, screen: 'menu', params: {}, game: null, mode: 'menu',
   garage: new GarageView(data), neg: null, brief: null, result: null, newAch: [], failReason: '', failInfo: {}, lastCfg: null,
   go(name, params = {}) {
+    if (!Object.hasOwn(screens, name)) name = 'menu';
     unmountMap(); this.screen = name; this.params = params;
     if (name === 'map') engine.idle = true; else engine.idle = false;
     if (!this.game) { engine.active = this.garage; this.garage.refresh(data); resize(); }
@@ -85,8 +86,8 @@ const app = {
   clearGame() { if (this.game) { if (this.mode === "drive") { this.game.cancelCharge?.(); data.condition = this.game.condition; data.battery=this.game.battery;data.driverEnergy=this.game.driverEnergy; store.save(); } this.game.dispose();renderer.renderLists.dispose(); this.game = null; } },
   launch(cfg) {
     if (data.battery <= 10 && cfg.kind!=='free' || data.battery <= 0) { this.toast('Battery too low — recharge in the Garage', 'bad'); return this.go('garage', { tab: 'charge' }); }
-    this.clearGame(); this.lastCfg = cfg; this.mode = 'drive'; uiEl.innerHTML = ''; uiEl.classList.add('hidden'); engine.idle = false;
-    const cb = { onDriverEnergy:v=>{data.driverEnergy=v;store.save();}, onRestPurchase:(id,kind,energy)=>store.buyRest58(id,kind,energy), onTheft: loss=>store.spend(loss,'Roadside incident'), onCharge: cost=>store.spend(cost,"Roadside charging"), onChargeRefund: n=>{data.wallet+=n;store.logTx(n,"Unused charging credit refund");store.save();}, onEnergy: (battery)=>{data.battery=battery;store.save();}, onCollisionFine: (fine)=>store.collisionFine(fine), onPedestrianHit: (speed) => store.accident(speed), onUnsafeDriving: () => store.unsafe(), onRedLight: () => store.redLight(), onDamage: (condition) => {data.condition=condition;store.save();}, toast: (m, k) => this.toast(m, k), onPause: () => this.pause(), onFinish: (r) => this.finishRide(r), onFail: (reason, part) => this.failRide(reason, part), onFarePaid: (amount, destination,sat,collisions,violations,placeId,km,payment) => { if (amount > 0) { store.earn(amount, `Roadside passenger: ${destination} (fare ৳${payment?.fare??amount}, tip ৳${payment?.tip??0})`); data.stats.rides++; data.stats.km+=km; if(placeId&&!data.stats.places.includes(placeId))data.stats.places.push(placeId); if(!collisions&&!violations&&sat>=90)data.stats.perfect++; store.safeRide(collisions,violations,sat); store.checkAchievements(); data.stats.reputation=reputationAfter(data.stats.reputation,sat,collisions); store.save(); audio.coin(); this.toast(`যাত্রা সম্পন্ন! +৳${amount}`, 'good'); } } };
+    this.clearGame(); releaseAll(); this.lastCfg = cfg; this.mode = 'drive'; uiEl.innerHTML = ''; uiEl.classList.add('hidden'); engine.idle = false;
+    const cb = { onDriverEnergy:v=>{data.driverEnergy=v;store.save();}, onRestPurchase:(id,kind,energy)=>store.buyRest58(id,kind,energy), onTheft: loss=>store.spend(loss,'Roadside incident'), onCharge: (cost,start)=>store.beginCharge63(cost,start), onChargeSettled: battery=>store.finishCharge63(battery), onEnergy: (battery)=>{data.battery=battery;store.save();}, onCollisionFine: (fine)=>store.collisionFine(fine), onPedestrianHit: (speed) => store.accident(speed), onUnsafeDriving: () => store.unsafe(), onRedLight: () => store.redLight(), onDamage: (condition) => {data.condition=condition;store.save();}, toast: (m, k) => this.toast(m, k), onPause: () => this.pause(), onFinish: (r) => this.finishRide(r), onFail: (reason, part) => this.failRide(reason, part), onFarePaid: (amount, destination,sat,collisions,violations,placeId,km,payment) => { if (amount > 0) { store.earn(amount, `Roadside passenger: ${destination} (fare ৳${payment?.fare??amount}, tip ৳${payment?.tip??0})`); data.stats.rides++; data.stats.km+=km; if(placeId&&!data.stats.places.includes(placeId))data.stats.places.push(placeId); if(!collisions&&!violations&&sat>=90)data.stats.perfect++; store.safeRide(collisions,violations,sat); store.checkAchievements(); data.stats.reputation=reputationAfter(data.stats.reputation,sat,collisions); store.save(); audio.coin(); this.toast(`যাত্রা সম্পন্ন! +৳${amount}`, 'good'); } } };
     try {
       const nextGame = new DriveGame(data, cfg, cb, hudEl);
       this.screen = "game"; this.game = nextGame; engine.active = nextGame; resize();
@@ -103,14 +104,14 @@ const app = {
     if (this.screen === 'pause') return this.resume();
     this.game.setPaused(true); this.screen = 'pause'; this.render();
   },
-  resume() { if (!this.game) return; this.game.setPaused(false); this.screen = 'game'; uiEl.innerHTML = ''; uiEl.classList.add('hidden'); },
+  resume() { if (!this.game) return; releaseAll(); this.game.setPaused(false); this.screen = 'game'; uiEl.innerHTML = ''; uiEl.classList.add('hidden'); },
   settleTrip(battery, collisions, fines) {
-    if (battery !== undefined) data.battery = Math.max(0, Math.min(100, Math.round(battery)));
+    if (battery !== undefined) data.battery = Math.max(0, Math.min(100,battery));
     if(collisions) {data.medical.streak=0;} data.stats.collisions += collisions; const paid = 0; store.save(); return paid;
   },
   finishRide(r) {
     this.clearGame(); const c = this.lastCfg;
-    data.battery = Math.max(0, Math.round(r.battery)); data.stats.rides++; data.stats.collisions += r.collisions; data.stats.km += +(roadKm(c.pickup, c.dest)).toFixed(1);
+    data.battery = Math.max(0, Math.min(100,r.battery)); data.stats.rides++; data.stats.collisions += r.collisions; data.stats.km += +(roadKm(c.pickup, c.dest)).toFixed(1);
     if(c.kind==='ride') data.stats.reputation=reputationAfter(data.stats.reputation,r.sat,r.collisions);
     if (r.perfect) data.stats.perfect++; if (!data.stats.places.includes(c.dest.id)) data.stats.places.push(c.dest.id);
     if (r.allOk && c.kind === 'ride' && c.id) data.missionsDone[c.id] = true;
@@ -216,8 +217,9 @@ bindKeyboard(() => app.pause());
 audio.setEnabled(data.settings.sound); audio.setVolume(data.settings.volume); audio.setCityVolume(data.settings.cityVolume ?? 0.72); audio.setMotorVolume(data.settings.motorVolume ?? 0.22);
 
 applyControls();
-document.addEventListener('nativepause',()=>{releaseAll();if(app.game && app.screen==='game')app.pause();store.save();});
-document.addEventListener('visibilitychange',()=>{if(document.hidden){if(app.mode==='drive'&&app.game){data.battery=app.game.battery;data.condition=app.game.condition;}audio.music(false);releaseAll();if(app.game && app.screen==='game')app.pause();store.save();}else{audio.music(true);audio.init();}});
+document.addEventListener('nativepause',()=>{if(app.game){data.battery=app.game.battery;data.condition=app.game.condition;data.driverEnergy=app.game.driverEnergy;}releaseAll();if(app.game && app.screen==='game')app.pause();store.save();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(app.mode==='drive'&&app.game){data.battery=app.game.battery;data.condition=app.game.condition;data.driverEnergy=app.game.driverEnergy;}audio.music(false);releaseAll();if(app.game && app.screen==='game')app.pause();store.save();}else{audio.music(true);audio.init();}});
+addEventListener('pagehide',()=>{releaseAll();if(app.game){data.battery=app.game.battery;data.condition=app.game.condition;data.driverEnergy=app.game.driverEnergy;}store.save();});
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();releaseAll();if(app.game && app.screen==='game')app.pause();app.toast('Graphics context lost. Reload if the display does not recover.','bad');});
 canvas.addEventListener('webglcontextrestored',()=>resize());
 app.go('menu'); resize(); requestAnimationFrame(loop);

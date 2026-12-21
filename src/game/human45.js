@@ -62,7 +62,10 @@ export function buildPerson45(shirt=0x2a6f4e,standing=true,options={}){
  for(const s of [-1,1]){const collar=cub(g,style==='office'?0xe8e5da:id.shirt,s*.034,.902,-.059,.064,.050,.025);collar.rotation.z=s*.38;}
  if(style==='office'){const tie=cub(g,0x384450,0,.772,-.116,.035,.23,.015);tie.rotation.z=.04;}
  else if(style==='salwar'||style==='hijab'){const scarf=oval(g,style==='hijab'?id.shirt:0xcba77d,.090,.745,-.084,.062,.222,.036);scarf.rotation.z=-.23;}
- else{cub(g,id.shirt,0,.77,-.113,.026,.255,.012);for(let i=0;i<3;i++)oval(g,0xbfb4a7,0,.83-i*.07,-.126,.007,.007,.004);cub(g,id.shirt,.092,.78,-.105,.065,.06,.009);}
+ else{cub(g,id.shirt,0,.77,-.113,.026,.255,.012);for(let i=0;i<3;i++)oval(g,0xbfb4a7,0,.83-i*.07,-.126,.007,.007,.004);const seam=new THREE.Color(id.shirt).multiplyScalar(.75).getHex();
+ cub(g,seam,.092,.78,-.105,.065,.064,.009);
+ cub(g,id.shirt,.092,.78,-.112,.057,.051,.009);
+ cub(g,seam,0,.902,-.079,.07,.009,.01);}
  if(style==='uniform')cub(g,0xd9c38c,.086,.84,-.12,.052,.027,.009);
  for(const s of [-1,1]){
   const a=new THREE.Group();a.position.set(s*.169,.849,0);a.rotation.z=s*.085;g.add(a);arms.push(a);
@@ -80,6 +83,7 @@ export function buildPerson45(shirt=0x2a6f4e,standing=true,options={}){
    const foot=new THREE.Group();foot.position.y=-.199;k.add(foot);feet.push(foot);
    oval(foot,0x252620,0,-.017,-.041,.057,.036,.091);
    cub(foot,0x3a3932,0,-.041,-.035,.107,.017,.151);
+   if(seed%3===0)for(let j=0;j<3;j++)cub(foot,0x3a3932,0,.009,-.045-j*.012,.07,.007,.006);
   }else{
    oval(g,pants,s*.075,.43,-.104,.071,.064,.14);
    oval(g,pants,s*.075,.292,-.21,.046,.14,.048);
@@ -96,6 +100,8 @@ export function buildPerson45(shirt=0x2a6f4e,standing=true,options={}){
 }
 export function poseWalk(person,phase,amount=1,turn=0){
  const p=person.userData.walkParts;if(!p)return;
+ const proxy=person.userData.crowd61;
+ if(proxy?.far){const stride=Math.sin(phase)*Math.min(1,Math.max(0,amount));proxy.legs[0].rotation.x=.38*stride;proxy.legs[1].rotation.x=-.38*stride;return;}
  const a=THREE.MathUtils.clamp(amount,0,1),s=Math.sin(phase)*a;
  for(let i=0;i<p.legs.length;i++){
   const q=phase+i*Math.PI,step=Math.sin(q);
@@ -115,4 +121,32 @@ export function sidewalkMotion(phase){
 }
 export function characterDetail(person,distance,quality='medium'){
  const p=person.userData.walkParts;if(p?.details)p.details.visible=distance<({low:13,medium:26,high:42,ultra:60}[quality]??26);
+}
+
+// Crowd-only LOD. The detailed articulated person is retained off-scene, not rebuilt.
+// Crossing logic, identity, collision dimensions, and world movement are unchanged.
+export function crowdDetail61(person,distance,quality='medium'){
+ characterDetail(person,distance,quality);
+ const p=person.userData.walkParts;if(!p?.legs?.length)return;
+ const limit={low:28,medium:44,high:66,ultra:95}[quality]??44;
+ let c=person.userData.crowd61;
+ const far=distance>limit+(c?.far?-6:6);
+ if(far===!!c?.far)return;
+ if(!c){
+  const id=person.userData.identity,group=new THREE.Group(),legs=[];
+  group.name='crowd-proxy61';
+  add(group,chest,id.shirt,0,.72,0,1,1,.64);
+  oval(group,id.skin,0,1.086,0,.092,.136,.091);
+  oval(group,id.hair,0,1.17,.025,.095,.061,.085);
+  for(const side of [-1,1]){
+   const leg=new THREE.Group();leg.position.set(side*.077,.45,0);group.add(leg);legs.push(leg);
+   add(leg,cyl,id.pants,0,-.21,0,.057,.42,.053);
+   oval(leg,0x252620,0,-.424,-.035,.057,.025,.082);
+   add(group,cyl,id.shirt,side*.19,.66,0,.047,.30,.048);
+  }
+  c=person.userData.crowd61={group,legs,full:person.children.slice(),far:false};
+ }
+ if(far){person.remove(...c.full);person.add(c.group);}
+ else{person.remove(c.group);person.add(...c.full);}
+ c.far=far;
 }

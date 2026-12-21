@@ -1,3 +1,4 @@
+import {chargeRefund} from './release53.js';
 import {stamina58,restQuote58} from './streetLife.js';
 import {careerXP} from './career41.js';
 import {dailySafety,manualRepayment,chargeSignal} from './safetyCareer.js';
@@ -14,7 +15,7 @@ const defaults = () => ({
   name: 'Driver',
   wallet: 500,
   medical: { debt:0,total:0,count:0,streak:0,history:[], day:"",dayTrips:0,dayUnsafe:false,dayAward:false,trafficDebt:0,redLights:0 },
-  battery: 100, condition: 100, driverEnergy:100,
+  battery: 100, condition: 100, driverEnergy:100, chargeCredit63:null,
   stats: { reputation: 75, rides: 0, earned: 0, collisions: 0, perfect: 0, km: 0, places: [] },
   upgrades: { motor: 0, battery: 0, speed: 0, brake: 0, suspension: 0, steering: 0, lighting: 0 },
   custom: { body: 'lime', seat: 'black', roof: 'green', acc: [] },
@@ -24,7 +25,7 @@ const defaults = () => ({
   achievements: {},
   daily: {},
   log: [],
-  settings: { music: true, musicVolume: .35, sound: true, volume: 0.7, cityVolume: 0.72, motorVolume: 0.22, quality: 'medium', controlSize: 'normal', controlLayout: 'standard', frameLimit: '30', cam: 'chase', language: 'en' },
+  settings: { music: true, musicVolume: .35, sound: true, volume: 0.7, cityVolume: 0.72, motorVolume: 0.22, quality: 'medium', controlSize: 'normal', controlLayout: 'standard', frameLimit: '60', cam: 'chase', language: 'en' },
 });
 
 function merge(base, saved) {
@@ -38,13 +39,29 @@ function merge(base, saved) {
   return base;
 }
 
-class Store {
+export class Store {
   constructor() {
     this.data = defaults();
-    try { const raw = localStorage.getItem(KEY); if (raw) merge(this.data, JSON.parse(raw)); } catch (e) { console.warn('Save load failed', e); }
+    try {
+      const raw = localStorage.getItem(KEY);
+      if (raw) {
+        const saved = JSON.parse(raw);
+        merge(this.data, saved);
+        // Archive the discontinued mode separately; never add its wallet to driving cash.
+        if (saved.police) {
+          try {
+            const archive = 'dhaka-traffic-police-archive-v1';
+            if (!localStorage.getItem(archive)) localStorage.setItem(archive, JSON.stringify({police:saved.police, achievements:{officer:saved.achievements?.officer,chief:saved.achievements?.chief}}));
+          } catch (_) { /* unavailable storage must not prevent driving */ }
+        }
+      }
+    } catch (e) { console.warn('Save load failed', e); }
+    for (const id of Object.keys(this.data.achievements)) if (!ACHIEVEMENTS.some(a => a.id === id)) delete this.data.achievements[id];
     if(this.data.custom.body==="blue"&&this.data.custom.seat==="orange"){this.data.custom.body="lime";this.data.custom.seat="black";for(const k of ["body:lime","seat:black"])if(!this.data.owned.includes(k))this.data.owned.push(k);}
     if(this.data.settings.cam==="side")this.data.settings.cam="driver";
     this.data.driverEnergy=stamina58(this.data.driverEnergy);this.listeners = [];
+    // A reload after prepayment settles unused charging credit once, against last saved charge.
+    if(this.data.chargeCredit63)this.finishCharge63(this.data.battery);
   }
   save() { try { localStorage.setItem(KEY, JSON.stringify(this.data)); } catch (e) { /* private mode: progress will not persist */ } this.listeners.forEach((f) => f(this.data)); }
   onChange(f) { this.listeners.push(f); }
@@ -67,8 +84,22 @@ class Store {
   redLight(){const paid=chargeSignal(this.data);this.logTx(-paid,"Red light violation");this.save();return paid;}
   repayMedical(){const paid=manualRepayment(this.data);if(paid)this.logTx(-paid,"Manual medical repayment");this.save();return paid;}
   buyRest58(id,kind,energy) { const q=restQuote58(id,energy,this.data.wallet,kind); if(!q)return false;this.data.wallet-=q.cost;this.data.driverEnergy=q.target;this.logTx(-q.cost,"Driver break: "+q.name);this.save();return q; }
+  beginCharge63(cost,start) {
+    if(this.data.chargeCredit63||!Number.isInteger(cost)||cost<=0||cost>100||!Number.isFinite(start)||start<0||start>100||this.data.wallet<cost)return false;
+    this.data.wallet-=cost;this.data.battery=start;this.data.chargeCredit63={cost,start};
+    this.logTx(-cost,'Roadside charging');this.save();return true;
+  }
+  finishCharge63(battery) {
+    const credit=this.data.chargeCredit63;if(!credit)return 0;
+    const valid=Number.isInteger(credit.cost)&&credit.cost>0&&credit.cost<=100&&Number.isFinite(credit.start)&&credit.start>=0&&credit.start<=100;
+    const end=valid?Math.max(credit.start,Math.min(100,credit.start+credit.cost,Number.isFinite(battery)?battery:credit.start)):this.data.battery;
+    const refund=valid?chargeRefund(credit,end):0;
+    this.data.chargeCredit63=null;this.data.battery=end;
+    if(refund){this.data.wallet+=refund;this.logTx(refund,'Unused charging credit refund');}
+    this.save();return refund;
+  }
   spend(n, reason) {
-    if (this.data.wallet < n) return false;
+    if (!Number.isFinite(n)||n<0||this.data.wallet < n) return false;
     this.data.wallet -= n; this.logTx(-n, reason); this.save(); return true;
   }
   todayIncome() { return this.data.daily[todayKey()] || 0; }

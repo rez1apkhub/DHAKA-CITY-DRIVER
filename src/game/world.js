@@ -3,7 +3,7 @@ import {Streetscape52} from './city52.js';
 import {Atmosphere52,sunVector52} from './weather52.js';
 import {RoadDetail50,junctionSurface55} from './road50.js';
 import {UrbanStreet46} from './street46.js';
-import {poseWalk,sidewalkMotion,characterDetail} from './human45.js';
+import {poseWalk,sidewalkMotion,characterDetail,crowdDetail61} from './human45.js';
 import {roadBump,curbTexture,avenueTree,narrowFrontage} from './visual44.js';
 import {graphicsProfile} from '../core/driving44.js';
 import {brickFootpathTexture,deodarTree} from './footpath43.js';
@@ -313,15 +313,19 @@ export class World {
     for (const w of (c.waiters || [])) { w.used = false; w.lastCall=-Infinity; w.mesh.visible = !branchOpen(z-38,-1,2); w.mesh.position.z = -38; w.mesh.position.y = .16; w.mesh.position.x = -10.7 + roadCenterX(z+w.mesh.position.z)-roadCenterX(z); }
     for (const b of c.blds) {
       const n=Math.round(z/CHUNK)*8+b.i*2+(b.s>0?1:0),v=((n*17)%29+29)%29;
-      const w=11.5,d=10+v%7,h=12+(v%5)*3.1;
+      const w=11.5,d=10+v%7,h=10.5+(v%7)*2.8;
       b.m.material=this.wallFaces58[v%10];
       b.m.scale.set(d, h, w);
       const bz = -b.i * 15 - 7.5;
       b.m.position.set(safeFront(z+bz,13,b.s,b.s<0?47:27)-roadCenterX(z)+b.s*d/2,h/2,bz);
       b.m.scale.set(d, h, 11.5+((b.i+Math.round(z/60)+10000)%3)*.65); b.m.visible=b.s<0||!branchOpen(z+bz,b.s,10);
       b.details.visible=b.m.visible;b.details.position.copy(b.m.position);
-      b.roof.scale.set(d+.25,.32,b.m.scale.z+.25);b.roof.position.set(0,h/2+.16,0);
-      b.tank.visible=b.i!==2;b.tank.scale.set(b.i===1?4.2:2.1,1.5,2.5);b.tank.position.set(b.s*d*.22,h/2+1,2);
+      // V62 silhouette variants reuse existing geometry (no extra per-building draw calls).
+      const roofHeight=v%4===0?.65:v%4===1?.18:.32,overhang=v%4===1?.10:.35;
+      b.roof.scale.set(d+overhang,roofHeight,b.m.scale.z+overhang);b.roof.position.set(0,h/2+roofHeight/2,0);
+      const serviceHeight=v%4===0?2.4:1.2;
+      b.tank.visible=v%4!==2;b.tank.scale.set(v%4===0?d*.55:2.1,serviceHeight,v%4===0?w*.45:2.5);
+      b.tank.position.set(b.s*d*.15,h/2+roofHeight+serviceHeight/2,v%4===0?0:2);
       b.balconies.forEach((g,k)=>{g.visible=h>14&&b.i!==2&&k<Math.floor(h/5);g.position.set(-b.s*(d/2+.48),-h/2+4+k*3.2,(k%2?3:-3));});
       b.bands.forEach((m,k)=>{m.visible=h>12&&k<Math.floor(h/4);m.scale.set(.35,.22,11.7);m.position.set(-b.s*(d/2+.1),-h/2+(k+1)*h/6,0);});
     }
@@ -394,7 +398,7 @@ export class World {
       if(Math.abs(chunk.z+ped.mesh.position.z-pz) >(this.quality==='low'?28:42)){ped.animT=(ped.animT||0)+dt;if(ped.animT<(this.quality==='low'?.27:.20)&&ped.mesh.visible)continue;ped.animT=0;}
       const motion=sidewalkMotion(ped.phase);
       poseWalk(ped.mesh,ped.phase,motion.amount,Math.sin(ped.phase*.22));
-      characterDetail(ped.mesh,Math.abs(chunk.z+ped.mesh.position.z-pz),this.quality);
+      crowdDetail61(ped.mesh,Math.abs(chunk.z+ped.mesh.position.z-pz),this.quality);
       ped.mesh.position.z = ped.baseZ + motion.offset;
       ped.mesh.position.x = ped.baseX + roadCenterX(chunk.z+ped.mesh.position.z)-roadCenterX(chunk.z) + Math.sin(ped.phase * 0.11) * 0.18;
       ped.mesh.visible=!branchOpen(chunk.z+ped.mesh.position.z,ped.side,3);

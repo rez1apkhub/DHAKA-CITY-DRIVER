@@ -68,3 +68,14 @@ export function mirrorPlan57(now,state,quality='medium',scale=1,visible=true){
  const index=state?.next??0;
  return {index,state:{last:now,next:1-index}};
 }
+
+// Conservative longitudinal broad phase; rotation fits inside each body's circumscribed circle.
+export function sweepZMayOverlap61(a0,a1,b0z,b1z,bw=.6,bl=.6){
+ const margin=Math.max(Math.hypot(a0.w,a0.l),Math.hypot(a1.w,a1.l))/2+Math.hypot(bw,bl)/2;
+ return Math.min(a0.z,a1.z)-margin<=Math.max(b0z,b1z)&&Math.max(a0.z,a1.z)+margin>=Math.min(b0z,b1z);
+}
+// Discrete sizes avoid reallocating GPU render targets on every change in resolution.
+export function mirrorSize61(quality,scale,previous){
+ const compact=quality==='low'||scale<(previous===192?.85:.72);
+ return compact?192:320;
+}
