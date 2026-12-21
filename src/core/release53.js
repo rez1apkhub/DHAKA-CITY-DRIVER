@@ -10,8 +10,8 @@ export function markerContact(p, previous, x, z, halfWidth, halfLength) {
   }
   return true;
 }
-export function pickupContact(p,previous,z){
-  return markerContact(p,previous,-7.85,z,1.5+(p.width||1.3)/2,4.2+(p.length||2.6)/2);
+export function pickupContact(p,previous,z,x=-7.85){
+  return markerContact(p,previous,x,z,1.5+(p.width||1.3)/2,4.2+(p.length||2.6)/2);
 }
 export function dropoffContact(p,previous,z,braking){
   return (Math.abs(p.speed)<=.7||braking&&Math.abs(p.speed)<=12)&&

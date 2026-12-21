@@ -14,4 +14,4 @@ export function ridePayment(fare,sat,collisions,violations,elapsed,expected){
  return {fare,tip,total:fare+tip};
 }
 export function exitProgress(seconds){return Math.max(0,Math.min(1,seconds/EXIT_SECONDS));}
-export function journeyNotice(z,target,flags){if(z<target-9&&!flags.passed){flags.passed=true;return 'আরে মামা, কই যান! এখানে নামায় দেন।';}if(Math.abs(z-target)<35&&!flags.near){flags.near=true;return 'মামা, সামনে নামায় দিয়েন।';}return null;}
+export function journeyNotice(z,target,flags,direction=-1){if((z-target)*direction>9&&!flags.passed){flags.passed=true;return 'আরে মামা, কই যান! এখানে নামায় দেন।';}if(Math.abs(z-target)<35&&!flags.near){flags.near=true;return 'মামা, সামনে নামায় দিয়েন।';}return null;}

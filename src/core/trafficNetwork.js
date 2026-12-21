@@ -1,3 +1,4 @@
+import {localX65,localJunction65} from './roadplay.js';
 import {junctionAt} from './junctions.js';
 export function coordinatedPhase(seconds,z,axis='main') {
  const t=((seconds+Math.round(z/180)*7)%44+44)%44;
@@ -69,4 +70,18 @@ export function queueSpeed55(gap,lead,cruise,speed){
  const safe=1.35+Math.max(0,speed)*.45;
  if(gap<=1.2)return 0;
  return Math.min(cruise,Math.max(0,lead)+Math.sqrt(2*3.5*Math.max(0,gap-safe)));
+}
+
+// V66: outer local road <-> bypass turns on shared junction surfaces.
+export function localTurn66(e,j){
+ if(!localJunction65(j))return null;
+ const dir=e.dir,local=!!e.local65,entry=j-dir*5.7,exit=j+dir*5.7;
+ const from=local?localX65(entry)+dir*1.7: -29+dir*1.5;
+ const to=local?-29+dir*1.5:localX65(exit)+dir*1.7;
+ const span=to-from,laneZ=span>0?-2.2:2.2,p=(x,z)=>point55(x,j+z),start={x:from,z:entry},end={x:to,z:exit},out=[start];
+ curve55(out,start,p(from,-dir*1.8),p(from+span*.14,laneZ),p(from+span*.34,laneZ));
+ curve55(out,out.at(-1),p(from+span*.52,laneZ),p(from+span*.72,laneZ),p(from+span*.82,laneZ));
+ curve55(out,out.at(-1),p(to,laneZ),p(to,dir*2.1),end);
+ let length=0;for(let i=0;i<out.length;i++){if(i)length+=Math.hypot(out[i].x-out[i-1].x,out[i].z-out[i-1].z);out[i].s=length;}
+ return {z:j,from,to,dir,mode:'local66',localExit:!local,points:out,length,distance:0,hold:null};
 }

@@ -58,6 +58,16 @@ test('DriveGame scene construction, charging, mirrors, U-turn and camera cycle i
  game.world.setParliament(-300);assert.equal(game.world.street46.parliamentZ,-300);game.world.setParliament(null);assert.equal(game.world.street46.parliament.visible,false);
  assert.ok(game.world.walks.every(w=>w.material.map.repeat.y===600));
  assert.ok(game.world.chunks.some(c=>c.group.getObjectByName('debdaru-tree')));
+ // V67/68 actual drive integration: accept a positive-direction ride, zoom,
+ // switch to reachable charge guidance and resume the original route.
+ game.phase='drive';game.passengerRoute=null;game.boarder=null;game.p.x=7.85;game.p.z=0;game.p.yaw=Math.PI;game.reverseHeading=true;game.battery=75;
+ game.dialog={km:1.5,destination:LOCATIONS[2],passenger:{name:'Reverse trip',trait:'normal'}};game.confirmPassengerRide(100);
+ assert.equal(game.passengerRoute.target.direction,1);assert(game.passengerRoute.target.z>0);
+ game.updateHud();assert(game.remaining68>0);const dest=game.passengerRoute.target.z;
+ game.$('h-nav').onclick();assert.equal(game.localMap68,true);
+ game.battery=10;game.updateHud();assert(game.charger68);assert.equal(game.routeCache.target,game.charger68.z);
+ assert(game.remaining68>0);assert.equal(game.passengerRoute.target.z,dest);
+ game.battery=25;game.updateHud();assert.equal(game.charger68,null);assert.equal(game.routeCache.target,dest);
  game.dispose();
  }finally{Object.assign(globalThis,prev);}
 });

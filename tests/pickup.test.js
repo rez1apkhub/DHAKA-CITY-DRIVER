@@ -2,3 +2,15 @@ import test from 'node:test';import assert from 'node:assert/strict';import {pic
 test('pickup activates when touching the expanded green zone',()=>{assert.ok(pickupReady({x:-7.85,z:100,speed:0},100));assert.ok(!pickupReady({x:-4.5,z:100,speed:0},100));assert.ok(pickupReady({x:-7.85,z:100,speed:12},100));assert.ok(pickupReady({x:-7.85,z:103,speed:0},100));assert.ok(!pickupReady({x:-7.85,z:105,speed:0},100));});
 test('negative Z face turns toward road',()=>assert.equal(faceToward(-10,0,-7,0),-Math.PI/2));
 test('twelve distinct bus names and office liveries',()=>assert.equal(new Set(BUS_STYLES.map(x=>x[0])).size,12));
+
+import {pickupBay67,waiterOffset67} from '../src/core/pickup.js';
+import {pickupContact} from '../src/core/release53.js';
+import {roadAllowed} from '../src/core/network.js';
+import {parkedAtCurb} from '../src/core/driveExperience.js';
+test('V67 pickup supports both main and local curb sides without touching wrong marker',()=>{
+ for(const side of [-1,1])for(const local of [true,false]){
+ const z=-168,x=pickupBay67(z,side,local);assert(roadAllowed(z,x));assert(parkedAtCurb({x,z,speed:0}));
+ assert(pickupContact({x,z:z+2},{x,z:z-6},z,x));assert(!pickupContact({x:0,z:z+2},{x:0,z:z-6},z,x));
+ assert(Math.abs(waiterOffset67(z,side,local)-x)>1);
+ }
+});

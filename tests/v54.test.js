@@ -29,3 +29,6 @@ test('driver seat supports seated pelvis, traffic density remains quality-scaled
  const old=globalThis.document;const ctx=new Proxy({createLinearGradient:()=>({addColorStop(){}}),createRadialGradient:()=>({addColorStop(){}}),measureText:x=>({width:x.length*8})},{get:(t,k)=>t[k]??(()=>{})});globalThis.document={createElement:()=>({getContext:()=>ctx})};
  try{const m=buildRickshaw(),seat=m.group.getObjectByName('driver seat cushion');assert.ok(seat);const top=seat.position.y+.06,bottom=m.driver.position.y+(0.46-.082)*m.driver.scale.y;assert.ok(Math.abs(top-bottom)<.03);assert.ok(m.group.getObjectByName('driver seat pedestal'));assert.ok(m.group.getObjectByName('driver seat back'));const low=new Traffic(new Scene(),{vehicles:9},'low'),high=new Traffic(new Scene(),{vehicles:9},'high');assert.ok(low.target>=12);assert.equal(high.target,20);}finally{globalThis.document=old;}
 });
+test('V67 positive-direction destination bays and routes on all road classes',()=>{
+ for(const mode of ['main','parallel','local','side']){const d=destination54(null,235,mode,1);assert(roadAllowed(d.z,d.x));assert.equal(d.direction,1);assert(arrival54({...d,speed:0},null,d,false));assert(networkRoute({x:7,z:0},d.z,()=>0,d.x).distance>0);}
+});

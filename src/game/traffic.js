@@ -11,12 +11,12 @@ import {poseWalk,characterDetail,crowdDetail61} from './human45.js';
 import {vehicleDetail45,roundedBody45,signalTraffic45,disposeVehicleDetail45} from './vehicle45.js';
 import {reflectiveGlass,contactShadow} from './visual44.js';
 import {yieldLane} from '../core/emergency.js';
-import {localX65} from '../core/roadplay.js';
+import {localX65,localJunction65} from '../core/roadplay.js';
 import {bypassLane,bypassNear} from '../core/roundabout.js';
 import {nextBusStop,busStopTarget} from '../core/cityTraffic.js';
 import {chooseLane,laneClear,laneStep} from '../core/laneAI.js';
 import {BUS_STYLES} from '../core/pickup.js';
-import {coordinatedPhase,nextJunction,makeTurn55,sampleTurn55,nextTurnDistance55,turnConflict55,turnEntry55,queueSpeed55} from '../core/trafficNetwork.js';
+import {coordinatedPhase,nextJunction,makeTurn55,sampleTurn55,nextTurnDistance55,turnConflict55,turnEntry55,queueSpeed55,localTurn66} from '../core/trafficNetwork.js';
 import {signalPhase} from '../core/smartNav.js';
 import {junctionAt} from '../core/junctions.js';
 import { parkedAtCurb, trafficLane } from '../core/driveExperience.js';
@@ -254,11 +254,19 @@ export class Traffic {
           e.mesh.rotation.y=roadYaw(e.z)+(e.dir>0?Math.PI:0);rollWheels(e,dt);
           if(Math.abs(e.z-p.z)>300||e.z-p.z>100)this.remove(i);continue;
         }
-        if(e.local65){
+        if(e.local65&&!e.turn){
           let gap=1e5,lead=e.cruise;
           for(const o of [...this.list,p]){if(o===e||Math.abs(o.x-e.x)>2.2)continue;const d=(o.z-e.z)*e.dir;if(d>0&&d-(e.l+(o.l||o.length||2.6))/2<gap){gap=d-(e.l+(o.l||o.length||2.6))/2;lead=o.dir===e.dir?o.speed:0;}}
           const desired=queueSpeed55(gap,lead,Math.min(e.cruise,7),e.speed);e.speed+=clamp(desired-e.speed,-10*dt,3*dt);
-          const oldZ=e.z,oldX=e.x;e.z+=e.dir*e.speed*dt;e.x=localX65(e.z)+e.dir*1.7;
+          const oldZ=e.z,oldX=e.x;let nextZ=e.z+e.dir*e.speed*dt;
+          const j=nextJunction(e.z,e.dir),entry=j-e.dir*5.7;
+          if(e.wantTurn===undefined)e.wantTurn=Math.random()<.55;
+          if(e.wantTurn&&localJunction65(j)&&e.lastTurn!==j&&(entry-e.z)*e.dir>=0&&(nextZ-entry)*e.dir>=0){
+            const t=localTurn66(e,j);
+            if(turnEntry55(e,t,this.list,p)){e.turn=t;e.z=entry;e.x=t.from;e.mesh.position.set(roadCenterX(entry)+e.x,0,entry);e.speed=Math.min(e.speed,3.5);e.wantTurn=undefined;continue;}
+            e.lastTurn=j;e.wantTurn=undefined;
+          }
+          e.z=nextZ;e.x=localX65(e.z)+e.dir*1.7;
           const dx=roadCenterX(e.z)+e.x-roadCenterX(oldZ)-oldX,dz=e.z-oldZ;
           e.mesh.position.set(roadCenterX(e.z)+e.x,0,e.z);if(Math.hypot(dx,dz)>.0001)e.mesh.rotation.y=Math.atan2(-dx,-dz);
           if(Math.abs(e.z-p.z)>300){this.remove(i);continue;}if(Math.abs(e.z-p.z)<145)rollWheels(e,dt);continue;
@@ -277,7 +285,7 @@ export class Traffic {
           e.x=q.x;e.z=q.z;e.mesh.position.set(roadCenterX(e.z)+e.x,0,e.z);
           if(Math.hypot(dx,dz)>.0001)e.mesh.rotation.y=Math.atan2(-dx,-dz);
           signalTraffic45(e.mesh,target===0,t.mode==='spur'?e.dir:-Math.sign(t.to-t.from)*e.dir,this.signalClock);rollWheels(e,dt);
-          if(q.done){e.turn=null;e.lastTurn=t.z;e.laneCooldown=3;}
+          if(q.done){if(t.mode==='local66')e.local65=t.localExit;e.turn=null;e.lastTurn=t.z;e.laneCooldown=3;}
           if(Math.abs(e.z-p.z)>300)this.remove(i);continue;
         }
         let gap = 1e9, ls = e.cruise, playerAhead = false;
@@ -319,12 +327,12 @@ export class Traffic {
         if(e.wantTurn===undefined)e.wantTurn=e.kind!=='bus'&&e.kind!=='truck'&&Math.random()<.42;
         const alley=shortcutZ(e.z),four=junctionAt(cross).four;
         const useAlley=e.x<8&&e.dir<0&&e.kind!=='police'&&Math.random()<.65&&e.lastTurn!==alley&&(alley-e.dir*2.4-e.z)*e.dir>=0&&(nextZ-(alley-e.dir*2.4))*e.dir>=0;
-        const mode=useAlley?'alley':four&&Math.abs(e.x)<8&&Math.random()<.45?'spur':'connector';
+        const mode=useAlley?'alley':e.x<-18&&localJunction65(cross)&&!['bus','truck','ambulance','police'].includes(e.kind)&&Math.random()<.55?'local66':four&&Math.abs(e.x)<8&&Math.random()<.45?'spur':'connector';
         const turnZ=useAlley?alley:cross,entry=turnZ-e.dir*(useAlley?2.4:5.7);
         const mayStart=e.laneTarget==null&&e.wantTurn&&e.lastTurn!==turnZ&&(entry-e.z)*e.dir>=0&&(nextZ-entry)*e.dir>=0&&(useAlley||!mustStop);
         if(mayStart){
-          const t=makeTurn55(e,turnZ,mode);
-          if(turnEntry55(e,t,this.list,p)){e.turn=t;e.z=entry;e.mesh.position.set(roadCenterX(entry)+e.x,0,entry);e.speed=Math.min(e.speed,3.5);e.wantTurn=undefined;continue;}
+          const t=mode==='local66'?localTurn66(e,turnZ):makeTurn55(e,turnZ,mode);
+          if(turnEntry55(e,t,this.list,p)){e.turn=t;e.z=entry;e.x=t.from;e.mesh.position.set(roadCenterX(entry)+e.x,0,entry);e.speed=Math.min(e.speed,3.5);e.wantTurn=undefined;continue;}
           e.lastTurn=turnZ;e.wantTurn=undefined;
         }
         {const oldZ=e.z,oldX=e.x;e.z=nextZ;if(e.x<-18){e.x=bypassLane(e.z,e.dir);e.roundYaw=Math.atan2(-(roadCenterX(e.z)+e.x-roadCenterX(oldZ)-oldX),-(e.z-oldZ));}}

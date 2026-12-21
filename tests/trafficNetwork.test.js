@@ -53,3 +53,20 @@ test('V59 shortcut mesh is flush, textured and follows the drivable corridor',()
 });
 
 import {localX65,localHalf65} from '../src/core/roadplay.js';
+
+import {localTurn66} from '../src/core/trafficNetwork.js';
+test('V66 local turns in both directions stay within road surface; exact entry/exit alignment',()=>{
+ for(const j of [-480,-120,240])for(const dir of [-1,1])for(const local65 of [false,true]){
+  const t=localTurn66({dir,local65},j);assert(t);assert.equal(t.localExit,!local65);
+  for(let s=0;s<t.length;s+=.1){const p=sampleTurn55(t,s);assert(roadAllowed(p.z,p.x));}
+  const q=sampleTurn55(t,t.length);assert(q.done);assert(Math.abs(q.x-(t.localExit?localX65(q.z)+dir*1.7:-29+dir*1.5))<1e-6);
+ }
+ assert.equal(localTurn66({dir:-1},60),null);
+});
+test('V66 actual AI finishes outer road turn, retaining its new lane',()=>{
+ const traffic=new Traffic(new Scene(),{vehicles:0,obstacles:0,ped:0,speedMul:1},'low');traffic.spawnVehicle=()=>{};
+ const t=localTurn66({dir:-1,local65:true},-120),mesh=new Group(),q=sampleTurn55(t,0);
+ const e={type:'veh',kind:'bike',mesh,...q,w:.8,l:1.7,dir:-1,cruise:4,speed:3,turn:t,local65:true};traffic.list.push(e);
+ for(let i=0;i<1000&&e.turn;i++)traffic.update(.033,{x:6,z:60,speed:0,yaw:0});
+ assert(!e.turn);assert.equal(e.local65,false);assert(Math.abs(e.x+30.5)<.01);
+});
