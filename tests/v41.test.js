@@ -68,6 +68,20 @@ test('DriveGame scene construction, charging, mirrors, U-turn and camera cycle i
  game.battery=10;game.updateHud();assert(game.charger68);assert.equal(game.routeCache.target,game.charger68.z);
  assert(game.remaining68>0);assert.equal(game.passengerRoute.target.z,dest);
  game.battery=25;game.updateHud();assert.equal(game.charger68,null);assert.equal(game.routeCache.target,dest);
+ // V70 integration: touching the actual available marker opens the bargaining panel.
+ game.phase='drive';game.passengerRoute=null;game.boarder=null;game.model.passenger.visible=false;
+ const candidate=game.world.chunks.flatMap(c=>c.waiters.map(w=>({c,w}))).find(({w})=>!w.used&&w.mesh.visible);
+ assert(candidate);const {c,w}=candidate;game.p.x=w.bay67;game.p.z=c.group.position.z+w.mesh.position.z;game.p.speed=0;
+ game.reverseHeading=w.side!==1; // deliberately face opposite to this curb
+ game.scanPassengers(.016);assert(game.dialogOpen);assert.equal(game.waiter.ref,w);assert.equal(game.pickupGlow.visible,false);
+ game.closePassengerDialog(true);assert(w.used);assert(!game.dialogOpen);
+ // V72 gameplay applies the same grip pose during steering.
+ game.steer=.84;game.updateVisual(.016);
+ for(let i=0;i<2;i++){
+  const grip=game.model.steeringGrips[i].getWorldPosition(new THREE.Vector3());
+  const hand=game.model.driver.userData.walkParts.hands72[i].getWorldPosition(new THREE.Vector3());
+  assert.ok(grip.distanceTo(hand)<.012);
+ }
  game.dispose();
  }finally{Object.assign(globalThis,prev);}
 });

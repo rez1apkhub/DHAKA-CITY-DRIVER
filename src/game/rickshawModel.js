@@ -78,7 +78,7 @@ export function buildRickshaw() {
   const driverSeat=add(root,part(box(.48,.12,.42),m.black),0,.56,-.38);driverSeat.name='driver seat cushion';
   add(root,part(box(.24,.13,.24),m.body),0,.475,-.38).name='driver seat pedestal';
   add(root,part(box(.46,.29,.09),m.black),0,.73,-.13).name='driver seat back';
-  const driver = makePerson(0x3b4b6b, false,{style:"shirt"}); driver.position.set(0, 0.26, -0.38); driver.scale.setScalar(0.95); driver.name="seated driver"; root.add(driver);
+  const driver = makePerson(0x3b4b6b, false,{style:"shirt",driver72:true}); driver.position.set(0, 0.26, -0.36); driver.scale.setScalar(0.95); driver.name="seated driver"; root.add(driver);
   const passenger = makePerson(0xb23a5a, false); passenger.position.set(0, 0.35, 0.55); passenger.scale.setScalar(0.95); passenger.visible = false; root.add(passenger);
   // side mirror, tail lights
   add(root, part(cyl(0.012, 0.3, 6), m.black), 0.55, 1.15, -0.85);
@@ -104,11 +104,17 @@ export function buildRickshaw() {
     add(pivot, part(cyl(0.02, 0.5, 6), m.chrome), s * 0.11, 0.5, -0.02);
   }
   add(pivot, part(box(0.3, 0.05, 0.1), m.black), 0, 0.78, -0.02);
-  const column = add(pivot, part(cyl(0.025, 0.55, 8), m.black), 0, 0.98, 0.14); column.rotation.x = 0.35;
-  const hb = add(pivot, part(cyl(0.02, 0.78, 8), m.black), 0, 1.22, 0.28); hb.rotation.z = Math.PI / 2;
-  const grips = [-1, 1].map((s) => add(pivot, part(cyl(0.028, 0.12, 8), std(0x111111)), s * 0.34, 1.22, 0.28));
-  grips.forEach((g) => (g.rotation.z = Math.PI / 2));
-  add(pivot, part(box(0.16, 0.1, 0.08), std(0x0a0a0a, { emissive: 0x22cc66, emissiveIntensity: 0.25 })), 0, 1.3, 0.22);
+  // The earlier bar sat too far forward and above the driver’s reach.
+  // Align the column to the new, reachable bar and instrument position.
+  const columnStart=new THREE.Vector3(0,.78,-1.12),columnEnd=new THREE.Vector3(0,1.13,-.615);
+  const axis=columnEnd.clone().sub(columnStart);
+  const column=add(root,part(cyl(.025,axis.length(),8),m.black),...columnStart.clone().lerp(columnEnd,.5).toArray());
+  column.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),axis.normalize());
+  const handle72=new THREE.Group();handle72.position.copy(columnEnd);root.add(handle72);
+  const hb=add(handle72,part(cyl(.02,.78,8),m.black),0,0,0); hb.rotation.z=Math.PI/2;
+  const grips=[-1,1].map(s=>add(handle72,part(cyl(.028,.12,8),std(0x111111)),s*.34,0,0));
+  grips.forEach(g=>g.rotation.z=Math.PI/2);
+  add(handle72,part(box(.16,.1,.08),std(0x0a0a0a,{emissive:0x22cc66,emissiveIntensity:.25})),0,.08,-.06);
   const head = add(pivot, part(sph(0.11), new THREE.MeshStandardMaterial({ color: 0xdddddd, metalness: 0.6, roughness: 0.25, emissive: 0xffe9a0, emissiveIntensity: 0.3 })), 0, 0.95, -0.12);
   head.scale.set(1, 1, 0.8);
   // rear wheels
@@ -148,7 +154,7 @@ export function buildRickshaw() {
   battLED.visible = false; root.add(battLED);
 
   const model = {
-    group: root, pivot, wheels: { front: wf, rl: wl, rr: wr }, driver, passenger, windshield: ws, pivot, steeringGrips: grips, spot, headMat: head.material, mats: m, acc, sideLamps, stripes, battLED, caliper, springs, grips,
+    group: root, pivot, handle72, wheels: { front: wf, rl: wl, rr: wr }, driver, passenger, windshield: ws, pivot, steeringGrips: grips, spot, headMat: head.material, mats: m, acc, sideLamps, stripes, battLED, caliper, springs, grips,
     /** Apply saved upgrades + customisation to the 3D model (visible effects). */
     apply(data) {
       const c = data.custom, u = data.upgrades;
@@ -167,5 +173,39 @@ export function buildRickshaw() {
     /** Headlight on/off. Brightness depends on the lighting upgrade. */
     setLights(night) { spot.intensity = night ? 2.5 + (model.lightLevel || 0) * 1.6 : 0; head.material.emissiveIntensity = night ? 1.2 + (model.lightLevel || 0) * 0.3 : 0.3; },
   };
+  poseDriver72(model);
   return model;
+}
+
+
+// Two-bone inverse kinematics in DRIVER LOCAL coordinates. The root/turntable
+// may rotate in any direction without changing grip contact. Only recompute
+// when steering changes, so this adds no recurring cost while driving straight.
+export function poseDriver72(model){
+ const p=model.driver?.userData.walkParts;
+ if(!p?.hands72?.length||!model.steeringGrips)return;
+ const angle=model.pivot.rotation.y;
+ if(model.poseAngle72===angle)return;
+ model.poseAngle72=angle;
+ model.handle72.rotation.y=angle;
+ const down=new THREE.Vector3(0,-1,0),armLength=.245,foreLength=.235;
+ for(let i=0;i<2;i++){
+  const arm=p.arms[i],elbow=p.elbows[i],hand=p.hands72[i],grip=model.steeringGrips[i];
+  const target=model.driver.worldToLocal(grip.getWorldPosition(new THREE.Vector3()));
+  const delta=target.clone().sub(arm.position),actual=delta.length();
+  const d=THREE.MathUtils.clamp(actual,Math.abs(armLength-foreLength)+.001,armLength+foreLength-.00001);
+  const direction=delta.normalize();
+  // Elbow bends down and slightly outward, away from the torso.
+  const pole=new THREE.Vector3(i===0?-.55:.55,-1,.15);
+  pole.addScaledVector(direction,-pole.dot(direction)).normalize();
+  const along=(armLength*armLength-foreLength*foreLength+d*d)/(2*d);
+  const elbowOffset=direction.clone().multiplyScalar(along).addScaledVector(pole,Math.sqrt(Math.max(0,armLength*armLength-along*along)));
+  arm.quaternion.setFromUnitVectors(down,elbowOffset.clone().normalize());
+  const fore=direction.clone().multiplyScalar(d).sub(elbowOffset).normalize().applyQuaternion(arm.quaternion.clone().invert());
+  elbow.quaternion.setFromUnitVectors(down,fore);
+  // Wrist stays aligned with the horizontal steering bar, independently of arm bend.
+  const gripWorldQ=model.handle72.getWorldQuaternion(new THREE.Quaternion());
+  const parentWorldQ=elbow.getWorldQuaternion(new THREE.Quaternion());
+  hand.quaternion.copy(parentWorldQ.invert().multiply(gripWorldQ));
+ }
 }

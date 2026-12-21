@@ -21,14 +21,14 @@ import {closestEmergency,shortcutRoughness,shortcutZ,theftEvent} from '../core/u
 import {signalViolation} from '../core/safetyCareer.js';
 import {callProfile,callProfiles} from '../core/driveAudio.js';
 import {exitProgress,journeyNotice,ridePayment} from '../core/journey.js';
-import {PICKUP_X,faceToward} from '../core/pickup.js';
+import {PICKUP_X,faceToward,selectPickup70} from '../core/pickup.js';
 import {rideLoad,energyUsed,turnGrip,atDropoff} from '../core/ridePhysics.js';
 import { drivingReaction, impactReaction, reactionEvent } from '../core/passengerReaction.js';
-import { calls, canCall, cashLabel, REST_MENU58, stamina58, fatigue58, staminaFactor58, restQuote58, restReady58, restStage59 } from '../core/streetLife.js';
+import { canCall, cashLabel, REST_MENU58, stamina58, fatigue58, staminaFactor58, restQuote58, restReady58, restStage59 } from '../core/streetLife.js';
 import {coordinatedPhase,trafficCost} from '../core/trafficNetwork.js';
-import {trafficColor,turnGuidance} from '../core/trafficNetwork.js';
+import {trafficColor} from '../core/trafficNetwork.js';
 import {networkRoute,routeWorld} from '../core/network.js';
-import { navigationFrame, signalPhase,routeProgress68,nearestCharger68,edgePin68,thinRoute68 } from '../core/smartNav.js';
+import { navigationFrame, signalPhase,routeProgress68,nearestCharger68,edgePin68,thinRoute68,reroute71,guidance71 } from '../core/smartNav.js';
 import { junctionAt, branchOpen, destinationPin } from '../core/junctions.js';
 import { parkedAtCurb, dialogueLine } from '../core/driveExperience.js';
 import { banglaName, bargain, routeLandmarks, areaRoute56, areaProgress56 } from '../core/livingCity.js';
@@ -37,7 +37,7 @@ import { City3D } from './city3d.js';
 import { weatherAt, wear, conditionFactor } from '../core/advanced.js';
 import * as THREE from 'three';
 import { World, ROAD_HALF, WALK_EDGE, roadCenterX, roadYaw } from './world.js';
-import { buildRickshaw } from './rickshawModel.js';
+import { buildRickshaw,poseDriver72 } from './rickshawModel.js';
 import { Traffic } from './traffic.js';
 import { input, bindTouch, releaseAll } from '../core/controls.js';
 import { audio } from '../core/audio.js';
@@ -190,6 +190,7 @@ export class DriveGame {
       if(!this.rest58)for (const h of this.traffic.collide(p,before)) if(this.phase!=='dropoff')this.hit(h.rel, h.kind);
       for (const n of this.traffic.nearMiss(p)) { const pts = n.gap < 0.55 ? 40 : 25; this.score += pts; this.nearMisses++; if(n.gap<1.0) this.reactPassenger(drivingReaction({speed:Math.abs(p.speed),nearPass:true})); this.msg(`নিকট দিয়ে নিরাপদে পার! +${pts} পয়েন্ট`, 1200); if (this.refs.score) this.refs.score.textContent = this.score; }
       if (this.free && !this.passengerRoute && !this.dialogOpen && this.phase==='drive') (canPickup(this.battery)?this.scanPassengers(dt,before):this.pickupGlow&&(this.pickupGlow.visible=false)); else if(this.pickupGlow) this.pickupGlow.visible=false;
+      if(!canPickup(this.battery)&&audio.callActive)audio.stopCall();
       if (this.passengerRoute) this.updatePassengerTrip(dt,!!on('brake'),before);
       // wrong side of the road (oncoming lanes)
       this.wrongSide = (this.reverseHeading?p.x<-.5&&p.x>-ROAD_HALF-.4:p.x>.5&&p.x<ROAD_HALF+.4) && live && !this.free;
@@ -272,27 +273,30 @@ export class DriveGame {
     passenger.rotation.x=passenger.visible?strength*(this.reactionPose?.kind==='accident'?.75:.25):0;
     passenger.rotation.z=passenger.visible?(-this.steer*Math.min(Math.abs(p.speed)/10,1)*.15+strength*.16):0;
     this.model.pivot.rotation.y = this.steer * 0.45;
+    poseDriver72(this.model);
     if (this.cockpit.visible && this.cockpit.userData.handlebar) animateCockpit51(this.cockpit,this.steer,!!input.brake,!!input.gas||!!this.turboActive,this.elapsed,Math.abs(p.speed));
     this.updateCamera(dt);
     this.hudT += dt; if (this.hudT > 0.18) { this.hudT = 0; this.updateHud(); }
   }
   scanPassengers(dt,previous=this.p) {
-    let nearest = null, best = 18.0;
-    const playerX = roadCenterX(this.p.z) + this.p.x;
-    for (const chunk of this.world.chunks) for (const w of (chunk.waiters || [])) {
-      if (w.used || !w.mesh.visible || (w.side??-1)!==(this.reverseHeading?1:-1)) continue;
-      const wx = chunk.group.position.x + w.mesh.position.x, wz = chunk.group.position.z + w.mesh.position.z;
-      const d = Math.hypot(playerX - wx, this.p.z - wz);
-      if (d < best) { best = d; nearest = { ref: w, chunk, worldZ: wz, bayX:w.bay67??PICKUP_X, distance: d }; }
+    const candidates=[],playerX=roadCenterX(this.p.z)+this.p.x;
+    for(const chunk of this.world.chunks)for(const w of chunk.waiters||[]){
+      if(w.used||!w.mesh.visible)continue;
+      const wx=chunk.group.position.x+w.mesh.position.x,wz=chunk.group.position.z+w.mesh.position.z;
+      if(Math.abs(this.p.z-wz)>24)continue;
+      const d=Math.hypot(playerX-wx,this.p.z-wz);
+      if(d<=20)candidates.push({ref:w,chunk,worldZ:wz,bayX:w.bay67??PICKUP_X,distance:d});
     }
+    const nearest=selectPickup70(candidates,this.p,previous,this.reverseHeading);
     if (!nearest) {if(this.pickupGlow)this.pickupGlow.visible=false;return;}
     const wz=nearest.worldZ, wx=roadCenterX(wz)+nearest.bayX;
     nearest.ref.mesh.rotation.y=faceToward(nearest.chunk.group.position.x+nearest.ref.mesh.position.x,wz,playerX,this.p.z);
     if(!this.pickupGlow){const g=new THREE.Group();for(const [w,l,o] of [[3.0,8.4,.12],[2.7,7.6,.24],[2.5,7,.35]]){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,l),new THREE.MeshBasicMaterial({color:0x39ff79,transparent:true,opacity:o,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4}));m.rotation.x=-Math.PI/2;g.add(m);}this.scene.add(g);this.pickupGlow=g;}
     this.pickupGlow.visible=true;this.pickupGlow.position.set(wx,.065,wz);this.pickupGlow.rotation.y=roadYaw(wz);this.pickupGlow.children[0].material.opacity=.12+.07*Math.sin(this.elapsed*5);
     if (canCall({distance:nearest.distance,occupied:this.model.passenger.visible,visible:nearest.ref.mesh.visible,used:nearest.ref.used,last:nearest.ref.lastCall??-Infinity,now:this.elapsed}) && this.elapsed-(this.lastStreetCall??-Infinity)>5) {
-      nearest.ref.lastCall=this.elapsed; this.lastStreetCall=this.elapsed;
-      const profile=callProfile(Math.floor(Math.random()*callProfiles.length),nearest.distance); this.msg(profile.line,1800); audio.passengerCall(profile,nearest.distance);
+      nearest.ref.lastCall=this.elapsed; this.lastStreetCall=this.elapsed;nearest.ref.wave70=2.4;
+      const index=nearest.ref.callVoice69??=Math.floor(Math.random()*callProfiles.length);
+      const profile=callProfile(index,nearest.distance); this.msg(profile.line,2400); audio.passengerCall(profile,nearest.distance,index);
     }
     if (nearest.distance < 14 && this.msgT <= 0) this.msg('সবুজ চিহ্ন স্পর্শ করুন',1800);
     // A slow approach is enough: the rickshaw gently stops beside the waiting passenger.
@@ -358,7 +362,7 @@ export class DriveGame {
     const panel = this.hudEl.querySelector('#roadside-ride-dialog'); if (panel) panel.remove();
     this.dialogOpen = false; this.dialog = null; this.waiter=null; this.phase = 'boarding'; this.phaseT = 0; this.model.passenger.visible = !this.boarder;
     const km = d.km || 1.5, meters = gameMeters(km);
-    this.lastReaction=-Infinity; this.reactionCaptionUntil=0; this.passengerRoute = { destination: d.destination, fare, meters, startZ: this.p.z, elapsed: 0, expected: meters / 8 + 20, sat: 100, startCollisions: this.collisions, startViolations:this.violations||0, startFines: this.fines, name: d.passenger.name, trait:d.passenger.trait };
+    this.routeInitial65=null;this.routeCache=null;this.lastReaction=-Infinity; this.reactionCaptionUntil=0; this.passengerRoute = { destination: d.destination, fare, meters, startZ: this.p.z, elapsed: 0, expected: meters / 8 + 20, sat: 100, startCollisions: this.collisions, startViolations:this.violations||0, startFines: this.fines, name: d.passenger.name, trait:d.passenger.trait };
     const direction=this.reverseHeading?1:-1;this.passengerRoute.direction=direction;this.passengerRoute.target=destination54(d.destination,this.p.z+direction*meters,districtRoadMode65(this.origin,d.destination),direction);this.passengerMarker = this.world.addDestinationBeacon(this.passengerRoute.target.z, d.destination.name,this.passengerRoute.target);
     this.addRouteSigns(this.origin,d.destination,this.p.z,meters); this.L = meters; this.stopT = 0; this.refs.near.textContent = `যাত্রী উঠেছে • গন্তব্য ${d.destination.name}`;
     this.msg(`ভাড়া ঠিক ৳${fare} • ${d.destination.name} চলুন!`, 2400);
@@ -471,14 +475,17 @@ export class DriveGame {
     if(low&&(!this.charger68||Math.abs(p.z-this.charger68.z)>420))this.charger68=nearestCharger68(p,(a,b)=>trafficCost(this.traffic.list,a,b));
     if(!low)this.charger68=null;
     const chargeTarget=this.charger68?.z??stationAt(p.z),target=low?chargeTarget:dest?.z??null,targetX=low?-7.4:dest?.x??-7.15;
+    let routeProgress=null;
     if(target!==null){
-      if(!this.routeCache||this.routeCache.target!==target||this.routeCache.targetX!==targetX||this.elapsed-this.routeCache.t>.75||Math.abs(p.z-this.routeCache.z)>9||Math.abs(p.x-this.routeCache.x)>1.8){
+      const oldProgress=this.routeCache?routeProgress68(this.routeCache.world,p):null;
+      if(reroute71(this.routeCache,p,target,targetX,this.elapsed,oldProgress)){
        const route=networkRoute(p,target,(a,b)=>trafficCost(this.traffic.list,a,b),targetX);
        this.routeCache={route,target,targetX,world:routeWorld(route.path),t:this.elapsed,z:p.z,x:p.x};
+       routeProgress=routeProgress68(this.routeCache.world,p);
        if(!low&&(this.routeInitialTarget65!==target||!this.routeInitial65)){this.routeInitial65=route.distance;this.routeInitialTarget65=target;}
-      }
+      }else routeProgress=oldProgress;
     }else{this.routeCache=null;this.routeInitial65=null;}
-    const routeProgress=this.routeCache?routeProgress68(this.routeCache.world,p):null;this.remaining68=routeProgress?.distance??null;
+    this.remaining68=routeProgress?.distance??null;
     const frame=navigationFrame(p,target,targetX,this.routeCache?.world,this.localMap68),project=frame.project;
     const span=85/frame.scale,step=Math.max(2,span/110);
     g.clearRect(0,0,150,150);g.fillStyle='#e7ebdf';g.fillRect(0,0,150,150);
@@ -498,8 +505,8 @@ export class DriveGame {
       stroke(remaining,5.6,'#fff');stroke(remaining,3.8,'#18954b');
       const q=project(roadCenterX(target)+targetX,target),pin=edgePin68(q.x,q.y),x=pin.x,y=pin.y;
       g.fillStyle=low?'#167e56':'#df3838';g.strokeStyle='#fff';g.lineWidth=1.3;g.beginPath();g.moveTo(x,y+5);g.bezierCurveTo(x-4,y-1,x-7,y-3,x-7,y-8);g.arc(x,y-8,7,Math.PI,0);g.bezierCurveTo(x+7,y-3,x+4,y-1,x,y+5);g.fill();g.stroke();g.fillStyle='#fff';g.beginPath();g.arc(x,y-8,2.5,0,7);g.fill();
-      const guide=turnGuidance(route.path);g.fillStyle='#213d36';g.font='bold 10px sans-serif';
-      if(guide)g.fillText(guide.side+' '+Math.round(guide.distance)+'m',5,25);
+      const guide=guidance71(route.path,p,routeProgress,route.distance);g.fillStyle='#213d36';g.font='bold 10px sans-serif';
+      if(guide)g.fillText((guide.side==='Left'?'←':guide.side==='Right'?'→':'STOP')+' '+Math.round(guide.distance)+'m',5,25);
       g.fillText(Math.round(routeProgress.distance)+'m',5,144);if(pin.off){g.save();g.translate(x,y+3);g.rotate(pin.angle);g.fillStyle=low?'#167e56':'#df3838';g.beginPath();g.moveTo(0,-7);g.lineTo(-4,5);g.lineTo(4,5);g.closePath();g.fill();g.restore();}
     }else{const q=project(roadCenterX(chargeTarget)-7.4,chargeTarget);if(q.x>=6&&q.x<=144&&q.y>=6&&q.y<=144){g.fillStyle='#138f6c';g.beginPath();g.arc(q.x,q.y,6,0,7);g.fill();g.fillStyle='#fff';g.font='bold 9px sans-serif';g.fillText('⚡',q.x-4,q.y+3);}}
     const energy=Math.round(this.driverEnergy);this.$('h-driver-energy').textContent=energy+'%';this.$('h-driver-energy-fill').style.width=energy+'%';this.$('h-driver-energy-chip').classList.toggle('warn',energy<25);
@@ -541,7 +548,7 @@ export class DriveGame {
     if (this.free) { r.batt.textContent=Math.round(this.battery)+"%";r.batt.parentElement.classList.toggle("warn",this.battery<15); if (this.passengerRoute) { const left = this.remaining68??(low?Math.hypot(p.x-targetX,p.z-chargeTarget):destinationDistance54(p,dest)); r.rem.textContent = Math.round(left) + ' m'; r.near.textContent = low?`⚡ চার্জিং স্টেশন · ${Math.round(left)}m · যাত্রা পরে চালিয়ে যান`:`এলাকা: ${area?.current?.name??this.origin.name} · গন্তব্য: ${this.passengerRoute.destination.name} · ${dest.label} • ${Math.round(left)}m • ${left<40?'ব্রেক করে লাল মার্ক স্পর্শ করুন':'ভাড়া ৳'+this.passengerRoute.fare}`; } else { r.rem.textContent = Math.round(low?(this.remaining68??Math.abs(p.z-chargeTarget)):Math.abs(p.z-(this.freeAreaAnchor59??0))) + ' m'; if (this.msgT <= 0) r.near.textContent = low?'⚡ চার্জিং স্টেশনের সবুজ পথ অনুসরণ করুন':`Free roam · শুরু: ${this.origin.name} • যাত্রী খুঁজুন`; } return; }
     r.batt.textContent = Math.round(this.battery) + '%'; r.sat.textContent = Math.round(this.sat) + '%'; r.fare.textContent = this.cfg.fare ?? this.cfg.reward ?? 0;
     const rem = this.remaining68??(low?Math.hypot(p.x-targetX,p.z-chargeTarget):destinationDistance54(p,dest)); r.rem.textContent = Math.round(rem) + ' m';
-    const prog = clamp(1-rem/Math.max(this.L,this.routeInitial65??this.L),0,1); r.prog.style.width = prog * 100 + '%';
+    const prog = low?(this.rideProgress71??0):clamp(1-rem/Math.max(this.L,this.routeInitial65??this.L),0,1);if(!low)this.rideProgress71=prog; r.prog.style.width = prog * 100 + '%';
     const near=area?.current??this.cfg.pickup;
     r.near.textContent = low?`⚡ Charging station · ${Math.round(rem)}m · Resume ride after charging`:this.phase === 'boarding' ? 'Passenger boarding…' : (this.wrongSide ? '⚠ Oncoming lanes! Keep left' : `Route: ${dest.label} · ${near.name}${area?.next?` → ${area.next.name}`:""}${rem < 80 ? ' — Brake and touch the red zone' : ''}`);
     r.batt.parentElement.classList.toggle('warn', this.battery < 15); r.sat.parentElement.classList.toggle('warn', this.sat < 50);

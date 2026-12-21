@@ -34,7 +34,8 @@ export function personIdentity(shirt=0x2a6f4e, options={}){
 export function buildPerson45(shirt=0x2a6f4e,standing=true,options={}){
  const id=options.identity??personIdentity(shirt,options),{skin,hair,pants,style,seed}=id;
  const g=new THREE.Group();g.name='person-'+style;g.userData.identity={...id};
- const arms=[],legs=[],knees=[],elbows=[],feet=[];
+ const arms=[],legs=[],knees=[],elbows=[],feet=[],hands72=[];
+ const driver72=!standing&&options.driver72===true;
  const long=style==='kurta'||style==='salwar'||style==='hijab';
  const torso=add(g,long?tunic:chest,id.shirt,0,.72,0,1,1,.62);torso.name='tailored torso';
  oval(g,pants,0,.46,.018,.138,.082,.094);
@@ -70,11 +71,21 @@ export function buildPerson45(shirt=0x2a6f4e,standing=true,options={}){
  for(const s of [-1,1]){
   const a=new THREE.Group();a.position.set(s*.169,.849,0);a.rotation.z=s*.085;g.add(a);arms.push(a);
   oval(a,id.shirt,0,-.038,0,.063,.069,.061);
-  add(a,limb(.055,.043,.16),id.shirt,0,-.113,0,1,1,.95);
-  const e=new THREE.Group();e.position.y=-.19;e.rotation.x=standing?-.12:-.55;a.add(e);elbows.push(e);
-  add(e,limb(.044,.028,.145),long||style==='uniform'?id.shirt:skin,0,-.07,0,1,1,.95);
-  oval(e,skin,0,-.169,-.008,.031,.047,.021);
-  oval(e,skin,-s*.027,-.153,-.011,.012,.026,.014);
+  add(a,limb(.055,.043,driver72?.22:.16),id.shirt,0,driver72?-.135:-.113,0,1,1,.95);
+  const e=new THREE.Group();e.position.y=driver72?-.245:-.19;e.rotation.x=standing?-.12:-.55;a.add(e);elbows.push(e);
+  add(e,limb(.044,.028,driver72?.205:.145),long||style==='uniform'?id.shirt:skin,0,driver72?-.106:-.07,0,1,1,.95);
+  if(driver72){
+   // Separate wrist group: its origin is the actual grip contact, with fingers
+   // wrapped around the horizontal bar rather than a hand pointing behind.
+   const hand=new THREE.Group();hand.name='driver grip hand';hand.position.y=-.235;e.add(hand);hands72.push(hand);
+   oval(hand,skin,0,.035,.012,.049,.024,.036);
+   for(let i=0;i<4;i++){const x=-.033+i*.022;oval(hand,skin,x,.004,-.031,.011,.034,.015);oval(hand,skin,x,-.024,-.009,.011,.013,.023);}
+   oval(hand,skin,-s*.045,.012,.021,.015,.027,.016);
+   batchJoint(hand);
+  }else{
+   oval(e,skin,0,-.169,-.008,.031,.047,.021);
+   oval(e,skin,-s*.027,-.153,-.011,.012,.026,.014);
+  }
   if(standing){
    const l=new THREE.Group();l.position.set(s*.077,.455,.014);g.add(l);legs.push(l);
    add(l,limb(.074,.049,.222),pants,0,-.109,0,1,1,.98);
@@ -84,6 +95,12 @@ export function buildPerson45(shirt=0x2a6f4e,standing=true,options={}){
    oval(foot,0x252620,0,-.017,-.041,.057,.036,.091);
    cub(foot,0x3a3932,0,-.041,-.035,.107,.017,.151);
    if(seed%3===0)for(let j=0;j<3;j++)cub(foot,0x3a3932,0,.009,-.045-j*.012,.07,.007,.006);
+  }else if(driver72){
+   // Separate thighs, knees and shins with feet above the front floor.
+   oval(g,pants,s*.103,.433,-.117,.075,.065,.162);
+   oval(g,pants,s*.103,.389,-.244,.067,.082,.073);
+   const shin=oval(g,pants,s*.103,.299,-.254,.050,.105,.051);shin.rotation.x=-.11;
+   const shoe=oval(g,0x252620,s*.103,.203,-.302,.055,.027,.093);shoe.name='driver foot';const foot=new THREE.Object3D();foot.name='driver foot anchor';foot.position.copy(shoe.position);g.add(foot);
   }else{
    oval(g,pants,s*.075,.43,-.104,.071,.064,.14);
    oval(g,pants,s*.075,.292,-.21,.046,.14,.048);
@@ -95,7 +112,7 @@ export function buildPerson45(shirt=0x2a6f4e,standing=true,options={}){
   for(const s of [-1,1]){const strap=cub(g,0x3d494b,s*.12,.81,-.071,.027,.27,.024);strap.rotation.z=s*.15;}
  }
  for(const joint of [head,details,...arms,...elbows,...legs,...knees,...feet])batchJoint(joint);batchJoint(g,torso);
- g.userData.walkParts={arms,legs,torso,knees,elbows,feet,head,details};
+ g.userData.walkParts={arms,legs,torso,knees,elbows,feet,head,details,hands72};
  return g;
 }
 export function poseWalk(person,phase,amount=1,turn=0){

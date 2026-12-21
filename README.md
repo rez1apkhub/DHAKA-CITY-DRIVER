@@ -378,3 +378,14 @@ Additional right-side and outer-local-road waiting passengers stream with the ci
 - At 10% charge or lower, compare candidate stations by drivable route distance instead of straight-line direction. Lock target to avoid pin flicker while approaching; taking a large detour permits selection again. Charging above 10% restores the passenger route. The existing 10% pickup lockout remains.
 - All V66 and V67 updates included. This is a procedural scaled city, not live GPS or a surveyed Dhaka replica. New local road turning is limited to compatible four-way intersections, light traffic, and modeled routes. Charging bays remain on the main road. Tests use Node, real geometry and mock browser/renderer integration, not a live WebGL/mobile FPS benchmark.
 - Deployment: extract all three archives into the repository root, upload Part 2A, Part 2B, then Part 1. Both workflows are in Part 1. No intermediate versions needed.
+
+## V69–V71 — passenger call, pickup and navigation update
+- V69: short Bengali questions ("এই মামা, যাবা?", "এই মামা, যাবেন?") with differentiated rate/pitch, preferred Bengali voice, distance-controlled volume and a timeout to prevent stuck soundtrack ducking. Voice is browser TTS, not actor audio. Bengali voice availability and expressiveness vary by device.
+- V70: prioritize the touched green marker, choose nearby passengers on the matching curb instead of calling across parallel streets, and animate a timed raised-hand gesture when calling. Contact from either heading still starts the text negotiation.
+- V71: route deviation triggers recalculation; on-route updates reuse the route for up to three seconds, with nearest-segment distance projection and heading-aware turn indicators. During a charging detour, mission progress stays unchanged.
+- Existing V68 systems and soundtrack retained. The map is procedural and Dhaka-inspired, not exact geographical GIS data. Real WebGL performance, on-device voice quality, and Android APK are not validated by the automated tests.
+
+## V72 — Driver pose correction
+- Corrected the seated rickshaw driver's arms in the welcome/garage model and the third-person driving model. The hands now use a two-joint inverse-kinematics pose tied to the actual steering grips. The physical handlebar rotates around its own steering axis rather than sweeping sideways from the front wheel pivot.
+- Driver-specific hand and seated leg geometry; the feet rest on the front platform, the hips retain the existing seat contact. Other passenger and pedestrian meshes retain their previous pose.
+- Geometry tests check grip contact at seven steering angles and sixteen turntable orientations, the actual rotating GarageView and the shared DriveGame visual update. No live WebGL screenshot or frame-rate test was performed; real-device visuals still need checking.

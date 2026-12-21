@@ -32,3 +32,42 @@ test('driver seat supports seated pelvis, traffic density remains quality-scaled
 test('V67 positive-direction destination bays and routes on all road classes',()=>{
  for(const mode of ['main','parallel','local','side']){const d=destination54(null,235,mode,1);assert(roadAllowed(d.z,d.x));assert.equal(d.direction,1);assert(arrival54({...d,speed:0},null,d,false));assert(networkRoute({x:7,z:0},d.z,()=>0,d.x).distance>0);}
 });
+
+import {poseDriver72} from '../src/game/rickshawModel.js';
+import {Vector3,Group} from 'three';
+test('V72 driver fingers stay at steering grips through steering and 360 degree showroom rotation',()=>{
+ const old=globalThis.document,ctx=new Proxy({createLinearGradient:()=>({addColorStop(){}}),createRadialGradient:()=>({addColorStop(){}}),measureText:x=>({width:x.length*8})},{get:(t,k)=>t[k]??(()=>{})});globalThis.document={createElement:()=>({getContext:()=>ctx})};
+ try{
+  const m=buildRickshaw(),turn=new Group();turn.add(m.group);
+  const p=m.driver.userData.walkParts;
+  assert.equal(p.hands72.length,2);
+  for(let yaw=0;yaw<Math.PI*2;yaw+=Math.PI/8){
+   turn.rotation.y=yaw;
+   for(const steer of [-.45,-.3,-.15,0,.15,.3,.45]){
+    m.pivot.rotation.y=steer;poseDriver72(m);
+    for(let i=0;i<2;i++){
+     const grip=m.steeringGrips[i].getWorldPosition(new Vector3()),hand=p.hands72[i].getWorldPosition(new Vector3());
+     assert.ok(grip.distanceTo(hand)<.012,'steering '+steer+' contact gap '+grip.distanceTo(hand));
+     const local=m.group.worldToLocal(hand.clone());
+     assert.ok(local.z<m.driver.position.z-.08,'hand must face front');
+     assert.ok(Math.abs(local.x)<.54,'hand within cabin');
+    }
+   }
+  }
+  const feet=m.driver.children.filter(v=>v.name==='driver foot anchor');assert.equal(feet.length,2);
+  for(const f of feet){const local=m.group.worldToLocal(f.getWorldPosition(new Vector3()));assert.ok(local.y-.027*m.driver.scale.y>=.42);assert.ok(local.z<-.4&&local.z>-1.1);}
+  const prev=p.arms[0].quaternion.clone();poseDriver72(m);assert.ok(prev.equals(p.arms[0].quaternion));
+ }finally{globalThis.document=old;}
+});
+
+test('V72 welcome showroom initializes and keeps the driving pose during rotation and upgrade refresh',()=>{
+ const old={document:globalThis.document,innerWidth:globalThis.innerWidth,innerHeight:globalThis.innerHeight};
+ const ctx=new Proxy({createLinearGradient:()=>({addColorStop(){}}),createRadialGradient:()=>({addColorStop(){}}),measureText:x=>({width:x.length*8})},{get:(t,k)=>t[k]??(()=>{})});
+ Object.assign(globalThis,{document:{createElement:()=>({getContext:()=>ctx})},innerWidth:720,innerHeight:1280});
+ const data={career:{active:'rickshaw'},custom:{body:'lime',seat:'black',roof:'green',acc:[]},upgrades:{motor:0,battery:0,speed:0,brake:0,suspension:0,steering:0,lighting:0}};
+ try{
+  const g=new GarageView(data);assert.equal(g.model.passenger.visible,false);
+  for(let frame=0;frame<24;frame++){g.update(.6);for(let i=0;i<2;i++){const hand=g.model.driver.userData.walkParts.hands72[i],grip=g.model.steeringGrips[i];assert.ok(hand.getWorldPosition(new Vector3()).distanceTo(grip.getWorldPosition(new Vector3()))<.012);}}
+  data.upgrades.steering=3;g.refresh(data);assert.equal(g.model.steeringGrips[0].material.color.getHex(),0xc99a14);
+ }finally{Object.assign(globalThis,old);}
+});
