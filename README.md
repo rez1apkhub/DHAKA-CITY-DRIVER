@@ -366,3 +366,15 @@ Upload both V64 parts over the repository root, Part 2 first, Part 1 last. Part 
 - Adds curved western local road with sidewalks and sparse two-way light traffic, linked at alternate four-way intersections, and retains existing T/cross junctions, mini-roundabouts and rough shortcuts. The map is a scaled procedural corridor, not a surveyed replica; district sequence is curated from approximate geographic connections (not GPS or live traffic). AI on new local road follows its own lanes; no AI turning between new outer road and bypass yet.
 - V64 content retained. ZIPs use the already successful split, Part 2A then Part 2B then Part 1 (both workflows in Part 1). No dependency folders included.
 - Testing uses Node automated tests and production build, including mocked scene integration (not a live WebGL browser/device). Visual overlap, actual frame rate, device-specific audio and deployment cannot be guaranteed until real gameplay.
+
+## V66 — Connected traffic
+Local light vehicles can enter and leave the western local road through compatible four-way junctions. Curved turn paths share the actual road mesh and collision corridor, with occupied connector/exit checks. Existing main/bypass traffic and emergency behavior remain intact.
+
+## V67 — Two-way passenger service
+Additional right-side and outer-local-road waiting passengers stream with the city. Pickup markers are on the appropriate curb; positive-direction rides select genuine forward destinations and orient drop-off and passenger exit on the proper side. Existing fare, tips and energy rules apply. New curb positions are recognized as safe parking.
+
+## V68 — Route-aware navigation and charging
+- Tap the minimap to switch between full trip and local-detail zoom. Offscreen pins remain in the direction of the actual destination. Remaining distance projects onto the computed route, and the rendered line is thinned at screen-pixel scale.
+- At 10% charge or lower, compare candidate stations by drivable route distance instead of straight-line direction. Lock target to avoid pin flicker while approaching; taking a large detour permits selection again. Charging above 10% restores the passenger route. The existing 10% pickup lockout remains.
+- All V66 and V67 updates included. This is a procedural scaled city, not live GPS or a surveyed Dhaka replica. New local road turning is limited to compatible four-way intersections, light traffic, and modeled routes. Charging bays remain on the main road. Tests use Node, real geometry and mock browser/renderer integration, not a live WebGL/mobile FPS benchmark.
+- Deployment: extract all three archives into the repository root, upload Part 2A, Part 2B, then Part 1. Both workflows are in Part 1. No intermediate versions needed.

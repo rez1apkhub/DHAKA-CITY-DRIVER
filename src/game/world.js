@@ -1,3 +1,4 @@
+import {pickupBay67,waiterOffset67} from '../core/pickup.js';
 import {Paving52} from './paving52.js';
 import {Streetscape52} from './city52.js';
 import {Atmosphere52,sunVector52} from './weather52.js';
@@ -304,13 +305,22 @@ export class World {
     waiter.rotation.y = waiterSide < 0 ? -Math.PI / 2 : Math.PI / 2;
     if (waiter.userData.walkParts?.arms?.[1]) waiter.userData.walkParts.arms[1].rotation.z = -2.0;
     group.add(waiter); waiters.push({ mesh: waiter, used: false, phase: rand(0, 6.28), side: waiterSide });
+    // One additional passenger per streamed chunk; alternate right-side and local-road stops.
+    const other=makePerson([0xd18a24,0x496a98,0x8a4167,0x387b58,0xe4e0ce][randInt(0,4)]);other.scale.setScalar(1.31);other.position.set(10.7,.16,-18);group.add(other);waiters.push({mesh:other,used:false,phase:rand(0,6.28),side:1,extra67:true});
     return { group, blds, signs, props, pedestrians, waiters, z: 0 };
   }
   fillChunk(c, z) {
     c.z = z; c.group.position.set(roadCenterX(z), 0, z);
     for (const child of c.group.children) { if (child.userData.baseX === undefined) child.userData.baseX = child.position.x; child.position.x = child.userData.baseX + roadCenterX(z + child.position.z) - roadCenterX(z); }
     for(const prop of c.group.children){if(c.blds.some(b=>b.m===prop||b.details===prop)||c.signs.some(b=>b.m===prop)||c.waiters.some(w=>w.mesh===prop))continue;prop.visible=((prop.userData.baseX??prop.position.x)>-12||prop.userData.allowLeftFront)&&!branchOpen(z+prop.position.z,Math.sign(prop.userData.baseX??prop.position.x),10);}
-    for (const w of (c.waiters || [])) { w.used = false; w.lastCall=-Infinity; w.mesh.visible = !branchOpen(z-38,-1,2); w.mesh.position.z = -38; w.mesh.position.y = .16; w.mesh.position.x = -10.7 + roadCenterX(z+w.mesh.position.z)-roadCenterX(z); }
+    for (const w of (c.waiters || [])) {
+      w.used=false;w.lastCall=-Infinity;
+      const n=Math.round(z/CHUNK),local=!!w.extra67&&Math.abs(n)%2===1;w.local67=local;w.side=w.extra67?(local?(Math.abs(n)%4===1?-1:1):1):-1;
+      const zz=z+(w.extra67?-18:-38);w.mesh.position.z=zz-z;w.mesh.position.y=.16;
+      w.bay67=pickupBay67(zz,w.side,local);w.mesh.position.x=waiterOffset67(zz,w.side,local)+roadCenterX(zz)-roadCenterX(z);
+      w.mesh.visible=local?Math.abs(zz-(Math.round((zz+120)/360)*360-120))>12:!branchOpen(zz,w.side,2);
+      w.mesh.rotation.y=w.side<0?-Math.PI/2:Math.PI/2;
+    }
     for (const b of c.blds) {
       const n=Math.round(z/CHUNK)*8+b.i*2+(b.s>0?1:0),v=((n*17)%29+29)%29;
       const w=11.5,d=10+v%7,h=10.5+(v%7)*2.8;
@@ -448,12 +458,13 @@ export class World {
     const pole=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,3.4,12),new THREE.MeshBasicMaterial({color:0xff4545,transparent:true,opacity:.8}));pole.position.set(-11,1.7,0);g.add(pole);
     const beacon=new THREE.Mesh(new THREE.OctahedronGeometry(.58,1),new THREE.MeshStandardMaterial({color:0xffcaca,emissive:0xff3030,emissiveIntensity:2.2,roughness:.2}));beacon.position.set(-11,3.8,0);g.add(beacon);
     const board=roadsideBoard('BRAKE • DROP OFF',name);board.scale.setScalar(.72);board.position.set(-12,0,0);g.add(board);
-    if(target&&target.type!=='main'){
+    if(target&&(target.type!=='main'||target.direction===1)){
       // Keep the painted bay and its sign together on the actual branch road.
       if(target.type==='side'){ring.geometry.dispose();ring.geometry=new THREE.PlaneGeometry(3,8);}ring.position.set(0,.08,0);pole.position.set(3.7,1.7,0);beacon.position.set(3.7,3.8,0);board.position.set(4.3,0,0);
+      if(target.type==='main'&&target.direction===1){pole.position.set(3.2,1.7,0);beacon.position.set(3.2,3.8,0);board.position.set(4,0,0);}
       if(target.type==='local'){pole.position.set(-2.5,1.7,0);beacon.position.set(-2.5,3.8,0);board.position.set(-3.3,0,0);}
       if(target.type==='parallel'){pole.position.set(-3,1.7,0);beacon.position.set(-3,3.8,0);board.position.set(-4,0,0);}
-      g.position.set(roadCenterX(z)+target.x,0,z);g.rotation.y=roadYaw(z)+target.rotation;
+      if(target.direction===1&&target.type!=='main'&&target.type!=='side'){pole.position.x*=-1;beacon.position.x*=-1;board.position.x*=-1;}g.position.set(roadCenterX(z)+target.x,0,z);g.rotation.y=roadYaw(z)+target.rotation;
     }else{g.position.set(roadCenterX(z),0,z);g.rotation.y=roadYaw(z);}
     this.scene.add(g);this.markers.push(g);return g;
   }
