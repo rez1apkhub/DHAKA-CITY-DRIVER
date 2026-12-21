@@ -1,12 +1,24 @@
 import * as THREE from 'three';
 // Procedural canvas textures (cached) - keeps the project free of binary asset dependencies.
 const cache = {};
+// Preserve texture coordinates while rendering fine detail into a larger canvas.
+export function textureScale74(key,w,h){
+  if(key.startsWith('road'))return 2;
+  if(/^fac\d+$|^lit\d+$/.test(key))return 1.5;
+  if(/^(sign|banner|shop52-|upper52-|vehicle-plate|ambulance49-sign|rickshaw51-folk|storefront74|frontage44|seat|carpet)/.test(key))return Math.min(2,1280/Math.max(w,h));
+  return 1;
+}
+let anisotropy74=4, hdTextures74=false;
+export function textureMultiplier74(key,w,h){return hdTextures74?textureScale74(key,w,h):1;}
+export function textureFilter74(){return anisotropy74;}
+export function setTextureFiltering74(max,desktop=false){hdTextures74=desktop;anisotropy74=Math.max(1,Math.min(8,max||1));for(const t of Object.values(cache)){t.anisotropy=anisotropy74;t.needsUpdate=true;}}
+
 export function canvasTex(key, w, h, draw, opts = {}) {
   if (cache[key]) return cache[key];
-  const c = document.createElement('canvas'); c.width = w; c.height = h;
-  draw(c.getContext('2d'), w, h);
+  const c = document.createElement('canvas'); const scale=textureMultiplier74(key,w,h);c.width = Math.round(w*scale); c.height = Math.round(h*scale);
+  const ctx=c.getContext('2d');ctx.scale(c.width/w,c.height/h);draw(ctx, w, h);
   const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = anisotropy74; t.minFilter=THREE.LinearMipmapLinearFilter; t.magFilter=THREE.LinearFilter;
   if (opts.repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; }
   cache[key] = t; return t;
 }
@@ -22,6 +34,8 @@ export const roadTex = (markings=true) => canvasTex(markings?'road':'road50-clea
     g.strokeStyle='#25272938';g.lineWidth=2;g.stroke();}
   for(let i=0;i<65;i++){let x=r()*w,y=r()*h;g.strokeStyle='#22282b60';g.lineWidth=.8+r()*1.5;g.beginPath();g.moveTo(x,y);for(let j=0;j<5;j++){x+=(r()-.5)*16;y+=3+r()*11;g.lineTo(x,y);}g.stroke();}
   for(const x of [w*.19,w*.36,w*.64,w*.81]){const gr=g.createLinearGradient(x-22,0,x+22,0);gr.addColorStop(0,'#19191900');gr.addColorStop(.5,'#1d1d1d25');gr.addColorStop(1,'#19191900');g.fillStyle=gr;g.fillRect(x-22,0,44,h);}
+  // Scattered fine aggregate and faint tire wear; baked into one texture.
+  for(let i=0;i<(hdTextures74?48000:10000);i++){const v=80+Math.floor(r()*55);g.fillStyle='rgba('+v+','+v+','+v+',.30)';g.fillRect(r()*w,r()*h,.35+r()*.8,.35+r()*.8);}
   if(!markings)return;
   const X = (m) => ((m + 9) / 18) * w;
   g.fillStyle = '#dcded9';
@@ -98,6 +112,9 @@ export const facadeTex = (i) => canvasTex('fac' + i, 512, 512, (g, w, h) => {
       g.fillStyle='#4e514b66';for(let k=1;k<5;k++)g.fillRect(x+ww*k/5,y,1,wh);
     }
     if(i===9){g.fillStyle='#b6c4cb38';g.fillRect(x+ww*.12,y+4,ww*.25,wh*.8);}
+    // Window sill shadow and glazing highlights, without more scene objects.
+    g.fillStyle='#172b344d';g.fillRect(x+ww-5,y,5,wh);
+    g.fillStyle='#f5eee333';g.fillRect(x,y+1,ww,2);
     g.fillStyle = '#b6b0a4'; g.fillRect(x - 7, y + wh + 5, ww + 14, 7);
     // Some windows have projecting balcony slabs and metal railings.
     if (i!==9 && (row + col + i) % 3 !== 0) {

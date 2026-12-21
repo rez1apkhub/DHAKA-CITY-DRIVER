@@ -25,7 +25,7 @@ const defaults = () => ({
   achievements: {},
   daily: {},
   log: [],
-  settings: { music: true, musicVolume: .35, sound: true, volume: 0.7, cityVolume: 0.72, motorVolume: 0.22, quality: 'medium', controlSize: 'normal', controlLayout: 'standard', frameLimit: '60', cam: 'chase', language: 'en' },
+  settings: { music: true, musicVolume: .35, sound: true, volume: 0.7, cityVolume: 0.72, motorVolume: 0.22, quality: 'medium', controlSize: 'normal', controlLayout: 'standard', frameLimit: '60', showFps75: false, cam: 'chase', language: 'en' },
 });
 
 function merge(base, saved) {

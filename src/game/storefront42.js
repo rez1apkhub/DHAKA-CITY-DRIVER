@@ -1,5 +1,6 @@
 // Original, locally generated facade textures. No remote assets, logos or photographs.
 import * as THREE from 'three';
+import {textureMultiplier74,textureFilter74} from './textures.js';
 const W=768,H=384;
 const profiles={
  sweets:{wall:'#e6d4ad',floor:'#b8aba0',trim:'#78472f',light:'#fff1c5',kind:'sweets'},
@@ -97,4 +98,4 @@ export function drawUpper(c,style){
  if(style!=='glass'){rect(c,'#918b7d',x-6,y+h+2,w+12,14);if(i%2===0){rect(c,'#cacbc3',x+w*.56,y+h+28,w*.4,39);for(let k=0;k<5;k++)rect(c,'#686d69',x+w*.58,y+h+31+k*6,w*.35,2);}}
  }
 }
-export function makeFacadeTexture(draw,...args){const cv=document.createElement('canvas');cv.width=W;cv.height=H;draw(cv.getContext('2d'),...args);const tx=new THREE.CanvasTexture(cv);tx.colorSpace=THREE.SRGBColorSpace;tx.anisotropy=4;return tx;}
+export function makeFacadeTexture(draw,...args){const cv=document.createElement('canvas');const scale=textureMultiplier74("storefront74",W,H);cv.width=Math.round(W*scale);cv.height=Math.round(H*scale);const c=cv.getContext('2d');c.scale(cv.width/W,cv.height/H);draw(c,...args);const tx=new THREE.CanvasTexture(cv);tx.colorSpace=THREE.SRGBColorSpace;tx.anisotropy=textureFilter74();tx.minFilter=THREE.LinearMipmapLinearFilter;return tx;}

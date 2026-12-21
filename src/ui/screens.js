@@ -1,3 +1,5 @@
+import {FPS_LIMITS75} from '../core/render75.js';
+import {rulesPage73} from './rules73.js';
 import {VEHICLES} from '../core/career41.js';
 import {dhakaDay} from '../core/safetyCareer.js';
 import { repairCost, driverRank } from '../core/advanced.js';
@@ -31,10 +33,12 @@ export const screens = {
         <button class="btn alt" data-go="map">🗺️ ${isBn(d) ? 'মানচিত্র' : 'Map'}</button><button class="btn alt" data-go="profile">👤 ${isBn(d) ? 'প্রোফাইল' : 'Profile'}</button>
         <button class="btn alt" data-go="wallet">💰 ${isBn(d) ? 'ওয়ালেট' : 'Wallet'}</button><button class="btn alt" data-go="settings">⚙️ ${isBn(d) ? 'সেটিংস' : 'Settings'}</button>
       </div>
+      <button class="btn alt rules-entry" data-go="rules">📖 Game Rules / খেলার নিয়ম</button>
       <div class="career-strip">${driverRank(d.stats)} · Energy ${Math.round(d.driverEnergy??100)}% · Balance ${fmtMoney(d.wallet)}</div><p class="credit">Developed by Md. Rezwanul Islam</p>
     </div>
   </section>`,
 
+  rules: ({ d,p }) => `<section class="screen panel">${head('Game Rules / খেলার নিয়ম',d,'menu')}<div class="scroll">${rulesPage73(p.lang??d.settings.language)}</div></section>`,
   modes: ({ d }) => `
   <section class="screen panel">${head(isBn(d) ? 'গেম মোড' : 'Game Modes', d, 'menu')}
     <div class="scroll">
@@ -130,7 +134,8 @@ export const screens = {
     <label class="field">Graphics quality<select data-change="setQuality">${['low', 'medium', 'high', 'ultra'].map((q) => `<option ${d.settings.quality === q ? 'selected' : ''}>${q}</option>`).join('')}</select></label>
     <label class="field">Control size<select data-change="setControlSize">${['compact','normal','large'].map(q=>`<option ${d.settings.controlSize===q?'selected':''}>${q}</option>`).join('')}</select></label>
     <label class="field">Control layout<select data-change="setControlLayout">${['standard','mirrored'].map(q=>`<option ${d.settings.controlLayout===q?'selected':''}>${q}</option>`).join('')}</select></label>
-    <label class="field">Frame rate limit<select data-change="setFrameLimit">${['30','60'].map(q=>`<option ${d.settings.frameLimit===q?'selected':''}>${q}</option>`).join('')}</select></label>
+    <label class="field">Frame rate limit<select data-change="setFrameLimit">${FPS_LIMITS75.map(q=>`<option ${d.settings.frameLimit===q?'selected':''}>${q}</option>`).join('')}</select></label>
+    <div class="card"><b>Rendering performance</b><small id="render-status75">Measuring current scene…</small><small>High / ultra sharpen PC graphics; medium balances detail and speed. A 90/120 FPS limit requires a compatible display and GPU.</small><label class="field row"><span>Show FPS and render resolution</span><input type="checkbox" data-change="setShowFps75" ${d.settings.showFps75?'checked':''}/></label></div>
     <label class="field">Driving camera<select data-change="setCam"><option value="chase" ${d.settings.cam === 'chase' ? 'selected' : ''}>Chase (close)</option><option value="far" ${d.settings.cam === 'far' ? 'selected' : ''}>Far</option><option value="driver" ${d.settings.cam === 'driver' ? 'selected' : ''}>Driver view (first person)</option></select></label>
     <div class="card"><b>Controls</b><small>Keyboard: ←/→ or A/D steer · ↑/W accelerate · Shift turbo · Space brake · ↓/S reverse · H horn · Esc pause</small><small>Touch: on-screen buttons.</small></div>
     <button class="btn red" data-act="resetAll">Reset all progress</button><p class="credit">DHAKA TRAFFIC · Developed by Md. Rezwanul Islam</p></div></section>`,

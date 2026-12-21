@@ -1,3 +1,5 @@
+import {frameRate75,resolution75,FrameMeter75} from './core/render75.js';
+import {setTextureFiltering74} from './game/textures.js';
 import {ResolutionGovernor} from './core/traffic49.js';
 import {graphicsProfile} from './core/driving44.js';
 import {buyVehicle,vehicleTier} from './core/career41.js';
@@ -23,14 +25,24 @@ const data = store.data;
 const canvas = $('gl'), uiEl = $('ui'), hudEl = $('hud');
 
 /* ---------- renderer / loop ---------- */
+const desktop75=matchMedia("(pointer: fine)").matches;
 let renderer = null;
-try { renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); }
+try { renderer = new THREE.WebGLRenderer({ canvas, antialias: desktop75, powerPreference: 'high-performance' }); }
 catch (e) { $('boot').innerHTML = '<p>Sorry — WebGL is not available on this device/browser, so the 3D game cannot start.</p>'; throw e; }
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.12; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-const governor=new ResolutionGovernor();
-const pr = () => Math.min(devicePixelRatio || 1, graphicsProfile(data.settings.quality).pixelRatio)*governor.scale;
+const governor=new ResolutionGovernor(), meter75=new FrameMeter75();
+setTextureFiltering74(renderer.capabilities.getMaxAnisotropy(),desktop75);
+const pr=()=>resolution75({width:innerWidth,height:innerHeight,dpr:devicePixelRatio||1,quality:data.settings.quality,desktop:desktop75,scale:governor.scale,maxTexture:renderer.capabilities.maxTextureSize});
+let currentRatio=0,currentWidth=0,currentHeight=0;
+function sizeRenderer75(){
+ const ratio=pr();if(Math.abs(currentRatio-ratio)<.005&&currentWidth===innerWidth&&currentHeight===innerHeight)return;
+ currentRatio=ratio;currentWidth=innerWidth;currentHeight=innerHeight;
+ // setDrawingBufferSize updates both dimensions and DPR in one operation.
+ renderer.setDrawingBufferSize(currentWidth,currentHeight,currentRatio);
+}
+const fpsBadge=document.createElement('output');fpsBadge.className='fps75';fpsBadge.hidden=true;document.body.appendChild(fpsBadge);
 function resize() {
-  renderer.shadowMap.enabled=!!graphicsProfile(data.settings.quality).shadow; renderer.setPixelRatio(pr()); renderer.setSize(innerWidth, innerHeight, false);
+  renderer.shadowMap.enabled=!!graphicsProfile(data.settings.quality).shadow; sizeRenderer75();
   const a = engine.active; if (!a) return;
   if (a.fit) a.fit(innerWidth / innerHeight); else { a.camera.aspect = innerWidth / innerHeight; a.camera.updateProjectionMatrix(); }
 }
@@ -40,11 +52,12 @@ let lastRender = 0, nextRender=0, shadowT=-Infinity, renderActive=null, renderIn
 function applyControls(){hudEl.dataset.size=data.settings.controlSize;hudEl.dataset.layout=data.settings.controlLayout;}
 function loop(now) {
   requestAnimationFrame(loop);
+  meter75.tick(now);
   const a=engine.active;
-  if(!a||engine.idle||document.hidden){wasInactive=true;updateAt=now;return;}
+  if(!a||engine.idle||document.hidden){wasInactive=true;updateAt=now;fpsBadge.hidden=true;return;}
   // Match expensive scene updates to the selected rendering cadence.
-  const interval=a.paused?200:1000/(a===app.garage||data.settings.frameLimit==='30'?30:60);
-  if(wasInactive||wasPaused!==!!a.paused||renderActive!==a){updateAt=now;nextRender=now;wasInactive=false;wasPaused=!!a.paused;}
+  const interval=a.paused?200:1000/(a===app.garage?Math.min(60,frameRate75(data.settings.frameLimit)):frameRate75(data.settings.frameLimit));
+  if(wasInactive||wasPaused!==!!a.paused||renderActive!==a){updateAt=now;nextRender=now;wasInactive=false;wasPaused=!!a.paused;meter75.reset();}
 
   if(renderActive!==a||renderInterval!==interval||now-nextRender>250){renderActive=a;renderInterval=interval;nextRender=now;lastRender=0;shadowT=-Infinity;}
   if(now+.7<nextRender)return;
@@ -54,12 +67,15 @@ function loop(now) {
   // Finish/fail can synchronously dispose the scene and switch to the garage.
   if(engine.active!==a||a.disposed)return;
   const frameMs=now-lastRender;
-  if(a!==app.garage&&!a.paused&&lastRender&&frameMs<250&&governor.sample(frameMs,interval)){renderer.setPixelRatio(pr());renderer.setSize(innerWidth,innerHeight,false);}
+  if(a!==app.garage&&!a.paused&&lastRender&&frameMs<250&&governor.sample(frameMs,meter75.budget(interval))){sizeRenderer75();}
   lastRender=now;
   // Keep shadows cached between updates; mirror passes never redraw the shadow atlas.
   renderer.shadowMap.autoUpdate=false;a.renderMirrors?.(renderer,now,governor.scale);
   if(renderer.shadowMap.enabled&&now-shadowT>=(governor.scale<.8?200:125)){renderer.shadowMap.needsUpdate=true;shadowT=now;}
   renderer.render(a.scene,a.camera);
+  const updated=meter75.frame(now);
+  fpsBadge.hidden=!data.settings.showFps75||a.paused;
+  if(updated){const status=meter75.fps+' FPS · '+canvas.width+'×'+canvas.height;fpsBadge.textContent=status;const settings=document.getElementById('render-status75');if(settings)settings.textContent=status+' (current scene)';}
 }
 addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 150));
 
@@ -196,8 +212,9 @@ const C = {
   setMotorVolume: (el) => { data.settings.motorVolume = +el.value; audio.setMotorVolume(+el.value); store.save(); },
   setControlSize: el=>{data.settings.controlSize=el.value;applyControls();store.save();},
   setControlLayout: el=>{data.settings.controlLayout=el.value;applyControls();store.save();},
-  setFrameLimit: el=>{data.settings.frameLimit=el.value;store.save();},
-  setQuality: (el) => { data.settings.quality = el.value; store.save(); resize(); }, setCam: (el) => { data.settings.cam = el.value; app.game?.updateCamera?.(0,true); store.save(); },
+  setFrameLimit: el=>{data.settings.frameLimit=String(frameRate75(el.value));governor.scale=1;sizeRenderer75();store.save();},
+  setShowFps75: el=>{data.settings.showFps75=el.checked;store.save();},
+  setQuality: (el) => { data.settings.quality = el.value; governor.scale=1;governor.frames=governor.total=governor.stable=0;store.save(); resize(); }, setCam: (el) => { data.settings.cam = el.value; app.game?.updateCamera?.(0,true); store.save(); },
   setLanguage: (el) => { data.settings.language = el.value; store.save(); app.render(); },
 };
 uiEl.addEventListener('click', (e) => {

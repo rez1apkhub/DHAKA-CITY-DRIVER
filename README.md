@@ -389,3 +389,6 @@ Additional right-side and outer-local-road waiting passengers stream with the ci
 - Corrected the seated rickshaw driver's arms in the welcome/garage model and the third-person driving model. The hands now use a two-joint inverse-kinematics pose tied to the actual steering grips. The physical handlebar rotates around its own steering axis rather than sweeping sideways from the front wheel pivot.
 - Driver-specific hand and seated leg geometry; the feet rest on the front platform, the hips retain the existing seat contact. Other passenger and pedestrian meshes retain their previous pose.
 - Geometry tests check grip contact at seven steering angles and sixteen turntable orientations, the actual rotating GarageView and the shared DriveGame visual update. No live WebGL screenshot or frame-rate test was performed; real-device visuals still need checking.
+
+### V75 visual quality & bilingual rules
+See [V75-HD-PERFORMANCE.md](V75-HD-PERFORMANCE.md). Upload the contents of the cumulative patch into the repository root, retaining all existing assets and workflows. Choose Settings → Graphics quality → High on a capable PC, or Medium on lower-powered hardware; Settings → Frame rate limit and Show FPS and render resolution allow measurement rather than assuming a guaranteed frame rate.

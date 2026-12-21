@@ -253,3 +253,13 @@ input[type=checkbox]{width:24px;height:24px}
 #hud .road-nav{pointer-events:auto;cursor:zoom-in;touch-action:manipulation}
 #hud .road-nav[aria-pressed="true"]{cursor:zoom-out}
 #hud .road-nav:focus-visible{outline:2px solid #50e2a4;outline-offset:2px}
+
+/* V73 — bilingual rules, usable without starting a ride. */
+.rules-language{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 12px}
+.rule73 h3{margin:0 0 7px;color:#b8f4dd;font-size:16px}
+.rule73 p{margin:0;line-height:1.6;font-size:14px;color:#e0eaf4}
+.rules-entry{font-weight:800;min-height:38px}
+@media(max-height:650px){.menu .menu-bottom{gap:5px;padding-top:24px}.menu .logo{width:82px;height:82px}}
+.fps75{position:fixed;z-index:10;bottom:calc(5px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);color:#ddffdf;background:#10241ed9;padding:3px 8px;border-radius:7px;font:600 11px/1.3 monospace;pointer-events:none;white-space:nowrap}
+.fps75[hidden]{display:none}
+@media(max-height:500px){.menu .menu-bottom{max-height:100%;overflow:auto;touch-action:pan-y;padding:14px 14px 8px}.menu .logo{width:58px;height:58px}.menu .btn{padding:7px 12px;font-size:14px}.menu .btn.big{padding:10px;font-size:18px}.menu .grid2{gap:5px}}

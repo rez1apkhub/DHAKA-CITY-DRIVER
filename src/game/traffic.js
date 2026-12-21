@@ -42,7 +42,7 @@ export const KINDS = {
 };
 const geoC = {}, matC = {};
 const bx = (w, h, d) => (geoC[`${w},${h},${d}`] ??= new THREE.BoxGeometry(w, h, d));
-const cy = (r, h) => (geoC[`c${r},${h}`] ??= new THREE.CylinderGeometry(r, r, h, 10));
+const cy = (r, h) => (geoC[`c${r},${h}`] ??= new THREE.CylinderGeometry(r, r, h, 20));
 const mat = (c, o = {}) => (matC[c + JSON.stringify(o)] ??= new THREE.MeshStandardMaterial({ color: c, roughness: 0.6, ...o }));
 const CAR_COLS = [0xd8d8d8, 0x222831, 0x9b1c1c, 0x1c4e9b, 0xf0f0f0, 0x6b6b6b, 0xe0b020,0x316d54,0x71333f,0xc7b08c,0x9ba8b6];
 const BUS_COLS = [0xe8c020, 0xc83030, 0x2e8b57, 0x2f6fd0];
@@ -58,6 +58,8 @@ function wheel(g,x,y,z,r=.34,w=.22) {
     const rim=new THREE.Mesh(cy(r*.61,.025),mat(0x909ba4,{metalness:.65}));rim.rotation.z=Math.PI/2;rim.position.x=side*(w/2+.012);axle.add(rim);
     for(let k=0;k<2;k++){const spoke=new THREE.Mesh(bx(.018,r*.92,.035),mat(0x343b40));spoke.position.x=side*(w/2+.03);spoke.rotation.x=k*Math.PI/2;axle.add(spoke);}
   }
+  // Batch each wheel locally; the axle still rotates as one independently animated part.
+  batchStaticChildren(axle);
   (g.userData.wheels??=[]).push({axle,r});
 }
 function rollWheels(e,dt){if(e.mesh.userData.far50)return;for(const w of e.mesh.userData.wheels||[])w.axle.rotation.x-=e.speed*dt/w.r;}
