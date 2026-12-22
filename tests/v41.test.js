@@ -11,7 +11,7 @@ test('actual cockpit Three.js geometry and dual independent render targets; simu
 test('DriveGame scene construction, charging, mirrors, U-turn and camera cycle integration (mock DOM and renderer)',async()=>{
  const prev={document:globalThis.document,innerWidth:globalThis.innerWidth,innerHeight:globalThis.innerHeight,window:globalThis.window};
  const grad={addColorStop(){}};const ctx=new Proxy({createLinearGradient:()=>grad,createRadialGradient:()=>grad,measureText:t=>({width:String(t).length*12}),getImageData:()=>({data:new Uint8ClampedArray(4)})},{get:(t,k)=>t[k]??(()=>{})});
- function el(){const children=new Map();return {style:{},classList:{add(){},remove(){},toggle(){}},parentElement:{classList:{toggle(){}}},querySelector(k){if(!children.has(k))children.set(k,el());return children.get(k);},querySelectorAll:()=>[],getContext:()=>ctx,appendChild(){},remove(){}};}
+ function el(){const children=new Map(),events=new Map();return {dataset:{},style:{setProperty(){}},getBoundingClientRect:()=>({left:0,top:0,width:100,height:100}),addEventListener(k,f){events.set(k,f);},removeEventListener(k){events.delete(k);},fire(k,x,y){events.get(k)?.({pointerId:1,button:0,clientX:x,clientY:y,preventDefault(){}});},classList:{add(){},remove(){},toggle(){}},parentElement:{classList:{toggle(){}}},querySelector(k){if(!children.has(k))children.set(k,el());return children.get(k);},querySelectorAll:()=>[],getContext:()=>ctx,appendChild(){},remove(){}};}
  globalThis.document={createElement:el,querySelectorAll:()=>[]};globalThis.window={};globalThis.innerWidth=1280;globalThis.innerHeight=720;
  try{
  const {DriveGame}=await import('../src/game/driveGame.js');const {store}=await import('../src/core/state.js');store.reset();store.data.settings.cam='driver';store.data.settings.quality='low';store.data.battery=50;
@@ -21,6 +21,12 @@ test('DriveGame scene construction, charging, mirrors, U-turn and camera cycle i
  game.p.x=-4.5;game.p.z=-120;game.startUTurn();assert.equal(game.phase,'uturn');game.tickUTurn(2.8);assert.equal(game.p.x,4.5);assert.equal(game.p.yaw,Math.PI);assert.equal(game.phase,'drive');
  game.cycleCam();assert.equal(store.data.settings.cam,'chase');game.cycleCam();assert.equal(store.data.settings.cam,'far');game.cycleCam();assert.equal(store.data.settings.cam,'driver');
  game.traffic.clear();game.update(.016);
+ // V82 real DriveGame consumes a fractional wheel input, not just arrow buttons.
+ game.hudEl.dataset.steering='wheel';const ring=game.hudEl.querySelector('[data-wheel82]');
+ ring.fire('pointerdown',50,6);ring.fire('pointermove',88.1,28);game.steer=0;game.update(.05);assert.ok(game.steer<-.1&&game.steer>-.35);
+ ring.fire('pointerup',88.1,28);const wheelSteer=game.steer;game.update(.05);assert.ok(Math.abs(game.steer)<Math.abs(wheelSteer));
+ game.hudEl.dataset.steering='arrows';game.steer=0;
+
  // Exercise the actual simulation step, not just the boost helper.
  const {input,releaseAll}=await import('../src/core/controls.js');
  game.reverseHeading=false;game.p.yaw=0;game.p.x=-4.5;game.p.z=0;game.p.speed=8;game.battery=75;game.traffic.clear();game.traffic.update=()=>{};

@@ -404,3 +404,6 @@ See [V78-ECONOMY-ALLEYS-FOOD.md](V78-ECONOMY-ALLEYS-FOOD.md). Lower cash penalti
 
 ### V81 — connected driving, roadside workshop and rendering refinement
 Cumulative V63+ patch containing V79–V81 and the previous V64–V78 changes. See [V81-CONNECTED-DRIVING.md](V81-CONNECTED-DRIVING.md). Upload into an existing V63-or-newer repository; keep existing unchanged files. No separate V79/V80 deployment required.
+
+### V82 — selectable steering controls
+Choose Arrow buttons + separate horn or Steering wheel + center horn from Settings or the in-game Pause menu. Wheel turning is analog (±120° rim rotation); releasing the rim returns to center. Existing keyboard, pedal, Turbo and indicator controls remain available. The selected steering mode persists with the save. See [V82-STEERING.md](V82-STEERING.md).

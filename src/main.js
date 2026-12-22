@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import './style.css';
 import { store } from './core/state.js';
 import { audio } from './core/audio.js';
-import { bindKeyboard, releaseAll } from './core/controls.js';
+import { bindKeyboard, releaseAll, normalizeSteering82 } from './core/controls.js';
 import { screens } from './ui/screens.js';
 import { mountMap, unmountMap } from './ui/mapScreen.js';
 import { GarageView } from './game/garageView.js';
@@ -49,7 +49,7 @@ function resize() {
 const engine = { active: null, idle: false };
 let updateAt=performance.now(), wasInactive=true, wasPaused=false;
 let lastRender = 0, nextRender=0, shadowT=-Infinity, renderActive=null, renderInterval=0;
-function applyControls(){hudEl.dataset.size=data.settings.controlSize;hudEl.dataset.layout=data.settings.controlLayout;}
+function applyControls(){hudEl.dataset.size=data.settings.controlSize;hudEl.dataset.layout=data.settings.controlLayout;hudEl.dataset.steering=normalizeSteering82(data.settings.steeringMode);}
 function loop(now) {
   requestAnimationFrame(loop);
   meter75.tick(now);
@@ -212,6 +212,7 @@ const C = {
   setCityVolume: (el) => { data.settings.cityVolume = +el.value; audio.setCityVolume(+el.value); store.save(); },
   setMotorVolume: (el) => { data.settings.motorVolume = +el.value; audio.setMotorVolume(+el.value); store.save(); },
   setControlSize: el=>{data.settings.controlSize=el.value;applyControls();store.save();},
+  setSteeringMode82: el=>{releaseAll();data.settings.steeringMode=normalizeSteering82(el.value);applyControls();store.save();},
   setControlLayout: el=>{data.settings.controlLayout=el.value;applyControls();store.save();},
   setFrameLimit: el=>{data.settings.frameLimit=String(frameRate75(el.value));governor.scale=1;sizeRenderer75();store.save();},
   setShowFps75: el=>{data.settings.showFps75=el.checked;store.save();},

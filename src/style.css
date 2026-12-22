@@ -265,3 +265,23 @@ input[type=checkbox]{width:24px;height:24px}
 @media(max-height:500px){.menu .menu-bottom{max-height:100%;overflow:auto;touch-action:pan-y;padding:14px 14px 8px}.menu .logo{width:58px;height:58px}.menu .btn{padding:7px 12px;font-size:14px}.menu .btn.big{padding:10px;font-size:18px}.menu .grid2{gap:5px}}
 .service-controls #h-repair-25,.service-controls #h-repair-full{background:#164c58e8;border-color:#69e8ef}
 .service-controls #h-repair-status{background:#102e35de;color:#aaf8ff}
+
+/* V82 independent analog wheel; the center horn does not capture the rim finger. */
+.wheel-control82{display:none;position:relative;width:clamp(104px,29vw,158px);aspect-ratio:1;touch-action:none;user-select:none;-webkit-user-select:none}
+#hud[data-steering="wheel"] .wheel-control82{display:block}
+#hud[data-steering="wheel"] .ctl-left .arrow82{display:none}
+#hud[data-steering="wheel"] .indicator-row{left:50%;transform:translateX(-50%);gap:3px}
+#hud[data-steering="wheel"] .indicator-row button{width:32px;height:30px}
+#hud[data-size="compact"] .wheel-control82{width:clamp(98px,26vw,132px)}
+#hud[data-size="large"] .wheel-control82{width:clamp(110px,32vw,180px)}
+.wheel-ring82{position:absolute;inset:0;touch-action:none;cursor:grab;--wheel-angle:0deg}
+.wheel-ring82.dragging82{cursor:grabbing}
+.wheel-turn82{position:absolute;inset:0;transform:rotate(var(--wheel-angle));transition:transform .16s ease-out;pointer-events:none}
+.wheel-ring82.dragging82 .wheel-turn82{transition:none}
+.wheel-rim82{position:absolute;inset:0;border-radius:50%;background:repeating-conic-gradient(from 0deg,#343b41 0deg,#343b41 2deg,#20252a 2.5deg,#20252a 4deg);border:2px solid #959fa7;box-shadow:0 4px 9px #000b,inset 0 2px 5px #fff5,inset 0 -4px 9px #0009;-webkit-mask:radial-gradient(circle,transparent 55%,#000 56%);mask:radial-gradient(circle,transparent 55%,#000 56%)}
+.wheel-spoke82{position:absolute;top:48%;left:47%;width:39%;height:11%;border-radius:6px;background:linear-gradient(#9ba3a9,#343c43 40%,#151d24);border:1px solid #707c86;transform-origin:8% 50%}
+.wheel-spoke82.s1{transform:rotate(0deg)}.wheel-spoke82.s2{transform:rotate(90deg)}.wheel-spoke82.s3{transform:rotate(180deg)}
+.wheel-center-mark82{position:absolute;top:2%;left:45%;width:10%;height:8%;border-radius:3px;background:#ffca70;box-shadow:0 1px 3px #0008}
+.wheel-horn82{position:absolute;top:31%;left:31%;width:38%;height:38%;border-radius:50%;border:2px solid #d0d5d7;background:radial-gradient(circle at 34% 22%,#6c737a,#283138 52%,#101519);box-shadow:0 3px 5px #000b,inset 0 2px 4px #fff4;color:#fff;font-size:clamp(9px,2.5vw,13px);font-weight:900;touch-action:none;z-index:1}
+.wheel-horn82.on{background:radial-gradient(circle at 35% 25%,#ffb175,#b32c17 70%);border-color:#ffcfa2;transform:scale(.95)}
+@media(orientation:landscape) and (max-height:520px){.wheel-control82{width:clamp(100px,24vh,132px)}#hud[data-size="compact"] .wheel-control82{width:100px}#hud[data-size="large"] .wheel-control82{width:clamp(115px,28vh,145px)}}

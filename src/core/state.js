@@ -1,3 +1,4 @@
+import {normalizeSteering82} from './controls.js';
 import {repairQuote80} from './workshop80.js';
 import {chargeRefund} from './release53.js';
 import {stamina58,restQuote58} from './streetLife.js';
@@ -26,7 +27,7 @@ const defaults = () => ({
   achievements: {},
   daily: {},
   log: [],
-  settings: { music: true, musicVolume: .35, sound: true, volume: 0.7, cityVolume: 0.72, motorVolume: 0.22, quality: 'medium', controlSize: 'normal', controlLayout: 'standard', frameLimit: '60', showFps75: false, cam: 'chase', language: 'en' },
+  settings: { music: true, musicVolume: .35, sound: true, volume: 0.7, cityVolume: 0.72, motorVolume: 0.22, quality: 'medium', controlSize: 'normal', controlLayout: 'standard', steeringMode:'arrows', frameLimit: '60', showFps75: false, cam: 'chase', language: 'en' },
 });
 
 function merge(base, saved) {
@@ -59,6 +60,7 @@ export class Store {
     } catch (e) { console.warn('Save load failed', e); }
     for (const id of Object.keys(this.data.achievements)) if (!ACHIEVEMENTS.some(a => a.id === id)) delete this.data.achievements[id];
     if(this.data.custom.body==="blue"&&this.data.custom.seat==="orange"){this.data.custom.body="lime";this.data.custom.seat="black";for(const k of ["body:lime","seat:black"])if(!this.data.owned.includes(k))this.data.owned.push(k);}
+    this.data.settings.steeringMode=normalizeSteering82(this.data.settings.steeringMode);
     if(this.data.settings.cam==="side")this.data.settings.cam="driver";
     this.data.driverEnergy=stamina58(this.data.driverEnergy);this.listeners = [];
     // A reload after prepayment settles unused charging credit once, against last saved charge.
