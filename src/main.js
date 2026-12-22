@@ -1,6 +1,6 @@
 import {frameRate75,resolution89,FrameMeter75} from './core/render75.js';
 import {setTextureFiltering74} from './game/textures.js';
-import {ResolutionGovernor} from './core/traffic49.js';
+import {AdaptiveBudget93,frameCeiling93,shadowInterval93} from './core/performance93.js';
 import {graphicsProfile} from './core/driving44.js';
 import {buyVehicle,vehicleTier} from './core/career41.js';
 import {reputationAfter} from './core/ridePhysics.js';
@@ -30,7 +30,7 @@ let renderer = null;
 try { renderer = new THREE.WebGLRenderer({ canvas, antialias: desktop75, powerPreference: 'high-performance' }); }
 catch (e) { $('boot').innerHTML = '<p>Sorry — WebGL is not available on this device/browser, so the 3D game cannot start.</p>'; throw e; }
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.04; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-const governor=new ResolutionGovernor(), meter75=new FrameMeter75();
+const governor=new AdaptiveBudget93(), meter75=new FrameMeter75();
 setTextureFiltering74(renderer.capabilities.getMaxAnisotropy(),desktop75);
 const pr=()=>resolution89({width:innerWidth,height:innerHeight,dpr:devicePixelRatio||1,quality:data.settings.quality,desktop:desktop75,scale:governor.scale,maxTexture:renderer.capabilities.maxTextureSize});
 let currentRatio=0,currentWidth=0,currentHeight=0;
@@ -56,24 +56,26 @@ function loop(now) {
   const a=engine.active;
   if(!a||engine.idle||document.hidden){wasInactive=true;updateAt=now;fpsBadge.hidden=true;return;}
   // Match expensive scene updates to the selected rendering cadence.
-  const interval=a.paused?200:1000/(a===app.garage?Math.min(60,frameRate75(data.settings.frameLimit)):frameRate75(data.settings.frameLimit));
-  if(wasInactive||wasPaused!==!!a.paused||renderActive!==a){updateAt=now;nextRender=now;wasInactive=false;wasPaused=!!a.paused;meter75.reset();}
+  const interval=a.paused?200:1000/(a===app.garage?Math.min(60,frameRate75(data.settings.frameLimit)):frameCeiling93(frameRate75(data.settings.frameLimit),desktop75));
+  if(wasInactive||wasPaused!==!!a.paused||renderActive!==a){updateAt=now;nextRender=now;wasInactive=false;wasPaused=!!a.paused;meter75.reset();lastRender=0;governor.stalls=0;}
 
-  if(renderActive!==a||renderInterval!==interval||now-nextRender>250){renderActive=a;renderInterval=interval;nextRender=now;lastRender=0;shadowT=-Infinity;}
+  if(renderActive!==a||renderInterval!==interval){renderActive=a;renderInterval=interval;nextRender=now;lastRender=0;shadowT=-Infinity;}
+  if(now-nextRender>250)nextRender=now; // retain visible stall measurements
   if(now+.7<nextRender)return;
   nextRender+=interval; if(nextRender<now-interval)nextRender=now+interval;
   const dt=Math.max(0,Math.min(.12,(now-updateAt)/1000));updateAt=now;
+  const workStart=performance.now();
   if(a.world)a.world.renderScale81=governor.scale;
   if(a.stepFrame)a.stepFrame(dt);else a.update(Math.min(dt,.05));
   // Finish/fail can synchronously dispose the scene and switch to the garage.
   if(engine.active!==a||a.disposed)return;
   const frameMs=now-lastRender;
-  if(a!==app.garage&&!a.paused&&lastRender&&frameMs<250&&governor.sample(frameMs,meter75.budget(interval))){sizeRenderer75();}
-  lastRender=now;
+  const hadFrame=lastRender!==0;lastRender=now;
   // Keep shadows cached between updates; mirror passes never redraw the shadow atlas.
   renderer.shadowMap.autoUpdate=false;a.renderMirrors?.(renderer,now,governor.scale);
-  if(renderer.shadowMap.enabled&&now-shadowT>=(governor.scale<.7?300:governor.scale<.85?200:125)){renderer.shadowMap.needsUpdate=true;shadowT=now;}
+  if(renderer.shadowMap.enabled&&now-shadowT>=shadowInterval93(governor.scale,desktop75)){renderer.shadowMap.needsUpdate=true;shadowT=now;}
   renderer.render(a.scene,a.camera);
+  if(a!==app.garage&&!a.paused&&hadFrame&&governor.sample(frameMs,performance.now()-workStart,meter75.budget(interval)))sizeRenderer75();
   const updated=meter75.frame(now);
   fpsBadge.hidden=!data.settings.showFps75||a.paused;
   if(updated){const status=meter75.fps+' FPS · '+canvas.width+'×'+canvas.height;fpsBadge.textContent=status;const settings=document.getElementById('render-status75');if(settings)settings.textContent=status+' (current scene)';}
@@ -222,9 +224,9 @@ const C = {
   setControlSize: el=>{data.settings.controlSize=el.value;applyControls();store.save();},
   setSteeringMode82: el=>{releaseAll();data.settings.steeringMode=normalizeSteering82(el.value);applyControls();store.save();},
   setControlLayout: el=>{data.settings.controlLayout=el.value;applyControls();store.save();},
-  setFrameLimit: el=>{data.settings.frameLimit=String(frameRate75(el.value));governor.scale=1;sizeRenderer75();store.save();},
+  setFrameLimit: el=>{data.settings.frameLimit=String(frameRate75(el.value));governor.reset();sizeRenderer75();store.save();},
   setShowFps75: el=>{data.settings.showFps75=el.checked;store.save();},
-  setQuality: (el) => { data.settings.quality = el.value; governor.scale=1;governor.frames=governor.total=governor.stable=0;store.save(); resize(); }, setCam: (el) => { data.settings.cam = el.value; app.game?.updateCamera?.(0,true); store.save(); },
+  setQuality: (el) => { data.settings.quality = el.value; governor.reset();store.save(); resize(); }, setCam: (el) => { data.settings.cam = el.value; app.game?.updateCamera?.(0,true); store.save(); },
   setLanguage: (el) => { data.settings.language = el.value; store.save(); app.render(); },
 };
 uiEl.addEventListener('click', (e) => {

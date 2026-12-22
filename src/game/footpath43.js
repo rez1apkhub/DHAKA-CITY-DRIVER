@@ -1,3 +1,4 @@
+import {barkMaterial94} from './visual44.js';
 import * as THREE from 'three';
 import {canvasTex} from './textures.js';
 export function brickFootpathTexture(){
@@ -19,7 +20,7 @@ export function brickFootpathTexture(){
 }
 export function deodarTree(quality){
  const g=new THREE.Group();g.name='debdaru-tree';
- const bark=new THREE.MeshStandardMaterial({color:0x594536,roughness:1});
+ const bark=barkMaterial94();
  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.07,.18,7.5,10),bark);trunk.position.y=3.8;trunk.castShadow=true;g.add(trunk);
  const branchGeo=new THREE.CylinderGeometry(.015,.045,1,7);const branches=new THREE.InstancedMesh(branchGeo,bark,12),b=new THREE.Object3D();
  for(let i=0;i<12;i++){const a=i*2.39996,h=2.1+i*.36,r=.68*(1-i/15);const start=new THREE.Vector3(0,h,0),end=new THREE.Vector3(Math.cos(a)*r,h+.55,Math.sin(a)*r),v=end.clone().sub(start);b.position.copy(start.add(end).multiplyScalar(.5));b.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),v.clone().normalize());b.scale.set(1,v.length(),1);b.updateMatrix();branches.setMatrixAt(i,b.matrix);}branches.computeBoundingSphere();g.add(branches);

@@ -1,3 +1,4 @@
+import {drawAsphalt94,seeded94} from './visual94.js';
 import * as THREE from 'three';
 // Procedural canvas textures (cached) - keeps the project free of binary asset dependencies.
 const cache = {};
@@ -26,6 +27,7 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 
 /** Asphalt road, 18 m wide x 24 m long per tile. Lanes: 6 x 3 m, double yellow median line. */
 export const roadTex = (markings=true) => canvasTex(markings?'road':'road50-clean', 1024, 1024, (g, w, h) => {
+  if(!markings){drawAsphalt94(g,w,h);return;}
   g.fillStyle='#595b5b';g.fillRect(0,0,w,h);
   let state=44;const r=()=>((state=Math.imul(state,1664525)+1013904223|0)>>>0)/4294967296;
   for(let i=0;i<42000;i++){const v=48+Math.floor(r()*90);g.fillStyle='rgba('+v+','+v+','+v+',.38)';g.fillRect(r()*w,r()*h,1+r()*3,1+r()*3);}
@@ -88,10 +90,11 @@ export const facadeTex = (i) => canvasTex('fac' + i, 512, 512, (g, w, h) => {
   if(i===6||i===2){for(let y=0;y<h;y+=17)for(let x=-20;x<w;x+=40){const xx=x+(y%34?20:0);g.fillStyle=(x+y)%3?'#6e2c1d20':'#f5a17a32';g.fillRect(xx+1,y+1,38,15);g.strokeStyle='#d2b5a2';g.strokeRect(xx,y,39,16);}}
   if(i===9){g.fillStyle='#354e59';g.fillRect(0,0,w,h);}
   // Weathered plaster/concrete grain and subtle vertical staining.
-  for (let n = 0; n < 9500; n++) {
-    const v = Math.random() < 0.5 ? 0 : 255;
-    g.fillStyle = `rgba(${v},${v},${v},${rnd(0.008, 0.045)})`;
-    g.fillRect(rnd(0, w), rnd(0, h), rnd(1, 5), rnd(1, 5));
+  const rng=seeded94(440+i);
+  for (let n = 0; n < 7500; n++) {
+    const v = rng() < 0.5 ? 0 : 255;
+    g.fillStyle = `rgba(${v},${v},${v},${.008+rng()*.037})`;
+    g.fillRect(rng()*w,rng()*h,1+rng()*4,1+rng()*4);
   }
   for (let x = 0; x < w; x += 128) {
     g.fillStyle = 'rgba(50,43,35,0.09)'; g.fillRect(x, 0, 5, h);
@@ -101,6 +104,12 @@ export const facadeTex = (i) => canvasTex('fac' + i, 512, 512, (g, w, h) => {
   for (const {x,y,ww,wh,row,col} of facadeWindows62(i)) {
     g.fillStyle = 'rgba(45,39,32,0.24)'; g.fillRect(x - 7, y - 7, ww + 14, wh + 16);
     g.fillStyle = '#6c7475'; g.fillRect(x - 4, y - 4, ww + 8, wh + 8);
+    g.fillStyle='#403d3445';g.fillRect(x-5,y-5,ww+10,4);
+    g.fillStyle='#fff5dc50';g.fillRect(x-5,y+wh+2,ww+10,3);
+    // Weather streak beneath the window sill, baked on the plaster.
+    const streak=g.createLinearGradient(x,y+wh,x,y+wh+20);
+    streak.addColorStop(0,'#423b2c24');streak.addColorStop(1,'#423b2c00');
+    g.fillStyle=streak;g.fillRect(x+2,y+wh+7,ww-4,13);
     const grad = g.createLinearGradient(x, y, x + ww, y + wh);
     grad.addColorStop(0, i % 2 ? '#526b79' : '#455b69');
     grad.addColorStop(0.45, '#182c3b'); grad.addColorStop(1, '#71818a');

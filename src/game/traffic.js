@@ -1,3 +1,8 @@
+import {drawTread94} from './visual94.js';
+import {canvasTex} from './textures.js';
+import {seatTrafficRider94} from './human45.js';
+import {poseDue93,effectiveQuality93} from '../core/performance93.js';
+import {ambulanceDelay92,ambulanceDue92,ambulanceNext92} from '../core/service92.js';
 import {cng51,vehicleFinish51} from './vehicle51.js';
 import {updateTrafficLOD50} from './trafficLOD50.js';
 import {onSidewalk76} from '../core/sidewalk76.js';
@@ -48,16 +53,19 @@ const mat = (c, o = {}) => (matC[c + JSON.stringify(o)] ??= new THREE.MeshStanda
 const CAR_COLS = [0xd8d8d8, 0x222831, 0x9b1c1c, 0x1c4e9b, 0xf0f0f0, 0x6b6b6b, 0xe0b020,0x316d54,0x71333f,0xc7b08c,0x9ba8b6];
 const BUS_COLS = [0xe8c020, 0xc83030, 0x2e8b57, 0x2f6fd0];
 const dark = mat(0x151a22, { roughness: 0.2, metalness: 0.4 });
-const tireM = mat(0x111111, { roughness: 0.95 });
+let tireM;
+const tireMaterial94=()=>tireM??=new THREE.MeshStandardMaterial({map:canvasTex("tread94",256,128,drawTread94),roughness:.94});
 const tailM = mat(0xff2020, { emissive: 0xff0000, emissiveIntensity: 0.5 });
 const headM = mat(0xfff4c8, { emissive: 0xffe9a0, emissiveIntensity: 0.5 });
 
+const busLabels94=new WeakMap();
+function busLabel94(tex){if(!busLabels94.has(tex))busLabels94.set(tex,new THREE.MeshBasicMaterial({map:tex}));return busLabels94.get(tex);}
 function wheel(g,x,y,z,r=.34,w=.22) {
   const axle=new THREE.Group(); axle.position.set(x,y,z); g.add(axle);
-  const t=new THREE.Mesh(cy(r,w),tireM); t.rotation.z=Math.PI/2; axle.add(t);
+  const t=new THREE.Mesh(cy(r,w),tireMaterial94()); t.rotation.z=Math.PI/2; axle.add(t);
   for(const side of [-1,1]) {
     const rim=new THREE.Mesh(cy(r*.61,.025),mat(0x909ba4,{metalness:.65}));rim.rotation.z=Math.PI/2;rim.position.x=side*(w/2+.012);axle.add(rim);
-    for(let k=0;k<2;k++){const spoke=new THREE.Mesh(bx(.018,r*.92,.035),mat(0x343b40));spoke.position.x=side*(w/2+.03);spoke.rotation.x=k*Math.PI/2;axle.add(spoke);}
+    for(let k=0;k<3;k++){const spoke=new THREE.Mesh(bx(.018,r*.92,.035),mat(0x343b40));spoke.position.x=side*(w/2+.03);spoke.rotation.x=k*Math.PI/3;axle.add(spoke);}
   }
   // Batch each wheel locally; the axle still rotates as one independently animated part.
   batchStaticChildren(axle);
@@ -114,7 +122,7 @@ export function makeVehicle(kind) {
     g.userData.paint62=pick([0x159447,0x128045,0x167b53,0x08783c]);
     cng51(g,wheel,makePerson,mat(g.userData.paint62,{roughness:.42,metalness:.22}));
   } else if(kind==="bicycle"){
-    wheel(g,0,.34,-.7,.34,.055);wheel(g,0,.34,.7,.34,.055);const frame=put(g,new THREE.Mesh(bx(.055,.055,1.25),mat(0x1986a3)),0,.55,0);frame.rotation.x=.2;put(g,new THREE.Mesh(bx(.08,.48,.08),mat(0x303030)),0,.58,.25);put(g,new THREE.Mesh(bx(.22,.06,.26),dark),0,.83,.25);put(g,new THREE.Mesh(bx(.48,.05,.08),dark),0,.94,-.53);const rider=makePerson(0x587b42);rider.position.set(0,.55,.1);rider.scale.setScalar(.82);g.add(rider);
+    wheel(g,0,.34,-.7,.34,.055);wheel(g,0,.34,.7,.34,.055);const frame=put(g,new THREE.Mesh(bx(.055,.055,1.25),mat(0x1986a3)),0,.55,0);frame.rotation.x=.2;put(g,new THREE.Mesh(bx(.08,.48,.08),mat(0x303030)),0,.58,.25);put(g,new THREE.Mesh(bx(.22,.06,.26),dark),0,.83,.25);put(g,new THREE.Mesh(bx(.48,.05,.08),dark),0,.94,-.53);const rider=seatTrafficRider94(makePerson(0x587b42,false,{driver72:true}),.14);rider.position.set(0,.52,.1);rider.scale.setScalar(.82);g.add(rider);
   } else { // original four motorcycle silhouettes
     bike49(g,wheel,makePerson,Math.floor(Math.random()*4));
   }
@@ -131,7 +139,13 @@ export function makeVehicle(kind) {
   }
 
   if(kind==='bus') {
-    const label=document.createElement('canvas');label.width=512;label.height=96;const ctx=label.getContext('2d');ctx.fillStyle='#f5efd9';ctx.fillRect(0,0,512,96);ctx.fillStyle='#17252a';ctx.font='bold 52px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(g.userData.busStyle[0],256,48,495);const tex=new THREE.CanvasTexture(label);tex.colorSpace=THREE.SRGBColorSpace;const lm=new THREE.MeshBasicMaterial({map:tex});for(const side of [-1,1]){const sign=put(g,new THREE.Mesh(new THREE.PlaneGeometry(4.8,.65),lm),side*1.29,1.65,0);sign.rotation.y=side*Math.PI/2;}put(g,new THREE.Mesh(new THREE.PlaneGeometry(1.9,.35),lm),0,2.79,-5.11).rotation.y=Math.PI;
+    const labelName=g.userData.busStyle[0],labelColor=g.userData.busStyle[2];
+    const tex=canvasTex('bus94-'+labelName,512,96,(ctx,w,h)=>{
+      ctx.fillStyle='#f4ecd9';ctx.fillRect(0,0,w,h);
+      ctx.fillStyle='#'+labelColor.toString(16).padStart(6,'0');ctx.fillRect(0,0,w,9);ctx.fillRect(0,h-9,w,9);
+      ctx.fillStyle='#193037';ctx.font='bold 43px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(labelName,w/2,49,w-26);
+    });
+    const lm=busLabel94(tex);for(const side of [-1,1]){const sign=put(g,new THREE.Mesh(new THREE.PlaneGeometry(4.8,.65),lm),side*1.29,1.65,0);sign.rotation.y=side*Math.PI/2;}put(g,new THREE.Mesh(new THREE.PlaneGeometry(1.9,.35),lm),0,2.79,-5.11).rotation.y=Math.PI;
     for(const side of [-1,1]) {
       put(g,new THREE.Mesh(bx(.035,.22,9.5),mat(g.userData.busStyle[2])),side*1.27,1.36,0);
       put(g,new THREE.Mesh(bx(.04,.15,9.5),mat(0xf1f1e9)),side*1.28,1.08,0);
@@ -182,7 +196,7 @@ export class Traffic {
   constructor(scene, diff, quality) {
     this.scene = scene; this.diff = diff;this.quality=quality;
     this.qm = { low: 0.6, medium: 0.85, high: 1, ultra: 1 }[quality] ?? 0.85;
-    this.list = []; this.pool50=new Map(); this.pedTimer = 0; this.stats = { passedPeds: 0 };
+    this.ambulanceNext92=ambulanceDelay92(); this.list = []; this.pool50=new Map(); this.pedTimer = 0; this.stats = { passedPeds: 0 };
   }
   get target() { return Math.round(this.diff.vehicles * this.qm * 2.20); }
   /** Fill the road with traffic ahead before the trip starts. */
@@ -198,7 +212,7 @@ export class Traffic {
     return null;
   }
   spawnVehicle(pz, behind = false, near = false, forcedKind=null,heading=this.playerHeading86??0) {
-    const kind = forcedKind||( Math.random()<.055&&!this.list.some(e=>e.kind==='ambulance')?'ambulance':Math.random()<.09&&!this.list.some(e=>e.kind==='police')?'police':pick(['bike','bike','car', 'car', 'car', 'bus', 'bus', 'truck', 'rickshaw','rickshaw','erickshaw','erickshaw','bike','bicycle','bus','truck','cng','cng','cng','cng']));
+    const kind = forcedKind||( Math.random()<.09&&!this.list.some(e=>e.kind==='police')?'police':pick(['bike','bike','car', 'car', 'car', 'bus', 'bus', 'truck', 'rickshaw','rickshaw','erickshaw','erickshaw','bike','bicycle','bus','truck','cng','cng','cng','cng']));
     const K = KINDS[kind],spawn=spawnTraffic86(pz,heading,behind,near),dir=spawn.dir,onc=dir>0;
     let z=spawn.z;
     let x,turn=null;
@@ -217,6 +231,7 @@ export class Traffic {
     mesh.position.set(roadCenterX(z) + x, 0, z); this.scene.add(mesh);
     const cruise = rand(K.v[0], K.v[1]) * this.diff.speedMul;
     this.list.push({ type: 'veh', kind, mesh, x, z, w: K.w, l: K.l, dir, cruise, speed: turn?Math.min(cruise,3):local65?Math.min(cruise,5):cruise, turn,local65, impatient: Math.random() < .35 });
+    return true;
   }
   spawnObstacle(pz, playerX = -4.5) {
     const kind = 'pothole', O = OBS[kind];
@@ -239,7 +254,12 @@ export class Traffic {
   update(dt, p, horn=false) {
     this.hornResponse=0;this.playerHeading86=p.yaw??0;
     this.signalClock=(this.signalClock||0)+dt;
-    this.serviceT=(this.serviceT||0)+dt;if(this.serviceT>20&&this.target>0){this.serviceT=0;for(const kind of ['ambulance','police'])if(!this.list.some(e=>e.kind===kind))this.spawnVehicle(p.z,false,true,kind);}
+    this.serviceT=(this.serviceT||0)+dt;
+    if(this.serviceT>20&&this.target>0){this.serviceT=0;if(!this.list.some(e=>e.kind==='police'))this.spawnVehicle(p.z,false,true,'police');}
+    if(ambulanceDue92(this.signalClock,this.ambulanceNext92,this.list.some(e=>e.kind==='ambulance'),this.target>0)){
+      const spawned=this.spawnVehicle(p.z,false,true,'ambulance')===true;
+      this.ambulanceNext92=ambulanceNext92(this.signalClock,spawned);
+    }
     let n=0,o=0;for(const e of this.list){if(e.type==='veh')n++;else if(e.type==='obs')o++;}
     if (n < this.target && Math.random() < 4.2 * dt) this.spawnVehicle(p.z, Math.random() < .55);
     if (o < Math.min(2,Math.round(this.diff.obstacles * this.qm)) && Math.random() < .30 * dt) this.spawnObstacle(p.z, p.x);
@@ -251,7 +271,7 @@ export class Traffic {
     for (let i = this.list.length - 1; i >= 0; i--) {
       const e = this.list[i];
       if (e.type === 'veh') {
-        if((e.lodT57=(e.lodT57??1)+dt)>.16){e.lodT57=0;updateTrafficLOD50(e.mesh,e.kind,Math.abs(e.z-p.z),this.quality);}
+        if((e.lodT57=(e.lodT57??1)+dt)>.16){e.lodT57=0;updateTrafficLOD50(e.mesh,e.kind,Math.abs(e.z-p.z),effectiveQuality93(this.quality,this.renderScale93??1));}
         if(e.kind==='ambulance')e.mesh.userData.beacons.forEach((b,i)=>b.material.color.setHex(Math.floor(this.signalClock*5)%2===i?(i?0x3388ff:0xff2222):0x182035));
         if(e.kind==='police')e.mesh.userData.beacons?.forEach((b,i)=>b.material.color.setHex(Math.floor(this.signalClock*3)%2===i?0x326cff:0x182035));
         if(e.kind==='ambulance'){
@@ -330,7 +350,7 @@ export class Traffic {
         const mustStop=coordinatedPhase(this.signalClock,j.z)!=='green'||turnConflict55(e,this.list,j.z);
         if(dist>=0&&dist<25&&mustStop) target=Math.min(target,Math.sqrt(2*5*Math.max(0,dist-.5)));
         if(e.laneTarget!=null&&!laneClear(e,e.laneTarget,this.list,p))target=0;
-        if(emergencyYield(e,this.list)&&e.dir!==emergencyYield(e,this.list).dir)target=Math.min(target,1.0);
+        const emergency=emergencyYield(e,this.list);if(emergency&&e.dir!==emergency.dir)target=Math.min(target,1.0);
         e.speed += clamp(target - e.speed, -(playerAhead && e.impatient && !parkedAtCurb(p) ? 2.4 : 9) * dt, 2.5 * dt);
         let nextZ=e.z+e.dir*e.speed*dt;const cross=nextJunction(e.z,e.dir);
         // Do not allow a normal vehicle to overshoot a red stop line during a single physics step.
@@ -360,7 +380,7 @@ export class Traffic {
         }
         const heard=horn&&hornAhead(p,e);const waiting=Math.abs(e.x)>=9.3&&e.x*e.vx<0&&!e.entered86&&!crossingEntry86(this.signalClock,junctionAt(e.z).z,e.vx);const v=waiting?0:pedestrianPath(e,this.list,p,dt,heard);const walking=Math.abs(v)>0; if(walking){if(heard&&Math.abs(e.x)<9.3&&!e.heard){this.hornResponse++;e.heard=true;} e.x+=v*dt;if(Math.abs(e.x)<9.3)e.entered86=true; e.t+=dt*6*(heard?1.5:1);e.mesh.rotation.y=v>0?-Math.PI/2:Math.PI/2;e.vx=Math.sign(v)*(Math.abs(e.vx)||1.1);e.wait=0;}else if(!heard)e.heard=false; e.mesh.position.x = roadCenterX(e.z) + e.x; e.mesh.position.y = .055 + (walking?Math.abs(Math.sin(e.t))*.023:0);
         const pd=Math.abs(e.z-p.z);
-        if(pd<45||(e.animT57=(e.animT57??.2)+dt)>.14){e.animT57=0;poseWalk(e.mesh,e.t,walking?1:0);crowdDetail61(e.mesh,pd,this.quality);}
+        if(poseDue93(e,dt,pd,this.renderScale93)){crowdDetail61(e.mesh,pd,effectiveQuality93(this.quality,this.renderScale93??1));poseWalk(e.mesh,e.t,walking?1:0);}
         if(Math.abs(e.x)>11.6&&e.x*e.vx>0){e.x=Math.sign(e.x)*11.6;e.crossed86=true;e.walkDir86=Math.sign(e.z-junctionAt(e.z).z)||1;e.vx=0;}
         else if(Math.abs(e.z-p.z)>185)this.remove(i);
       } else if (e.z - p.z > 40 || p.z-e.z>300) this.remove(i);

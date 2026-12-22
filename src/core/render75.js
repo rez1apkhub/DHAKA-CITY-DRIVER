@@ -14,7 +14,7 @@ export class FrameMeter75{
  reset(){this.last=0;this.lastTick=0;this.fastest=Infinity;this.ticks=0;this.sum=0;this.frames=0;this.fps=0;}
  tick(now){if(this.lastTick){const dt=now-this.lastTick;if(dt>=3&&dt<=40)this.fastest=Math.min(this.fastest,dt);}this.lastTick=now;if(++this.ticks>=300){this.ticks=0;this.fastest=Infinity;}}
  budget(interval){return Math.max(interval,Math.min(1000/60,this.fastest));}
- frame(now){if(this.last&&now-this.last<250){this.sum+=now-this.last;this.frames++;}this.last=now;if(this.sum>=650&&this.frames){this.fps=Math.round(this.frames*1000/this.sum);this.sum=0;this.frames=0;return true;}return false;}
+ frame(now){if(this.last&&now>this.last){this.sum+=now-this.last;this.frames++;}this.last=now;if(this.sum>=650&&this.frames){this.fps=Math.round(this.frames*1000/this.sum);this.sum=0;this.frames=0;return true;}return false;}
 }
 
 export function resolution89({width,height,dpr=1,quality='medium',desktop=false,scale=1,maxTexture=4096}){

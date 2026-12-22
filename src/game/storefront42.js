@@ -53,6 +53,9 @@ export function drawStorefront(c,type){
  // perspective ceiling, side walls and tiled floor
  c.fillStyle='#b6aea1';c.beginPath();c.moveTo(0,0);c.lineTo(W,0);c.lineTo(W*.82,62);c.lineTo(W*.18,62);c.closePath();c.fill();
  rect(c,gradient(c,0,270,0,H,p.floor,'#7b7772'),0,280,W,104);
+ // Side-wall perspective shadows create a recessed shop, not a flat poster.
+ rect(c,gradient(c,0,0,80,0,'#1b201d75','#1b201d00'),0,46,80,234);
+ rect(c,gradient(c,W-80,0,W,0,'#1b201d00','#1b201d75'),W-80,46,80,234);
  c.strokeStyle='#524a4148';c.lineWidth=1.5;for(let x=-160;x<W+200;x+=90){c.beginPath();c.moveTo(W/2+(x-W/2)*.52,280);c.lineTo(x,H);c.stroke();}for(const y of [298,320,347,378])rect(c,'#5c554d44',0,y,W,1.5);
  // recessed display / service interior, each type visually distinctive
  if(['sweets','medicine','grocery','electronics','optical','parcel'].includes(kind)){
@@ -80,7 +83,10 @@ export function drawStorefront(c,type){
  }
  // ceiling fixtures and reflected sunlight; never a flat solid-color window
  for(let x=80;x<W;x+=180){rect(c,p.light,x,22,92,5);rect(c,'#fff9e66a',x-6,27,104,3);}
- rect(c,gradient(c,0,0,W,H,'#d6edf74f','#c8f8f309'),0,0,W,H);
+ // Readable shop interiors behind subtle glazing, with frame highlights.
+ rect(c,gradient(c,0,0,W,H,'#d6edf730','#c8f8f306'),0,0,W,H);
+ rect(c,'#263b3b55',0,0,W,5);rect(c,'#eee9d235',0,5,W,2);
+ rect(c,'#253c3d50',0,H-5,W,5);
  c.fillStyle='#f3ffff15';c.beginPath();c.moveTo(0,30);c.lineTo(W*.17,0);c.lineTo(W*.7,H);c.lineTo(W*.55,H);c.closePath();c.fill();
 }
 export function drawUpper(c,style){
@@ -89,7 +95,9 @@ export function drawUpper(c,style){
  rect(c,gradient(c,0,0,0,H,palette[1],palette[0]),0,0,W,H);
  if(style==='brick'||style==='redbrick'){for(let y=0;y<H;y+=24){rect(c,'#d7b49c',0,y,W,2);for(let x=-40;x<W;x+=80){rect(c,'#d7b49c',x+(y%48?40:0),y,2,24);rect(c,(x+y)%3?'#753e2d22':'#edb38b25',x+(y%48?40:0)+2,y+2,77,21);}}}
  const bays=style==='glass'?5:3;
- for(let i=0;i<bays;i++){const x=i*W/bays+12,w=W/bays-24,y=style==='glass'?22:45,h=style==='glass'?H-44:246;rect(c,'#272f34',x-4,y-4,w+8,h+8);rect(c,gradient(c,x,y,x+w,y+h,'#a6c7d2',palette[2]),x,y,w,h);
+ for(let i=0;i<bays;i++){const x=i*W/bays+12,w=W/bays-24,y=style==='glass'?22:45,h=style==='glass'?H-44:246;rect(c,'#292b2880',x-7,y-7,w+14,h+17);
+ rect(c,'#272f34',x-4,y-4,w+8,h+8);rect(c,gradient(c,x,y,x+w,y+h,'#a6c7d2',palette[2]),x,y,w,h);
+ rect(c,'#f1e9d244',x-5,y+h+5,w+10,3);
  rect(c,'#f1f7ed3a',x+w*.13,y+8,w*.12,h-16);rect(c,'#c3d1d3',x+w*.49,y,3,h);rect(c,'#c3d1d3',x,y+h*.64,w,3);
  if(style!=='glass'&&i%2===1){
   rect(c,'#d7c6ad80',x+5,y+5,w*.19,h-10);rect(c,'#d7c6ad80',x+w*.76,y+5,w*.19,h-10);

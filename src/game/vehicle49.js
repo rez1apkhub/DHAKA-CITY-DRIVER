@@ -1,3 +1,4 @@
+import {seatTrafficRider94} from './human45.js';
 import * as THREE from 'three';
 import {roundedBody45} from './vehicle45.js';
 import {reflectiveGlass} from './visual44.js';
@@ -51,9 +52,9 @@ export function bike49(g,wheel,person,variant){
  if(variant===0){round(g,paint,0,.73,-.47,.46,.38,.42,.10);b(g,glass(),0,1.14,-.59,.30,.19,.04);}
  if(variant===1){round(g,paint,0,.65,-.4,.41,.63,.36,.14);round(g,paint,0,.49,.25,.38,.25,.88,.12);}
  if(variant===3)round(g,paint,0,1.07,.69,.49,.45,.45,.08);
- const rider=person(variant===3?0x315c52:0x42536b,false);rider.scale.setScalar(.8);rider.position.set(0,.58,.13);g.add(rider);
+ const rider=seatTrafficRider94(person(variant===3?0x315c52:0x42536b,false,{driver72:true}),.16);rider.scale.setScalar(.8);rider.position.set(0,.58,.13);g.add(rider);
  // Helmet with tinted visor; model is an original, non-branded interpretation.
- mesh(g,sphere,mat(0x26313a,.35),0,1.87,.13,.17,.20,.17);
+ const helmet=rider.userData.walkParts.head;const shell=mesh(helmet,sphere,mat(0x26313a,.35),0,.082,.016,.116,.090,.111);shell.name='rider helmet shell';
  g.userData.bikeVariant=['sport','scooter','commuter','delivery'][variant];
  g.userData.realistic49='motorcycle';
 }
@@ -70,6 +71,7 @@ export function rickshaw49(g,wheel,person,electric=false){
  for(let i=0;i<7;i++)mesh(g,sphere,mat(i%2?0xfacc52:0xe43a55),-.45+i*.15,1.25,1.14,.06,.06,.025);
  tube(g,chrome,[0,.42,-.98],[0,1.04,-.62],.045);b(g,black,0,1.04,-.62,.64,.055,.075);
  if(electric){round(g,paint,0,.75,-.55,.57,.40,.68,.1);round(g,white,0,.91,-.88,.31,.18,.08,.04);}
- const rider=person(0x4c785d);rider.position.set(0,.50,-.47);rider.scale.setScalar(.8);g.add(rider);
+ round(g,black,0,.82,-.42,.45,.12,.39,.055);
+ const rider=seatTrafficRider94(person(0x4c785d,false,{driver72:true}),.08);rider.position.set(0,.54,-.42);rider.scale.setScalar(.8);g.add(rider);
  g.userData.realistic49=electric?'electric-rickshaw':'pedal-rickshaw';
 }

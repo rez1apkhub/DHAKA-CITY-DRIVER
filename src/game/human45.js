@@ -129,7 +129,7 @@ export function poseWalk(person,phase,amount=1,turn=0){
  }
  p.arms.forEach((arm,i)=>arm.rotation.x=(i===0?-1:1)*s*.32);
  p.elbows?.forEach((e,i)=>e.rotation.x=-.12-Math.max(0,Math.sin(phase+i*Math.PI))*.32*a);
- p.torso.rotation.z=.025*s;p.head.rotation.y=turn*.24;p.head.rotation.z=-s*.014;
+ p.torso.rotation.z=.032*s;p.torso.rotation.y=.035*s;p.head.rotation.y=turn*.24-.020*s;p.head.rotation.z=-s*.019;
 }
 export function sidewalkMotion(phase){
  // One smooth forward/back pacing cycle. Decelerates before turning.
@@ -166,4 +166,12 @@ export function crowdDetail61(person,distance,quality='medium'){
  if(far){person.remove(...c.full);person.add(c.group);}
  else{person.remove(c.group);person.add(...c.full);}
  c.far=far;
+}
+
+// Traffic-only seated riding pose; does not alter player grip anchors or collision.
+export function seatTrafficRider94(rider,lean=.12){
+ const p=rider.userData.walkParts;
+ rider.rotation.x=-lean;rider.name='seated traffic rider';
+ if(p){for(let i=0;i<p.arms.length;i++){p.arms[i].rotation.x=1.03;p.arms[i].rotation.z=(i===0?-1:1)*.12;p.elbows[i].rotation.x=.24;}}
+ return rider;
 }

@@ -64,7 +64,7 @@ export class City3D {
     if(this.trainZ>z+250)this.trainZ=z+105;
     this.train.visible=this.trainZ>snap-150&&this.trainZ+24<snap+78;
     if(this.train.visible)this.cars.forEach((car,i)=>{const p=this.trainZ+i*12;const pose=trackPose(this.center,p,12);car.position.set(pose.x,1.4,p);car.rotation.y=pose.yaw;});
-    this.stations.forEach((g,i)=>{const p=Math.round((z+30)/240)*240-30+(i-1)*240;const pose=trackPose(this.center,p,24);g.position.set(pose.x,1.4,p);g.rotation.y=pose.yaw;g.visible=Math.abs(p-z)<145&&!(district?.places??[]).some(q=>q.type==='bridge'&&Math.abs(p-q.z)<25)&&Math.abs(p-junctionAt(p).z)>25;});
+    this.stations.forEach((g,i)=>{const p=Math.round((z+30)/240)*240-30+(i-1)*240;if(g.userData.stationZ93!==p){g.userData.stationZ93=p;const pose=trackPose(this.center,p,24);g.position.set(pose.x,1.4,p);g.rotation.y=pose.yaw;}g.visible=Math.abs(p-z)<145&&!(district?.places??[]).some(q=>q.type==='bridge'&&Math.abs(p-q.z)<25)&&Math.abs(p-junctionAt(p).z)>25;});
     const wet=Number(rain)||0,base=Math.floor(z/9)-Math.floor(this.puddles.length*.7);
     if(wet<=.12){if(this.puddlesWet61!==false)for(const m of this.puddles)m.visible=false;this.puddlesWet61=false;return;}
     this.puddlesWet61=true;

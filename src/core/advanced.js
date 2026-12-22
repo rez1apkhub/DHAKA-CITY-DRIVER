@@ -6,6 +6,8 @@ export const WEATHER = [
  {name:'Fog', grip:0.85, visibility:75, rain:0},
 ];
 export const weatherAt = (seconds, offset=0) => WEATHER[(Math.floor(seconds/45)+offset)%WEATHER.length];
+// Clear-by-default gameplay; historical weather table remains available for future explicit weather selection.
+export const clearWeather92=()=>WEATHER[0];
 export const repairCost = condition => Math.ceil((100-condition)*3);
 export const wear = (condition, impact) => Math.max(0, condition-Math.max(0,impact));
 export const conditionFactor = condition => 0.45+0.55*condition/100;
