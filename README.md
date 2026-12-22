@@ -465,3 +465,30 @@ Bangla-first Game Rules, instant sound button, separated instrument stack, gentl
 - Normal and welcome music (Night Drive) unchanged. Turbo plays only when Turbo is active, loops the single track, resumes the previous normal music when deactivated, and honors sound controls.
 - Keep the V90 DCD official icon and identity. Cache bumped to V91, Android versionCode 91.
 - Cumulative V63+ delivery: Part 1 contains prerequisite artwork, audio, and supporting files; Part 2 contains all .github workflows and the final code. Extract both and commit together, or upload Part 1 before Part 2. Retain unchanged repository files.
+
+### V92 — Clear weather, emergency spacing, premium controls, squircle icon
+- Automatic rain/fog/cloud cycling disabled for regular play; existing explicit historical weather rules are retained for potential later modes.
+- Ambulance ambient random spawn removed. A single ambulance is scheduled after 180–300 seconds of gameplay, with retry only after a five-second wait if blocked. Police and emergency behavior are unchanged.
+- Metallic vector-icon controls: pause in upper-right, camera immediately left, hazard retains a separate compact control, left/right indicators align above the full-width horn, light/sound above reverse/brake and Turbo above acceleration. Arrow and wheel layouts remain selectable.
+- Rounded-square DCD artwork now preserves transparent corners in web and legacy Android launcher assets. OS launcher masks and installed PWA icon caching can still alter the visible shape; actual device verification is needed.
+- V92 is an intermediate development checkpoint, not a release. V95 will include later performance/graphics stages.
+
+### V93 — Adaptive rendering / major lag reduction (intermediate)
+- Adaptive CPU/frame-time governor with recovery hysteresis, workload-aware crowd and traffic visual LOD, mirror cadence and cached shadow refresh.
+- Mobile renderer caps requested frame rates at 60 FPS; desktop retains selectable ceiling up to 120 FPS. This is a ceiling, not a guaranteed actual rate.
+- Less allocation in lane selection; seeded equivalence tests against previous safety and lane-selection behavior. Physics, crowd path movement and collisions are unchanged.
+- V93 is an internal checkpoint for the cumulative V95 deployment; no intermediate ZIP required.
+
+### V94 — Visual clarity and original city detail (intermediate)
+- World-anchored asphalt UVs on the main corridor, side roads, junctions, shortcut links, roundabout and diagonal roads; continuous texture scale across streaming boundaries. Fine aggregate instead of repeated painted cracks on the main road.
+- Sharper clear-weather distance profile (day/night still distinct), layered glass reflectance, deterministic weathered facades, shop interior depth, tree bark, tire tread and cached bus livery labels.
+- Seated AI rickshaw, bicycle and motorcycle riders; helmet attached to the rider head; subtle gait counter-rotation. Player controls and collision geometry unchanged.
+- V93 adaptive rendering retained; no new high-poly city assets or extra texture requests. Procedural visuals remain stylized approximations, not exact real buildings or photorealistic models.
+- Intermediate checkpoint: package only with V95.
+
+### V95 — Cumulative deployment (V92–V95)
+- Retains all V92 professional control alignment, dry weather, ambulance interval and rounded launcher artwork; V93 adaptive graphics; V94 city/road/rider detail.
+- Sustained visible frame stalls (three consecutive intervals at or above 250 ms) now trigger adaptive scaling instead of being discarded. Isolated hitches stay tolerated. FPS diagnostics include slow visible frames, and scene/visibility/pause transitions reset measurement.
+- Eliminates remaining implicit rain fallback in world rendering. Separate Three.js vendor chunk improves cache reuse on subsequent builds; actual runtime performance depends on device.
+- Both ZIPs together provide the complete current source, dependencies manifest/lock, required assets, Android project, tests and workflows. Extract both into the same repository root. Upload Part 1 then Part 2 (ideally commit together); both workflows are in Part 2. Older reports and unused alternate Turbo music are intentionally omitted; existing legacy copies need not be deleted to build. The precache build script excludes obsolete audio.
+- GPU performance and visual appearance require a real browser/device playtest. Android debug APK builds in the manual GitHub workflow; no local APK certification. No independent verification of the user-supplied music license.

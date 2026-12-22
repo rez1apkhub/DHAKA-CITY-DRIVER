@@ -6,9 +6,9 @@ import os
 SRC = os.path.join(os.path.dirname(__file__), 'icon-source.png')
 OUT = os.path.join(os.path.dirname(__file__), '..', 'public', 'icons')
 os.makedirs(OUT, exist_ok=True)
-src = Image.open(SRC).convert('RGB')
+src = Image.open(SRC).convert('RGBA')
 W = src.size[0]
-# 1) full square artwork, unchanged (its dark corners blend with the dark navy app background)
+# 1) full squircle artwork, preserve its transparent corners.
 rgba = src.convert('RGBA')
 GOLD = (8, 39, 29)  # DCD dark emerald
 def save(img, name, size):
@@ -34,6 +34,8 @@ save(rgba, 'logo-384.png', 384)
 native = os.path.join(os.path.dirname(__file__), '..', 'android', 'app', 'src', 'main', 'res', 'drawable-nodpi')
 os.makedirs(native, exist_ok=True)
 rgba.resize((512, 512), Image.LANCZOS).save(os.path.join(native, 'dcd_launcher.png'), optimize=True)
+# Dedicated legacy icon avoids the old opaque square adaptive background.
+rgba.resize((512, 512), Image.LANCZOS).save(os.path.join(native, 'dcd_squircle.png'), optimize=True)
 # Adaptive icon viewport 108dp; preserve entire square artwork inside the 66dp safe circle.
 fg = Image.new('RGBA', (432, 432), (0, 0, 0, 0))
 side = 180

@@ -32,7 +32,9 @@ test('retired modules empty and no playable police routes or achievements',()=>{
 });
 test('driving NPC police and emergency traffic remain wired',()=>{
  const src=readFileSync(new URL('../src/game/traffic.js',import.meta.url),'utf8');
- assert.match(src, /\['ambulance','police'\]/);
+ assert.match(src, /spawnVehicle\(p.z,false,true,'ambulance'\)/);
+ assert.match(src, /spawnVehicle\(p.z,false,true,'police'\)/);
+ assert.match(src, /ambulanceDue92/);
  assert.match(src, /emergencyPlan/);
  const s=readFileSync(new URL('../src/core/state.js',import.meta.url),'utf8');
  assert.match(s,/redLight\(\)/);
