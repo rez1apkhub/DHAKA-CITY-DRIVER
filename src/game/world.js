@@ -1,3 +1,5 @@
+import {makeFountain96,updateFountain96} from './fountain96.js';
+import {crowdRange96} from '../core/performance96.js';
 import {asphaltUV94} from './visual94.js';
 import {poseDue93,effectiveQuality93} from '../core/performance93.js';
 import {diagonalGeometry79} from './road50.js';
@@ -140,7 +142,7 @@ export class World {
     const ct=curbTexture();ct.repeat.set(1,240);
     this.median = curvedStrip(0.7, new THREE.MeshStandardMaterial({ map:ct, roughness: 0.9 }), 0, 600, 0.22, 0); scene.add(this.median);
     this.bypass=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshStandardMaterial({map:rt,color:0xa0a4a5,bumpMap:bump,bumpScale:.024,roughness:.95}));this.bypass.material.userData.asphalt94=true;this.bypass.receiveShadow=true;scene.add(this.bypass); this.localRoad65=curvedStrip(localHalf65*2,this.bypass.material,0,600,.027,null,localX65);this.localRoad65.receiveShadow=true;scene.add(this.localRoad65); this.zebras = []; this.junctionMeshes=[]; this.roundabouts=[];
-    for(let i=0;i<5;i++){const g=new THREE.Group();const road=new THREE.Mesh(new THREE.CircleGeometry(ROUND_R,48),this.roadMat);road.rotation.x=-Math.PI/2;road.position.y=.035;road.name="roundabout-asphalt94";g.add(road);const island=new THREE.Mesh(new THREE.CylinderGeometry(ISLAND_R,ISLAND_R,.3,40),new THREE.MeshStandardMaterial({color:0x74856a}));island.position.y=.15;g.add(island);const curb=new THREE.Mesh(new THREE.RingGeometry(ISLAND_R-.25,ISLAND_R,48),new THREE.MeshBasicMaterial({color:0xf0d9a0,side:THREE.DoubleSide}));curb.rotation.x=-Math.PI/2;curb.position.y=.31;g.add(curb);const fountain=new THREE.Group();const basin=new THREE.Mesh(new THREE.CylinderGeometry(2.15,2.35,.5,32),new THREE.MeshStandardMaterial({color:0xddd4bd,roughness:.6}));basin.position.y=.55;fountain.add(basin);const water=new THREE.Mesh(new THREE.CylinderGeometry(1.95,1.95,.06,32),new THREE.MeshStandardMaterial({color:0x349bc1,metalness:.25,roughness:.24}));water.position.y=.82;fountain.add(water);const jets=new THREE.Group();for(let k=0;k<7;k++){const a=k*Math.PI*2/6,jet=new THREE.Mesh(new THREE.CylinderGeometry(.035,.065,k===6?1.65:.85,6),new THREE.MeshBasicMaterial({color:0xb5edf9}));jet.position.set(k===6?0:Math.sin(a)*1.1,k===6?.825:.425,k===6?0:Math.cos(a)*1.1);jets.add(jet);}jets.position.y=.84;fountain.add(jets);g.add(fountain);g.userData.jets89=jets;scene.add(g);this.roundabouts.push(g);}
+    for(let i=0;i<5;i++){const g=new THREE.Group();const road=new THREE.Mesh(new THREE.CircleGeometry(ROUND_R,48),this.roadMat);road.rotation.x=-Math.PI/2;road.position.y=.035;road.name="roundabout-asphalt94";g.add(road);const island=new THREE.Mesh(new THREE.CylinderGeometry(ISLAND_R,ISLAND_R,.3,40),new THREE.MeshStandardMaterial({color:0x74856a}));island.position.y=.15;g.add(island);const curb=new THREE.Mesh(new THREE.RingGeometry(ISLAND_R-.25,ISLAND_R,48),new THREE.MeshBasicMaterial({color:0xf0d9a0,side:THREE.DoubleSide}));curb.rotation.x=-Math.PI/2;curb.position.y=.31;g.add(curb);const fountain=makeFountain96(i);g.add(fountain);g.userData.fountain96=fountain;scene.add(g);this.roundabouts.push(g);}
     for(let i=0;i<5;i++){const m=new THREE.Mesh(new THREE.PlaneGeometry(1,12),new THREE.MeshStandardMaterial({map:rt,color:0xaeb2b3,bumpMap:bump,bumpScale:.015,roughness:.95}));m.receiveShadow=true;scene.add(m);this.junctionMeshes.push(m);}
 
     // shared chunk materials
@@ -271,13 +273,8 @@ export class World {
       }
       const scale = new THREE.Mesh(new THREE.BoxGeometry(.22,.12,.18), new THREE.MeshStandardMaterial({ color: 0x9aa5a8, metalness: .45, roughness: .35 })); scale.position.set(.88,1.12,.2); stall.add(scale);
       stall.position.set(side*(WALK_EDGE+2.0),0,-CHUNK/2+12); stall.rotation.y = side < 0 ? .06 : Math.PI-.06; group.add(stall);
-      // parked bicycle / motorbike silhouette by the shop front
-      const bike = new THREE.Group();
-      const wheelMat = new THREE.MeshStandardMaterial({ color:0x17191b, roughness:.95 });
-      for (const z of [-.48,.48]) { const wh = new THREE.Mesh(new THREE.TorusGeometry(.23,.045,7,14),wheelMat); wh.position.set(0,.25,z); bike.add(wh); }
-      const frame = new THREE.Mesh(new THREE.BoxGeometry(.08,.48,.72),new THREE.MeshStandardMaterial({color:0x276b91,metalness:.35,roughness:.55})); frame.position.y=.48; bike.add(frame);
-      const handle = new THREE.Mesh(new THREE.BoxGeometry(.48,.045,.05),this.poleMat); handle.position.set(0,.78,-.42); bike.add(handle);
-      bike.position.set(side*(WALK_EDGE+1.0),0,-CHUNK/2+17); group.add(bike);
+      // Removed the non-collidable parked-bicycle placeholder. Real AI bikes remain.
+
     }
 
     // A clear local-market sign makes the vendor strip read as a roadside bazaar.
@@ -406,8 +403,8 @@ export class World {
   }
   update(pz, dt, weather, playerX=0) {
     this.follow(pz);
-    for(const g of this.roundabouts){if(Math.abs(g.position.z-pz)<120){g.userData.wave89=(g.userData.wave89||0)+dt*2;g.userData.jets89.scale.y=.92+.13*Math.sin(g.userData.wave89);}}
-    this.shyamoli.update(pz);this.street46.renderScale93=this.renderScale81??1;this.street46.update(pz,dt,this.shyamoli.layout);
+    for(const g of this.roundabouts)updateFountain96(g.userData.fountain96,dt,Math.abs(g.position.z-pz),this.night??0,this.mobile96);
+    this.shyamoli.update(pz);this.street46.renderScale93=this.renderScale81??1;this.street46.mobile96=this.mobile96;this.streetscape52.renderScale96=this.renderScale81??1;this.street46.update(pz,dt,this.shyamoli.layout);
     if(this.busSnap57!==this.stripSnap||this.busLayout57!==this.shyamoli.layout){this.busSnap57=this.stripSnap;this.busLayout57=this.shyamoli.layout;for(const b of this.busStops){const side=Math.sign(b.position.x-roadCenterX(b.position.z));b.visible=!districtOccupies(this.shyamoli.layout,b.position.z,side,3);}}
     // No implicit rain cycle even when a scene caller omits weather.
     this.atmosphere52.update(this,pz,dt,weather||{name:'Clear',rain:0,visibility:240});
@@ -419,7 +416,7 @@ export class World {
       if(delta>260)ped.walkZ-=520*Math.ceil((delta-260)/520);
       if(delta< -260)ped.walkZ+=520*Math.ceil((-260-delta)/520);
       const d=Math.abs(ped.walkZ-pz);ped.phase+=dt*5.2*ped.pace;
-      ped.mesh.visible=d<248;
+      ped.mesh.visible=d<crowdRange96(this.mobile96,this.renderScale81);
       if(!ped.mesh.visible)continue;
       ped.mesh.position.set(roadCenterX(ped.walkZ)+ped.baseX,.16+Math.abs(Math.sin(ped.phase))*.025,ped.walkZ);
       ped.mesh.rotation.y=roadYaw(ped.walkZ)+(ped.dir<0?0:Math.PI);

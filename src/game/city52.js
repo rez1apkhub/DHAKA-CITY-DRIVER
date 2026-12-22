@@ -1,3 +1,4 @@
+import {facadeRange96} from '../core/performance96.js';
 // Original streetscape: modular Dhaka-inspired mixed-use buildings, not real-world replicas.
 // Each lot is outside both the main-road and bypass corridors. Geometry is batched per lot.
 import * as THREE from 'three';
@@ -151,7 +152,9 @@ export class Streetscape52 {
  }
  update(z,layout,parliamentZ){
   const snap=Math.floor(z/15)*15;
-  if(snap===this.snap&&layout===this.layout&&parliamentZ===this.parliamentZ)return;
+  const detail96=facadeRange96(this.quality,this.mobile96,this.renderScale96);
+  if(snap===this.snap&&layout===this.layout&&parliamentZ===this.parliamentZ&&detail96===this.detail96)return;
+  this.detail96=detail96;
   this.snap=snap;this.layout=layout;this.parliamentZ=parliamentZ;
   // Ring assignment by absolute index, so buildings don't slide or change when the player moves.
   const begin=Math.floor(z/15)-22;
@@ -161,7 +164,7 @@ export class Streetscape52 {
    const count=STREET_TYPES52.length-1,workshop=lot.local?((n%12+12)%12===10):(s<0&&(n%24+24)%24===20),variant=workshop?STREET_TYPES52.length-1:lot.local?[8,9,10,2,6,0,7,3,12,14][(n%10+10)%10]:(((n+(s>0?2:0))%5+5)%5===0)?8:(((n+(s>0?2:0))%5+5)%5===2)?9:(((n+(s>0?2:0))%5+5)%5===4)?10:(((n+(s>0?2:0))%5+5)%5===1)?2:((n*7+(s>0?3:0))%count+count)%count;
    lot.slot.visible=Math.abs(p-z)<(lot.local?190:265)&&(lot.local?Math.abs(p-shortcutZ(p))>12&&Math.abs(p-(Math.round((p+120)/360)*360-120))>14:lotVisible52(p,s,layout,parliamentZ));
    if(!lot.slot.visible)continue;
-   const near=Math.abs(p-z)<({low:42,medium:68,high:100,ultra:135}[this.quality]??85)+(lot.near?8:-8);
+   const near=Math.abs(p-z)<detail96+(lot.near?8:-8);
    if(variant!==lot.variant||near!==lot.near){if(lot.building){lot.building.traverse(o=>{if(o.isInstancedMesh)o.dispose();});lot.slot.remove(lot.building);}lot.building=(near?this.templates:this.farTemplates)[variant].clone(true);lot.slot.add(lot.building);lot.variant=variant;lot.near=near;}
    const pose=lot.local?{x:center(p)+localX65(p)-10.6}:lotPose52(p,s);lot.slot.position.set(pose.x,0,p);lot.slot.rotation.y=s>0?Math.PI:0;lot.slot.userData={z:p,side:s,variant};
   }

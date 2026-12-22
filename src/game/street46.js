@@ -1,3 +1,4 @@
+import {crowdRange96} from '../core/performance96.js';
 import {asphaltUV94} from './visual94.js';
 import {poseDue93,effectiveQuality93} from '../core/performance93.js';
 import {diagonalClear79} from '../core/diagonal79.js';
@@ -45,7 +46,7 @@ export class UrbanStreet46{
   if(!Number.isFinite(o.walkZ))o.walkZ=z+o.z;
   o.walkZ+=o.side*dt*(.83+(o.phase%3)*.06);
   const delta=o.walkZ-pz;if(delta>260)o.walkZ-=520*Math.ceil((delta-260)/520);if(delta<-260)o.walkZ+=520*Math.ceil((-260-delta)/520);
-  const d=Math.abs(o.walkZ-pz);o.a.visible=d<242;if(!o.a.visible)continue;
+  const d=Math.abs(o.walkZ-pz);o.a.visible=d<Math.min(242,crowdRange96(this.mobile96,this.renderScale93));if(!o.a.visible)continue;
   const rz=Math.abs(o.walkZ-(Math.round((o.walkZ+30)/180)*180-30));const x=o.x+(rz<9?o.side*3*Math.cos(rz*Math.PI/18)**2:0);
   o.phase+=dt*5;o.a.position.set(center(o.walkZ)+x,.14,o.walkZ);o.a.rotation.y=o.side>0?Math.PI:0;
   if(poseDue93(o,dt,d,this.renderScale93)){crowdDetail61(o.a,d,effectiveQuality93(this.quality,this.renderScale93??1));poseWalk(o.a,o.phase,1);}

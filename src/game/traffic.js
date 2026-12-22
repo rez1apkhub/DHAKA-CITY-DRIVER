@@ -1,3 +1,4 @@
+import {trafficTarget96,trafficDraw96} from '../core/performance96.js';
 import {drawTread94} from './visual94.js';
 import {canvasTex} from './textures.js';
 import {seatTrafficRider94} from './human45.js';
@@ -198,7 +199,7 @@ export class Traffic {
     this.qm = { low: 0.6, medium: 0.85, high: 1, ultra: 1 }[quality] ?? 0.85;
     this.ambulanceNext92=ambulanceDelay92(); this.list = []; this.pool50=new Map(); this.pedTimer = 0; this.stats = { passedPeds: 0 };
   }
-  get target() { return Math.round(this.diff.vehicles * this.qm * 2.20); }
+  get target() { return trafficTarget96(Math.round(this.diff.vehicles * this.qm * 2.20),this.mobile96); }
   /** Fill the road with traffic ahead before the trip starts. */
   prime(pz) { for (let i = 0; i < this.target * 2.1; i++) if (this.list.length < this.target) this.spawnVehicle(pz, false, true); for (let i = 0; i < 2; i++) this.spawnObstacle(pz, -4.5); }
   releaseMesh50(mesh){if(mesh.userData.far50)updateTrafficLOD50(mesh,mesh.userData.kind61,0,this.quality);disposeVehicleDetail45(mesh);mesh.traverse(o=>{if(o.isInstancedMesh)o.dispose();});}
@@ -271,6 +272,7 @@ export class Traffic {
     for (let i = this.list.length - 1; i >= 0; i--) {
       const e = this.list[i];
       if (e.type === 'veh') {
+        e.mesh.visible=trafficDraw96(Math.abs(e.z-p.z),this.mobile96,this.renderScale93);
         if((e.lodT57=(e.lodT57??1)+dt)>.16){e.lodT57=0;updateTrafficLOD50(e.mesh,e.kind,Math.abs(e.z-p.z),effectiveQuality93(this.quality,this.renderScale93??1));}
         if(e.kind==='ambulance')e.mesh.userData.beacons.forEach((b,i)=>b.material.color.setHex(Math.floor(this.signalClock*5)%2===i?(i?0x3388ff:0xff2222):0x182035));
         if(e.kind==='police')e.mesh.userData.beacons?.forEach((b,i)=>b.material.color.setHex(Math.floor(this.signalClock*3)%2===i?0x326cff:0x182035));

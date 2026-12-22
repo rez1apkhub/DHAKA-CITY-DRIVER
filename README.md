@@ -492,3 +492,6 @@ Bangla-first Game Rules, instant sound button, separated instrument stack, gentl
 - Eliminates remaining implicit rain fallback in world rendering. Separate Three.js vendor chunk improves cache reuse on subsequent builds; actual runtime performance depends on device.
 - Both ZIPs together provide the complete current source, dependencies manifest/lock, required assets, Android project, tests and workflows. Extract both into the same repository root. Upload Part 1 then Part 2 (ideally commit together); both workflows are in Part 2. Older reports and unused alternate Turbo music are intentionally omitted; existing legacy copies need not be deleted to build. The precache build script excludes obsolete audio.
 - GPU performance and visual appearance require a real browser/device playtest. Android debug APK builds in the manual GitHub workflow; no local APK certification. No independent verification of the user-supplied music license.
+
+## V96
+See [V96-UPDATE.md](V96-UPDATE.md) for the incremental update, speed tuning, HUD fixes, fountain and mobile rendering changes.

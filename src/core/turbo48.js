@@ -1,6 +1,6 @@
 // Arcade balancing, not real vehicle specifications. Turbo is a hold-to-boost control.
-export const TURBO_SPEED=1.35;
-export const TURBO_ACCEL=1.50;
+export const TURBO_SPEED=1.25;
+export const TURBO_ACCEL=1.30;
 export const TURBO_DRAIN=2.6;
 export const TURBO_RESERVE=10;
 export function turboAvailable({battery,live=true,rough=false,speed=0,brake=false,reverse=false}){

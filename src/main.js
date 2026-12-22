@@ -1,6 +1,7 @@
 import {frameRate75,resolution89,FrameMeter75} from './core/render75.js';
 import {setTextureFiltering74} from './game/textures.js';
-import {AdaptiveBudget93,frameCeiling93,shadowInterval93} from './core/performance93.js';
+import {mobileFrame96} from './core/performance96.js';
+import {AdaptiveBudget93,shadowInterval93} from './core/performance93.js';
 import {graphicsProfile} from './core/driving44.js';
 import {buyVehicle,vehicleTier} from './core/career41.js';
 import {reputationAfter} from './core/ridePhysics.js';
@@ -25,7 +26,7 @@ const data = store.data;
 const canvas = $('gl'), uiEl = $('ui'), hudEl = $('hud');
 
 /* ---------- renderer / loop ---------- */
-const desktop75=matchMedia("(pointer: fine)").matches;
+const desktop75=matchMedia("(pointer: fine)").matches && !matchMedia("(pointer: coarse)").matches;
 let renderer = null;
 try { renderer = new THREE.WebGLRenderer({ canvas, antialias: desktop75, powerPreference: 'high-performance' }); }
 catch (e) { $('boot').innerHTML = '<p>Sorry — WebGL is not available on this device/browser, so the 3D game cannot start.</p>'; throw e; }
@@ -56,7 +57,7 @@ function loop(now) {
   const a=engine.active;
   if(!a||engine.idle||document.hidden){wasInactive=true;updateAt=now;fpsBadge.hidden=true;return;}
   // Match expensive scene updates to the selected rendering cadence.
-  const interval=a.paused?200:1000/(a===app.garage?Math.min(60,frameRate75(data.settings.frameLimit)):frameCeiling93(frameRate75(data.settings.frameLimit),desktop75));
+  const interval=a.paused?200:1000/(a===app.garage?Math.min(60,frameRate75(data.settings.frameLimit)):mobileFrame96(frameRate75(data.settings.frameLimit),!desktop75,governor.scale));
   if(wasInactive||wasPaused!==!!a.paused||renderActive!==a){updateAt=now;nextRender=now;wasInactive=false;wasPaused=!!a.paused;meter75.reset();lastRender=0;governor.stalls=0;}
 
   if(renderActive!==a||renderInterval!==interval){renderActive=a;renderInterval=interval;nextRender=now;lastRender=0;shadowT=-Infinity;}
@@ -108,7 +109,7 @@ const app = {
     this.clearGame(); releaseAll(); this.lastCfg = cfg; this.mode = 'drive'; uiEl.innerHTML = ''; uiEl.classList.add('hidden'); engine.idle = false;
     const cb = { onSound83:()=>store.save(), onRepair80:(gain,start)=>store.repair80(gain,start), onDriverEnergy:v=>{data.driverEnergy=v;store.save();}, onRestPurchase:(id,kind,energy)=>store.buyRest58(id,kind,energy), onTheft: loss=>store.spend(loss,'Roadside incident'), onCharge: (cost,start)=>store.beginCharge63(cost,start), onChargeSettled: battery=>store.finishCharge63(battery), onEnergy: (battery)=>{data.battery=battery;store.save();}, onCollisionFine: (fine)=>store.collisionFine(fine), onPedestrianHit: (speed) => store.accident(speed), onUnsafeDriving: () => store.unsafe(), onRedLight: () => store.redLight(), onDamage: (condition) => {data.condition=condition;store.save();}, toast: (m, k) => this.toast(m, k), onPause: () => this.pause(), onFinish: (r) => this.finishRide(r), onFail: (reason, part) => this.failRide(reason, part), onFarePaid: (amount, destination,sat,collisions,violations,placeId,km,payment) => { if (amount > 0) { const breakdown=store.earn(amount, `Roadside passenger: ${destination} (fare ৳${payment?.fare??amount}, tip ৳${payment?.tip??0})`); data.stats.rides++; data.stats.km+=km; if(placeId&&!data.stats.places.includes(placeId))data.stats.places.push(placeId); if(!collisions&&!violations&&sat>=90)data.stats.perfect++; store.safeRide(collisions,violations,sat); store.checkAchievements(); data.stats.reputation=reputationAfter(data.stats.reputation,sat,collisions); store.save(); audio.coin(); this.toast(`যাত্রা সম্পন্ন! +৳${breakdown.net} নগদ`, 'good'); return breakdown; } } };
     try {
-      const nextGame = new DriveGame(data, cfg, cb, hudEl);
+      const nextGame = new DriveGame(data, {...cfg,mobile96:!desktop75}, cb, hudEl);
       this.screen = "game"; this.game = nextGame; engine.active = nextGame; resize();
     } catch (error) {
       console.error('[DCD] Game launch failed:', error);

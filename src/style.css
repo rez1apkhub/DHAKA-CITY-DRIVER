@@ -377,3 +377,10 @@ input[type=checkbox]{width:24px;height:24px}
 @media(orientation:landscape) and (max-height:420px){#hud{--key92:clamp(43px,13vh,62px);--utility92:35px}#hud[data-size="large"]{--key92:clamp(46px,15vh,72px);--utility92:38px}#hud[data-size="compact"]{--key92:clamp(39px,12vh,52px);--utility92:31px}#hud .indicator-row button{height:26px}#hud .utility92 .control-icon92{width:15px;height:15px}#hud .utility92 .ctl[data-ctl=turbo] small{display:none}}
 @media(prefers-reduced-motion:reduce){#hud .indicator-row button.active .control-icon92{animation:none}}
 #hud[data-size] .utility92 .ctl[data-ctl=turbo]{width:var(--key92);height:var(--utility92);font-size:clamp(9px,2vw,12px)!important}
+
+/* V96 readable action labels; keep HUD footprint compact. */
+#hud #h-ind-hazard{display:flex;flex-direction:column;gap:0;justify-content:center}
+#hud #h-ind-hazard .control-icon92{width:18px;height:18px}
+#hud #h-ind-hazard small{font-size:6px;line-height:1;font-weight:900;letter-spacing:-.1px}
+#hud .charger-nav87{display:flex;align-items:center;gap:3px;line-height:1.2}
+#hud .charger-nav87 span{font-size:9px;letter-spacing:.015em}

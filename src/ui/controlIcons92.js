@@ -1,6 +1,6 @@
 // Small inline vector control glyphs: sharp at any device pixel ratio; no extra image requests.
 const paths={
- camera:'<rect x="3" y="6" width="18" height="14" rx="3"/><path d="M8 6l2-3h4l2 3"/><circle cx="12" cy="13" r="4"/>',
+ camera:'<rect x="2" y="5" width="13" height="14" rx="2"/><path d="m15 10 7-4v12l-7-4"/>',
  pause:'<path d="M8 5v14M16 5v14" stroke-width="4"/>',
  play:'<path d="M8 5l12 7-12 7z" fill="currentColor" stroke="none"/>',
  light:'<path d="M9 5C4 5 3 9 3 12s1 7 6 7h2V5zM15 7h6M15 12h6M15 17h6"/>',
