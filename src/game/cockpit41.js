@@ -18,10 +18,10 @@ export function buildCockpit41(){
   const grip=add(bar,new THREE.CylinderGeometry(.056,.056,.22,16),rubber,s*.59,0,0,1020);grip.rotation.z=Math.PI/2;
   for(let i=0;i<7;i++){const ring=add(bar,new THREE.TorusGeometry(.056,.005,6,16),black,s*(.49+i*.029),0,0,1021);ring.rotation.y=Math.PI/2;}
   const hand=new THREE.Group();hand.name=s<0?'left-human-hand':'right-human-hand';hand.position.set(s*.58,0,0);bar.add(hand);
-  const palm=add(hand,new THREE.SphereGeometry(.08,24,16),skin,0,.014,.073,1030);palm.scale.set(1.15,.69,.82);
+  const palm=add(hand,new THREE.SphereGeometry(.08,24,16),skin,0,.014,.067,1030);palm.scale.set(1.12,.72,.82);palm.name="palm facing driver";
   const wrist=add(hand,new THREE.SphereGeometry(.057,18,12),skin,-s*.014,-.07,.14,1028);wrist.scale.set(.94,1.35,1.15);
-  const arm=add(hand,new THREE.CylinderGeometry(.054,.083,.42,18),skin,-s*.048,-.21,.24,1027);arm.rotation.x=-.75;arm.rotation.z=-s*.19;
-  const cuff=add(hand,new THREE.CylinderGeometry(.082,.086,.13,16),mat(0x344658,0,.95),-s*.07,-.35,.34,1026);cuff.rotation.copy(arm.rotation);
+  const arm=add(hand,new THREE.CylinderGeometry(.054,.083,.42,18),skin,-s*.048,-.21,.27,1027);arm.rotation.x=-.88;arm.rotation.z=-s*.19;
+  const cuff=add(hand,new THREE.CylinderGeometry(.082,.086,.13,16),mat(0x344658,0,.95),-s*.07,-.35,.41,1026);cuff.rotation.copy(arm.rotation);
   const fingers=[];const nail=mat(0xc49a83,0,.54);
   for(let i=0;i<4;i++){
    const f=new THREE.Group();f.name='finger-'+i;f.position.set(s*(-.058+i*.038),.047,.043);hand.add(f);fingers.push(f);
@@ -36,16 +36,7 @@ export function buildCockpit41(){
   (g.userData.hands??=[]).push({hand,fingers,lever,side:s});
 
  }
- const mirrors=[];
- for(const s of [-1,1]){
-  const stem=add(g,new THREE.CylinderGeometry(.016,.022,.49,12),black,s*.61,-.29,-1.08);stem.rotation.z=-s*.48;
-  const housing=new THREE.Shape();housing.moveTo(-.22,-.113);housing.quadraticCurveTo(-.25,-.113,-.26,-.065);housing.lineTo(-.23,.09);housing.quadraticCurveTo(-.22,.135,-.16,.135);housing.lineTo(.18,.115);housing.quadraticCurveTo(.23,.11,.23,.06);housing.lineTo(.21,-.08);housing.quadraticCurveTo(.2,-.12,.15,-.12);housing.closePath();
-  const b=add(g,new THREE.ShapeGeometry(housing),new THREE.MeshBasicMaterial({color:0x101214,side:THREE.DoubleSide}),s*.77,-.065,-1.12,1004);b.scale.x=s;
-  const target=new THREE.WebGLRenderTarget(320,160,{depthBuffer:true});target.texture.colorSpace=THREE.SRGBColorSpace;target.texture.repeat.x=-1;target.texture.offset.x=1;
-  const screen=add(g,new THREE.PlaneGeometry(.405,.194),new THREE.MeshBasicMaterial({map:target.texture,depthTest:false,depthWrite:false}),s*.77,-.065,-1.105,1005);
-  mirrors.push({s,target,camera:new THREE.PerspectiveCamera(64,2,.2,180),screen});
- }
- g.userData.mirrors=mirrors;g.userData.dash={cv,tx,last:''};g.userData.resources=[wt,tx];
+ g.userData.mirrors=[];g.userData.dash={cv,tx,last:''};g.userData.resources=[wt,tx];
  drawDashboard41(g,0,100,0,false);return g;
 }
 export function drawDashboard41(g,speed,batt,signal,blink,mode='D'){
@@ -67,7 +58,7 @@ export function animateCockpitHands(g,steer,brake,gas,t,speed){
  const bar=g.userData.handlebar;bar.rotation.z=-steer*.18;
  bar.position.y=-.46+Math.sin(t*13)*.003*Math.min(1,speed/10);
  for(const {hand,fingers,lever,side} of g.userData.hands){
-  hand.rotation.x=gas&&side>0?-.12:0;
+  hand.rotation.x=gas&&side>0?-.06:0;
   fingers.forEach((f,i)=>f.rotation.x=brake&&i<2?-.25:0);
   lever.rotation.x=brake?.22:0;
  }

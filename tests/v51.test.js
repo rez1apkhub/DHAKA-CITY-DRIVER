@@ -13,14 +13,14 @@ globalThis.localStorage={getItem:()=>null,setItem(){},removeItem(){}};
 test('all four career tiers have appropriate instrument geometry, hands, and separate live mirrors',()=>{
  for(const id of ['rickshaw','premium','cng','car']){
   const g=buildCockpit51(id);assert.equal(g.userData.tier,id);
-  assert.equal(g.userData.mirrors.length,2);assert.notEqual(g.userData.mirrors[0].target,g.userData.mirrors[1].target);
+  assert.equal(g.userData.mirrors.length,0);
   assert.equal(g.userData.hands.length,2);
   animateCockpit51(g,1,true,true,1,10);
   assert.equal(g.userData.handlebar.rotation.z,id==='car'?-.68:-.18);
   assert.equal(!!g.getObjectByName('steering wheel'),id==='car');
   assert.equal(!!g.getObjectByName('meter display'),id==='cng');
   drawDashboard41(g,88,42,2,true,'D');assert.equal(g.userData.dash.last,'88,42,2,true,D');
-  let disposed=0;g.userData.mirrors.forEach(m=>m.target.addEventListener('dispose',()=>disposed++));disposeCockpit51(g);assert.equal(disposed,2);
+  let disposed=0;g.userData.mirrors.forEach(m=>m.target.addEventListener('dispose',()=>disposed++));disposeCockpit51(g);assert.equal(disposed,0);
  }
  assert.ok(cockpitEye51('car').offset>0);assert.equal(cockpitEye51('cng').offset,0);
 });
@@ -42,7 +42,7 @@ test('real DriveGame constructs purchased vehicle and uses matching cockpit, inc
   assert.equal(game.cockpit.userData.tier,tier);assert.ok(game.cockpit.visible);assert.equal(game.model.group.visible,false);
   assert.equal(game.model.group.userData.wheels.length,tier==='car'?4:3);
   game.traffic.clear();game.update(.016);assert.ok(Number.isFinite(game.camera.position.x));assert.ok(game.model.passenger.position.equals(game.passengerSeat63));if(tier==='cng')assert.ok(Math.abs(game.model.passenger.position.y+.43*game.model.passenger.scale.y-.84)<.001);
-  game.cycleCam();assert.ok(!game.cockpit.visible&&game.model.group.visible);game.cycleCam();game.cycleCam();assert.ok(game.cockpit.visible);
+  game.cycleCam();assert.ok(!game.cockpit.visible&&game.model.group.visible);game.cycleCam();assert.ok(game.cockpit.visible);
   game.dispose();
  }
 });

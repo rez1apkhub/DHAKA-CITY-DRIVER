@@ -202,7 +202,7 @@ export class Traffic {
   get target() { return trafficTarget96(Math.round(this.diff.vehicles * this.qm * 2.20),this.mobile96); }
   /** Fill the road with traffic ahead before the trip starts. */
   prime(pz) { for (let i = 0; i < this.target * 2.1; i++) if (this.list.length < this.target) this.spawnVehicle(pz, false, true); for (let i = 0; i < 2; i++) this.spawnObstacle(pz, -4.5); }
-  releaseMesh50(mesh){if(mesh.userData.far50)updateTrafficLOD50(mesh,mesh.userData.kind61,0,this.quality);disposeVehicleDetail45(mesh);mesh.traverse(o=>{if(o.isInstancedMesh)o.dispose();});}
+  releaseMesh50(mesh){if(mesh.userData.far50)updateTrafficLOD50(mesh,mesh.userData.kind61,0,this.quality);disposeVehicleDetail45(mesh);mesh.userData.proxy50?.traverse(o=>{if(o.isInstancedMesh)o.dispose();});mesh.traverse(o=>{if(o.isInstancedMesh)o.dispose();});}
   clear() { for (const e of this.list) {this.releaseMesh50(e.mesh);this.scene.remove(e.mesh);} this.list.length = 0; for(const bucket of this.pool50.values())for(const m of bucket)this.releaseMesh50(m);this.pool50.clear(); }
   lanePicked(dir, z, w, l) {
     const lanes = dir < 0 ? LANES_SAME : LANES_ONC;

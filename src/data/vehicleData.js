@@ -46,9 +46,9 @@ export const CUSTOMS = {
 export function vehicleStats(up) {
   return {
     maxSpeed: speedForLevel(up.speed), // m/s
-    accel: 6.5 * (1 + 0.12 * up.motor),
+    accel: 4.5 * (1 + 0.12 * up.motor),
     brake: 20 * (1 + 0.12 * up.brake),
-    steer: 1.55 * (1 + 0.08 * up.steering),
+    steer: 1.18 * (1 + 0.08 * up.steering),
     energyFactor: 1 / (1 + 0.18 * up.battery),
     bump: 1 - 0.15 * up.suspension,
     light: up.lighting,

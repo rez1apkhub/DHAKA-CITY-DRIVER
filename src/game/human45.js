@@ -1,3 +1,4 @@
+import {accessory98} from '../core/pedestrian98.js';
 // Original procedural local character archetypes and distance-aware gait.
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
@@ -7,6 +8,7 @@ const mat=(color)=>{if(!materials.has(color))materials.set(color,new THREE.MeshS
 const sphere=geo('sphere',()=>new THREE.SphereGeometry(1,18,12));
 const box=geo('box',()=>new THREE.BoxGeometry(1,1,1));
 const cyl=geo('cylinder',()=>new THREE.CylinderGeometry(1,1,1,12));
+const farSphere99=geo('far-sphere99',()=>new THREE.SphereGeometry(1,8,6)),farCyl99=geo('far-cylinder99',()=>new THREE.CylinderGeometry(1,1,1,6));
 const profile=(name,points)=>geo(name,()=>new THREE.LatheGeometry(points.map(([r,y])=>new THREE.Vector2(r,y)),20));
 const chest=profile('shirt',[[0,-.26],[.13,-.26],[.145,-.22],[.15,-.08],[.18,.08],[.192,.15],[.16,.19],[.06,.22],[0,.22]]);
 const tunic=profile('tunic',[[0,-.37],[.174,-.37],[.17,-.32],[.148,-.11],[.15,.03],[.18,.12],[.17,.18],[.06,.22],[0,.22]]);
@@ -33,14 +35,14 @@ export function personIdentity(shirt=0x2a6f4e, options={}){
 }
 export function buildPerson45(shirt=0x2a6f4e,standing=true,options={}){
  const id=options.identity??personIdentity(shirt,options),{skin,hair,pants,style,seed}=id;
- const g=new THREE.Group();g.name='person-'+style;g.userData.identity={...id};
+ const g=new THREE.Group();g.name='person-'+style;g.userData.identity={...id};g.userData.child100=!!options.child100;
  const arms=[],legs=[],knees=[],elbows=[],feet=[],hands72=[];
  const driver72=!standing&&options.driver72===true;
  const long=style==='kurta'||style==='salwar'||style==='hijab';
  const torso=add(g,long?tunic:chest,id.shirt,0,.72,0,1,1,.62);torso.name='tailored torso';
  oval(g,pants,0,.46,.018,.138,.082,.094);
  add(g,cyl,skin,0,.956,0,.048,.10,.047);
- const head=new THREE.Group();head.position.set(0,1.086,-.004);g.add(head);
+ const head=new THREE.Group();head.position.set(0,1.086,-.004);if(options.child100)head.scale.set(1.13,1.1,1.13);g.add(head);
  add(head,faceGeo,skin,0,0,0,1,1,.94);
  // Skull cap at the back and naturally varying hairline.
  oval(head,hair,0,.089,.018,.098,.063,.088);
@@ -55,7 +57,7 @@ export function buildPerson45(shirt=0x2a6f4e,standing=true,options={}){
  }
  oval(head,skin,0,-.014,-.086,.018,.027,.028);
  oval(details,0x754a43,0,-.066,-.075,.024,.005,.008);
- if(seed%3===0&&style!=='hijab'&&style!=='salwar'){oval(details,hair,0,-.052,-.076,.03,.009,.011);oval(head,hair,0,-.102,-.015,.078,.034,.060);}
+ if(!options.child100&&seed%3===0&&style!=='hijab'&&style!=='salwar'){oval(details,hair,0,-.052,-.076,.03,.009,.011);oval(head,hair,0,-.102,-.015,.078,.034,.060);}
  if(style==='hijab'){oval(head,id.shirt,0,.035,.031,.115,.134,.074);oval(head,id.shirt,0,-.105,.028,.105,.095,.075);}
  if(style==='salwar'){oval(head,hair,0,-.12,.065,.059,.12,.044);}
  if(style==='uniform'){oval(head,0x263950,0,.124,.007,.111,.028,.108);oval(head,0x1c2735,0,.105,-.095,.10,.012,.058);}
@@ -107,10 +109,12 @@ export function buildPerson45(shirt=0x2a6f4e,standing=true,options={}){
    oval(g,0x252620,s*.075,.153,-.242,.051,.026,.075);
   }
  }
- if(standing&&(style==='office'||style==='shirt')&&seed%2===0){
+ const accessory=options.accessory??accessory98(seed,style);g.userData.accessory98=standing?accessory:'none';
+ if(standing&&accessory==='backpack'){
   cub(g,0x3d494b,0,.732,.145,.23,.29,.125);
   for(const s of [-1,1]){const strap=cub(g,0x3d494b,s*.12,.81,-.071,.027,.27,.024);strap.rotation.z=s*.15;}
  }
+ if(standing&&(accessory==='shopping'||accessory==='briefcase')){const e=elbows[1];cub(e,accessory==='shopping'?0xd7c6a4:0x4e392c,0,-.24,.025,.115,.14,.075);cub(e,0x846e4e,0,-.16,.025,.06,.04,.025);}
  for(const joint of [head,details,...arms,...elbows,...legs,...knees,...feet])batchJoint(joint);batchJoint(g,torso);
  g.userData.walkParts={arms,legs,torso,knees,elbows,feet,head,details,hands72};
  return g;
@@ -152,14 +156,14 @@ export function crowdDetail61(person,distance,quality='medium'){
  if(!c){
   const id=person.userData.identity,group=new THREE.Group(),legs=[];
   group.name='crowd-proxy61';
-  add(group,chest,id.shirt,0,.72,0,1,1,.64);
-  oval(group,id.skin,0,1.086,0,.092,.136,.091);
-  oval(group,id.hair,0,1.17,.025,.095,.061,.085);
+  add(group,farSphere99,id.shirt,0,.72,0,.18,.24,.11);
+  add(group,farSphere99,id.skin,0,1.086,0,.092,.136,.091);
+  add(group,farSphere99,id.hair,0,1.17,.025,.095,.061,.085);
   for(const side of [-1,1]){
    const leg=new THREE.Group();leg.position.set(side*.077,.45,0);group.add(leg);legs.push(leg);
-   add(leg,cyl,id.pants,0,-.21,0,.057,.42,.053);
-   oval(leg,0x252620,0,-.424,-.035,.057,.025,.082);
-   add(group,cyl,id.shirt,side*.19,.66,0,.047,.30,.048);
+   add(leg,farCyl99,id.pants,0,-.21,0,.057,.42,.053);
+   add(leg,farSphere99,0x252620,0,-.424,-.035,.057,.025,.082);
+   add(group,farCyl99,id.shirt,side*.19,.66,0,.047,.30,.048);
   }
   c=person.userData.crowd61={group,legs,full:person.children.slice(),far:false};
  }

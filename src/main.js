@@ -49,12 +49,16 @@ function resize() {
 }
 const engine = { active: null, idle: false };
 let updateAt=performance.now(), wasInactive=true, wasPaused=false;
+let pendingResize98=false,contextLost100=false;
+canvas.addEventListener("webglcontextlost",e=>{e.preventDefault();contextLost100=true;wasInactive=true;fpsBadge.hidden=false;fpsBadge.textContent="Graphics paused · restoring…";});
+canvas.addEventListener("webglcontextrestored",()=>{contextLost100=false;wasInactive=true;governor.reset();currentRatio=0;pendingResize98=true;fpsBadge.hidden=true;});
 let lastRender = 0, nextRender=0, shadowT=-Infinity, renderActive=null, renderInterval=0;
 function applyControls(){hudEl.dataset.size=data.settings.controlSize;hudEl.dataset.layout=data.settings.controlLayout;hudEl.dataset.steering=normalizeSteering82(data.settings.steeringMode);}
 function loop(now) {
   requestAnimationFrame(loop);
   meter75.tick(now);
   const a=engine.active;
+  if(contextLost100){wasInactive=true;updateAt=now;return;}
   if(!a||engine.idle||document.hidden){wasInactive=true;updateAt=now;fpsBadge.hidden=true;return;}
   // Match expensive scene updates to the selected rendering cadence.
   const interval=a.paused?200:1000/(a===app.garage?Math.min(60,frameRate75(data.settings.frameLimit)):mobileFrame96(frameRate75(data.settings.frameLimit),!desktop75,governor.scale));
@@ -65,6 +69,7 @@ function loop(now) {
   if(now+.7<nextRender)return;
   nextRender+=interval; if(nextRender<now-interval)nextRender=now+interval;
   const dt=Math.max(0,Math.min(.12,(now-updateAt)/1000));updateAt=now;
+  if(pendingResize98){pendingResize98=false;sizeRenderer75();}
   const workStart=performance.now();
   if(a.world)a.world.renderScale81=governor.scale;
   if(a.stepFrame)a.stepFrame(dt);else a.update(Math.min(dt,.05));
@@ -73,10 +78,10 @@ function loop(now) {
   const frameMs=now-lastRender;
   const hadFrame=lastRender!==0;lastRender=now;
   // Keep shadows cached between updates; mirror passes never redraw the shadow atlas.
-  renderer.shadowMap.autoUpdate=false;a.renderMirrors?.(renderer,now,governor.scale);
+  renderer.shadowMap.autoUpdate=false;
   if(renderer.shadowMap.enabled&&now-shadowT>=shadowInterval93(governor.scale,desktop75)){renderer.shadowMap.needsUpdate=true;shadowT=now;}
   renderer.render(a.scene,a.camera);
-  if(a!==app.garage&&!a.paused&&hadFrame&&governor.sample(frameMs,performance.now()-workStart,meter75.budget(interval)))sizeRenderer75();
+  if(a!==app.garage&&!a.paused&&hadFrame&&governor.sample(frameMs,performance.now()-workStart,meter75.budget(interval)))pendingResize98=true;
   const updated=meter75.frame(now);
   fpsBadge.hidden=!data.settings.showFps75||a.paused;
   if(updated){const status=meter75.fps+' FPS · '+canvas.width+'×'+canvas.height;fpsBadge.textContent=status;const settings=document.getElementById('render-status75');if(settings)settings.textContent=status+' (current scene)';}
@@ -227,7 +232,7 @@ const C = {
   setControlLayout: el=>{data.settings.controlLayout=el.value;applyControls();store.save();},
   setFrameLimit: el=>{data.settings.frameLimit=String(frameRate75(el.value));governor.reset();sizeRenderer75();store.save();},
   setShowFps75: el=>{data.settings.showFps75=el.checked;store.save();},
-  setQuality: (el) => { data.settings.quality = el.value; governor.reset();store.save(); resize(); }, setCam: (el) => { data.settings.cam = el.value; app.game?.updateCamera?.(0,true); store.save(); },
+  setQuality: (el) => { data.settings.quality = el.value; governor.reset();store.save(); resize(); }, setCam: (el) => { data.settings.cam = el.value==='driver'?'driver':'chase'; app.game?.updateCamera?.(0,true); store.save(); },
   setLanguage: (el) => { data.settings.language = el.value; store.save(); app.render(); },
 };
 uiEl.addEventListener('click', (e) => {

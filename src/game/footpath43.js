@@ -14,7 +14,7 @@ export function brickFootpathTexture(){
   // Mineral scuffs and chipped edges are painted once into the reusable texture.
   if((x+y)%3===0){c.fillStyle='#d7c5a72c';c.fillRect(px+7,py+13,24,13);c.fillStyle='#4d403844';c.fillRect(px+4,py+42,5,10);}
   c.fillStyle='#ffffff24';c.fillRect(px+4,py+4,120,2);c.fillStyle='#00000025';c.fillRect(px+4,py+57,120,3);
-  for(let k=0;k<30;k++){c.fillStyle=k%2?'#00000010':'#ffffff15';c.fillRect(px+6+(k*53+y*13)%113,py+7+(k*29+x*7+240)%43,2+k%4,2);}
+  for(let k=0;k<65;k++){c.fillStyle=k%2?'#00000010':'#ffffff15';c.fillRect(px+6+(k*53+y*13)%113,py+7+(k*29+x*7+240)%43,1+k%3,1+k%2);}
  }
  const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(4,600);tex.anisotropy=4;return tex;
 }

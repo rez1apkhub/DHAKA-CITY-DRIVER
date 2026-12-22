@@ -55,9 +55,6 @@ export function buildCockpit51(tier='rickshaw'){
   const tx=new THREE.CanvasTexture(cv);tx.colorSpace=THREE.SRGBColorSpace;g.userData.resources.push(tx);
   part(g,new THREE.PlaneGeometry(.17,.085),new THREE.MeshBasicMaterial({map:tx}),.51,-.4,-.988,'meter display',1011);
  }
- // Keep independent rear-view targets but adapt housing position to the vehicle.
- for(const m of g.userData.mirrors){m.screen.position.y=car?-.14:-.075;}
- for(const o of g.children){if(o.geometry?.type==='ShapeGeometry')o.position.y=car?-.14:-.075;}
  return g;
 }
 export function animateCockpit51(g,steer,brake,gas,t,speed){

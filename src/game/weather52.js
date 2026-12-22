@@ -6,7 +6,7 @@ import {branchOpen} from '../core/junctions.js';
 import {canvasTex} from './textures.js';
 
 export function weatherVisual52(prev,weather,dt){
- const kind=weather?.name||'Clear',rain=weather?.rain?1:0,cloud=rain?.94:kind==='Cloudy'?.76:kind==='Fog'?.68:.25;
+ const kind=weather?.name||'Clear',rain=weather?.rain?1:0,cloud=rain?.94:kind==='Cloudy'?.76:kind==='Fog'?.68:.17;
  const fog=weather?.visibility??240,k=Math.min(1,Math.max(0,dt)*.55),a=Math.min(1,Math.max(0,dt)*(rain?.55:.075));
  const mix=(x,y,t)=>x+(y-x)*t;
  return {rain:mix(prev.rain,rain,k),wet:mix(prev.wet,rain,a),cloud:mix(prev.cloud,cloud,k),visibility:mix(prev.visibility,fog,k)};
@@ -18,7 +18,7 @@ export function sunVector52(t){
 function hash(n){const a=Math.sin(n*127.1+311.7)*43758.5453;return a-Math.floor(a);}
 export class Atmosphere52{
  constructor(scene,quality='medium'){
-  this.scene=scene;this.state={rain:0,wet:0,cloud:.25,visibility:240};this.clock=0;
+  this.scene=scene;this.state={rain:0,wet:0,cloud:.17,visibility:240};this.clock=0;this.mist99=new THREE.Color();this.mistDay99=new THREE.Color(0xa6afb3);this.mistNight99=new THREE.Color(0x233046);
   this.count={low:160,medium:320,high:560,ultra:760}[quality]??320;
   const geo=new THREE.BufferGeometry();this.positions=new Float32Array(this.count*6);
   geo.setAttribute('position',new THREE.BufferAttribute(this.positions,3).setUsage(THREE.DynamicDrawUsage));
@@ -38,7 +38,7 @@ export class Atmosphere52{
   world.skyU.cloud.value=s.cloud;world.skyU.clock.value=this.clock;
   world.sun.intensity=world.baseSun52*(1-s.cloud*.48);
   world.hemi.intensity=world.baseHemi52*(1-s.rain*.17);
-  const mist=new THREE.Color(0xa6afb3).lerp(new THREE.Color(0x233046),night);
+  const mist=this.mist99.copy(this.mistDay99).lerp(this.mistNight99,night);
   const fogBlend=Math.min(.65,(240-s.visibility)/240*.83);
   this.scene.fog.color.copy(world.skyU.bot.value).lerp(mist,fogBlend);
   const clarity=visibility94(s.visibility,night);this.scene.fog.near=clarity.near;this.scene.fog.far=clarity.far;

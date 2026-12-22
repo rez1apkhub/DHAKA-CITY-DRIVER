@@ -286,16 +286,16 @@ export class AudioSys {
     else this.noiseBurst(0.7 + Math.random() * 0.5, 0.007, 'bandpass', 1250, 0.55, Math.random() * 1.8 - 0.9);
   }
 
-  setHorn(on) {
+  setHorn(on,tier="rickshaw") {
     if (!on) {
       if(this.heldHorn){const h=this.heldHorn;this.heldHorn=null;const t=this.ctx.currentTime;h.gain.gain.setTargetAtTime(0,t,.025);h.oscs.forEach(o=>o.stop(t+.15));} return;
     }
     if(this.heldHorn || !this.ctx || !this.master) return;
     if(this.ctx.state==='suspended') this.ctx.resume().catch(()=>{});
     const t=this.ctx.currentTime, gain=this.ctx.createGain(), filter=this.ctx.createBiquadFilter();
-    filter.type='lowpass';filter.frequency.value=1800;gain.gain.value=0;filter.connect(gain).connect(this.master);
-    const oscs=[385,465].map(f=>{const o=this.ctx.createOscillator();o.type='sawtooth';o.frequency.value=f;o.connect(filter);o.start();return o;});
-    gain.gain.setTargetAtTime(.17,t,.035);this.heldHorn={gain,oscs};
+    const small=tier!=="car";filter.type='bandpass';filter.frequency.value=small?1750:850;filter.Q.value=small?.8:.65;gain.gain.value=0;filter.connect(gain).connect(this.master);
+    const oscs=(small?[680,940]:[385,465]).map((f,i)=>{const o=this.ctx.createOscillator();o.type=small&&i===0?'square':'sawtooth';o.frequency.value=f;o.connect(filter);o.start();return o;});
+    gain.gain.setTargetAtTime(small?.105:.17,t,.018);this.heldHorn={gain,oscs};
     oscs[0].onended=()=>{filter.disconnect();gain.disconnect();};
   }
 

@@ -498,3 +498,12 @@ See [V96-UPDATE.md](V96-UPDATE.md) for the incremental update, speed tuning, HUD
 
 ## V97
 See [V97-UPDATE.md](V97-UPDATE.md) for the V96 incremental patch: lower rickshaw speed, swept pedestrian collision, easier roundabouts, separate weather/condition HUD row, and increased fares.
+
+## V98
+See [V98-UPDATE.md](V98-UPDATE.md) for slower driving, reduced drain, two camera modes with no mirrors, horn/hand adjustments, pedestrian routing and local street activities.
+
+## V99
+See [V99-UPDATE.md](V99-UPDATE.md) for bounded pavement caching, lower-poly distant crowds, more stable street activities, clearer lighting and cumulative V97-based checkpoint.
+
+## V100
+See [V100-UPDATE.md](V100-UPDATE.md) for the cumulative V97-based release, better low-cost traffic silhouettes, stable building LOD, child proportions, pedestrian yielding and WebGL context handling.

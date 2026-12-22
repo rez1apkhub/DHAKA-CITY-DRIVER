@@ -1,3 +1,4 @@
+import {WalkCache99,walkStep99} from '../core/walk99.js';
 import {makeFountain96,updateFountain96} from './fountain96.js';
 import {crowdRange96} from '../core/performance96.js';
 import {asphaltUV94} from './visual94.js';
@@ -75,11 +76,11 @@ const CHUNK = 60, NCHUNK = 8;
 
 // Time-of-day keyframes (t: 0=midnight, .25=dawn, .5=noon, .75=dusk)
 const KEYS = [
-  { t: 0.0, top: 0x050a1c, bot: 0x16224a, sun: 0x6a7fc0, si: 0.15, hemi: 0.50 },
-  { t: 0.25, top: 0x5d7fd0, bot: 0xffb27a, sun: 0xffc48a, si: 0.9, hemi: 0.7 },
+  { t: 0.0, top: 0x050a1c, bot: 0x16224a, sun: 0x6a7fc0, si: 0.15, hemi: 0.65 },
+  { t: 0.25, top: 0x5d7fd0, bot: 0xffb27a, sun: 0xffc48a, si: 0.9, hemi: 0.88 },
   { t: 0.5, top: 0x438fe9, bot: 0xd7edff, sun: 0xfff8e8, si: 2.4, hemi: 1.25 },
-  { t: 0.75, top: 0x3b4f9a, bot: 0xff8a55, sun: 0xff9a60, si: 0.9, hemi: 0.86 },
-  { t: 1.0, top: 0x050a1c, bot: 0x16224a, sun: 0x6a7fc0, si: 0.15, hemi: 0.50 },
+  { t: 0.75, top: 0x3b4f9a, bot: 0xff8a55, sun: 0xff9a60, si: 0.9, hemi: 1.02 },
+  { t: 1.0, top: 0x050a1c, bot: 0x16224a, sun: 0x6a7fc0, si: 0.15, hemi: 0.65 },
 ];
 const mix = (a, b, t) => new THREE.Color(a).lerp(new THREE.Color(b), t);
 
@@ -272,7 +273,7 @@ export class World {
         crate.position.set(-.8+(q%2)*.45,1.12,.35+Math.floor(q/2)*.35); stall.add(crate);
       }
       const scale = new THREE.Mesh(new THREE.BoxGeometry(.22,.12,.18), new THREE.MeshStandardMaterial({ color: 0x9aa5a8, metalness: .45, roughness: .35 })); scale.position.set(.88,1.12,.2); stall.add(scale);
-      stall.position.set(side*(WALK_EDGE+2.0),0,-CHUNK/2+12); stall.rotation.y = side < 0 ? .06 : Math.PI-.06; group.add(stall);
+      stall.position.set(side*(WALK_EDGE+2.0),0,-CHUNK/2+12); stall.rotation.y = side < 0 ? .06 : Math.PI-.06; group.add(stall);stall.userData.stall98=true; props.push(stall);
       // Removed the non-collidable parked-bicycle placeholder. Real AI bikes remain.
 
     }
@@ -401,26 +402,39 @@ export class World {
     this.ground.position.set(roadCenterX(pz), -0.02, pz);
     this.sky.position.set(roadCenterX(pz), 0, pz);
   }
-  update(pz, dt, weather, playerX=0) {
+  update(pz, dt, weather, playerX=0,player=null) {
     this.follow(pz);
     for(const g of this.roundabouts)updateFountain96(g.userData.fountain96,dt,Math.abs(g.position.z-pz),this.night??0,this.mobile96);
-    this.shyamoli.update(pz);this.street46.renderScale93=this.renderScale81??1;this.street46.mobile96=this.mobile96;this.streetscape52.renderScale96=this.renderScale81??1;this.street46.update(pz,dt,this.shyamoli.layout);
+    this.shyamoli.update(pz);this.street46.renderScale93=this.renderScale81??1;this.street46.mobile96=this.mobile96;this.streetscape52.renderScale96=this.renderScale81??1;this.walkCache99??=new WalkCache99();this.street46.update(pz,dt,this.shyamoli.layout,this.walkGrid98,this.walkCache99,player);
     if(this.busSnap57!==this.stripSnap||this.busLayout57!==this.shyamoli.layout){this.busSnap57=this.stripSnap;this.busLayout57=this.shyamoli.layout;for(const b of this.busStops){const side=Math.sign(b.position.x-roadCenterX(b.position.z));b.visible=!districtOccupies(this.shyamoli.layout,b.position.z,side,3);}}
     // No implicit rain cycle even when a scene caller omits weather.
     this.atmosphere52.update(this,pz,dt,weather||{name:'Clear',rain:0,visibility:240});
     this.sideLights76.update(pz,playerX,this.streetLight76);
+    this.streetscape52.tickActors98(pz,dt);
+    this.walkCacheT98=(this.walkCacheT98??1)+dt;
+    if(!this.walkGrid98||this.walkCacheT98>.24){this.walkCacheT98=0;const grid=new Map(),add=(wx,z,hx,hz)=>{const item={wx,z,hx,hz};for(let k=Math.floor((z-hz-1)/5);k<=Math.floor((z+hz+1)/5);k++){if(!grid.has(k))grid.set(k,[]);grid.get(k).push(item);}};
+      for(const c of this.chunks)for(const prop of c.props)if(prop.visible){const x=c.group.position.x+prop.position.x,z=c.z+prop.position.z;const stall=prop.userData.stall98;add(x,z,stall?1.45:.48,stall?1.05:.55);}
+      for(const b of this.busStops)if(b.visible)add(b.position.x,b.position.z,.55,.7);
+      for(const l of this.sideLights76.sites)add(l.wx,l.z,.25,.25);
+      for(const p of this.shyamoli.layout?.places??[])if(p.side)add(p.x,p.z,p.depth/2+.15,p.length/2+.15);
+      for(const b of this.street46.bridges)if(b.visible)for(const side of [-1,1])for(let j=0;j<19;j++){const z=b.position.z+1.2+j*.46;add(roadCenterX(z)+side*12,z,1,.35);}
+      this.walkGrid98=grid;
+    }
     // Independent absolute world paths: chunk recycling never moves a nearby walker.
     for (const chunk of this.chunks) for (const ped of chunk.pedestrians || []) {
-      ped.walkZ += ped.dir * dt * ped.pace;
+      if(Math.abs(ped.walkZ-pz)>crowdRange96(this.mobile96,this.renderScale81)+8){ped.walkZ+=ped.dir*dt*ped.pace;const d=ped.walkZ-pz;if(d>260)ped.walkZ-=520*Math.ceil((d-260)/520);if(d<-260)ped.walkZ+=520*Math.ceil((-260-d)/520);ped.mesh.visible=false;continue;}
+      ped.dir99??=ped.dir;
+      const before=ped.walkZ,valid=walkStep99(ped,dt,ped.pace,()=>ped.baseX,this.walkGrid98,this.walkCache99,player);ped.dir=ped.dir99;
+      const here=valid?ped.x99:null;
       const delta=ped.walkZ-pz;
       if(delta>260)ped.walkZ-=520*Math.ceil((delta-260)/520);
       if(delta< -260)ped.walkZ+=520*Math.ceil((-260-delta)/520);
       const d=Math.abs(ped.walkZ-pz);ped.phase+=dt*5.2*ped.pace;
-      ped.mesh.visible=d<crowdRange96(this.mobile96,this.renderScale81);
+      ped.mesh.visible=here!==null&&d<crowdRange96(this.mobile96,this.renderScale81);
       if(!ped.mesh.visible)continue;
-      ped.mesh.position.set(roadCenterX(ped.walkZ)+ped.baseX,.16+Math.abs(Math.sin(ped.phase))*.025,ped.walkZ);
+      ped.mesh.position.set(roadCenterX(ped.walkZ)+here,.16+Math.abs(Math.sin(ped.phase))*.025,ped.walkZ);
       ped.mesh.rotation.y=roadYaw(ped.walkZ)+(ped.dir<0?0:Math.PI);
-      if(poseDue93(ped,dt,d,this.renderScale81)){crowdDetail61(ped.mesh,d,effectiveQuality93(this.quality,this.renderScale81??1));poseWalk(ped.mesh,ped.phase,1,0);}
+      if(poseDue93(ped,dt,d,this.renderScale81)){crowdDetail61(ped.mesh,d,effectiveQuality93(this.quality,this.renderScale81??1));poseWalk(ped.mesh,ped.phase,Math.abs(ped.walkZ-before)>1e-5?1:0,0);}
     }
     for (const chunk of this.chunks) for (const w of (chunk.waiters || [])) {
       if (w.used) continue;
@@ -454,6 +468,7 @@ export class World {
     for(const c of this.chunks){for(const ped of c.pedestrians)add(ped.mesh);if(Math.abs(c.z-p.z)<70)for(const w of c.waiters)if(!w.used)add(w.mesh);}
     for(const c of this.street46.chunks)for(const ped of c.people)add(ped.a);
     for(const b of this.street46.branchWalks55)if(b.g.visible)for(const ped of b.people)add(ped.a);
+    for(const a of this.streetscape52?.actors98?.pool??[])add(a.a);
     add(this.street46.risk);add(signalOfficer);
     return out;
   }

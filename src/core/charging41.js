@@ -9,7 +9,7 @@ export const canPickup=battery=>battery>10;
 // Turbo, detours and hills/traffic can increase the actual energy requirement.
 export function tripCharge85(meters,energyFactor=1,occupied=true){
  const d=Math.max(0,Number(meters)||0),factor=Math.max(.25,Number(energyFactor)||1);
- return Math.ceil(d*.018*factor*(occupied?1.35:1)*1.12);
+ return Math.ceil(d*.0105*factor*(occupied?1.35:1)*1.12);
 }
 export function tripFits85(battery,meters,factor=1,reserve=3){
  return Number.isFinite(battery)&&battery>=tripCharge85(meters,factor)+reserve;
