@@ -27,7 +27,7 @@ import { makePerson } from './rickshawModel.js';
 
 // ILLUSTRATIVE 3D scenery: a procedurally generated two-way Dhaka-style avenue (lanes, median, sidewalks,
 // shops, trees, street lights). It is NOT built from OpenStreetMap geometry - see README.
-export const ROAD_HALF = 9;      // road spans x in [-9, 9]; lanes 3 m wide
+export const ROAD_HALF = 10;      // road spans x in [-10, 10]; lanes 3 m wide
 export const WALK_EDGE = 13;     // sidewalk outer edge
 export const LANES_SAME = [-7.5, -4.5, -1.5];   // direction of travel: -Z
 export const LANES_ONC = [1.5, 4.5, 7.5];       // oncoming: +Z
@@ -129,7 +129,7 @@ export class World {
     const rt = roadTex(false); rt.repeat.set(1, 600 / 24);
     const bump=roadBump();bump.repeat.set(8,600/2.5);
     this.roadMat = new THREE.MeshStandardMaterial({ map: rt,bumpMap:bump,bumpScale:.025,roughness:0.9,metalness:.02 });
-    this.road = curvedStrip(18, this.roadMat, 0, 600, 0.018); scene.add(this.road);this.road.receiveShadow=true;
+    this.road = curvedStrip(20, this.roadMat, 0, 600, 0.018); scene.add(this.road);this.road.receiveShadow=true;
     this.ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 600), new THREE.MeshStandardMaterial({ color: 0x777773, roughness: 1 }));
     this.ground.rotation.x = -Math.PI / 2; this.ground.position.y = -0.02; scene.add(this.ground);
     this.sidewalk76=new Sidewalk76(scene);
@@ -153,6 +153,8 @@ export class World {
     this.atmosphere52=new Atmosphere52(scene,this.quality);this.rain=this.atmosphere52.rain;this.baseSun52=1.6;this.baseHemi52=1;
     this.streetscape52=new Streetscape52(scene,this.quality);this.paving52=new Paving52(scene);
     for (let i = 0; i < NCHUNK; i++) { const c = this.makeChunk(); this.chunks.push(c); scene.add(c.group); }
+    this.crowd83=new THREE.Group(); scene.add(this.crowd83);
+    for(const c of this.chunks)for(const ped of c.pedestrians)this.crowd83.add(ped.mesh);
     this.busStops=Array.from({length:10},()=>{const b=roadsideBoard("BUS STOP","বাস স্টপ");scene.add(b);return b;});
     this.shyamoli = new Shyamoli3D(scene,opts.quality);
     this.street46=new UrbanStreet46(scene,this.quality);this.roadDetail50=new RoadDetail50(scene);this.reset(0);
@@ -282,10 +284,10 @@ export class World {
     // Sidewalk pedestrians: two per chunk, walking parallel to traffic so the
     // sidewalks feel occupied without placing every pedestrian in the road.
     const pedestrianShirts = [0x2a6f4e, 0xb23a5a, 0x335c99, 0xd0a020, 0x6b4a8a, 0x8b5a35];
-    for (const side of [-1, 1]) for(let i=0;i<({low:6,medium:11,high:16,ultra:18}[this.quality]||7);i++) {
+    for (const side of [-1, 1]) for(let i=0;i<({low:8,medium:14,high:19,ultra:21}[this.quality]||7);i++) {
       const person = makePerson(pedestrianShirts[randInt(0, pedestrianShirts.length - 1)],true,{seed:i+19*(side+1)+randInt(0,59)});
       person.scale.set(rand(1.07,1.30),rand(1.28,1.46),rand(1.05,1.25));
-      person.position.set(side * rand(10.2, 11.9), 0.02, -(4+i*(52/({low:6,medium:11,high:16,ultra:18}[this.quality]||7))+rand(0,1.3)));
+      person.position.set(side * rand(10.7, 11.9), 0.02, -(4+i*(52/({low:8,medium:14,high:19,ultra:21}[this.quality]||7))+rand(0,1.3)));
       person.rotation.y = side < 0 ? 0 : Math.PI;
       group.add(person);
       pedestrians.push({ mesh: person, phase: rand(0, Math.PI * 2), baseX: person.position.x, baseZ: person.position.z, side, pace: rand(0.7, 1.15) });
@@ -380,6 +382,7 @@ export class World {
   }
   reset(pz) {
     this.chunks.forEach((c, i) => this.fillChunk(c, pz + CHUNK - i * CHUNK));
+    for(const c of this.chunks)for(const ped of c.pedestrians){ped.walkZ=c.z+ped.baseZ;ped.dir=ped.side<0?-1:1;ped.mesh.position.set(roadCenterX(ped.walkZ)+ped.baseX,.16,ped.walkZ);}
     this.follow(pz);
   }
   follow(pz) {
@@ -388,7 +391,7 @@ export class World {
     // Rebuild curved strips around the moving player so the road keeps its bend over long runs.
     if (this.stripSnap !== snap) {
       const rebuild = (mesh, width, y, side = 0) => { const old = mesh.geometry; mesh.geometry = curvedStrip(width, mesh.material, snap, 600, y, mesh===this.median?0:mesh.userData.s??null).geometry; old.dispose(); mesh.position.set(roadCenterX(snap) + side, 0, snap); };
-      rebuild(this.road, 18, 0.018); rebuild(this.median, 0.7, 0.22);
+      rebuild(this.road, 20, 0.018); rebuild(this.median, 0.7, 0.22);
       this.sidewalk76.update(pz);this.diagonal79.geometry.dispose();this.diagonal79.geometry=diagonalGeometry79(snap);this.diagonal79.position.set(roadCenterX(snap),0,snap);
       this.stripSnap = snap;
       if(this.wires){const points=[];for(const side of [-1,1])for(let z=Math.floor((snap-240+10)/30)*30-10;z<snap+90;z+=30){for(let j=0;j<3;j++)for(let k=0;k<7;k++){const a=z+k*30/7,b=z+(k+1)*30/7;for(const [v,t] of [[a,k/7],[b,(k+1)/7]])points.push(roadCenterX(v)+side*12.25+(j-1)*.45,7.4-.5*Math.sin(t*Math.PI),v);}}const old=this.wires.geometry;this.wires.geometry=new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(points,3));old.dispose();}
@@ -406,19 +409,19 @@ export class World {
     if (this.weatherClock > 48) { this.weatherClock = 0; this.weather = this.weather === 'clear' ? 'rain' : 'clear'; }
     this.atmosphere52.update(this,pz,dt,weather||{name:this.weather==='rain'?'Monsoon rain':'Clear',rain:this.weather==='rain',visibility:this.weather==='rain'?105:240});
     this.sideLights76.update(pz,playerX,this.streetLight76);
-    // Subtle, continuous walking cycle and short sidewalk pacing loop.
+    // Independent absolute world paths: chunk recycling never moves a nearby walker.
     for (const chunk of this.chunks) for (const ped of chunk.pedestrians || []) {
-      ped.phase += dt * 5.2 * ped.pace;
-      if(Math.abs(chunk.z+ped.mesh.position.z-pz)>180){ped.mesh.visible=false;continue;}
-      const farBudget81=(this.renderScale81??1)<.8;
-      if(Math.abs(chunk.z+ped.mesh.position.z-pz) >(this.quality==='low'||farBudget81?28:42)){ped.animT=(ped.animT||0)+dt;if(ped.animT<(farBudget81?.34:this.quality==='low'?.27:.20)&&ped.mesh.visible)continue;ped.animT=0;}
-      const motion=sidewalkMotion(ped.phase);
-      poseWalk(ped.mesh,ped.phase,motion.amount,Math.sin(ped.phase*.22));
-      crowdDetail61(ped.mesh,Math.abs(chunk.z+ped.mesh.position.z-pz),this.quality);
-      ped.mesh.position.z = ped.baseZ + motion.offset;
-      ped.mesh.position.x = ped.baseX + roadCenterX(chunk.z+ped.mesh.position.z)-roadCenterX(chunk.z) + Math.sin(ped.phase * 0.11) * 0.18;
-      ped.mesh.visible=!branchOpen(chunk.z+ped.mesh.position.z,ped.side,5);
-      ped.mesh.position.y = .16 + motion.bob; ped.mesh.rotation.y = roadYaw(chunk.z+ped.mesh.position.z)+motion.heading;
+      ped.walkZ += ped.dir * dt * ped.pace;
+      const delta=ped.walkZ-pz;
+      if(delta>260)ped.walkZ-=520*Math.ceil((delta-260)/520);
+      if(delta< -260)ped.walkZ+=520*Math.ceil((-260-delta)/520);
+      const d=Math.abs(ped.walkZ-pz);ped.phase+=dt*5.2*ped.pace;
+      ped.mesh.visible=d<248;
+      if(!ped.mesh.visible)continue;
+      ped.mesh.position.set(roadCenterX(ped.walkZ)+ped.baseX,.16+Math.abs(Math.sin(ped.phase))*.025,ped.walkZ);
+      ped.mesh.rotation.y=roadYaw(ped.walkZ)+(ped.dir<0?0:Math.PI);
+      ped.animT=(ped.animT||0)+dt;
+      if(d<40||ped.animT>.25){poseWalk(ped.mesh,ped.phase,1,0);crowdDetail61(ped.mesh,d,this.quality);ped.animT=0;}
     }
     for (const chunk of this.chunks) for (const w of (chunk.waiters || [])) {
       if (w.used) continue;

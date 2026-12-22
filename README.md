@@ -407,3 +407,17 @@ Cumulative V63+ patch containing V79–V81 and the previous V64–V78 changes. S
 
 ### V82 — selectable steering controls
 Choose Arrow buttons + separate horn or Steering wheel + center horn from Settings or the in-game Pause menu. Wheel turning is analog (±120° rim rotation); releasing the rim returns to center. Existing keyboard, pedal, Turbo and indicator controls remain available. The selected steering mode persists with the save. See [V82-STEERING.md](V82-STEERING.md).
+
+### V83 — city and HUD refinements
+Bangla-first Game Rules, instant sound button, separated instrument stack, gentler steering, wider main road, side-road-only potholes, continuous sidewalk walkers, district scenery and extra street/vehicle detail. See [V83-CITY-AND-HUD.md](V83-CITY-AND-HUD.md).
+
+
+### V84 — emergency recovery / economy soft-lock prevention
+- Existing saves retain wallet, rides, upgrades and resources. New recovery ledger and daily login reward are persisted separately.
+- Garage > Battery: partial charge at ৳0.60 per percentage point, rounded up; at 10% or less, restore to 35% through normal payment or ৳25 emergency debt.
+- Garage > Workshop: condition 20% or less can recover to 40%; if unaffordable, emergency debt ৳60.
+- Garage > Recovery: energy 20% or less can recover to 55%; if unaffordable, emergency debt ৳25. Normal garage meal is ৳25 for up to 35 energy points.
+- One outstanding emergency debt at a time. When already indebted and unable to pay for a critical service, garage assistance provides only the minimum service after a countdown (25s battery, 35s repair, 20s meal); no cash payout. Collect after the countdown. Saved countdown can resume after reload.
+- Up to 30% of future gross earnings pays the emergency debt, in addition to existing medical/traffic deductions (up to 15%, rounded). Manual payment in Wallet. New purchases and upgrades restricted until emergency debt is cleared; owned vehicles and essential services remain usable.
+- First login per Dhaka calendar day credits ৳50. Pause menu can end a ride without payment and open Recovery. Passenger pickup threshold remains strictly above 10%.
+- Includes V83 and earlier cumulative changes. Extract into the existing repository root; commit all files together. Do not reset saved data.

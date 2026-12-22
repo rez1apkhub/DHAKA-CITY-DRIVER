@@ -1,6 +1,11 @@
 // Verified local names, original game artwork. No claim of exact GPS or facade geometry.
 const p=(id,bn,en,type,color)=>({id,bn,en,type,color});
 export const DHAKA54={
+ 'asad-gate':[p('asad-gate-area','আসাদ গেট বাণিজ্যিক এলাকা','Asad Gate Commercial Area','office','#b3a590')],
+ 'gulistan':[p('baitul-mukarram','বায়তুল মোকাররম','Baitul Mukarram National Mosque','mosque','#c9c5ae'),p('gulistan-market','গুলিস্তান মার্কেট','Gulistan Market','market','#965739')],
+ 'banani':[p('banani-dcc','বনানী ডিএনসিসি মার্কেট','Banani DCC Market','market','#9d8b74')],
+ 'gulshan-1':[p('gulshan-dcc','গুলশান ১ ডিএনসিসি মার্কেট','Gulshan 1 DCC Market','market','#787f78')],
+ 'new-eskaton':[p('eskaton-commercial','ইস্কাটন বাণিজ্যিক এলাকা','Eskaton Commercial District','office','#687e8c')],
  'farmgate':[
  p('farmgate-metro','ফার্মগেট মেট্রো','Farmgate Metro · Entrance','metro','#287c65'),
  p('farmgate-footbridge','ফার্মগেট ফুটওভার ব্রিজ','Farmgate Foot Over-Bridge','bridge','#45606b'),
@@ -30,7 +35,7 @@ export const DHAKA54={
  p('bashundhara-mall','বসুন্ধরা সিটি','Bashundhara City Shopping Complex','mall','#285368')],
  'shahbag':[
  p('shahbag-metro','শাহবাগ মেট্রো','Shahbag Metro · Entrance','metro','#287c65'),
- p('dhaka-university','ঢাকা বিশ্ববিদ্যালয়','University of Dhaka','university','#795744'),
+ p('curzon-hall','কার্জন হল','Curzon Hall · University of Dhaka','curzon','#a44734'),
  p('sm-hall','সলিমুল্লাহ মুসলিম হল','Salimullah Muslim Hall','university','#906745'),
  p('bmu-hospital','বাংলাদেশ মেডিক্যাল বিশ্ববিদ্যালয়','Bangladesh Medical University','hospital','#698d87')],
  'mirpur-10':[

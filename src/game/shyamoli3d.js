@@ -56,6 +56,31 @@ export class Shyamoli3D {
    B(s*.4,2.75,0,d-.8,5,l,0xa99c80);
    for(let z=-l/2+1.4;z<l/2-1;z+=2.8){B(f+s*.25,1.45,z,.55,2.35,2.65,0x293b3c);B(f+s*.05,.69,z,.76,1.08,2.31,0x8a694b);B(f+s*.35,2.75,z,1.25,.18,2.65,p.color);for(let j=0;j<6;j++)B(f+s*.03,1.29,z-1+j*.4,.55,.15,.32,[0x9ba64a,0xc09e55,0xb55e39][j%3]);}
    B(f+s*.12,3.85,0,.28,1.1,l-.3,p.color);sign(3.85);
+  }else if(type==='curzon'){
+   // Original simplified red-brick landmark: arched bays, white stone bands, central tower.
+   const red=0xa84d39,cream=0xe1c8aa;
+   B(0,3.25,0,d-.6,6.1,l-.3,red);
+   B(s*.2,6.6,0,d*.62,5.7,l*.26,red);
+   for(const z of [-l*.41,-l*.29,-l*.17,0,l*.17,l*.29,l*.41]){
+    for(const y of [1.78,4.65]){
+     B(f+s*.03,y,z,.24,2.28,1.42,cream);B(f-s*.11,y-.13,z,.12,1.96,1.16,0x513c3b);
+     const arch=new THREE.Mesh(this.extraGeo(new THREE.CylinderGeometry(.60,.60,.15,3)),this.mat(0x513c3b));arch.rotation.z=Math.PI/2;arch.position.set(f-s*.17,y+1.00,z);g.add(arch);
+    }
+    B(f-s*.16,3.05,z,.58,.13,1.6,cream);
+   }
+   for(const y of [3.2,6.1,8.8])B(f+s*.1,y,0,.45,.21,y>8?l*.30:l,cream);
+   for(const z of [-l*.41,-l*.17,l*.17,l*.41]){
+    const h=Math.abs(z)<l*.2?8.8:6.4;B(s*.13,h+.58,z,1.1,1.16,1.1,red);
+    const dome=new THREE.Mesh(this.extraGeo(new THREE.SphereGeometry(.66,14,8,0,Math.PI*2,0,Math.PI/2)),this.mat(cream));dome.position.set(s*.13,h+1.16,z);g.add(dome);
+   }
+   sign(.62,l*.38);
+  }else if(type==='mosque'){
+   const white=0xe4dfcf;
+   B(0,5.40,0,d*.72,10.3,l*.66,white);
+   for(const y of [1.8,4.2,6.7,9.4]){B(0,y,0,d*.75,.20,l*.70,0xada89b);}
+   for(const z of [-l*.37,l*.37]){B(0,3,z,d*.87,5.5,l*.17,0xc4c0b3);B(f+s*.52,2.7,z,.14,3.4,1.2,0x555e54);}
+   for(const z of [-3,0,3]){B(f+s*1.9,2.4,z,.14,3.6,1.7,0x4a504a);B(f+s*1.66,4.4,z,.35,.3,2,0x9d998c);}
+   B(0,10.7,0,d*.76,.34,l*.70,white);sign(.65,l*.73);
   }else if(type==='heritage'){
    B(0,2.35,0,d-.7,4.3,l-.5,0xc58c8f);B(s*.4,5.47,0,d*.68,2.0,l*.74,0xd7a7a4);
    for(let z=-l*.41;z<l*.43;z+=2.1){B(f+s*.25,2.23,z,.5,3.67,.33,0xe8c9bb);B(f+s*.40,2.23,z+.93,.28,2.9,1.14,0x694a55);B(f+s*.75,4.2,z,.65,.24,1.8,0xe8c9bb);}
@@ -304,7 +329,7 @@ export class Shyamoli3D {
  buildItem57(item){
   if(item.g)return;
   const p=item.p,g=new THREE.Group();g.name=p.en;g.position.set(p.x,0,p.z);this.root.add(g);
-  if(p.type==='bridge')this.bridge(g,p);else if(p.type==='park')this.park(g,p);else if(['stadium','market','heritage','museum','terminal','metro'].includes(p.type))this.landmark56(g,p);else this.facade(g,p);
+  if(p.type==='bridge')this.bridge(g,p);else if(p.type==='park')this.park(g,p);else if(['stadium','market','heritage','museum','terminal','metro','curzon','mosque'].includes(p.type))this.landmark56(g,p);else this.facade(g,p);
   this.compact(g);item.g=g;
  }
  setLayout(layout){

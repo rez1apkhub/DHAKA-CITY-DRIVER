@@ -285,3 +285,20 @@ input[type=checkbox]{width:24px;height:24px}
 .wheel-horn82{position:absolute;top:31%;left:31%;width:38%;height:38%;border-radius:50%;border:2px solid #d0d5d7;background:radial-gradient(circle at 34% 22%,#6c737a,#283138 52%,#101519);box-shadow:0 3px 5px #000b,inset 0 2px 4px #fff4;color:#fff;font-size:clamp(9px,2.5vw,13px);font-weight:900;touch-action:none;z-index:1}
 .wheel-horn82.on{background:radial-gradient(circle at 35% 25%,#ffb175,#b32c17 70%);border-color:#ffcfa2;transform:scale(.95)}
 @media(orientation:landscape) and (max-height:520px){.wheel-control82{width:clamp(100px,24vh,132px)}#hud[data-size="compact"] .wheel-control82{width:100px}#hud[data-size="large"] .wheel-control82{width:clamp(115px,28vh,145px)}}
+
+/* V83: instrument stack flows naturally; energy cannot overlay speed or charge. */
+#hud .hud-column83{order:-1;flex:none;display:flex;flex-direction:column;gap:4px;width:clamp(78px,12vw,112px);pointer-events:none}
+#hud .hud-column83 .instruments48{width:100%;order:0}
+#hud .hud-column83 .drive-stats59,#hud.external48 .hud-column83 .drive-stats59,#hud:not(.external48) .hud-column83 .drive-stats59{position:static;max-width:none;flex-direction:column;flex-wrap:nowrap;align-items:flex-start;gap:3px}
+#hud .hud-column83 .driver-energy58{box-sizing:border-box;width:100%;white-space:normal}
+#hud .hud-actions83{order:1;display:grid;grid-template-columns:repeat(2,auto);gap:4px;pointer-events:auto}
+#hud .road-nav{right:9px;top:calc(96px + env(safe-area-inset-top));width:clamp(105px,17vw,150px);height:clamp(105px,17vw,150px);opacity:.89;border:1px solid #7d9890}
+#h-sound[aria-pressed="true"]{color:#ffb7ae;border-color:#e48e82}
+@media(max-height:480px){#hud .hud-column83 .drive-stats59,#hud.external48 .hud-column83 .drive-stats59,#hud:not(.external48) .hud-column83 .drive-stats59{flex-direction:row;flex-wrap:wrap;gap:2px}#hud .hud-column83 .drive-stats59 .chip:not(.driver-energy58){font-size:9px;padding:2px 3px}#hud .hud-column83 .driver-energy58 b{font-size:17px}#hud .road-nav{top:calc(88px + env(safe-area-inset-top));width:84px;height:84px}#hud .hud-actions83{grid-template-columns:repeat(4,auto)}}
+@media(max-width:420px){#hud .hud-column83{width:80px}#hud .hud-actions83{grid-template-columns:repeat(2,auto)}}
+
+/* V84: recovery buttons stay visible and readable on the garage's compact tab row. */
+.recovery-card84{border:1px solid #dca84c;background:linear-gradient(135deg,#233044,#13233c);display:grid;gap:8px;padding:12px;margin-top:8px}
+.recovery-card84>small{color:#e2d6bd;line-height:1.45}
+.gpanel .tabs{overflow-x:auto;flex-shrink:0;padding:0 6px;gap:4px}
+.gpanel .tabs button{min-width:60px;font-size:clamp(11px,1.4vw,14px)}

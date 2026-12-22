@@ -7,7 +7,7 @@ import {reputationAfter} from './core/ridePhysics.js';
 import { repairCost } from './core/advanced.js';
 import * as THREE from 'three';
 import './style.css';
-import { store } from './core/state.js';
+import { store,recoveryDebt84 } from './core/state.js';
 import { audio } from './core/audio.js';
 import { bindKeyboard, releaseAll, normalizeSteering82 } from './core/controls.js';
 import { screens } from './ui/screens.js';
@@ -104,7 +104,7 @@ const app = {
   launch(cfg) {
     if (data.battery <= 10 && cfg.kind!=='free' || data.battery <= 0) { this.toast('Battery too low — recharge in the Garage', 'bad'); return this.go('garage', { tab: 'charge' }); }
     this.clearGame(); releaseAll(); this.lastCfg = cfg; this.mode = 'drive'; uiEl.innerHTML = ''; uiEl.classList.add('hidden'); engine.idle = false;
-    const cb = { onRepair80:(gain,start)=>store.repair80(gain,start), onDriverEnergy:v=>{data.driverEnergy=v;store.save();}, onRestPurchase:(id,kind,energy)=>store.buyRest58(id,kind,energy), onTheft: loss=>store.spend(loss,'Roadside incident'), onCharge: (cost,start)=>store.beginCharge63(cost,start), onChargeSettled: battery=>store.finishCharge63(battery), onEnergy: (battery)=>{data.battery=battery;store.save();}, onCollisionFine: (fine)=>store.collisionFine(fine), onPedestrianHit: (speed) => store.accident(speed), onUnsafeDriving: () => store.unsafe(), onRedLight: () => store.redLight(), onDamage: (condition) => {data.condition=condition;store.save();}, toast: (m, k) => this.toast(m, k), onPause: () => this.pause(), onFinish: (r) => this.finishRide(r), onFail: (reason, part) => this.failRide(reason, part), onFarePaid: (amount, destination,sat,collisions,violations,placeId,km,payment) => { if (amount > 0) { store.earn(amount, `Roadside passenger: ${destination} (fare ৳${payment?.fare??amount}, tip ৳${payment?.tip??0})`); data.stats.rides++; data.stats.km+=km; if(placeId&&!data.stats.places.includes(placeId))data.stats.places.push(placeId); if(!collisions&&!violations&&sat>=90)data.stats.perfect++; store.safeRide(collisions,violations,sat); store.checkAchievements(); data.stats.reputation=reputationAfter(data.stats.reputation,sat,collisions); store.save(); audio.coin(); this.toast(`যাত্রা সম্পন্ন! +৳${amount}`, 'good'); } } };
+    const cb = { onSound83:()=>store.save(), onRepair80:(gain,start)=>store.repair80(gain,start), onDriverEnergy:v=>{data.driverEnergy=v;store.save();}, onRestPurchase:(id,kind,energy)=>store.buyRest58(id,kind,energy), onTheft: loss=>store.spend(loss,'Roadside incident'), onCharge: (cost,start)=>store.beginCharge63(cost,start), onChargeSettled: battery=>store.finishCharge63(battery), onEnergy: (battery)=>{data.battery=battery;store.save();}, onCollisionFine: (fine)=>store.collisionFine(fine), onPedestrianHit: (speed) => store.accident(speed), onUnsafeDriving: () => store.unsafe(), onRedLight: () => store.redLight(), onDamage: (condition) => {data.condition=condition;store.save();}, toast: (m, k) => this.toast(m, k), onPause: () => this.pause(), onFinish: (r) => this.finishRide(r), onFail: (reason, part) => this.failRide(reason, part), onFarePaid: (amount, destination,sat,collisions,violations,placeId,km,payment) => { if (amount > 0) { store.earn(amount, `Roadside passenger: ${destination} (fare ৳${payment?.fare??amount}, tip ৳${payment?.tip??0})`); data.stats.rides++; data.stats.km+=km; if(placeId&&!data.stats.places.includes(placeId))data.stats.places.push(placeId); if(!collisions&&!violations&&sat>=90)data.stats.perfect++; store.safeRide(collisions,violations,sat); store.checkAchievements(); data.stats.reputation=reputationAfter(data.stats.reputation,sat,collisions); store.save(); audio.coin(); this.toast(`যাত্রা সম্পন্ন! +৳${amount}`, 'good'); } } };
     try {
       const nextGame = new DriveGame(data, cfg, cb, hudEl);
       this.screen = "game"; this.game = nextGame; engine.active = nextGame; resize();
@@ -186,7 +186,7 @@ const A = {
   rejectRide: () => { app.toast('Ride rejected.'); app.go('modes'); },
   repayMedical: () => {const paid=store.repayMedical();app.toast(`Medical debt paid: ৳${paid}`);app.render();},
   buyUp: (el) => {
-    if(data.medical.debt>0){app.toast("Repay medical debt before performance upgrades", "bad");return;}
+    if(data.medical.debt>0||recoveryDebt84(data)>0){app.toast("Repay outstanding debt before performance upgrades", "bad");return;}
     const k = el.dataset.v, l = data.upgrades[k]; if (l >= UPGRADES[k].max) return;
     if (store.spend(upgradeCost(k, l), 'Upgrade: ' + UPGRADES[k].name)) { data.upgrades[k]++; store.save(); app.garage.refresh(data); audio.coin(); store.checkAchievements().forEach((a) => app.toast('🎖 ' + a, 'good')); } else app.toast('Not enough money', 'bad');
     app.render();
@@ -194,7 +194,15 @@ const A = {
   buyVehicle: (el)=>{const old=data.wallet;if(buyVehicle(data,el.dataset.v)){if(data.wallet<old)store.logTx(data.wallet-old,"Bought "+vehicleTier(el.dataset.v).name);store.save();app.garage.refresh(data);audio.coin();}else app.toast("More cash or XP required","bad");app.render();},
   buyCustom: (el) => { if (store.buyCustom(el.dataset.cat, el.dataset.v)) { audio.click(); app.garage.refresh(data); } else app.toast('Not enough money', 'bad'); app.render(); },
   repair: () => { const cost = repairCost(data.condition); if (cost > 0 && store.spend(cost, 'Workshop repair')) { data.condition = 100; store.save(); audio.coin(); } app.render(); },
-  recharge: () => { const cost = Math.ceil((100 - Math.round(data.battery)) * 0.6); if (store.spend(cost, 'Battery recharge')) { data.battery = 100; store.save(); audio.coin(); } app.render(); },
+  recharge: () => { const cost=Math.ceil((100-data.battery)*.6-1e-8);if(cost>0&&data.wallet>=cost&&store.rechargeGarage84())audio.coin();app.render(); },
+  partialCharge84:()=>{if(store.rechargeGarage84(25))audio.coin();app.render();},
+  emergency84:el=>{if(app.game)return;const q=store.emergency84(el.dataset.v);app.toast(q?q.label+' complete · '+q.target+'%':'Recovery unavailable',q?'good':'bad');app.render();},
+  recoveryWork84:el=>{if(app.game)return;if(store.startRecoveryWork84(el.dataset.v))app.go('garage',{tab:'recovery'});else app.toast('Assistance unavailable','bad');},
+  finishRecovery84:()=>{if(app.game)return;const q=store.finishRecoveryWork84();app.toast(q?q.label+' complete · '+q.target+'%':'Assistance not ready or no longer needed',q?'good':'bad');app.render();},
+  cancelRecovery84:()=>{store.cancelRecoveryWork84();app.render();},
+  repayRecovery84:()=>{const paid=store.repayRecovery84();app.toast('Emergency debt paid: ৳'+paid);app.render();},
+  garageMeal84:()=>{if(!app.game&&store.garageMeal84())app.toast('Driver energy restored','good');app.render();},
+  quitRecovery84:()=>{if(app.game)app.quit();app.go('garage',{tab:'recovery'});},
   resume: () => app.resume(),
   quit: () => app.quit(),
   again: () => { const c = app.lastCfg; if (c.kind === 'challenge') app.go('missions', { tab: 'challenges' }); else if (c.id) app.go('missions', { tab: 'career' }); else app.go('setup', { mode: 'ride' }); },
@@ -242,6 +250,9 @@ addEventListener('pagehide',()=>{releaseAll();if(app.game){data.battery=app.game
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();releaseAll();if(app.game && app.screen==='game')app.pause();app.toast('Graphics context lost. Reload if the display does not recover.','bad');});
 canvas.addEventListener('webglcontextrestored',()=>resize());
 app.go('menu'); resize(); requestAnimationFrame(loop);
+if(store.dailyLogin84()){app.render();app.toast('Daily login reward +৳50','good');}
+// Update only the visible timer; no scene or menu rebuild every second.
+setInterval(()=>{const s=data.recovery84.shift,t=document.getElementById('recovery-count84'),b=document.getElementById('recovery-claim84');if(s&&t&&b){const n=Math.max(0,Math.ceil((s.readyAt-Date.now())/1000));t.textContent=n?n+'s remaining':'Ready to collect';b.disabled=n>0;}},500);
 $('boot').remove();
 if (import.meta.env.PROD && location.hostname!=='appassets.androidplatform.net' && 'serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register(import.meta.env.BASE_URL + 'sw.js').catch(() => {}));
 window.__dhaka = app; // handy for debugging in the browser console

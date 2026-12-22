@@ -7,7 +7,7 @@ export function dailySafety(m,unsafe=false,day=dhakaDay()){
 }
 export function manualRepayment(d){const paid=Math.min(Math.max(0,d.wallet),Math.max(0,d.medical.debt));d.wallet-=paid;d.medical.debt-=paid;return paid;}
 export function signalViolation(before,after,clock){
- if(before.x>=-1||before.x<-8.05||after.x>=-1||after.x<-8.05||after.z>=before.z||after.speed<.5)return null;
+ if(before.x>=-1||before.x<-9.05||after.x>=-1||after.x<-9.05||after.z>=before.z||after.speed<.5)return null;
  const j=nextJunction(before.z-9,-1),line=j+9;
  return before.z>line&&after.z<=line&&coordinatedPhase(clock,j)==='red'?j:null;
 }

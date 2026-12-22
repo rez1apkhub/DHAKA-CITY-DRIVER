@@ -22,6 +22,10 @@ export const STREET_TYPES52=[
  {kind:'tea',bn:'মামার চায়ের দোকান',en:'TEA · BISCUITS',wall:0xb99464,trim:0x267d60,style:'cream',height:3.9},
  {kind:'hotel',bn:'ভাতের হোটেল',en:'RICE · DAL · CURRY',wall:0xb46b50,trim:0xb44829,style:'redbrick',height:6.7},
  {kind:'paan',bn:'পান সিগারেটের দোকান',en:'PAAN · WATER',wall:0xa6ac83,trim:0x594a32,style:'sage',height:3.9},
+ {kind:'university',bn:'নগর কলেজ',en:'COLLEGE & CAMPUS',wall:0xb07d65,trim:0x653d38,style:'brick',height:18},
+ {kind:'hospital',bn:'সিটি মেডিকেল সেন্টার',en:'MEDICAL CENTRE',wall:0xd9dfda,trim:0x1b7a8e,style:'glass',height:21},
+ {kind:'office',bn:'নগর বাণিজ্যিক ভবন',en:'OFFICE COMPLEX',wall:0x9cabb6,trim:0x24495d,style:'glass',height:18},
+ {kind:'mall',bn:'সিটি শপিং কমপ্লেক্স',en:'SHOPPING COMPLEX',wall:0xc6beb4,trim:0x7b5348,style:'render',height:15},
  {kind:'workshop',bn:'রিকশা সার্ভিস ও মেরামত',en:'VEHICLE REPAIR',wall:0x9ba7a1,trim:0x246a79,style:'render',height:6.7}
 ];
 export function lotVisible52(z,s,layout,parliamentZ){
@@ -154,7 +158,7 @@ export class Streetscape52 {
   for(const lot of this.lots){
    const localBegin=Math.floor(z/30)-8;
    const n=lot.local?localBegin+((lot.i-localBegin%12+12)%12):begin+((lot.i-begin%30+30)%30),p=lot.local?n*30+15:n*15+7.5,s=lot.s;
-   const count=STREET_TYPES52.length-1,workshop=lot.local?((n%12+12)%12===10):(s<0&&(n%24+24)%24===20),variant=workshop?11:lot.local?[8,9,10,2,6,0,7,3][(n%8+8)%8]:(((n+(s>0?2:0))%5+5)%5===0)?8:(((n+(s>0?2:0))%5+5)%5===2)?9:(((n+(s>0?2:0))%5+5)%5===4)?10:((n*5+(s>0?3:0))%count+count)%count;
+   const count=STREET_TYPES52.length-1,workshop=lot.local?((n%12+12)%12===10):(s<0&&(n%24+24)%24===20),variant=workshop?STREET_TYPES52.length-1:lot.local?[8,9,10,2,6,0,7,3,12,14][(n%10+10)%10]:(((n+(s>0?2:0))%5+5)%5===0)?8:(((n+(s>0?2:0))%5+5)%5===2)?9:(((n+(s>0?2:0))%5+5)%5===4)?10:(((n+(s>0?2:0))%5+5)%5===1)?2:((n*7+(s>0?3:0))%count+count)%count;
    lot.slot.visible=Math.abs(p-z)<(lot.local?190:265)&&(lot.local?Math.abs(p-shortcutZ(p))>12&&Math.abs(p-(Math.round((p+120)/360)*360-120))>14:lotVisible52(p,s,layout,parliamentZ));
    if(!lot.slot.visible)continue;
    const near=Math.abs(p-z)<({low:42,medium:68,high:100,ultra:135}[this.quality]??85)+(lot.near?8:-8);

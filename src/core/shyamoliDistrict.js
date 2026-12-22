@@ -3,8 +3,8 @@ import { branchOpen } from './junctions.js';
 import { roundZ } from './roundabout.js';
 import { center } from './roadplay.js';
 const slope=23/62+9/32;
-const civic=new Set(['park','university','hospital','cinema','mall','tower','office','stadium','museum','heritage','terminal','metro','market']);
-const special={stadium:{length:21,depth:15,height:8},heritage:{length:18,depth:12,height:8},museum:{length:14,depth:11,height:9},terminal:{length:16,depth:10,height:6},metro:{length:12,depth:8,height:7},market:{length:14,depth:8,height:5}};
+const civic=new Set(['park','university','hospital','cinema','mall','tower','office','stadium','museum','heritage','curzon','mosque','terminal','metro','market']);
+const special={curzon:{length:22,depth:12,height:10},mosque:{length:18,depth:15,height:12},stadium:{length:21,depth:15,height:8},heritage:{length:18,depth:12,height:8},museum:{length:14,depth:11,height:9},terminal:{length:16,depth:10,height:6},metro:{length:12,depth:8,height:7},market:{length:14,depth:8,height:5}};
 const size = p => special[p.type]??( p.type==='park'?{length:24,depth:18,height:0}:p.type==='tower'?{length:14,depth:11,height:24}:p.type==='mall'?{length:15,depth:12,height:13}:p.type==='cinema'?{length:13,depth:10,height:7}:p.type==='university'||p.type==='hospital'?{length:14,depth:10,height:18}:p.type==='office'?{length:12,depth:9,height:15}:p.type==='atm'?{length:5,depth:2.8,height:3.4}:{length:8,depth:3.1,height:4.6});
 export const districtSelection=(a,b,z,meters,nearby=[],direction=-1)=>{
  if(a?.id==='shyamoli')return {anchor:z,direction};

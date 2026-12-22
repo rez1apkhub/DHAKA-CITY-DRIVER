@@ -3,7 +3,7 @@ import {repairQuote80} from './workshop80.js';
 import {chargeRefund} from './release53.js';
 import {stamina58,restQuote58} from './streetLife.js';
 import {careerXP} from './career41.js';
-import {dailySafety,manualRepayment,chargeSignal} from './safetyCareer.js';
+import {dailySafety,manualRepayment,chargeSignal,dhakaDay} from './safetyCareer.js';
 import {medicalCharge,debtPayment,safeTrip} from './medical.js';
 // Persistent player state (localStorage) with safe fallbacks when storage is unavailable.
 import { todayKey } from './util.js';
@@ -11,13 +11,34 @@ import { ACHIEVEMENTS } from '../data/missions.js';
 import { CUSTOMS } from '../data/vehicleData.js';
 
 const KEY = 'dhaka-traffic-save-v1';
+const RECOVERY84=Object.freeze({
+ battery:{field:'battery',critical:10,target:35,credit:25,label:'Emergency charging',bn:'জরুরি চার্জ',seconds:25},
+ repair:{field:'condition',critical:20,target:40,credit:60,label:'Emergency repair',bn:'জরুরি মেরামত',seconds:35},
+ food:{field:'driverEnergy',critical:20,target:55,credit:25,label:'Emergency meal',bn:'জরুরি খাবার',seconds:20}
+});
+export const recoveryDebt84=d=>Math.max(0,Math.min(60,Math.round(Number(d?.recovery84?.debt)||0)));
+export function garageCharge84(d,maxGain=100){
+ const start=stamina58(d.battery),wallet=Math.max(0,Math.floor(Number(d.wallet)||0));
+ const gain=Math.min(100-start,Math.max(0,maxGain),wallet/0.6);
+ const cost=Math.ceil(gain*.6-1e-8);return gain>1e-6&&cost>0?{gain,target:Math.min(100,start+gain),cost}:null;
+}
+export function recoveryQuote84(d,kind){
+ if(!Object.hasOwn(RECOVERY84,kind))return null;
+ const cfg=RECOVERY84[kind],start=stamina58(d[cfg.field]);
+ if(start>cfg.critical)return null;
+ const cost=kind==='battery'?Math.ceil((cfg.target-start)*.6-1e-8):kind==='repair'?Math.ceil((cfg.target-start)*3-1e-8):25;
+ const mode=d.wallet>=cost?'cash':recoveryDebt84(d)>0?'work':'credit';
+ return {...cfg,kind,start,cost:mode==='cash'?cost:mode==='credit'?cfg.credit:0,mode};
+}
+export const recoveryNeeded84=d=>Object.keys(RECOVERY84).some(k=>!!recoveryQuote84(d,k));
+
 
 const defaults = () => ({
   career: {xp:0,owned:["rickshaw"],active:"rickshaw"},
   name: 'Driver',
   wallet: 500,
   medical: { debt:0,total:0,count:0,streak:0,history:[], day:"",dayTrips:0,dayUnsafe:false,dayAward:false,trafficDebt:0,redLights:0 },
-  battery: 100, condition: 100, driverEnergy:100, chargeCredit63:null,
+  battery: 100, condition: 100, driverEnergy:100, chargeCredit63:null, recovery84:{debt:0,lastLogin:"",shift:null},
   stats: { reputation: 75, rides: 0, earned: 0, collisions: 0, perfect: 0, km: 0, places: [] },
   upgrades: { motor: 0, battery: 0, speed: 0, brake: 0, suspension: 0, steering: 0, lighting: 0 },
   custom: { body: 'lime', seat: 'black', roof: 'green', acc: [] },
@@ -63,6 +84,8 @@ export class Store {
     this.data.settings.steeringMode=normalizeSteering82(this.data.settings.steeringMode);
     if(this.data.settings.cam==="side")this.data.settings.cam="driver";
     this.data.driverEnergy=stamina58(this.data.driverEnergy);this.listeners = [];
+    const r=this.data.recovery84;
+    this.data.recovery84={debt:recoveryDebt84(this.data),lastLogin:typeof r?.lastLogin==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(r.lastLogin)?r.lastLogin:'',shift:r?.shift&&Object.hasOwn(RECOVERY84,r.shift.kind)&&Number.isFinite(r.shift.readyAt)?{kind:r.shift.kind,readyAt:r.shift.readyAt}:null};
     // A reload after prepayment settles unused charging credit once, against last saved charge.
     if(this.data.chargeCredit63)this.finishCharge63(this.data.battery);
   }
@@ -78,7 +101,56 @@ export class Store {
     this.data.wallet += n; this.data.stats.earned += n;
     const k = todayKey(); this.data.daily[k] = (this.data.daily[k] || 0) + n;
     const keys = Object.keys(this.data.daily).sort(); while (keys.length > 14) delete this.data.daily[keys.shift()];
-    this.logTx(n, reason); const paid=debtPayment(this.data.medical.debt,n); if(paid){this.data.wallet-=paid;this.data.medical.debt-=paid;this.logTx(-paid,"Medical debt repayment");} const trafficPaid=Math.min(this.data.medical.trafficDebt,Math.max(0,Math.ceil(n*.15)-paid)); if(trafficPaid){this.data.wallet-=trafficPaid;this.data.medical.trafficDebt-=trafficPaid;this.logTx(-trafficPaid,"Traffic fine repayment");} this.save();
+    this.logTx(n, reason); const paid=debtPayment(this.data.medical.debt,n); if(paid){this.data.wallet-=paid;this.data.medical.debt-=paid;this.logTx(-paid,"Medical debt repayment");} const trafficPaid=Math.min(this.data.medical.trafficDebt,Math.max(0,Math.ceil(n*.15)-paid)); if(trafficPaid){this.data.wallet-=trafficPaid;this.data.medical.trafficDebt-=trafficPaid;this.logTx(-trafficPaid,"Traffic fine repayment");}
+    // Additional recovery repayment capped at 30% of gross income, after existing deductions.
+    const recovery=Math.min(recoveryDebt84(this.data),Math.floor(n*.30),Math.max(0,n-paid-trafficPaid),this.data.wallet);
+    if(recovery>0){this.data.wallet-=recovery;this.data.recovery84.debt-=recovery;this.logTx(-recovery,"Emergency service debt repayment");}
+    this.save();
+  }
+  dailyLogin84(day=dhakaDay()){
+    const r=this.data.recovery84;
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(day)||r.lastLogin>=day)return false;
+    r.lastLogin=day;this.data.wallet+=50;this.logTx(50,'Daily login reward');this.save();return true;
+  }
+  rechargeGarage84(maxGain=100){
+    if(this.data.chargeCredit63||!Number.isFinite(maxGain)||maxGain<=0)return false;
+    const q=garageCharge84(this.data,maxGain);if(!q)return false;
+    this.data.wallet-=q.cost;this.data.battery=q.target;this.logTx(-q.cost,'Garage battery charge');this.save();return q;
+  }
+  emergency84(kind){
+    const q=recoveryQuote84(this.data,kind);
+    if(!q||q.mode==='work'||this.data.recovery84.shift||this.data.chargeCredit63)return false;
+    if(q.mode==='cash'){this.data.wallet-=q.cost;this.logTx(-q.cost,q.label);}
+    else{this.data.recovery84.debt+=q.cost;this.logTx(0,q.label+' on credit · debt ৳'+q.cost);}
+    this.data[q.field]=q.target;this.save();return q;
+  }
+  startRecoveryWork84(kind,now=Date.now()){
+    const q=recoveryQuote84(this.data,kind),r=this.data.recovery84;
+    if(!q||q.mode!=='work'||r.shift||!Number.isFinite(now)||this.data.chargeCredit63)return false;
+    r.shift={kind,readyAt:now+q.seconds*1000};this.save();return r.shift;
+  }
+  finishRecoveryWork84(now=Date.now()){
+    const r=this.data.recovery84,shift=r.shift;
+    if(!shift||!Number.isFinite(now)||now<shift.readyAt||this.data.chargeCredit63)return false;
+    const q=recoveryQuote84(this.data,shift.kind);
+    r.shift=null;
+    if(!q){this.save();return false;}
+    // In-kind service only: never deposit cash, forgive debt, or improve above the emergency target.
+    this.data[q.field]=q.target;this.logTx(0,q.label+' earned through garage assistance');this.save();return q;
+  }
+  cancelRecoveryWork84(){
+    if(!this.data.recovery84.shift)return false;
+    this.data.recovery84.shift=null;this.save();return true;
+  }
+  repayRecovery84(){
+    const amount=Math.min(recoveryDebt84(this.data),Math.max(0,Math.floor(this.data.wallet)));
+    if(!amount)return 0;
+    this.data.wallet-=amount;this.data.recovery84.debt-=amount;this.logTx(-amount,'Manual emergency debt repayment');this.save();return amount;
+  }
+  garageMeal84(){
+    if(this.data.wallet<25||this.data.driverEnergy>=100)return false;
+    const gain=Math.min(35,100-this.data.driverEnergy);
+    this.data.wallet-=25;this.data.driverEnergy+=gain;this.logTx(-25,'Garage meal and rest');this.save();return gain;
   }
   accident(speed) { const a=medicalCharge(this.data,speed); dailySafety(this.data.medical,true); this.logTx(-a.paid,`Pedestrian medical compensation (${a.name})`); this.save(); return a; }
   safeRide(collisions,violations=0,sat=100) { this.data.career.xp+=careerXP(sat,collisions,violations); const unsafe=collisions+violations; const bonus=safeTrip(this.data.medical,unsafe); const daily=dailySafety(this.data.medical,!!unsafe); if(bonus)this.earn(bonus,"Safe driving bonus"); if(daily)this.earn(daily,"Safe driver of the day"); this.save(); return bonus+daily; }
@@ -117,6 +189,7 @@ export class Store {
     if (!item) return false;
     const key = cat + ':' + id;
     if (!this.owns(key)) {
+      if (recoveryDebt84(this.data)>0) return false;
       if (!this.spend(item.price, 'Bought ' + item.name)) return false;
       this.data.owned.push(key);
     }

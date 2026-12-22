@@ -149,6 +149,14 @@ export function makeVehicle(kind) {
   }
   if(!['bike','rickshaw','erickshaw'].includes(kind))vehicleDetail45(g,kind,K);
   vehicleFinish51(g,kind);
+  if(['bus','truck','ambulance','police'].includes(kind)){
+    const my=kind==='bus'?2.35:1.68,mz=-K.l/2+.48;
+    for(const side of [-1,1]){
+      put(g,new THREE.Mesh(bx(.23,.045,.075),mat(0x24282c)),side*(K.w/2+.08),my,mz);
+      put(g,new THREE.Mesh(bx(.12,.28,.18),mat(0x263138)),side*(K.w/2+.19),my,mz);
+      put(g,new THREE.Mesh(bx(.09,.22,.025),reflectiveGlass()),side*(K.w/2+.19),my,mz+.10);
+    }
+  }
   g.userData.components51=g.children.map(o=>o.name).filter(Boolean);
   g.add(contactShadow(K.w,K.l));
   g.userData = { ...g.userData, w: K.w, l: K.l };
@@ -177,7 +185,7 @@ export class Traffic {
   }
   get target() { return Math.round(this.diff.vehicles * this.qm * 2.20); }
   /** Fill the road with traffic ahead before the trip starts. */
-  prime(pz) { for (let i = 0; i < this.target * 2.1; i++) if (this.list.length < this.target) this.spawnVehicle(pz, false, true); for (let i = 0; i < 4; i++) this.spawnObstacle(pz, -4.5); }
+  prime(pz) { for (let i = 0; i < this.target * 2.1; i++) if (this.list.length < this.target) this.spawnVehicle(pz, false, true); for (let i = 0; i < 2; i++) this.spawnObstacle(pz, -4.5); }
   releaseMesh50(mesh){if(mesh.userData.far50)updateTrafficLOD50(mesh,mesh.userData.kind61,0,this.quality);disposeVehicleDetail45(mesh);mesh.traverse(o=>{if(o.isInstancedMesh)o.dispose();});}
   clear() { for (const e of this.list) {this.releaseMesh50(e.mesh);this.scene.remove(e.mesh);} this.list.length = 0; for(const bucket of this.pool50.values())for(const m of bucket)this.releaseMesh50(m);this.pool50.clear(); }
   lanePicked(dir, z, w, l) {
@@ -210,11 +218,11 @@ export class Traffic {
     this.list.push({ type: 'veh', kind, mesh, x, z, w: K.w, l: K.l, dir, cruise, speed: turn?Math.min(cruise,3):local65?Math.min(cruise,5):cruise, turn,local65, impatient: Math.random() < .35 });
   }
   spawnObstacle(pz, playerX = -4.5) {
-    const kind = pick(['cone', 'cone', 'cart', 'pothole', 'pothole']); const O = OBS[kind];
-    const z = pz - rand(120, 240);
-    // Keep the driver's current lane clear; hazards remain visible in adjacent lanes.
-    const safeLanes = [...LANES_SAME, ...LANES_ONC].filter(lane => Math.abs(lane - playerX) >= 2.35);
-    const x = pick(safeLanes) + rand(-0.45, 0.45);
+    const kind = 'pothole', O = OBS[kind];
+    const z=pz-rand(120,240);
+    if(Math.abs(z-junctionAt(z).z)<18||Math.abs(z-shortcutZ(z))<12)return;
+    const x=localX65(z)+pick([-1.55,1.55]);
+    if(!roadAllowed(z,x))return;
     if (this.list.some((e) => Math.abs(e.x - x) < 2.5 && Math.abs(e.z - z) < 14)) return;
     const mesh = makeObstacle(kind); mesh.position.set(roadCenterX(z) + x, 0, z); mesh.rotation.y = roadYaw(z); this.scene.add(mesh);
     this.list.push({ type: 'obs', kind, mesh, x, z, w: O.w, l: O.l, solid: O.solid, speed: 0, dir: 0 });
@@ -233,7 +241,7 @@ export class Traffic {
     this.serviceT=(this.serviceT||0)+dt;if(this.serviceT>20&&this.target>0){this.serviceT=0;for(const kind of ['ambulance','police'])if(!this.list.some(e=>e.kind===kind))this.spawnVehicle(p.z,false,true,kind);}
     let n=0,o=0;for(const e of this.list){if(e.type==='veh')n++;else if(e.type==='obs')o++;}
     if (n < this.target && Math.random() < 4.2 * dt) this.spawnVehicle(p.z, Math.random() < .55);
-    if (o < Math.round(this.diff.obstacles * this.qm) && Math.random() < 2 * dt) this.spawnObstacle(p.z, p.x);
+    if (o < Math.min(2,Math.round(this.diff.obstacles * this.qm)) && Math.random() < .30 * dt) this.spawnObstacle(p.z, p.x);
     this.rearTimer = (this.rearTimer || 0) + dt;
     if (this.rearTimer > 7) { this.rearTimer = 0; if (this.list.length < this.target + 5) this.spawnVehicle(p.z, true); }
     this.pedTimer += dt; if (this.pedTimer > 1 / Math.max(0.01, this.diff.ped * this.qm * 3.0)) { this.pedTimer = 0; if(this.list.filter(e=>e.type==='ped').length<Math.round(5+4*this.qm))this.spawnPed(p.z,p.yaw); }

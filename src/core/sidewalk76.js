@@ -15,7 +15,7 @@ export function subtractIntervals76(a,b){
  const out=[];for(const [l,r] of mergeIntervals76(a)){let p=l;for(const [x,y] of mergeIntervals76(b)){if(y<=p)continue;if(x>=r)break;if(x>p)out.push([p,Math.min(x,r)]);p=Math.max(p,y);if(p>=r)break;}if(p<r)out.push([p,r]);}return out.filter(([l,r])=>r-l>E);
 }
 export function roadBands76(z,padding=false){
- const local=localX65(z),a=[[-9,9],[-33,-25],[local-localHalf65,local+localHalf65]];
+ const local=localX65(z),a=[[-10,10],[-33,-25],[local-localHalf65,local+localHalf65]];
  const outer=[[-13,13],[-35,-23],[local-localHalf65-2,local+localHalf65+2]];
  const j=junctionAt(z),jd=Math.abs(z-j.z),left=localJunction65(j.z)?local-localHalf65:-33,right=j.four?29:0;
  if(jd<6)a.push([left,right]);if(jd<8)outer.push([left,right]);

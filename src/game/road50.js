@@ -16,7 +16,7 @@ export function paintGeometry(snap,kind='white',span=360){
  const lo=snap.z-span/2,hi=snap.z+span/2;
  if(kind==='white'){
   for(let z=Math.ceil(lo/3)*3;z<hi;z+=3){
-   if(Math.abs(z-junctionAt(z).z)>10){for(const x of [-8.87,8.87])if(!branchOpen(z,Math.sign(x),1))quad(x-.055,x+.055,z,z+3);}
+   if(Math.abs(z-junctionAt(z).z)>10){for(const x of [-9.87,9.87])if(!branchOpen(z,Math.sign(x),1))quad(x-.055,x+.055,z,z+3);}
    if(Math.abs(z-junctionAt(z).z)>10&&!branchOpen(z,-1,2)&&Math.floor(z/3)%3===0)for(const x of [-6,-3,3,6])quad(x-.055,x+.055,z,z+3);
    if(Math.abs(z-(Math.round((z+120)/360)*360-120))>8&&Math.abs(z+1.5-shortcutZ(z+1.5))>7.8){const l=localX65(z),off=localX65(z+3)-l;for(const x of [l-localHalf65+.12,l+localHalf65-.12])if(!diagonalClear79(z+1.5,x,1))quad(x-.045,x+.045,z,z+3,off,.054);if(Math.floor(z/3)%3===0)quad(l-.045,l+.045,z,z+3,off,.054);}
    if(!branchOpen(z,-1,2)&&roundDistance(z,-29)>ROUND_R+3){for(const x of [-32.85,-25.15])if(!diagonalClear79(z+1.5,x,1))quad(x-.045,x+.045,z,z+3,0,.061);if(Math.floor(z/3)%3===0)quad(-29.055,-28.945,z,z+3,0,.061);}
@@ -27,13 +27,13 @@ export function paintGeometry(snap,kind='white',span=360){
   }
   for(let j=junctionAt(lo).z;j<=hi+10;j+=180){
    // Cross-road edge lines, broken center lane and yield lines.
-   for(const [a,b] of [[-25,-9.2],...(junctionAt(j).four?[[9.2,29]]:[])]){
+   for(const [a,b] of [[-25,-10.2],...(junctionAt(j).four?[[10.2,29]]:[])]){
      for(const k of [-5.65,5.65])quad(a,b,j+k-.055,j+k+.055,0,.058);
      for(let x=a+.4;x+1.6<b;x+=3.2)quad(x,x+1.6,j-.055,j+.055,0,.058);
-     const stop=a<0?-9.7:9.7;quad(stop-.15,stop+.15,j+(a<0?-5.3:.3),j+(a<0?-.3:5.3),0,.058);
+     const stop=a<0?-10.7:10.7;quad(stop-.15,stop+.15,j+(a<0?-5.3:.3),j+(a<0?-.3:5.3),0,.058);
    }
    for(const dir of [-1,1]){
-    const left=dir<0?-8.9:.45,right=dir<0?-.45:8.9, line=j-dir*9.35;
+    const left=dir<0?-9.9:.45,right=dir<0?-.45:9.9, line=j-dir*9.35;
     quad(left,right,line-.16,line+.16);
     const cross=j-dir*6.7;
     for(let x=left+.12;x<right-.25;x+=.88)quad(x,Math.min(x+.47,right-.08),cross-1.25,cross+1.25);
@@ -47,7 +47,7 @@ export function paintGeometry(snap,kind='white',span=360){
   // Flush roadside drains and circular manholes, in the existing batched layer.
   for(let z=Math.ceil(lo/24)*24;z<hi;z+=24){
    if(Math.abs(z-junctionAt(z).z)<14||Math.abs(z-shortcutZ(z))<8)continue;
-   for(const x of [-8.55,8.55,localX65(z)-localHalf65+.35]){
+   for(const x of [-9.55,9.55,localX65(z)-localHalf65+.35]){
     if(diagonalClear79(z,x,1))continue;
     quad(x-.24,x+.24,z-.4,z+.4,0,.052);
     for(let k=0;k<4;k++)quad(x-.18,x+.18,z-.30+k*.18,z-.24+k*.18,0,.055);

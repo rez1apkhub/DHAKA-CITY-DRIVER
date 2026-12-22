@@ -3,7 +3,7 @@ import {roadAllowed} from './network.js';
 import { sweptImpact, worldPose } from './physics50.js';
 import { junctionAt, lateralLimit } from './junctions.js';
 import { center, yaw } from './roadplay.js';
-export const ROAD_LIMIT = 8.05;
+export const ROAD_LIMIT = 9.05;
 export function advanceRoad(p, dt) {
   const heading = yaw(p.z) + p.yaw;
   const x = center(p.z) + p.x - Math.sin(heading)*p.speed*dt;

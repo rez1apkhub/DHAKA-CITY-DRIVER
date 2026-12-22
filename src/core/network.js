@@ -10,7 +10,7 @@ const bypass65=z=>{const d=Math.abs(z-roundZ(z));return -29-(d<10?5.7*Math.cos(d
 export function networkRoute(p,target,cost=()=>0,endX=-6.5){
  const start={x:p.x,z:p.z}, end={x:endX,z:target};
  const lo=Math.floor((Math.min(p.z,target)+120)/180)-1, hi=Math.ceil((Math.max(p.z,target)+120)/180)+1;
- const branch=(x,z)=>roundRoad(z,x)?null:x>8.05?junctionAt(z).z:x<-33&&Math.abs(x-localX65(z))>localHalf65&&(localConnector65(z,x)||shortcutAt(z,x))?(isShortcutConnector(z)?shortcutCenters(z-4,z+4)[0]??z:Math.round((z+120)/360)*360-120):x<-8.05&&x>-25?(isShortcutConnector(z)?shortcutCenters(z-4,z+4)[0]??null:junctionAt(z).z):null;
+ const branch=(x,z)=>roundRoad(z,x)?null:x>9.05?junctionAt(z).z:x<-33&&Math.abs(x-localX65(z))>localHalf65&&(localConnector65(z,x)||shortcutAt(z,x))?(isShortcutConnector(z)?shortcutCenters(z-4,z+4)[0]??z:Math.round((z+120)/360)*360-120):x<-9.05&&x>-25?(isShortcutConnector(z)?shortcutCenters(z-4,z+4)[0]??null:junctionAt(z).z):null;
  const onDiag=a=>a.x<-33&&Math.abs(a.x-localX65(a.z))>localHalf65&&diagonalAllowed79(a.z,a.x);
  const startDiag=onDiag(start)?diagonalAt79(start.z):null,endDiag=onDiag(end)?diagonalAt79(end.z):null;
  const startBranch=startDiag?null:branch(p.x,p.z),endBranch=endDiag?null:branch(endX,target);
@@ -31,7 +31,7 @@ export function networkRoute(p,target,cost=()=>0,endX=-6.5){
    const corner={x:a.x,z};const c=nodes.length;nodes.push(corner);edges.push([]);link(id,c);id=c;
   }
   link(id,i+lane);
-  if(branchZ!==null&&a.x<=-8.05&&a.x>=-25)link(id,i+(lane===1?0:1));
+  if(branchZ!==null&&a.x<=-9.05&&a.x>=-25)link(id,i+(lane===1?0:1));
   if(branchZ!==null&&a.x<-33&&(localConnector65(a.z,a.x)||shortcutAt(a.z,a.x))){link(id,i+1);link(id,i+2);}
  };
  attach(s,startBranch,startDiag);attach(t,endBranch,endDiag);
@@ -40,7 +40,7 @@ export function networkRoute(p,target,cost=()=>0,endX=-6.5){
  while(seen.size<nodes.length){let u=-1;for(let i=0;i<nodes.length;i++)if(!seen.has(i)&&(u<0||d[i]<d[u]))u=i;if(u<0||!Number.isFinite(d[u])||u===t)break;seen.add(u);for(const [v,w] of edges[u])if(d[u]+w<d[v]){d[v]=d[u]+w;prev[v]=u;}}
  const path=[];for(let u=t;u!==undefined;u=prev[u]){path.unshift(nodes[u]);if(u===s)break;}return {path,distance:worldDistance65(routeWorld(path)),cost:d[t]};
 }
-export function roadAllowed(z,x){const j=Math.round((z+120)/180)*180-120;if(roundDistance(z,x)<ISLAND_R+.7)return false;return diagonalAllowed79(z,x)||apronAllows77(z,x)||localConnector65(z,x)||Math.abs(x-localX65(z))<=localHalf65||shortcutAt(z,x)||Math.abs(x)<=8.05||roundRoad(z,x)||Math.abs(x-bypassOffset)<=4|| (Math.abs(z-j)<=6&&x>=-33&&x<=(junctionAt(z).four?29:8.05));}
+export function roadAllowed(z,x){const j=Math.round((z+120)/180)*180-120;if(roundDistance(z,x)<ISLAND_R+.7)return false;return diagonalAllowed79(z,x)||apronAllows77(z,x)||localConnector65(z,x)||Math.abs(x-localX65(z))<=localHalf65||shortcutAt(z,x)||Math.abs(x)<=9.05||roundRoad(z,x)||Math.abs(x-bypassOffset)<=4|| (Math.abs(z-j)<=6&&x>=-33&&x<=(junctionAt(z).four?29:9.05));}
 export function worldDistance65(points){return points.slice(1).reduce((n,p,i)=>n+Math.hypot(p.x-points[i].x,p.z-points[i].z),0);}
 export function routeWorld(path){return path.flatMap((a,i)=>{
  if(!i)return [{x:center(a.z)+a.x,z:a.z}];
