@@ -1,4 +1,4 @@
-name: Deploy DHAKA TRAFFIC to GitHub Pages
+name: Deploy DHAKA CITY DRIVER to GitHub Pages
 
 on:
   push:
