@@ -16,7 +16,7 @@ if(manifest.name!=='DHAKA CITY DRIVER'||manifest.id!=='./')throw Error('DCD mani
 for(const p of [...manifest.icons.map(i=>i.src),'icons/logo-384.png','icons/apple-touch-icon.png','icons/favicon-32.png','favicon.ico']){
  if(!existsSync(resolve(root,p))||!precache.includes('./'+p))throw Error('DCD icon not in offline build: '+p);
 }
-if(!html.includes('DHAKA CITY DRIVER — V101'))throw Error('DCD title missing');
+if(!html.includes('DHAKA CITY DRIVER — V102'))throw Error('DCD title missing');
 console.log('DCD branding and offline icons verified');
 for(const p of ['audio/night-drive.mp3','audio/dhoom-01.mp3']){
  if(!precache.includes('./'+p))throw Error('Music missing from offline cache: '+p);

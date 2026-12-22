@@ -510,3 +510,6 @@ See [V100-UPDATE.md](V100-UPDATE.md) for the cumulative V97-based release, bette
 
 ## V101 — Mobile clarity & timing
 See [V101-UPDATE.md](V101-UPDATE.md). Mobile render resolution, crisp instruments, low-FPS timing and rotation improvements; base V100.
+
+## V102 — Major render optimization
+See [V102-UPDATE.md](V102-UPDATE.md) for exact changes and test scope. This full backup includes V101 and all preceding source progress. See [BACKUP-RESTORE.md](BACKUP-RESTORE.md) for restoration.

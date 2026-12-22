@@ -61,7 +61,7 @@ export class Streetscape52 {
  }
  build(t,i){
   const g=new THREE.Group();g.name='lot52-'+t.kind;const h=t.height,d=4.1,l=8,f=d/2,box=(...args)=>this.box(g,...args);
-  if(specialLot98(t.kind)){const floor=buildLivingLot98(g,t,box,()=>{const tx=canvasTex('lot98-'+t.kind,512,128,(c,w,h)=>{c.fillStyle='#244638';c.fillRect(0,0,w,h);c.fillStyle='#fff5d6';c.textAlign='center';c.font='bold 34px sans-serif';c.fillText(t.bn,w/2,48,w-12);c.font='22px sans-serif';c.fillText(t.en,w/2,90,w-12);});this.panel(g,'lot98-'+t.kind,tx,f+.07,2.86,0,6.8,.75);});const far=new THREE.Group();far.name=g.name;for(const o of g.children)if(o===floor||o.position.y>=2.3||(!o.geometry?.type?.includes("Sphere")&&o.position.y===.65))far.add(o.clone());this.farTemplates[i]=far;batchStaticChildren(g,new Set([floor]));return g;}
+  if(specialLot98(t.kind)){const floor=buildLivingLot98(g,t,box,()=>{const tx=canvasTex('lot98-'+t.kind,512,128,(c,w,h)=>{c.fillStyle='#244638';c.fillRect(0,0,w,h);c.fillStyle='#fff5d6';c.textAlign='center';c.font='bold 34px sans-serif';c.fillText(t.bn,w/2,48,w-12);c.font='22px sans-serif';c.fillText(t.en,w/2,90,w-12);});this.panel(g,'lot98-'+t.kind,tx,f+.07,2.86,0,6.8,.75);});const far=new THREE.Group();far.name=g.name;for(const o of g.children)if(o===floor||o.position.y>=2.3||(!o.geometry?.type?.includes("Sphere")&&o.position.y===.65))far.add(o.clone());batchStaticChildren(far);this.farTemplates[i]=far;batchStaticChildren(g,new Set([floor]));return g;}
   const open=['hotel','restaurant','tea','paan','workshop'].includes(t.kind);const shell=box(0,open?(h+2.85)/2:h/2,0,d,open?h-2.85:h,l,t.wall);shell.name='building-shell58';
   if(open){box(0,.10,0,d,.20,l,0xaaa292);box(-f+.13,1.5,0,.26,2.7,l,t.wall);for(const z of [-3.85,3.85])box(0,1.5,z,d,2.7,.25,t.wall);box(0,2.72,0,d,.15,l,t.wall);for(const z of [-2.9,2.9])box(f-.08,1.5,z,.24,2.7,.18,t.trim);}
   box(0,h+.18,0,d+.14,.36,l+.14,0x8f9189);
@@ -161,7 +161,7 @@ export class Streetscape52 {
     m.rotation.y=side*Math.PI/2;m.name='distant-upper62';
    }
   }
-  this.farTemplates[i]=far;batchStaticChildren(g,new Set([shell]));return g;
+  batchStaticChildren(far,new Set([distantShell,...far.children.filter(o=>o.name==='distant-upper62')]));this.farTemplates[i]=far;batchStaticChildren(g,new Set([shell]));return g;
  }
  update(z,layout,parliamentZ){
   const snap=Math.floor(z/15)*15;
@@ -186,5 +186,5 @@ export class Streetscape52 {
  workshopLots80(){return this.lots.filter(l=>l.slot.visible&&STREET_TYPES52[l.variant]?.kind==='workshop').map(l=>({z:l.slot.position.z,side:l.s,kind:'workshop',name:STREET_TYPES52[l.variant].bn,bayX:l.local?localX65(l.slot.position.z)-localHalf65+.8:l.s*7.75,doorX:l.slot.position.x-l.s*1.65}));}
  setNight(n){for(const m of this.panels.values())m.emissiveIntensity=m.userData.lit?n*.58:0;}
  tickActors98(z,dt){this.actors98.update(this.lots,STREET_TYPES52,z,dt,this.renderScale96??1);}
- dispose(){this.actors98.dispose();for(const l of this.lots)disposeLot100(l);for(const g of this.templates)g.traverse(o=>{if(o.isInstancedMesh)o.dispose();});for(const m of this.mats.values())m.dispose();for(const m of this.panels.values())m.dispose();this.geo.dispose();this.plane.dispose();this.root.removeFromParent();}
+ dispose(){this.actors98.dispose();for(const l of this.lots)disposeLot100(l);for(const g of [...this.templates,...this.farTemplates])g.traverse(o=>{if(o.isInstancedMesh)o.dispose();});for(const m of this.mats.values())m.dispose();for(const m of this.panels.values())m.dispose();this.geo.dispose();this.plane.dispose();this.root.removeFromParent();}
 }

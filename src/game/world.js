@@ -1,3 +1,4 @@
+import {skylineGeometry102,detailBatch102,syncDetail102,skylineDetailVisible102,roundNeedsUpdate102} from './optimization102.js';
 import {WalkCache99,walkStep99} from '../core/walk99.js';
 import {makeFountain96,updateFountain96} from './fountain96.js';
 import {crowdRange96} from '../core/performance96.js';
@@ -23,7 +24,7 @@ import { DROPOFF_ZONE } from '../core/journey.js';
 import {ROUND_X,ROUND_R,ISLAND_R,roundZ} from '../core/roundabout.js';
 import { junctionAt, branchOpen } from '../core/junctions.js';
 import * as THREE from 'three';
-import { roadTex, facadeTex, facadeLit, signTex, SIGN_COUNT, bannerTex } from './textures.js';
+import { roadTex, facadeTex, facadeLit, bannerTex } from './textures.js';
 import { rand, randInt, clamp, lerp } from '../core/util.js';
 import { safeFront } from '../core/roadSafety.js';
 import { Shyamoli3D } from './shyamoli3d.js';
@@ -148,10 +149,9 @@ export class World {
 
     // shared chunk materials
     this.bmats = [0, 1, 2, 3, 4, 5,6,7,8,9].map((i) => new THREE.MeshStandardMaterial({ map: facadeTex(i), emissive: 0xffffff, emissiveMap: facadeLit(i), emissiveIntensity: 0, roughness: 0.9 }));
-    this.smats = Array.from({ length: SIGN_COUNT }, (_, i) => new THREE.MeshBasicMaterial({ map: signTex(i), fog: true }));
     this.sideLights76=new SideLights76(scene);this.streetLight76=0;
     this.lampMat = new THREE.MeshStandardMaterial({ color: 0xfff1c0, emissive: 0xffe08a, emissiveIntensity: 0 });
-    this.bgeo = new THREE.BoxGeometry(1, 1, 1); this.roofMat=new THREE.MeshStandardMaterial({color:0x77766e,roughness:.88});this.wallFaces58=this.bmats.map(m=>[m,m,this.roofMat,this.roofMat,m,m]); this.glassTrim=new THREE.MeshStandardMaterial({color:0x53666c,roughness:.32,metalness:.2}); this.sgeo = new THREE.PlaneGeometry(5, 1.25);
+    this.bgeo = new THREE.BoxGeometry(1, 1, 1); this.roofMat=new THREE.MeshStandardMaterial({color:0x77766e,roughness:.88});this.skylineGeo102=skylineGeometry102();this.wallFaces58=this.bmats.map(m=>[m,this.roofMat]); this.glassTrim=new THREE.MeshStandardMaterial({color:0x53666c,roughness:.32,metalness:.2});
     this.poleMat = new THREE.MeshStandardMaterial({ color: 0x555a60 });
     this.trunkMat = new THREE.MeshStandardMaterial({ color: 0x5b3b22 }); this.leafMat = new THREE.MeshStandardMaterial({ color: 0x2f7d32, roughness: 1 });
     this.chunks = [];
@@ -168,15 +168,12 @@ export class World {
     this.markers = [];
   }
   makeChunk() {
-    const group = new THREE.Group(), blds = [], signs = [], pedestrians = [], waiters = [];
+    const group = new THREE.Group(), blds = [], pedestrians = [], waiters = [];
     for (const s of [-1, 1]) for (let i = 0; i < 4; i++) {
-      const b = new THREE.Mesh(this.bgeo, this.wallFaces58[0]);b.castShadow=true;b.receiveShadow=false;group.add(b); const details=new THREE.Group();group.add(details);
-      const roof=new THREE.Mesh(this.bgeo,this.roofMat);details.add(roof);
-      const tank=new THREE.Mesh(this.bgeo,this.roofMat);details.add(tank);
-      const balconies=[];for(let k=0;k<4;k++){const g=new THREE.Group();details.add(g);const slab=new THREE.Mesh(this.bgeo,this.roofMat);slab.scale.set(1.1,.16,3.4);g.add(slab);const rail=new THREE.Mesh(this.bgeo,this.glassTrim);rail.scale.set(.09,.65,3.4);rail.position.set(-s*.52,.39,0);g.add(rail);balconies.push(g);}
-      const bands=[];for(let k=0;k<5;k++){const m=new THREE.Mesh(this.bgeo,this.glassTrim);details.add(m);bands.push(m);}
-      blds.push({ m: b, s, i, details, roof, tank, bands, balconies });
-      const sg = new THREE.Mesh(this.sgeo, this.smats[0]);sg.visible=false;group.add(sg); signs.push({ m: sg, s, i });
+      const b = new THREE.Mesh(this.skylineGeo102, this.wallFaces58[0]);b.castShadow=true;b.receiveShadow=false;group.add(b);
+      const batch=detailBatch102(this.bgeo,this.roofMat,this.glassTrim);group.add(batch.root);
+      for(const g of batch.balconies){const [slab,rail]=g.children;slab.scale.set(1.1,.16,3.4);rail.scale.set(.09,.65,3.4);rail.position.set(-s*.52,.39,0);}
+      blds.push({m:b,s,i,details:batch.root,...batch});
     }
     const props = [];
     // Cable bundles attached to poles, and storm-drain grate geometry on the sidewalk.
@@ -315,12 +312,12 @@ export class World {
     group.add(waiter); waiters.push({ mesh: waiter, used: false, phase: rand(0, 6.28), side: waiterSide });
     // One additional passenger per streamed chunk; alternate right-side and local-road stops.
     const other=makePerson([0xd18a24,0x496a98,0x8a4167,0x387b58,0xe4e0ce][randInt(0,4)]);other.scale.setScalar(1.31);other.position.set(10.7,.16,-18);group.add(other);waiters.push({mesh:other,used:false,phase:rand(0,6.28),side:1,extra67:true});
-    return { group, blds, signs, props, pedestrians, waiters, z: 0 };
+    return { group, blds, props, pedestrians, waiters, z: 0 };
   }
   fillChunk(c, z) {
     c.z = z; c.group.position.set(roadCenterX(z), 0, z);
     for (const child of c.group.children) { if (child.userData.baseX === undefined) child.userData.baseX = child.position.x; child.position.x = child.userData.baseX + roadCenterX(z + child.position.z) - roadCenterX(z); }
-    for(const prop of c.group.children){if(c.blds.some(b=>b.m===prop||b.details===prop)||c.signs.some(b=>b.m===prop)||c.waiters.some(w=>w.mesh===prop))continue;prop.visible=((prop.userData.baseX??prop.position.x)>-12||prop.userData.allowLeftFront)&&!branchOpen(z+prop.position.z,Math.sign(prop.userData.baseX??prop.position.x),10);}
+    for(const prop of c.group.children){if(c.blds.some(b=>b.m===prop||b.details===prop)||c.waiters.some(w=>w.mesh===prop))continue;prop.visible=((prop.userData.baseX??prop.position.x)>-12||prop.userData.allowLeftFront)&&!branchOpen(z+prop.position.z,Math.sign(prop.userData.baseX??prop.position.x),10);}
     for (const w of (c.waiters || [])) {
       w.used=false;w.lastCall=-Infinity;w.callVoice69=undefined;w.wave70=0;
       const n=Math.round(z/CHUNK),local=!!w.extra67&&Math.abs(n)%2===1;w.local67=local;w.side=w.extra67?(local?(Math.abs(n)%4===1?-1:1):1):-1;
@@ -346,13 +343,7 @@ export class World {
       b.tank.position.set(b.s*d*.15,h/2+roofHeight+serviceHeight/2,v%4===0?0:2);
       b.balconies.forEach((g,k)=>{g.visible=h>14&&b.i!==2&&k<Math.floor(h/5);g.position.set(-b.s*(d/2+.48),-h/2+4+k*3.2,(k%2?3:-3));});
       b.bands.forEach((m,k)=>{m.visible=h>12&&k<Math.floor(h/4);m.scale.set(.35,.22,11.7);m.position.set(-b.s*(d/2+.1),-h/2+(k+1)*h/6,0);});
-    }
-    for (const s of c.signs) {
-      s.m.material = this.smats[randInt(0, SIGN_COUNT - 1)];
-      const sz=-s.i*15-7.5;
-      s.m.position.set(safeFront(z+sz,13,s.s,s.s<0?66:27)-roadCenterX(z)-s.s*.1,3+rand(0,1.5),sz);
-      s.m.rotation.y = s.s < 0 ? Math.PI / 2 : -Math.PI / 2;
-      s.m.visible=false;
+      syncDetail102(b);
     }
     this.applyDistrict(c);
   }
@@ -369,14 +360,10 @@ export class World {
       const bz=c.z+b.m.position.z;
       // Far-left skyline remains beyond the bypass; replace conflicting near-right buildings.
       b.m.visible=(b.s<0||!branchOpen(bz,b.s,10)) && (b.s<0||!districtOccupies(layout,bz,b.s,8));
-      if(b.s>0&&this.street46.parliamentZ!==null&&Math.abs(bz-this.street46.parliamentZ)<23)b.m.visible=false; b.details.visible=b.m.visible;
-    }
-    for(const s of c.signs){
-      const z=c.z+s.m.position.z;
-      s.m.visible=false;
+      if(b.s>0&&this.street46.parliamentZ!==null&&Math.abs(bz-this.street46.parliamentZ)<23)b.m.visible=false; b.details.visible=skylineDetailVisible102(b.m.visible,Math.abs(bz-(this.lastPz52??bz)),this.mobile96,this.renderScale81??1,b.details.visible);
     }
     for(const prop of c.group.children){
-      if(c.blds.some(b=>b.m===prop||b.details===prop)||c.signs.some(b=>b.m===prop)||c.waiters.some(w=>w.mesh===prop)||c.pedestrians.some(p=>p.mesh===prop))continue;
+      if(c.blds.some(b=>b.m===prop||b.details===prop)||c.waiters.some(w=>w.mesh===prop)||c.pedestrians.some(p=>p.mesh===prop))continue;
       const x=prop.userData.baseX??prop.position.x,z=c.z+prop.position.z,side=Math.sign(x);
       prop.visible=(x>-12||prop.userData.allowLeftFront)&&!branchOpen(z,side,10)&&!districtOccupies(layout,z,side,5);
     }
@@ -397,12 +384,13 @@ export class World {
       this.stripSnap = snap;
       if(this.wires){const points=[];for(const side of [-1,1])for(let z=Math.floor((snap-240+10)/30)*30-10;z<snap+90;z+=30){for(let j=0;j<3;j++)for(let k=0;k<7;k++){const a=z+k*30/7,b=z+(k+1)*30/7;for(const [v,t] of [[a,k/7],[b,(k+1)/7]])points.push(roadCenterX(v)+side*12.25+(j-1)*.45,7.4-.5*Math.sin(t*Math.PI),v);}}const old=this.wires.geometry;this.wires.geometry=new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(points,3));old.dispose();}
       const stopBase=Math.round((snap+60)/180)*180-60;this.busStops.forEach((b,i)=>{const z=stopBase+(Math.floor(i/2)-2)*180,side=i%2?1:-1;b.position.set(roadCenterX(z)+side*11.2,0,z);b.rotation.y=roadYaw(z);});
-      for(const m of [this.localRoad65]){const old=m.geometry;m.geometry=curvedStrip(m===this.localRoad65?localHalf65*2:2,m.material,snap,600,m===this.localRoad65?.027:.11,m.userData.gap65??null,m===this.localRoad65?localX65:m.userData.offset65).geometry;old.dispose();m.position.set(roadCenterX(snap),0,snap);} const oldBypass=this.bypass.geometry; this.bypass.geometry=asphaltUV94(curvedStrip(8,this.bypass.material,snap,600,.025).geometry,roadCenterX(snap)-29,snap);oldBypass.dispose();this.bypass.position.set(roadCenterX(snap)-29,0,snap); this.roundabouts.forEach((g,i)=>{const z=roundZ(snap)+(i-2)*180;g.position.set(roadCenterX(z)+ROUND_X,0,z);for(const m of g.children){if(!m.isMesh)continue;if(!m.userData.original){m.geometry=m.geometry.clone();m.geometry.rotateX(m.rotation.x);m.rotation.x=0;m.userData.original=m.geometry.attributes.position.array.slice();}const a=m.geometry.attributes.position,orig=m.userData.original;for(let k=0;k<a.count;k++){const x=orig[k*3],y=orig[k*3+1],dz=orig[k*3+2];a.setXYZ(k,x+roadCenterX(z+dz)-roadCenterX(z),y,dz);}a.needsUpdate=true;if(m.name==="roundabout-asphalt94")asphaltUV94(m.geometry,g.position.x,z);m.geometry.computeBoundingSphere();}}); const j=junctionAt(snap); this.junctionMeshes.forEach((m,i)=>{const q=junctionAt(j.z+(i-2)*180);if(m.userData.junctionZ!==q.z){m.geometry.dispose();m.geometry=asphaltUV94(junctionSurface55(q.z,q.four),roadCenterX(q.z),q.z);m.userData.junctionZ=q.z;}m.position.set(roadCenterX(q.z),.026,q.z);});
+      for(const m of [this.localRoad65]){const old=m.geometry;m.geometry=curvedStrip(m===this.localRoad65?localHalf65*2:2,m.material,snap,600,m===this.localRoad65?.027:.11,m.userData.gap65??null,m===this.localRoad65?localX65:m.userData.offset65).geometry;old.dispose();m.position.set(roadCenterX(snap),0,snap);} const oldBypass=this.bypass.geometry; this.bypass.geometry=asphaltUV94(curvedStrip(8,this.bypass.material,snap,600,.025).geometry,roadCenterX(snap)-29,snap);oldBypass.dispose();this.bypass.position.set(roadCenterX(snap)-29,0,snap); this.roundabouts.forEach((g,i)=>{const z=roundZ(snap)+(i-2)*180;if(!roundNeedsUpdate102(g,z))return;g.position.set(roadCenterX(z)+ROUND_X,0,z);for(const m of g.children){if(!m.isMesh)continue;if(!m.userData.original){m.geometry.rotateX(m.rotation.x);m.rotation.x=0;m.userData.original=m.geometry.attributes.position.array.slice();}const a=m.geometry.attributes.position,orig=m.userData.original;for(let k=0;k<a.count;k++){const x=orig[k*3],y=orig[k*3+1],dz=orig[k*3+2];a.setXYZ(k,x+roadCenterX(z+dz)-roadCenterX(z),y,dz);}a.needsUpdate=true;if(m.name==="roundabout-asphalt94")asphaltUV94(m.geometry,g.position.x,z);m.geometry.computeBoundingSphere();}}); const j=junctionAt(snap); this.junctionMeshes.forEach((m,i)=>{const q=junctionAt(j.z+(i-2)*180);if(m.userData.junctionZ!==q.z){m.geometry.dispose();m.geometry=asphaltUV94(junctionSurface55(q.z,q.four),roadCenterX(q.z),q.z);m.userData.junctionZ=q.z;}m.position.set(roadCenterX(q.z),.026,q.z);});
     }
     this.ground.position.set(roadCenterX(pz), -0.02, pz);
     this.sky.position.set(roadCenterX(pz), 0, pz);
   }
   update(pz, dt, weather, playerX=0,player=null) {
+    this.streetscape52.renderScale96=this.renderScale81??1;
     this.follow(pz);
     for(const g of this.roundabouts)updateFountain96(g.userData.fountain96,dt,Math.abs(g.position.z-pz),this.night??0,this.mobile96);
     this.shyamoli.update(pz);this.street46.renderScale93=this.renderScale81??1;this.street46.mobile96=this.mobile96;this.streetscape52.renderScale96=this.renderScale81??1;this.walkCache99??=new WalkCache99();this.street46.update(pz,dt,this.shyamoli.layout,this.walkGrid98,this.walkCache99,player);
@@ -454,6 +442,16 @@ export class World {
     }
     for (const c of this.chunks) if (c.z - pz > CHUNK * 1.6) this.fillChunk(c, Math.min(...this.chunks.map(v => v.z)) - CHUNK);
     for (const c of this.chunks) if (pz - c.z > CHUNK * 6.5) this.fillChunk(c, Math.max(...this.chunks.map(v => v.z)) + CHUNK);
+    const lodKey=[Math.floor(pz/8),this.renderScale81??1,!!this.mobile96].join(':');
+    if(this.skyLod102!==lodKey){this.skyLod102=lodKey;for(const c of this.chunks)for(const b of c.blds)b.details.visible=skylineDetailVisible102(b.m.visible,Math.abs(c.z+b.m.position.z-pz),this.mobile96,this.renderScale81??1,b.details.visible);}
+
+  }
+  disposeSkyline102(){
+    if(this.skylineDisposed102)return;this.skylineDisposed102=true;
+    for(const c of this.chunks)for(const b of c.blds){b.roofs.dispose();b.trims.dispose();b.m.removeFromParent();b.details.removeFromParent();}
+    this.skylineGeo102.dispose();
+    // bgeo, roof/trim material also serve roadside objects; do not dispose here.
+    for(const m of this.bmats)m.dispose();
   }
   nearbyPedestrians97(p,signalOfficer){
     const out=[],pos=this.pedVec97??(this.pedVec97=new THREE.Vector3()),wx=roadCenterX(p.z)+p.x;
