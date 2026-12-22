@@ -421,3 +421,23 @@ Bangla-first Game Rules, instant sound button, separated instrument stack, gentl
 - Up to 30% of future gross earnings pays the emergency debt, in addition to existing medical/traffic deductions (up to 15%, rounded). Manual payment in Wallet. New purchases and upgrades restricted until emergency debt is cleared; owned vehicles and essential services remain usable.
 - First login per Dhaka calendar day credits ৳50. Pause menu can end a ride without payment and open Recovery. Passenger pickup threshold remains strictly above 10%.
 - Includes V83 and earlier cumulative changes. Extract into the existing repository root; commit all files together. Do not reset saved data.
+
+### V85 — energy-aware rides
+- Roadside passenger offers preferentially choose a destination that fits the remaining charge and a small reserve; the negotiation displays the estimated in-game charge requirement.
+- The estimate is conservative under ordinary driving and is not a guarantee (Turbo, detours and congestion can use more). The existing strictly-above-10% pickup rule and V84 recovery remain unchanged.
+- An occupied vehicle with a reachable nearby red drop marker can finish the trip before charging instead of being directed away unnecessarily.
+
+### V86 — two-way traffic and crossings
+- New moving traffic spawns ahead or behind relative to heading after U-turns, with the same lane rules in both travel directions. Red-light violation detection covers either legal main-road direction.
+- Pedestrians try to enter crosswalks only when the main-road red phase has enough time left, continue to the curb, and walk away on valid sidewalks instead of disappearing immediately. Horn and clearance checks remain enabled.
+- Long-distance traffic and finished walkers are still streamed out to bound the actor budget.
+
+### V87 — navigation
+- New lightning shortcut beside the map manually routes to the nearest accessible simulated charging station; toggle again to return to the passenger destination. Finishing charging clears the manual detour.
+- Map displays estimated remaining travel time and distance, using the simulated graph and congestion cost. Route rebuilds are throttled, but destination changes and genuine detours are handled promptly.
+
+### V88 — visible economy and rendering refinements
+- Drop-off receipt includes actual debt deductions and net fare retained, in addition to fare and tips. Bonus earnings remain separate. Daily income uses the Dhaka calendar day.
+- Roadside charging stations have a cabinet, vents, roof and bilingual sign. The three streamed stations share resources, and those resources are disposed on leaving the drive. Fixed HUD elements are looked up once per game session.
+- V85–88 are one cumulative update including V84 and preceding releases. The existing repository assets/workflows not present in the ZIP remain in place. Upload all extracted entries together; do not reset player data.
+- Automated validation covers state, navigation, traffic direction, charge logic and mocked Three.js scene/HUD integration. Live WebGL, visual fidelity, actual FPS, and device-specific behavior require real-device playtesting.

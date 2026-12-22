@@ -76,3 +76,16 @@ export function guidance71(path,p,progress,routeDistance){
  }
  return progress.distance<=12?{side:'Stop',distance:progress.distance}:null;
 }
+
+// V87: conservative game ETA in seconds; congestion is expressed in equivalent metres.
+export function routeEta87(distance,cost=distance){
+ if(!Number.isFinite(distance)||distance<0)return null;
+ const delay=Number.isFinite(cost)?Math.max(0,cost-distance):0;
+ return Math.ceil(distance/8+delay/6);
+}
+export function reroute87(cache,p,target,targetX,now,progress){
+ if(!cache||cache.target!==target||cache.targetX!==targetX)return true;
+ const age=now-cache.t;
+ if(!Number.isFinite(cache.route.cost)||!progress)return age>=1;
+ return (progress.error>4&&age>=.65)||age>=5||Math.abs(p.z-cache.z)>90||Math.abs(p.x-cache.x)>22;
+}

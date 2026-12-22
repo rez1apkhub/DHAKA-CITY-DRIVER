@@ -1,10 +1,11 @@
 import {cng51,vehicleFinish51} from './vehicle51.js';
 import {updateTrafficLOD50} from './trafficLOD50.js';
+import {onSidewalk76} from '../core/sidewalk76.js';
 import {roadAllowed} from '../core/network.js';
 import {batchStaticChildren} from './batching50.js';
 import {worldPose,sweptImpact,relativeImpact,overlap,sweepZMayOverlap61} from '../core/physics50.js';
 import {ambulance49,bike49,rickshaw49} from './vehicle49.js';
-import {hornAhead,hornLane,pedestrianPath} from '../core/traffic49.js';
+import {hornAhead,hornLane,pedestrianPath,spawnTraffic86,crossingEntry86,trafficCull86} from '../core/traffic49.js';
 import {emergencyPlan,emergencyYield,shortcutZ} from '../core/urban46.js';
 import {policeDetails46} from './street46.js';
 import {poseWalk,characterDetail,crowdDetail61} from './human45.js';
@@ -196,10 +197,10 @@ export class Traffic {
     }
     return null;
   }
-  spawnVehicle(pz, behind = false, near = false, forcedKind=null) {
+  spawnVehicle(pz, behind = false, near = false, forcedKind=null,heading=this.playerHeading86??0) {
     const kind = forcedKind||( Math.random()<.055&&!this.list.some(e=>e.kind==='ambulance')?'ambulance':Math.random()<.09&&!this.list.some(e=>e.kind==='police')?'police':pick(['bike','bike','car', 'car', 'car', 'bus', 'bus', 'truck', 'rickshaw','rickshaw','erickshaw','erickshaw','bike','bicycle','bus','truck','cng','cng','cng','cng']));
-    const K = KINDS[kind], onc = !behind && Math.random() < 0.38; const dir = onc ? 1 : -1;
-    let z = pz + (behind ? rand(40, 70) : -(near ? rand(28, 240) : rand(150, 240)));
+    const K = KINDS[kind],spawn=spawnTraffic86(pz,heading,behind,near),dir=spawn.dir,onc=dir>0;
+    let z=spawn.z;
     let x,turn=null;
     if(!behind&&['bike','bicycle','rickshaw','erickshaw','cng','car'].includes(kind)&&Math.random()<.13){
       let j=junctionAt(z);if(!j.four)j=junctionAt(j.z-180);
@@ -219,7 +220,7 @@ export class Traffic {
   }
   spawnObstacle(pz, playerX = -4.5) {
     const kind = 'pothole', O = OBS[kind];
-    const z=pz-rand(120,240);
+    const z=pz+(Math.cos(this.playerHeading86??0)>=0?-1:1)*rand(120,240);
     if(Math.abs(z-junctionAt(z).z)<18||Math.abs(z-shortcutZ(z))<12)return;
     const x=localX65(z)+pick([-1.55,1.55]);
     if(!roadAllowed(z,x))return;
@@ -229,14 +230,14 @@ export class Traffic {
   }
   spawnPed(pz,heading=0) {
     const left = Math.random() < 0.5,dir=Math.cos(heading)>=0?-1:1,j=nextJunction(pz+dir*25,dir),z=j-dir*6.7;
-    if(this.list.some(e=>e.type==='ped'&&Math.abs(e.z-z)<1&&Math.sign(e.x)===(left?-1:1)))return;
+    if(this.list.some(e=>e.type==='ped'&&!e.crossed86&&Math.abs(e.z-z)<1&&Math.sign(e.x)===(left?-1:1)))return;
     const mesh = makePerson(pick([0x2a6f4e, 0xb23a5a, 0x335c99, 0xd0a020, 0x6b4a8a])); mesh.scale.setScalar(1.33);
     const x0 = left ? -11.2 : 11.2; mesh.position.set(roadCenterX(z) + x0, 0.2, z); mesh.rotation.y = left ? -Math.PI / 2 : Math.PI / 2; this.scene.add(mesh);
     this.list.push({ type: 'ped', kind: 'ped', mesh, x: x0, z, w: 0.6, l: 0.6, vx: (left ? 1 : -1) * rand(1.0, 1.75), speed: 0, dir: 0, t: Math.random() * 6 });
   }
   /** Advance AI. player = {x,z,speed,yaw}. */
   update(dt, p, horn=false) {
-    this.hornResponse=0;
+    this.hornResponse=0;this.playerHeading86=p.yaw??0;
     this.signalClock=(this.signalClock||0)+dt;
     this.serviceT=(this.serviceT||0)+dt;if(this.serviceT>20&&this.target>0){this.serviceT=0;for(const kind of ['ambulance','police'])if(!this.list.some(e=>e.kind===kind))this.spawnVehicle(p.z,false,true,kind);}
     let n=0,o=0;for(const e of this.list){if(e.type==='veh')n++;else if(e.type==='obs')o++;}
@@ -244,7 +245,7 @@ export class Traffic {
     if (o < Math.min(2,Math.round(this.diff.obstacles * this.qm)) && Math.random() < .30 * dt) this.spawnObstacle(p.z, p.x);
     this.rearTimer = (this.rearTimer || 0) + dt;
     if (this.rearTimer > 7) { this.rearTimer = 0; if (this.list.length < this.target + 5) this.spawnVehicle(p.z, true); }
-    this.pedTimer += dt; if (this.pedTimer > 1 / Math.max(0.01, this.diff.ped * this.qm * 3.0)) { this.pedTimer = 0; if(this.list.filter(e=>e.type==='ped').length<Math.round(5+4*this.qm))this.spawnPed(p.z,p.yaw); }
+    this.pedTimer += dt; if (this.pedTimer > 1 / Math.max(0.01, this.diff.ped * this.qm * 3.0)) { this.pedTimer = 0; if(this.list.filter(e=>e.type==='ped'&&!e.crossed86).length<Math.round(5+4*this.qm)&&this.list.filter(e=>e.type==='ped').length<Math.round(10+8*this.qm))this.spawnPed(p.z,p.yaw); }
     for(const e of this.list)e.previous50=worldPose({...e,heading:e.mesh.rotation.y},true);
     const pvz = -p.speed * Math.cos(p.yaw);
     for (let i = this.list.length - 1; i >= 0; i--) {
@@ -262,7 +263,7 @@ export class Traffic {
           e.speed+=clamp(plan.target-e.speed,-12*dt,5*dt);
           e.z+=e.speed*e.dir*dt;e.mesh.position.set(roadCenterX(e.z)+e.x,0,e.z);
           e.mesh.rotation.y=roadYaw(e.z)+(e.dir>0?Math.PI:0);rollWheels(e,dt);
-          if(Math.abs(e.z-p.z)>300||e.z-p.z>100)this.remove(i);continue;
+          if(trafficCull86(e,p))this.remove(i);continue;
         }
         if(e.local65&&!e.turn){
           let gap=1e5,lead=e.cruise;
@@ -348,13 +349,20 @@ export class Traffic {
         {const oldZ=e.z,oldX=e.x;e.z=nextZ;if(e.x<-18){e.x=bypassLane(e.z,e.dir);e.roundYaw=Math.atan2(-(roadCenterX(e.z)+e.x-roadCenterX(oldZ)-oldX),-(e.z-oldZ));}}
         signalTraffic45(e.mesh,target<e.speed-.25,e.laneTarget==null?0:-Math.sign(e.laneTarget-e.x)*e.dir,this.signalClock);
         if(Math.abs(e.z-p.z)<145)rollWheels(e,dt);if(Math.abs(e.z-p.z)>300){this.remove(i);continue;} e.mesh.position.set(roadCenterX(e.z) + e.x, 0, e.z); const heading=e.x<-18&&bypassNear(e.z)&&Number.isFinite(e.roundYaw)?e.roundYaw:roadYaw(e.z)+(e.dir>0?Math.PI:0)+(e.laneTarget==null?0:Math.sign(e.laneTarget-e.x)*e.dir*.16);const delta=Math.atan2(Math.sin(heading-e.mesh.rotation.y),Math.cos(heading-e.mesh.rotation.y)); e.mesh.rotation.y+=delta*Math.min(1,dt*7);
-        if ((e.dir < 0 && e.z - p.z > 90) || (e.dir > 0 && e.z - p.z > 70)) this.remove(i);
+        if (trafficCull86(e,p)) this.remove(i);
       } else if (e.type === 'ped') {
-        const heard=horn&&hornAhead(p,e);const waiting=Math.abs(e.x)>=9.3&&e.x*e.vx<0&&coordinatedPhase(this.signalClock,junctionAt(e.z).z)!=='red';const v=waiting?0:pedestrianPath(e,this.list,p,dt,heard);const walking=Math.abs(v)>0; if(walking){if(heard&&Math.abs(e.x)<9.3&&!e.heard){this.hornResponse++;e.heard=true;} e.x+=v*dt; e.t+=dt*6*(heard?1.5:1);e.mesh.rotation.y=v>0?-Math.PI/2:Math.PI/2;e.vx=Math.sign(v)*(Math.abs(e.vx)||1.1);e.wait=0;}else if(!heard)e.heard=false; e.mesh.position.x = roadCenterX(e.z) + e.x; e.mesh.position.y = .055 + (walking?Math.abs(Math.sin(e.t))*.023:0);
+        if(e.crossed86){
+          const dz=e.walkDir86*dt*1.2;
+          if(onSidewalk76(e.z+dz,e.x,.2)){e.z+=dz;e.t+=dt*5;e.mesh.rotation.y=roadYaw(e.z)+(e.walkDir86>0?Math.PI:0);e.mesh.position.set(roadCenterX(e.z)+e.x,.08,e.z);if(Math.abs(e.z-p.z)<50)poseWalk(e.mesh,e.t,.8);}
+          else poseWalk(e.mesh,e.t,0);
+          if(Math.abs(e.z-p.z)>105)this.remove(i);
+          continue;
+        }
+        const heard=horn&&hornAhead(p,e);const waiting=Math.abs(e.x)>=9.3&&e.x*e.vx<0&&!e.entered86&&!crossingEntry86(this.signalClock,junctionAt(e.z).z,e.vx);const v=waiting?0:pedestrianPath(e,this.list,p,dt,heard);const walking=Math.abs(v)>0; if(walking){if(heard&&Math.abs(e.x)<9.3&&!e.heard){this.hornResponse++;e.heard=true;} e.x+=v*dt;if(Math.abs(e.x)<9.3)e.entered86=true; e.t+=dt*6*(heard?1.5:1);e.mesh.rotation.y=v>0?-Math.PI/2:Math.PI/2;e.vx=Math.sign(v)*(Math.abs(e.vx)||1.1);e.wait=0;}else if(!heard)e.heard=false; e.mesh.position.x = roadCenterX(e.z) + e.x; e.mesh.position.y = .055 + (walking?Math.abs(Math.sin(e.t))*.023:0);
         const pd=Math.abs(e.z-p.z);
         if(pd<45||(e.animT57=(e.animT57??.2)+dt)>.14){e.animT57=0;poseWalk(e.mesh,e.t,walking?1:0);crowdDetail61(e.mesh,pd,this.quality);}
-        if (Math.abs(e.x) > 11.6 && e.x * e.vx > 0) this.remove(i);
-        else if (e.z - p.z > 40 || p.z-e.z>185) this.remove(i);
+        if(Math.abs(e.x)>11.6&&e.x*e.vx>0){e.x=Math.sign(e.x)*11.6;e.crossed86=true;e.walkDir86=Math.sign(e.z-junctionAt(e.z).z)||1;e.vx=0;}
+        else if(Math.abs(e.z-p.z)>185)this.remove(i);
       } else if (e.z - p.z > 40 || p.z-e.z>300) this.remove(i);
     }
   }

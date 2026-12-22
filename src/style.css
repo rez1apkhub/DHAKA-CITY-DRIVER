@@ -302,3 +302,11 @@ input[type=checkbox]{width:24px;height:24px}
 .recovery-card84>small{color:#e2d6bd;line-height:1.45}
 .gpanel .tabs{overflow-x:auto;flex-shrink:0;padding:0 6px;gap:4px}
 .gpanel .tabs button{min-width:60px;font-size:clamp(11px,1.4vw,14px)}
+
+/* V85–88: compact trip range, charger shortcut and receipt layout. */
+.trip-estimate85{margin:5px 0;padding:7px 9px;border:1px solid #398a75;border-radius:8px;background:#173e36;color:#b9f7d8;font-size:12px}
+.trip-estimate85.warn{background:#523d20;border-color:#cc993d;color:#ffe5a8}
+#hud .charger-nav87{position:absolute;right:12px;top:calc(100px + env(safe-area-inset-top));z-index:5;transform:translateY(-100%);border-radius:9px;border:1px solid #5d937b;background:#143e35e8;color:#b8ffce;padding:3px 9px;font-weight:800;pointer-events:auto;cursor:pointer}
+#hud .charger-nav87[aria-pressed="true"]{background:#35ae75;color:#082f25;box-shadow:0 0 0 2px #b9ffda}
+#hud .fare-receipt{max-width:min(320px,60vw);white-space:normal;line-height:1.35;text-align:center}
+@media(max-height:480px){#hud .charger-nav87{top:calc(88px + env(safe-area-inset-top));right:9px;padding:1px 7px;font-size:11px}#hud .fare-receipt{font-size:10px}}

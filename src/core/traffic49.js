@@ -48,3 +48,21 @@ export class ResolutionGovernor{
   return prev!==this.scale;
  }
 }
+
+// V86: forward is based on the player's heading, not a fixed world direction.
+export function spawnTraffic86(pz,heading=0,behind=false,near=false,random=Math.random){
+ const forward=Math.cos(heading)>=0?-1:1;
+ const range=behind?[50,80]:near?[55,240]:[150,240];
+ const dist=range[0]+random()*(range[1]-range[0]);
+ return {z:pz+forward*(behind?-dist:dist),dir:behind?forward:random()<.38?-forward:forward};
+}
+export function crossingEntry86(clock,junction,speed=1.1){
+ const phase=((clock+Math.round(junction/180)*7)%44+44)%44;
+ const duration=22.4/Math.max(.5,Math.abs(speed)*1.25);
+ // Only start a crossing during the main-road red interval with time to clear.
+ return phase>=21&&44-phase>=duration+1;
+}
+export function trafficCull86(actor,p,range=300){
+ const d=actor.z-p.z;
+ return Math.abs(d)>range||(Math.abs(d)>260&&Math.sign(d)===actor.dir);
+}

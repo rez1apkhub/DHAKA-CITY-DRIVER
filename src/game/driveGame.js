@@ -18,7 +18,7 @@ import {drawDashboard41} from './cockpit41.js';
 import {buildCockpit51,animateCockpit51,cockpitEye51,disposeCockpit51} from './cockpit51.js';
 import {signalTraffic45} from './vehicle45.js';
 import {playerRickshawFinish51} from './vehicle51.js';
-import {STATION_SPACING,stationsNear,stationAt,chargingReady,chargeQuote,canPickup} from '../core/charging41.js';
+import {STATION_SPACING,stationsNear,stationAt,chargingReady,chargeQuote,canPickup,tripCharge85,tripFits85,chargerMode85,chooseTrip85} from '../core/charging41.js';
 import {vehicleTier} from '../core/career41.js';
 import {makeVehicle} from './traffic.js';
 import {makePerson} from './rickshawModel.js';
@@ -35,7 +35,7 @@ import { canCall, cashLabel, REST_MENU58, stamina58, fatigue58, staminaFactor58,
 import {coordinatedPhase,trafficCost} from '../core/trafficNetwork.js';
 import {trafficColor} from '../core/trafficNetwork.js';
 import {networkRoute,routeWorld} from '../core/network.js';
-import { navigationFrame, signalPhase,routeProgress68,nearestCharger68,edgePin68,thinRoute68,reroute71,guidance71 } from '../core/smartNav.js';
+import { navigationFrame, signalPhase,routeProgress68,nearestCharger68,edgePin68,thinRoute68,reroute71,guidance71,reroute87,routeEta87 } from '../core/smartNav.js';
 import { junctionAt, branchOpen, destinationPin } from '../core/junctions.js';
 import { parkedAtCurb, dialogueLine } from '../core/driveExperience.js';
 import { banglaName, bargain, routeLandmarks, areaRoute56, areaProgress56, nextFreeDistrict78 } from '../core/livingCity.js';
@@ -119,14 +119,15 @@ export class DriveGame {
       <div class="hud-mid"><div class="area59" id="h-area">📍 ${esc(banglaName(this.origin))}</div><div id="h-receipt" class="fare-receipt" hidden></div><div id="h-reaction" class="passenger-reaction" hidden></div><div class="cash-live"><small>AVAILABLE CASH · REP <span id="h-rep">${this.data.stats.reputation??75}</span></small><b id="h-cash">${cashLabel(this.data.wallet)}</b></div>${this.free ? '<div class="near" id="h-near">Explore Dhaka • Find passengers on the roadside</div>' : `<div class="route"><span>${esc(c.pickup.name)}</span><div class="bar"><i id="h-prog"></i></div><span>${esc(c.dest.name)}</span></div><div class="near" id="h-near"></div>`}</div>
       <div class="hud-actions83"><button class="hud-btn" id="h-sound" aria-label="Toggle game sound">🔊</button><button class="hud-btn" id="h-light" aria-label="Toggle headlights">LIGHT</button><button class="hud-btn" id="h-cam" aria-label="Camera">🎥</button><button class="hud-btn" id="h-pause" aria-label="Pause">⏸</button></div>
     </div>
-    <canvas id="h-nav" class="road-nav" width="150" height="150" role="button" tabindex="0" aria-label="Navigation map, tap to switch zoom"></canvas><div class="advanced-status" id="h-advanced"></div><div class="rain-overlay" id="h-rain"></div><div id="h-msg" class="hud-msg"></div>
+    <button id="h-charge-nav87" class="charger-nav87" aria-label="Navigate to nearest charger" aria-pressed="false">⚡</button><canvas id="h-nav" class="road-nav" width="150" height="150" role="button" tabindex="0" aria-label="Navigation map, tap to switch zoom"></canvas><div class="advanced-status" id="h-advanced"></div><div class="rain-overlay" id="h-rain"></div><div id="h-msg" class="hud-msg"></div>
     <div class="ctl-left"><button class="ctl sm arrow82" data-ctl="horn" aria-label="Horn" title="Hold to sound horn">HORN</button><div class="indicator-row"><button id="h-ind-left" aria-label="Left indicator">◀</button><button id="h-ind-right" aria-label="Right indicator">▶</button><button id="h-ind-hazard" aria-label="Hazard lights">△</button></div><button class="ctl arrow82" data-ctl="left" aria-label="Left">◀</button><button class="ctl arrow82" data-ctl="right" aria-label="Right">▶</button><div class="wheel-control82"><div class="wheel-ring82" data-wheel82 aria-label="Drag steering wheel left or right"><div class="wheel-turn82"><div class="wheel-rim82"></div><i class="wheel-spoke82 s1"></i><i class="wheel-spoke82 s2"></i><i class="wheel-spoke82 s3"></i><i class="wheel-center-mark82"></i></div></div><button class="wheel-horn82" data-ctl="horn" aria-label="Hold center to sound horn" title="Hold horn">HORN</button></div></div>
     <div class="service-controls"><button id="h-charge" hidden>⚡ Full charge</button><button id="h-charge-25" hidden>⚡ +25%</button><button id="h-uturn" hidden>↶ U-turn</button><button id="h-break" hidden>☕ খাবার ও বিশ্রাম</button><button id="h-break-cancel" hidden>বিরতি বাতিল</button><button id="h-repair-25" hidden>🔧 +25%</button><button id="h-repair-full" hidden>🔧 Full repair</button><button id="h-repair-cancel" hidden>Cancel repair</button><span id="h-repair-status"></span><span id="h-break-status"></span><span id="h-charge-status"></span></div><div class="ctl-right"><div class="radio-turbo48"><button class="ctl turbo48" data-ctl="turbo" id="h-turbo" aria-label="Hold Turbo, uses extra battery" title="Hold Turbo (Shift)">⚡ TURBO<small id="h-turbo-state">HOLD</small></button></div><button class="ctl" data-ctl="rev">REV</button><button class="ctl" data-ctl="brake">BRAKE</button><button class="ctl big" data-ctl="gas" aria-label="Hold accelerator">ACCEL</button></div>`;
     this.hudEl.classList.add('on');
-    this.$ = (id) => this.hudEl.querySelector('#' + id);
+    const hudNodes=new Map();this.$ = (id) => {if(!hudNodes.has(id))hudNodes.set(id,this.hudEl.querySelector('#'+id));return hudNodes.get(id);};
     this.signal=0; this.signalLamps=[];
     for(const side of [-1,1]) for(const z of (this.tier.id==="car"?[-2.12,2.12]:[-1.1,1.1])){const m=new THREE.Mesh(new THREE.SphereGeometry(.075,8,6),new THREE.MeshBasicMaterial({color:0xffa000}));m.position.set(side*(this.tier.id==="car"?.79:.64),.65,z);m.visible=false;this.model.group.add(m);this.signalLamps.push({m,side});}
     ['left','right','hazard'].forEach((name,i)=>{this.$('h-ind-'+name).onclick=()=>{this.signal=this.signal===i+1?0:i+1;['left','right','hazard'].forEach((n,j)=>this.$('h-ind-'+n).classList.toggle('active',this.signal===j+1));};});
+    const chargeNav=this.$('h-charge-nav87');chargeNav.onclick=()=>{this.chargeNav87=!this.chargeNav87;this.charger68=null;this.routeCache=null;chargeNav.setAttribute?.('aria-pressed',String(this.chargeNav87));this.updateHud();};
     const map=this.$('h-nav');map.onclick=()=>{this.localMap68=!this.localMap68;map.setAttribute?.('aria-pressed',String(this.localMap68));this.updateHud();};map.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();map.onclick();}};this.$('h-charge').onclick=()=>this.startCharge(100);this.$('h-charge-25').onclick=()=>this.startCharge(this.battery+25);this.$('h-uturn').onclick=()=>this.startUTurn();this.$('h-break').onclick=()=>this.openRest58();this.$('h-break-cancel').onclick=()=>this.closeRest58();this.$('h-repair-25').onclick=()=>this.startRepair80(25);this.$('h-repair-full').onclick=()=>this.startRepair80(100);this.$('h-repair-cancel').onclick=()=>this.cancelRepair80(); if(this.hudEl.dataset)this.hudEl.dataset.steering=normalizeSteering82(this.data.settings.steeringMode);bindTouch(this.hudEl);this.unbindWheel82=bindWheel82(this.hudEl); this.$('h-sound').onclick=()=>{const v=!this.data.settings.sound;this.data.settings.sound=v;audio.setEnabled(v);if(v){audio.init();audio.music(true);}this.cb.onSound83?.();this.syncSound83();}; this.$('h-pause').onclick = () => this.cb.onPause(); this.$('h-cam').onclick = () => this.cycleCam(); this.$('h-light').onclick = () => { this.manualLights = !(this.manualLights ?? (this.world.night > .45)); this.msg(this.manualLights ? 'Headlights ON' : 'Headlights OFF'); };
     this.refs = { score: this.$('h-score'), speed: this.$('h-speed'), passengers: this.$('h-passengers'), earned: this.$('h-earned'), batt: this.$('h-batt'), sat: this.$('h-sat'), fare: this.$('h-fare'), time: this.$('h-time'), rem: this.$('h-rem'), prog: this.$('h-prog'), near: this.$('h-near'), msg: this.$('h-msg') };
   }
@@ -142,7 +143,7 @@ export class DriveGame {
   dispose() {
     if(this.disposed)return;this.disposed=true;this.unbindWheel82?.();
     this.foodStops78?.dispose();this.workshopMarkers80?.dispose();this.cancelRepair80();this.mechanic80?.removeFromParent();this.world.diagonal79?.geometry.dispose();this.cancelCharge();this.closeRest58();this.junctionSignals59?.forEach(({group})=>{group.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}});group.removeFromParent();});this.signalOfficer59?.removeFromParent();this.restWalker59?.removeFromParent();this.cb.onDriverEnergy?.(this.driverEnergy);
-    audio.stopCall(); audio.setTurboMusic(false); audio.setHorn(false); this.hudEl.classList.remove('on'); this.hudEl.innerHTML = ''; audio.engine(false); audio.ambience(false);  releaseAll(); this.traffic.clear(); disposeCockpit51(this.cockpit); this.city3d.dispose(); this.world.shyamoli.dispose();this.world.roadDetail50?.dispose();this.world.streetscape52?.dispose();this.world.atmosphere52?.dispose();this.world.paving52?.dispose();this.world.sidewalk76?.dispose();this.world.sideLights76?.dispose();
+    audio.stopCall(); audio.setTurboMusic(false); audio.setHorn(false); this.hudEl.classList.remove('on'); this.hudEl.innerHTML = ''; audio.engine(false); audio.ambience(false);  releaseAll(); this.traffic.clear(); disposeCockpit51(this.cockpit); this.city3d.dispose(); this.world.shyamoli.dispose();this.world.roadDetail50?.dispose();this.world.streetscape52?.dispose();this.world.atmosphere52?.dispose();this.world.paving52?.dispose();this.world.sidewalk76?.dispose();this.world.sideLights76?.dispose();this.stationResources88?.forEach(r=>r.dispose());this.chargeCable?.geometry.dispose();this.chargeCable?.material.dispose();
   }
   fail(reason) { if (this.done) return; this.done = true; audio.setTurboMusic(false); audio.setHorn(false); audio.engine(false);  audio.stopCall(); this.cb.onFail(reason, this.partial()); }
   partial() { return { title: this.cfg.title, elapsed: this.elapsed, score: this.score, nearMisses: this.nearMisses, collisions: this.collisions, sat: Math.round(this.sat), battUsed: this.energyConsumed||0, paidFines:this.paidFines??0, fines: this.fines, kind: this.cfg.kind }; }
@@ -324,21 +325,27 @@ export class DriveGame {
   openRoadsidePassenger(waiter) {
     if(!canPickup(this.battery)||this.phase!=='drive'||this.dialogOpen||this.passengerRoute)return; releaseAll();this.torque50=0;this.p.speed=0; this.p.x=waiter.bayX??PICKUP_X; if(Number.isFinite(waiter.worldZ))this.p.z=clamp(this.p.z,waiter.worldZ-3,waiter.worldZ+3); this.waiter=waiter; this.dialogOpen=true;
     const choices=LOCATIONS.filter(x=>x.id!==this.origin.id).sort((a,b)=>roadKm(this.origin,a)-roadKm(this.origin,b)).slice(0,9);
-    const destination=choices[Math.floor(Math.random()*choices.length)],km=roadKm(this.origin,destination),fair=fairFare(km),passenger=createPassenger(km);
+    const direction=this.reverseHeading?1:-1;
+    const offers=choices.map(destination=>{const km=roadKm(this.origin,destination),meters=gameMeters(km),target=destination54(destination,this.p.z+direction*meters,districtRoadMode65(this.origin,destination),direction);return {destination,km,meters,target,distance:Math.hypot(target.x-this.p.x,target.z-this.p.z)*1.15};});
+    const offer=chooseTrip85(offers,this.battery,this.stats.energyFactor),{destination,km,target}=offer;
+    const route=networkRoute(this.p,target.z,()=>0,target.x),distance=Number.isFinite(route.cost)?route.distance:offer.distance;
+    const fair=fairFare(km),passenger=createPassenger(km);
     audio.stopCall(); const variant=Math.floor(Math.random()*12); const line=dialogueLine("ask",banglaName(destination),variant);
-    this.dialog={destination,km,fair,passenger,counter:Math.max(20,Math.round(fair*1.2/5)*5),round:0,line,offer:null,variant,driverLine:""};
+    this.dialog={destination,km,target,distance,fair,passenger,counter:Math.max(20,Math.round(fair*1.2/5)*5),round:0,line,offer:null,variant,driverLine:""};
     this.renderPassengerDialog();
   }
   renderPassengerDialog() {
     const d=this.dialog;if(!d)return;
+    const need=tripCharge85(d.distance,this.stats.energyFactor),fit=tripFits85(this.battery,d.distance,this.stats.energyFactor);
+    const estimate='<p class="trip-estimate85 '+(fit?'':'warn')+'">⚡ '+Math.round(this.battery)+'% · আনুমানিক প্রয়োজন '+need+'%'+(fit?'':' · চার্জিং প্রয়োজন হতে পারে')+'</p>';
     let panel=this.hudEl.querySelector('#roadside-ride-dialog');
     if(!panel){panel=document.createElement('div');panel.id='roadside-ride-dialog';panel.className='ride-dialog';this.hudEl.appendChild(panel);}
     if(this.tier.id==='car'){
       const fare=Math.max(60,Math.round(d.fair*1.5/5)*5);
-      panel.innerHTML=`<div class="ride-dialog-card"><div class="ride-dialog-title">Ride request · ${esc(d.destination.name)}</div><p>${d.km.toFixed(1)} km · ৳${fare}</p><div class="ride-dialog-actions"><button id="ride-cancel" class="ride-dialog-btn secondary">Decline</button><button id="ride-accept" class="ride-dialog-btn primary">Accept ride</button></div></div>`;
+      panel.innerHTML=`<div class="ride-dialog-card"><div class="ride-dialog-title">Ride request · ${esc(d.destination.name)}</div><p>${d.km.toFixed(1)} km · ৳${fare}</p>${estimate}<div class="ride-dialog-actions"><button id="ride-cancel" class="ride-dialog-btn secondary">Decline</button><button id="ride-accept" class="ride-dialog-btn primary">Accept ride</button></div></div>`;
       panel.querySelector('#ride-cancel').onclick=()=>this.closePassengerDialog(true);panel.querySelector('#ride-accept').onclick=()=>this.confirmPassengerRide(fare);return;
     }
-    panel.innerHTML=`<div class="ride-dialog-card"><div class="ride-dialog-title">যাত্রী · ${esc(d.passenger.traitLabel)}</div><div class="ride-dialog-line">${d.driverLine?`<p>চালক: ${esc(d.driverLine)}</p>`:""}<p>যাত্রী: ${esc(d.line)}</p></div><div class="ride-dialog-fare">${esc(banglaName(d.destination))} · ${d.km.toFixed(1)} km</div><div class="ride-dialog-counter"><button id="ride-minus" class="ride-dialog-btn secondary">−৳৫</button><b>আপনার ভাড়া ৳<span id="ride-counter-value">${d.counter}</span></b><button id="ride-plus" class="ride-dialog-btn secondary">+৳৫</button></div><div class="ride-dialog-actions"><button id="ride-cancel" class="ride-dialog-btn secondary">যাব না</button><button id="ride-negotiate" class="ride-dialog-btn primary">${d.round?'আরেকটু বাড়ান':'ভাড়া বলুন'}</button>${d.offer!==null?`<button id="ride-accept" class="ride-dialog-btn primary">৳${d.offer} — উঠেন</button>`:''}</div></div>`;
+    panel.innerHTML=`<div class="ride-dialog-card"><div class="ride-dialog-title">যাত্রী · ${esc(d.passenger.traitLabel)}</div><div class="ride-dialog-line">${d.driverLine?`<p>চালক: ${esc(d.driverLine)}</p>`:""}<p>যাত্রী: ${esc(d.line)}</p></div><div class="ride-dialog-fare">${esc(banglaName(d.destination))} · ${d.km.toFixed(1)} km</div>${estimate}<div class="ride-dialog-counter"><button id="ride-minus" class="ride-dialog-btn secondary">−৳৫</button><b>আপনার ভাড়া ৳<span id="ride-counter-value">${d.counter}</span></b><button id="ride-plus" class="ride-dialog-btn secondary">+৳৫</button></div><div class="ride-dialog-actions"><button id="ride-cancel" class="ride-dialog-btn secondary">যাব না</button><button id="ride-negotiate" class="ride-dialog-btn primary">${d.round?'আরেকটু বাড়ান':'ভাড়া বলুন'}</button>${d.offer!==null?`<button id="ride-accept" class="ride-dialog-btn primary">৳${d.offer} — উঠেন</button>`:''}</div></div>`;
     const val=panel.querySelector('#ride-counter-value');panel.querySelector('#ride-minus').onclick=()=>{d.counter=Math.max(20,d.counter-5);val.textContent=d.counter;};panel.querySelector('#ride-plus').onclick=()=>{d.counter+=5;val.textContent=d.counter;};
     panel.querySelector('#ride-cancel').onclick=()=>{audio.stopCall();this.closePassengerDialog(true);};
     const accept=fare=>{this.confirmPassengerRide(fare);this.msg(dialogueLine('board',fare,d.variant),1800);};
@@ -369,8 +376,8 @@ export class DriveGame {
     const panel = this.hudEl.querySelector('#roadside-ride-dialog'); if (panel) panel.remove();
     this.dialogOpen = false; this.dialog = null; this.waiter=null; this.phase = 'boarding'; this.phaseT = 0; this.model.passenger.visible = !this.boarder;
     const km = d.km || 1.5, meters = gameMeters(km);
-    this.routeInitial65=null;this.routeCache=null;this.lastReaction=-Infinity; this.reactionCaptionUntil=0; this.passengerRoute = { destination: d.destination, fare, meters, startZ: this.p.z, elapsed: 0, expected: meters / 8 + 20, sat: 100, startCollisions: this.collisions, startViolations:this.violations||0, startFines: this.fines, name: d.passenger.name, trait:d.passenger.trait };
-    const direction=this.reverseHeading?1:-1;this.passengerRoute.direction=direction;this.passengerRoute.target=destination54(d.destination,this.p.z+direction*meters,districtRoadMode65(this.origin,d.destination),direction);this.passengerMarker = this.world.addDestinationBeacon(this.passengerRoute.target.z, d.destination.name,this.passengerRoute.target);
+    this.routeInitial65=null;this.routeCache=null;this.lastReaction=-Infinity; this.reactionCaptionUntil=0; this.passengerRoute = { destination: d.destination, fare, meters, startZ: this.p.z, elapsed: 0, expected: Math.max(meters,d.distance||0) / 8 + 20, sat: 100, startCollisions: this.collisions, startViolations:this.violations||0, startFines: this.fines, name: d.passenger.name, trait:d.passenger.trait };
+    const direction=this.reverseHeading?1:-1;this.passengerRoute.direction=direction;this.passengerRoute.target=d.target??destination54(d.destination,this.p.z+direction*meters,districtRoadMode65(this.origin,d.destination),direction);this.passengerMarker = this.world.addDestinationBeacon(this.passengerRoute.target.z, d.destination.name,this.passengerRoute.target);
     this.addRouteSigns(this.origin,d.destination,this.p.z,meters); this.L = meters; this.stopT = 0; this.refs.near.textContent = `যাত্রী উঠেছে • গন্তব্য ${d.destination.name}`;
     this.msg(`ভাড়া ঠিক ৳${fare} • ${d.destination.name} চলুন!`, 2400);
   }
@@ -398,7 +405,7 @@ export class DriveGame {
       const payment=ridePayment(r.fare,r.sat,collisions,violations,r.elapsed,r.expected), payout=payment.total;
       const km=roadKm(this.origin,r.destination);
       this.receipt={...payment,until:this.elapsed+5};this.driverEnergy=fatigue58(this.driverEnergy,0,0,true);this.cb.onDriverEnergy?.(this.driverEnergy);
-      if (this.cb.onFarePaid) this.cb.onFarePaid(payout,r.destination.name,r.sat,collisions,violations,r.destination.id,km,payment);
+      const receipt88=this.cb.onFarePaid?.(payout,r.destination.name,r.sat,collisions,violations,r.destination.id,km,payment);if(receipt88)Object.assign(this.receipt,{net:receipt88.net,deduction:receipt88.gross-receipt88.net});
       releaseAll();this.torque50=0;this.phase='drive'; this.origin = r.destination; this.freeAreaAnchor59=this.p.z;this.freeAreas78=null; this.areaTrip56=null; this.model.passenger.visible = false; this.passengerRoute = null; this.L = 1e9; this.stopT = 0;
       if (this.passengerMarker) { this.world.removeDestinationBeacon(this.passengerMarker); this.passengerMarker = null; } for(const sign of this.routeSigns||[])this.world.removeDestinationBeacon(sign);this.routeSigns=[];
       this.freeTrips++; this.refs.passengers.textContent = this.freeTrips; this.refs.earned.textContent = (Number(this.refs.earned.textContent) || 0) + payout;
@@ -480,7 +487,8 @@ export class DriveGame {
     const r = this.refs, p = this.p;
     const canvas=this.$('h-nav'), g=canvas.getContext('2d');
     const dest=this.passengerRoute?(this.passengerRoute.target??destination54(null,this.passengerRoute.startZ-this.passengerRoute.meters,'main')):(!this.free?this.destination54:null);
-    const low=!canPickup(this.battery);
+    const destDistance=dest?(this.routeCache?.target===dest.z&&this.routeCache?.targetX===dest.x?routeProgress68(this.routeCache.world,p).distance:Math.hypot(p.x-dest.x,p.z-dest.z)*1.4):null;
+    const low=chargerMode85({battery:this.battery,distance:destDistance,factor:this.stats.energyFactor,requested:!!this.chargeNav87});
     // Lock the selected station while driving towards it; refresh after a real detour.
     if(low&&(!this.charger68||Math.abs(p.z-this.charger68.z)>420))this.charger68=nearestCharger68(p,(a,b)=>trafficCost(this.traffic.list,a,b));
     if(!low)this.charger68=null;
@@ -488,7 +496,7 @@ export class DriveGame {
     let routeProgress=null;
     if(target!==null){
       const oldProgress=this.routeCache?routeProgress68(this.routeCache.world,p):null;
-      if(reroute71(this.routeCache,p,target,targetX,this.elapsed,oldProgress)){
+      if(reroute87(this.routeCache,p,target,targetX,this.elapsed,oldProgress)){
        const route=networkRoute(p,target,(a,b)=>trafficCost(this.traffic.list,a,b),targetX);
        this.routeCache={route,target,targetX,world:routeWorld(route.path),t:this.elapsed,z:p.z,x:p.x};
        routeProgress=routeProgress68(this.routeCache.world,p);
@@ -516,9 +524,9 @@ export class DriveGame {
       stroke(remaining,5.6,'#fff');stroke(remaining,3.8,'#18954b');
       const q=project(roadCenterX(target)+targetX,target),pin=edgePin68(q.x,q.y),x=pin.x,y=pin.y;
       g.fillStyle=low?'#167e56':'#df3838';g.strokeStyle='#fff';g.lineWidth=1.3;g.beginPath();g.moveTo(x,y+5);g.bezierCurveTo(x-4,y-1,x-7,y-3,x-7,y-8);g.arc(x,y-8,7,Math.PI,0);g.bezierCurveTo(x+7,y-3,x+4,y-1,x,y+5);g.fill();g.stroke();g.fillStyle='#fff';g.beginPath();g.arc(x,y-8,2.5,0,7);g.fill();
-      const guide=guidance71(route.path,p,routeProgress,route.distance);g.fillStyle='#213d36';g.font='bold 10px sans-serif';
+      const guide=guidance71(route.path,p,routeProgress,route.distance),eta=routeEta87(routeProgress.distance,Math.max(routeProgress.distance,route.cost-(route.distance-routeProgress.distance)));g.fillStyle='#213d36';g.font='bold 10px sans-serif';
       if(guide)g.fillText((guide.side==='Left'?'←':guide.side==='Right'?'→':'STOP')+' '+Math.round(guide.distance)+'m',5,25);
-      g.fillText(Math.round(routeProgress.distance)+'m',5,144);if(pin.off){g.save();g.translate(x,y+3);g.rotate(pin.angle);g.fillStyle=low?'#167e56':'#df3838';g.beginPath();g.moveTo(0,-7);g.lineTo(-4,5);g.lineTo(4,5);g.closePath();g.fill();g.restore();}
+      g.fillText(Math.round(routeProgress.distance)+'m · '+(eta===null?'—':eta<60?eta+'s':Math.ceil(eta/60)+'m'),5,144);if(pin.off){g.save();g.translate(x,y+3);g.rotate(pin.angle);g.fillStyle=low?'#167e56':'#df3838';g.beginPath();g.moveTo(0,-7);g.lineTo(-4,5);g.lineTo(4,5);g.closePath();g.fill();g.restore();}
     }else{const q=project(roadCenterX(chargeTarget)-7.4,chargeTarget);if(q.x>=6&&q.x<=144&&q.y>=6&&q.y<=144){g.fillStyle='#138f6c';g.beginPath();g.arc(q.x,q.y,6,0,7);g.fill();g.fillStyle='#fff';g.font='bold 9px sans-serif';g.fillText('⚡',q.x-4,q.y+3);}}
     const energy=Math.round(this.driverEnergy);this.$('h-driver-energy').textContent=energy+'%';this.$('h-driver-energy-fill').style.width=energy+'%';this.$('h-driver-energy-chip').classList.toggle('warn',energy<25);
     const restLots=this.restLots78(),restLot=this.nearestRest58(restLots),canRest=this.free&&!this.passengerRoute&&!this.dialogOpen&&this.phase==='drive'&&!this.paused;
@@ -546,7 +554,7 @@ export class DriveGame {
     this.$('h-charge').hidden=!(this.phase==='drive'&&!this.dialogOpen&&chargingReady(p,stationAt(p.z))&&this.battery<99.9);
     this.$('h-charge-25').hidden=this.$('h-charge').hidden;
     this.$('h-uturn').hidden=!(this.phase==='drive'&&!this.dialogOpen&&Math.abs(p.z-junctionAt(p.z).z)<3&&Math.abs(p.speed)<1&&Math.abs(p.x)>1&&Math.abs(p.x)<=9.05);
-    this.$('h-charge-status').textContent=this.charge?'⚡ Charging '+Math.ceil(this.battery)+'% · '+Math.ceil(Math.max(0,this.charge.seconds-this.charge.t))+'s':!canPickup(this.battery)?'⚠ Low battery · charger '+Math.round(this.remaining68??Math.abs(p.z-chargeTarget))+' m route': '';
+    this.$('h-charge-status').textContent=this.charge?'⚡ Charging '+Math.ceil(this.battery)+'% · '+Math.ceil(Math.max(0,this.charge.seconds-this.charge.t))+'s':low?'⚡ Charger · '+Math.round(this.remaining68??Math.abs(p.z-chargeTarget))+' m route': '';
     this.$("h-advanced").textContent = `${this.weather.name} · Condition ${Math.round(this.condition)}%${this.traffic.list.some(e=>e.type==='veh' && e.dir<0 && e.z>p.z && e.z-p.z<12 && Math.abs(e.x-p.x)<1.5) ? ' · ⚠ REAR TRAFFIC' : ''}`; this.$("h-rain").classList.toggle("active", !!this.weather.rain);
     this.$("h-cash").textContent=cashLabel(this.data.wallet);
     const rep=this.$('h-rep'); if(rep)rep.textContent=this.data.stats.reputation??75;
@@ -558,7 +566,7 @@ export class DriveGame {
     r.speed.parentElement.classList.toggle('boosting',!!this.turboActive);
     r.speed.textContent = Math.round(Math.abs(p.speed) * 3.6); if (r.score) r.score.textContent = this.score;
     const receiptEl=this.$('h-receipt');
-    if(receiptEl){const a=this.receipt;receiptEl.hidden=!(a&&this.elapsed<a.until);if(a)receiptEl.textContent=`ভাড়া ৳${a.fare} + টিপস ৳${a.tip} · মোট ৳${a.total}`;}
+    if(receiptEl){const a=this.receipt;receiptEl.hidden=!(a&&this.elapsed<a.until);if(a)receiptEl.textContent=`ভাড়া ৳${a.fare} + টিপস ৳${a.tip} · মোট ৳${a.total}${a.deduction?' · বকেয়া −৳'+a.deduction+' · হাতে ৳'+a.net:''}`;}
     const reactionEl=this.$('h-reaction');
     if(reactionEl){reactionEl.textContent=this.model.passenger.visible && this.elapsed<(this.reactionCaptionUntil??0)?this.reactionCaption:'';reactionEl.hidden=!reactionEl.textContent;}
     r.time.textContent = this.limit ? fmtTime(this.limit - this.elapsed) : fmtTime(this.elapsed);
@@ -670,10 +678,24 @@ export class DriveGame {
     if(!this.repair80)return false;this.repair80=null;if(this.mechanic80)this.mechanic80.visible=false;this.phase='drive';this.p.speed=0;this.torque50=0;releaseAll();if(!silent&&!this.disposed)this.msg('মেরামত বাতিল · টাকা কাটা হয়নি');return true;
   }
   createStations(){
-    this.stationMeshes=[];const mat=c=>new THREE.MeshStandardMaterial({color:c});
-    for(let i=0;i<3;i++){const g=new THREE.Group();const box=(w,h,d,x,y,z,c)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c));m.position.set(x,y,z);g.add(m);return m;};box(.7,1.65,.6,0,.82,0,0x119b6d);box(.52,.4,.04,.36,1.25,0,0x1a2930);box(.15,.12,.05,.36,1.05,0,0x7dffaf);box(1.1,.08,.8,0,.04,0,0x565b50);
-      const cv=document.createElement('canvas');cv.width=256;cv.height=96;const c=cv.getContext('2d');c.fillStyle='#07573c';c.fillRect(0,0,256,96);c.fillStyle='#fff';c.font='bold 25px sans-serif';c.textAlign='center';c.fillText('⚡ CHARGING',128,39);c.fillText('STATION',128,72);const tx=new THREE.CanvasTexture(cv);const sign=new THREE.Mesh(new THREE.PlaneGeometry(2.0,.75),new THREE.MeshBasicMaterial({map:tx,side:THREE.DoubleSide}));sign.position.y=2.2;g.add(sign);
-      const pad=new THREE.Mesh(new THREE.PlaneGeometry(2,10),new THREE.MeshBasicMaterial({color:0x17e6b0,transparent:true,opacity:.23,depthWrite:false}));pad.rotation.x=-Math.PI/2;pad.position.set(2.4,.07,0);g.add(pad);this.scene.add(g);this.stationMeshes.push(g);}
+    this.stationMeshes=[];
+    const mats=new Map(),geo=new Map(),mat=color=>{if(!mats.has(color))mats.set(color,new THREE.MeshStandardMaterial({color,roughness:.63,metalness:.13}));return mats.get(color);};
+    const cv=document.createElement('canvas');cv.width=384;cv.height=128;const c=cv.getContext('2d');c.fillStyle='#07573c';c.fillRect(0,0,384,128);c.fillStyle='#e3ffef';c.font='bold 30px sans-serif';c.textAlign='center';c.fillText('চার্জিং স্টেশন',192,49);c.fillStyle='#b9e6d3';c.font='bold 22px sans-serif';c.fillText('⚡ EV CHARGING',192,92);
+    const tx=new THREE.CanvasTexture(cv),signMat=new THREE.MeshBasicMaterial({map:tx,side:THREE.DoubleSide}),signGeo=new THREE.PlaneGeometry(2.05,.68),padGeo=new THREE.PlaneGeometry(2.4,10),padMat=new THREE.MeshBasicMaterial({color:0x17e6b0,transparent:true,opacity:.23,depthWrite:false});
+    const resources=[signMat,signGeo,padGeo,padMat,tx];
+    for(let i=0;i<3;i++){
+      const g=new THREE.Group();const box=(w,h,d,x,y,z,color)=>{const k=[w,h,d].join(',');if(!geo.has(k))geo.set(k,new THREE.BoxGeometry(w,h,d));const m=new THREE.Mesh(geo.get(k),mat(color));m.position.set(x,y,z);g.add(m);return m;};
+      box(.7,1.65,.6,0,.82,0,0x119b6d);box(.52,.4,.04,.36,1.25,0,0x1a2930);box(.15,.12,.05,.36,1.05,0,0x7dffaf);box(1.1,.08,.8,0,.04,0,0x565b50);
+      // Cabinet frame, vents and a small weatherproof canopy confined to the sidewalk.
+      box(.075,1.4,.64,-.35,.85,0,0x33494d);box(.73,.1,.64,0,1.65,0,0xe3e8e5);
+      for(let j=0;j<4;j++)box(.035,.035,.44,.37,.48+j*.075,0,0x26453e);
+      box(.13,1.9,.13,-.5,1.0,-.86,0x56645f);box(.13,1.9,.13,-.5,1.0,.86,0x56645f);
+      box(1.4,.12,2.05,-.33,2.02,0,0x084e3a);box(1.43,.045,2.1,-.33,2.1,0,0xc5d6d0);
+      const sign=new THREE.Mesh(signGeo,signMat);sign.position.set(-.05,2.48,0);g.add(sign);
+      const pad=new THREE.Mesh(padGeo,padMat);pad.rotation.x=-Math.PI/2;pad.position.set(2.4,.07,0);g.add(pad);
+      this.scene.add(g);this.stationMeshes.push(g);
+    }
+    this.stationResources88=[...resources,...mats.values(),...geo.values()];
     this.chargeCable=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3()]),new THREE.LineBasicMaterial({color:0x42ff92}));this.chargeCable.visible=false;this.scene.add(this.chargeCable);this.updateStations();
   }
   updateStations(){const z=stationAt(this.p.z);if(z===this.stationSnap57)return;this.stationSnap57=z;this.stationMeshes.forEach((g,i)=>{const q=z+(i-1)*STATION_SPACING;g.position.set(roadCenterX(q)-9.8,0,q);g.rotation.y=roadYaw(q);});}
@@ -682,7 +704,7 @@ export class DriveGame {
     const q=chargeQuote(this.battery,target,this.data.wallet);if(!q.gain||!this.cb.onCharge?.(q.cost,this.battery)){this.msg('Not enough cash to charge');return;}
     this.charge={...q,start:this.battery,t:0,z:stationAt(this.p.z)};this.phase='charging';this.p.speed=0;releaseAll();this.chargeCable.visible=true;this.chargeCable.geometry.setFromPoints([new THREE.Vector3(roadCenterX(this.charge.z)-9.8,1,this.charge.z),new THREE.Vector3(roadCenterX(this.p.z)+this.p.x,.7,this.p.z)]);this.msg('Charging • ৳'+q.cost,3000);
   }
-  tickCharge(dt){const c=this.charge;if(!c)return; c.t+=dt;this.battery=Math.min(c.target,c.start+c.gain*Math.min(1,c.t/Math.max(.01,c.seconds)));if(Math.floor(c.t)!==c.lastSave){c.lastSave=Math.floor(c.t);this.cb.onEnergy?.(this.battery);}if(c.t>=c.seconds){this.phase='drive';this.charge=null;this.chargeCable.visible=false;releaseAll();this.torque50=0;this.cb.onChargeSettled?.(this.battery);this.cb.onEnergy?.(this.battery);this.msg('Charging complete',2500);}}
+  tickCharge(dt){const c=this.charge;if(!c)return; c.t+=dt;this.battery=Math.min(c.target,c.start+c.gain*Math.min(1,c.t/Math.max(.01,c.seconds)));if(Math.floor(c.t)!==c.lastSave){c.lastSave=Math.floor(c.t);this.cb.onEnergy?.(this.battery);}if(c.t>=c.seconds){this.phase='drive';this.charge=null;this.chargeCable.visible=false;releaseAll();this.torque50=0;this.cb.onChargeSettled?.(this.battery);this.cb.onEnergy?.(this.battery);this.chargeNav87=false;this.$('h-charge-nav87').setAttribute?.('aria-pressed','false');this.routeCache=null;this.charger68=null;this.msg('Charging complete',2500);}}
   startUTurn(){const p=this.p,j=junctionAt(p.z);if(this.phase!=='drive'||this.dialogOpen||Math.abs(p.speed)>=1||Math.abs(p.z-j.z)>=3||Math.abs(p.x)>9.05||this.traffic.list.some(e=>e.type==='veh'&&Math.abs(e.z-j.z)<13&&Math.abs(e.x)<9)){this.msg('Wait for a safe gap at the junction');return;}this.phase='uturn';this.turning={t:0,x:p.x,z:j.z,base:this.reverseHeading?Math.PI:0};releaseAll();}
   tickUTurn(dt){const a=this.turning,p=this.p;a.t=Math.min(1,a.t+dt/2.8);const ang=a.t*Math.PI;p.x=a.x*Math.cos(ang);p.z=a.z+(a.base?1:-1)*Math.min(3,Math.abs(a.x))*Math.sin(ang);p.yaw=a.base+Math.PI*a.t;if(a.t>=1){this.reverseHeading=a.base===0;p.yaw=this.reverseHeading?Math.PI:0;this.turning=null;this.phase='drive';this.msg('U-turn complete');}}
   finish() {

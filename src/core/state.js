@@ -6,7 +6,6 @@ import {careerXP} from './career41.js';
 import {dailySafety,manualRepayment,chargeSignal,dhakaDay} from './safetyCareer.js';
 import {medicalCharge,debtPayment,safeTrip} from './medical.js';
 // Persistent player state (localStorage) with safe fallbacks when storage is unavailable.
-import { todayKey } from './util.js';
 import { ACHIEVEMENTS } from '../data/missions.js';
 import { CUSTOMS } from '../data/vehicleData.js';
 
@@ -97,15 +96,16 @@ export class Store {
     this.data.log.length = Math.min(this.data.log.length, 30);
   }
   earn(n, reason) {
-    n = Math.round(n); if (n <= 0) return;
+    n = Math.round(n); if (!Number.isFinite(n)||n <= 0) return;
     this.data.wallet += n; this.data.stats.earned += n;
-    const k = todayKey(); this.data.daily[k] = (this.data.daily[k] || 0) + n;
+    const k = dhakaDay(); this.data.daily[k] = (this.data.daily[k] || 0) + n;
     const keys = Object.keys(this.data.daily).sort(); while (keys.length > 14) delete this.data.daily[keys.shift()];
     this.logTx(n, reason); const paid=debtPayment(this.data.medical.debt,n); if(paid){this.data.wallet-=paid;this.data.medical.debt-=paid;this.logTx(-paid,"Medical debt repayment");} const trafficPaid=Math.min(this.data.medical.trafficDebt,Math.max(0,Math.ceil(n*.15)-paid)); if(trafficPaid){this.data.wallet-=trafficPaid;this.data.medical.trafficDebt-=trafficPaid;this.logTx(-trafficPaid,"Traffic fine repayment");}
     // Additional recovery repayment capped at 30% of gross income, after existing deductions.
     const recovery=Math.min(recoveryDebt84(this.data),Math.floor(n*.30),Math.max(0,n-paid-trafficPaid),this.data.wallet);
     if(recovery>0){this.data.wallet-=recovery;this.data.recovery84.debt-=recovery;this.logTx(-recovery,"Emergency service debt repayment");}
     this.save();
+    return {gross:n,medical:paid,traffic:trafficPaid,recovery,net:n-paid-trafficPaid-recovery};
   }
   dailyLogin84(day=dhakaDay()){
     const r=this.data.recovery84;
@@ -182,7 +182,7 @@ export class Store {
     if (!Number.isFinite(n)||n<0||this.data.wallet < n) return false;
     this.data.wallet -= n; this.logTx(-n, reason); this.save(); return true;
   }
-  todayIncome() { return this.data.daily[todayKey()] || 0; }
+  todayIncome() { return this.data.daily[dhakaDay()] || 0; }
   owns(key) { return this.data.owned.includes(key); }
   buyCustom(cat, id) {
     const item = CUSTOMS[cat].items.find((i) => i.id === id);

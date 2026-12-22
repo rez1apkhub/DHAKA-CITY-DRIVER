@@ -15,7 +15,7 @@ test('DriveGame scene construction, charging, mirrors, U-turn and camera cycle i
  globalThis.document={createElement:el,querySelectorAll:()=>[]};globalThis.window={};globalThis.innerWidth=1280;globalThis.innerHeight=720;
  try{
  const {DriveGame}=await import('../src/game/driveGame.js');const {store}=await import('../src/core/state.js');store.reset();store.data.settings.cam='driver';store.data.settings.quality='low';store.data.battery=50;
- let cash=200,save=50,paid=0,payments=0;const game=new DriveGame(store.data,{kind:'free',tod:.5,diff:0},{onFarePaid:(n,d,s,c,v,id,km,p)=>{paid+=n;payments++;assert.equal(p.tip,30);},onRestPurchase:(id,kind,energy)=>store.buyRest58(id,kind,energy),onDriverEnergy:v=>{store.data.driverEnergy=v;},onCharge:n=>{cash-=n;return true;},onEnergy:n=>{save=n;},onChargeRefund:n=>{cash+=n;},toast(){},onPedestrianHit:()=>({name:'Minor',paid:0,debt:0,fine:50}),onFail:()=>{throw Error('unexpected failure');}},el());
+ let cash=200,save=50,paid=0,payments=0;const game=new DriveGame(store.data,{kind:'free',tod:.5,diff:0},{onFarePaid:(n,d,s,c,v,id,km,p)=>{paid+=n;payments++;assert.equal(p.tip,30);return {gross:n,net:n-25};},onRestPurchase:(id,kind,energy)=>store.buyRest58(id,kind,energy),onDriverEnergy:v=>{store.data.driverEnergy=v;},onCharge:n=>{cash-=n;return true;},onEnergy:n=>{save=n;},onChargeRefund:n=>{cash+=n;},toast(){},onPedestrianHit:()=>({name:'Minor',paid:0,debt:0,fine:50}),onFail:()=>{throw Error('unexpected failure');}},el());
  assert.equal(game.cockpit.visible,true);game.traffic.clear();game.p.x=-7.85;game.p.z=-30;game.startCharge(75);assert.equal(game.phase,'charging');assert.equal(cash,175);game.tickCharge(7.5);assert.equal(game.battery,75);assert.equal(save,75);game.startCharge(100);game.tickCharge(3);assert.equal(game.battery,85);assert.equal(game.cancelCharge(),15);assert.equal(cash,165);assert.equal(game.cancelCharge(),0);
  const renders=[],mirrors=game.cockpit.userData.mirrors;const r={shadowMap:{autoUpdate:true,needsUpdate:true},getRenderTarget:()=>null,setRenderTarget:t=>{renders.push(t);},render:()=>{assert.equal(game.cockpit.visible,false);assert.equal(r.shadowMap.autoUpdate,false);}};game.renderMirrors(r,1000);assert.deepEqual(renders,[mirrors[0].target,null]);game.renderMirrors(r,1100);assert.equal(renders.length,2);game.renderMirrors(r,1150);assert.deepEqual(renders.slice(2),[mirrors[1].target,null]);assert.equal(game.cockpit.visible,true);assert.equal(r.shadowMap.autoUpdate,true);assert.equal(r.shadowMap.needsUpdate,true);r.render=()=>{throw Error('render failure')};assert.throws(()=>game.renderMirrors(r,1300),/render failure/);assert.equal(renders.at(-1),null);assert.equal(game.cockpit.visible,true);assert.equal(r.shadowMap.autoUpdate,true);
  game.p.x=-4.5;game.p.z=-120;game.startUTurn();assert.equal(game.phase,'uturn');game.tickUTurn(2.8);assert.equal(game.p.x,4.5);assert.equal(game.p.yaw,Math.PI);assert.equal(game.phase,'drive');
@@ -43,7 +43,7 @@ test('DriveGame scene construction, charging, mirrors, U-turn and camera cycle i
  game.model.passenger.visible=true;game.p.x=-5.8;game.p.z=-104;game.p.speed=6;
  game.updatePassengerTrip(.05,true);assert.equal(game.phase,'dropoff');assert.equal(game.p.speed,0);assert.equal(paid,0);
  game.updatePassengerTrip(1.7);assert.equal(game.phase,'drive');assert.equal(game.passengerRoute,null);assert.equal(paid,230);
- game.updatePassengerTrip(2);assert.equal(payments,1);assert.equal(game.receipt.tip,30);assert.ok(game.driverEnergy<89);
+ game.updatePassengerTrip(2);assert.equal(payments,1);assert.equal(game.receipt.tip,30);assert.equal(game.receipt.net,205);assert.equal(game.receipt.deduction,25);game.updateHud();assert.match(game.$('h-receipt').textContent,/হাতে ৳205/);assert.ok(game.driverEnergy<89);
  game.world.streetscape52.update(game.p.z,null,null);const lot=game.world.streetscape52.restLots58().find(v=>v.side===-1&&v.kind==='tea');assert.ok(lot);
  game.p.x=-7.95;game.p.z=lot.z;game.p.speed=0;game.driverEnergy=60;const wallet=store.data.wallet;
  assert.ok(game.openRest58());assert.equal(game.phase,'restmenu58');assert.ok(game.startRest58('tea'));assert.equal(game.phase,'resting58');
@@ -74,12 +74,13 @@ test('DriveGame scene construction, charging, mirrors, U-turn and camera cycle i
  game.battery=10;game.updateHud();assert(game.charger68);assert.equal(game.routeCache.target,game.charger68.z);
  assert(game.remaining68>0);assert.equal(game.passengerRoute.target.z,dest);
  game.battery=25;game.updateHud();assert.equal(game.charger68,null);assert.equal(game.routeCache.target,dest);
+ game.$('h-charge-nav87').onclick();assert.equal(game.chargeNav87,true);assert.equal(game.routeCache.target,game.charger68.z);game.$('h-charge-nav87').onclick();assert.equal(game.chargeNav87,false);assert.equal(game.routeCache.target,dest);
  // V70 integration: touching the actual available marker opens the bargaining panel.
  game.phase='drive';game.passengerRoute=null;game.boarder=null;game.model.passenger.visible=false;
  const candidate=game.world.chunks.flatMap(c=>c.waiters.map(w=>({c,w}))).find(({w})=>!w.used&&w.mesh.visible);
  assert(candidate);const {c,w}=candidate;game.p.x=w.bay67;game.p.z=c.group.position.z+w.mesh.position.z;game.p.speed=0;
  game.reverseHeading=w.side!==1; // deliberately face opposite to this curb
- game.scanPassengers(.016);assert(game.dialogOpen);assert.equal(game.waiter.ref,w);assert.equal(game.pickupGlow.visible,false);
+ game.scanPassengers(.016);assert(game.dialogOpen);assert.ok(game.dialog.distance>0);assert.ok(game.dialog.target);assert.equal(game.waiter.ref,w);assert.equal(game.pickupGlow.visible,false);
  game.closePassengerDialog(true);assert(w.used);assert(!game.dialogOpen);
  // V72 gameplay applies the same grip pose during steering.
  game.steer=.84;game.updateVisual(.016);
