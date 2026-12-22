@@ -40,7 +40,7 @@ export class Atmosphere52{
   const mist=new THREE.Color(0xa6afb3).lerp(new THREE.Color(0x233046),night);
   const fogBlend=Math.min(.65,(240-s.visibility)/240*.83);
   this.scene.fog.color.copy(world.skyU.bot.value).lerp(mist,fogBlend);
-  this.scene.fog.near=Math.min(60,s.visibility*.30);this.scene.fog.far=s.visibility;
+  this.scene.fog.near=Math.min(110,s.visibility*.46);this.scene.fog.far=s.visibility+Math.max(0,s.visibility-160)*.7;
   world.roadMat.roughness=.93-s.wet*.53;world.roadMat.metalness=.02+s.wet*.09;if(world.bypass){world.bypass.material.roughness=.95-s.wet*.46;world.bypass.material.metalness=.02+s.wet*.06;}
   this.rain.material.opacity=s.rain*.64;this.rain.visible=s.rain>.015;
   if(this.rain.visible){

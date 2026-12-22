@@ -76,3 +76,36 @@ test('V85–V88 gameplay wiring uses live estimates, charger switch, receipt and
  assert.match(t,/spawnTraffic86\(pz,heading/);assert.match(t,/e.crossed86=true/);
  assert.match(read('src/main.js'),/return breakdown/);
 });
+
+import {serviceDebt89,totalDebt89,chargeQuote89,foodQuote89} from '../src/core/state.js';
+import {bridgeClear89,bridgeSite89,roadBands76} from '../src/core/sidewalk76.js';
+import {signalHUD89,coordinatedPhase} from '../src/core/trafficNetwork.js';
+import {resolution89} from '../src/core/render75.js';
+import {REST_MENU58} from '../src/core/streetLife.js';
+test('V89 low battery credit, partial refund and repayment never create cash',()=>{
+ const old=globalThis.localStorage;globalThis.localStorage={getItem:()=>null,setItem:()=>{}};
+ try{const s=new Store();s.data.wallet=0;s.data.battery=8;
+ const q=chargeQuote89(s.data,8,100);assert.equal(q.target,35);assert.equal(q.cost,27);
+ assert(s.beginCharge63(q.cost,8));assert.equal(serviceDebt89(s.data),27);assert.equal(s.finishCharge63(18),0);assert.equal(serviceDebt89(s.data),10);assert.equal(s.data.wallet,0);
+ s.data.medical.trafficDebt=5;const r=s.earn(40,'ride');assert.equal(r.service,10);assert.equal(r.traffic,5);assert.equal(r.net,25);assert.equal(totalDebt89(s.data),0);
+ assert.equal(chargeQuote89({...s.data,wallet:0},30,100).gain,0);
+ }finally{globalThis.localStorage=old;}
+});
+test('V89 food credit at critical stamina only, no negative wallet',()=>{
+ const s=new Store();s.data.wallet=0;s.data.driverEnergy=12;const m=REST_MENU58[0];
+ assert(foodQuote89(s.data,m.id,12,m.kinds[0]));assert.equal(foodQuote89(s.data,m.id,30,m.kinds[0]),null);
+ const q=s.buyRest58(m.id,m.kinds[0],12);assert.equal(q.borrowed,m.cost);assert.equal(s.data.wallet,0);assert.equal(serviceDebt89(s.data),m.cost);
+});
+test('V89 overbridge candidate sites exclude road apertures and stairs remain at least 0.9m outside lanes',()=>{
+ for(let z=-1200;z<=1200;z+=37){const site=bridgeSite89(z);assert.notEqual(site,null);assert(bridgeClear89(site));for(let d=-12;d<=12;d+=.5)for(const side of [-1,1])assert(!roadBands76(site+d).some(([l,r])=>l<side*12+1.1&&r>side*12-1.1));}
+});
+test('V89 signal indicator follows coordinated phase and direction',()=>{
+ for(let t=0;t<44;t++){const s=signalHUD89({x:-4,z:-50,yaw:0,speed:5},t);assert.equal(s.junction,-120);assert.equal(s.phase,coordinatedPhase(t,-120));}
+ assert.equal(signalHUD89({x:-29,z:-50,yaw:0},0),null);
+ assert.equal(signalHUD89({x:4,z:-180,yaw:Math.PI},0).junction,-120);
+});
+test('V89 resolution budget raises clarity within texture and area bounds',()=>{
+ assert.equal(resolution89({width:1280,height:720,desktop:true}),1.5);
+ assert(resolution89({width:1920,height:1080,desktop:true,scale:.6})<1.5);
+ assert(resolution89({width:3840,height:2160,desktop:true,quality:'ultra'})**2*3840*2160<=7000000.01);
+});

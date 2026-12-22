@@ -16,3 +16,9 @@ export class FrameMeter75{
  budget(interval){return Math.max(interval,Math.min(1000/60,this.fastest));}
  frame(now){if(this.last&&now-this.last<250){this.sum+=now-this.last;this.frames++;}this.last=now;if(this.sum>=650&&this.frames){this.fps=Math.round(this.frames*1000/this.sum);this.sum=0;this.frames=0;return true;}return false;}
 }
+
+export function resolution89({width,height,dpr=1,quality='medium',desktop=false,scale=1,maxTexture=4096}){
+ const cap=(desktop?{low:1,medium:1.5,high:1.85,ultra:2.2}:{low:1,medium:1.4,high:1.65,ultra:2})[quality]??1.4;
+ const wanted=desktop?cap:Math.min(Math.max(1,dpr),cap),w=Math.max(1,width),h=Math.max(1,height);
+ return Math.max(.1,Math.min(wanted*Math.max(.58,Math.min(1,scale)),Math.sqrt((desktop?7_000_000:2_800_000)/(w*h)),maxTexture/w,maxTexture/h));
+}

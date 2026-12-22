@@ -18,8 +18,8 @@ test('dropoff footprint and brake gate',()=>{
 test('charge pad overlap and reachable station near passed bay',()=>{
  assert.ok(chargingReady({x:-6.5,z:-30,speed:0},-30));
  assert.equal(chargingReady({x:-6.5,z:-30,speed:2},-30),false);
- assert.equal(chargerAhead(-31),-30);assert.equal(chargerAhead(-37),-390);
- assert.equal(chargerAhead(-29,true),-30);assert.equal(chargerAhead(-23,true),330);
+ assert.equal(chargerAhead(-31),-30);assert.equal(chargerAhead(-37),-270);
+ assert.equal(chargerAhead(-29,true),-30);assert.equal(chargerAhead(-23,true),210);
 });
 test('charging refund preserves paid energy and does not credit extra',()=>{
  const q={cost:25,start:50};assert.equal(chargeRefund(q,50),25);assert.equal(chargeRefund(q,60.1),14);assert.equal(chargeRefund(q,75),0);assert.equal(chargeRefund(q,100),0);

@@ -9,6 +9,7 @@ import {medicalCharge,debtPayment,safeTrip} from './medical.js';
 import { ACHIEVEMENTS } from '../data/missions.js';
 import { CUSTOMS } from '../data/vehicleData.js';
 
+import {chargeQuote} from './charging41.js';
 const KEY = 'dhaka-traffic-save-v1';
 const RECOVERY84=Object.freeze({
  battery:{field:'battery',critical:10,target:35,credit:25,label:'Emergency charging',bn:'জরুরি চার্জ',seconds:25},
@@ -16,6 +17,16 @@ const RECOVERY84=Object.freeze({
  food:{field:'driverEnergy',critical:20,target:55,credit:25,label:'Emergency meal',bn:'জরুরি খাবার',seconds:20}
 });
 export const recoveryDebt84=d=>Math.max(0,Math.min(60,Math.round(Number(d?.recovery84?.debt)||0)));
+export const serviceDebt89=d=>Math.max(0,Math.round(Number(d?.serviceDebt89)||0));
+export const totalDebt89=d=>serviceDebt89(d)+recoveryDebt84(d)+Math.max(0,Number(d?.medical?.debt)||0)+Math.max(0,Number(d?.medical?.trafficDebt)||0);
+export const creditRoom89=(d,level)=>level<20?Math.max(0,80-serviceDebt89(d)-recoveryDebt84(d)):0;
+export function chargeQuote89(d,battery,target){
+ const cash=Math.max(0,Math.floor(d.wallet)),full=chargeQuote(battery,target,cash);
+ if(full.target>=Math.min(100,target)||battery>=20)return full;
+ const credit=chargeQuote(battery,Math.min(target,35),cash+creditRoom89(d,battery));
+ return credit.gain>full.gain?credit:full;
+}
+export function foodQuote89(d,id,energy,kind){return restQuote58(id,energy,Math.max(0,d.wallet)+creditRoom89(d,energy),kind);}
 export function garageCharge84(d,maxGain=100){
  const start=stamina58(d.battery),wallet=Math.max(0,Math.floor(Number(d.wallet)||0));
  const gain=Math.min(100-start,Math.max(0,maxGain),wallet/0.6);
@@ -26,7 +37,7 @@ export function recoveryQuote84(d,kind){
  const cfg=RECOVERY84[kind],start=stamina58(d[cfg.field]);
  if(start>cfg.critical)return null;
  const cost=kind==='battery'?Math.ceil((cfg.target-start)*.6-1e-8):kind==='repair'?Math.ceil((cfg.target-start)*3-1e-8):25;
- const mode=d.wallet>=cost?'cash':recoveryDebt84(d)>0?'work':'credit';
+ const mode=d.wallet>=cost?'cash':(recoveryDebt84(d)+serviceDebt89(d))>0?'work':'credit';
  return {...cfg,kind,start,cost:mode==='cash'?cost:mode==='credit'?cfg.credit:0,mode};
 }
 export const recoveryNeeded84=d=>Object.keys(RECOVERY84).some(k=>!!recoveryQuote84(d,k));
@@ -37,7 +48,7 @@ const defaults = () => ({
   name: 'Driver',
   wallet: 500,
   medical: { debt:0,total:0,count:0,streak:0,history:[], day:"",dayTrips:0,dayUnsafe:false,dayAward:false,trafficDebt:0,redLights:0 },
-  battery: 100, condition: 100, driverEnergy:100, chargeCredit63:null, recovery84:{debt:0,lastLogin:"",shift:null},
+  battery: 100, condition: 100, driverEnergy:100, chargeCredit63:null, serviceDebt89:0, recovery84:{debt:0,lastLogin:"",shift:null},
   stats: { reputation: 75, rides: 0, earned: 0, collisions: 0, perfect: 0, km: 0, places: [] },
   upgrades: { motor: 0, battery: 0, speed: 0, brake: 0, suspension: 0, steering: 0, lighting: 0 },
   custom: { body: 'lime', seat: 'black', roof: 'green', acc: [] },
@@ -47,7 +58,7 @@ const defaults = () => ({
   achievements: {},
   daily: {},
   log: [],
-  settings: { music: true, musicVolume: .35, sound: true, volume: 0.7, cityVolume: 0.72, motorVolume: 0.22, quality: 'medium', controlSize: 'normal', controlLayout: 'standard', steeringMode:'arrows', frameLimit: '60', showFps75: false, cam: 'chase', language: 'en' },
+  settings: { music: true, musicVolume: .35, sound: true, volume: 0.7, cityVolume: 0.72, motorVolume: 0.22, quality: 'medium', controlSize: 'normal', controlLayout: 'standard', steeringMode:'arrows', frameLimit: '90', showFps75: false, cam: 'chase', language: 'en' },
 });
 
 function merge(base, saved) {
@@ -83,6 +94,7 @@ export class Store {
     this.data.settings.steeringMode=normalizeSteering82(this.data.settings.steeringMode);
     if(this.data.settings.cam==="side")this.data.settings.cam="driver";
     this.data.driverEnergy=stamina58(this.data.driverEnergy);this.listeners = [];
+    this.data.serviceDebt89=serviceDebt89(this.data);
     const r=this.data.recovery84;
     this.data.recovery84={debt:recoveryDebt84(this.data),lastLogin:typeof r?.lastLogin==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(r.lastLogin)?r.lastLogin:'',shift:r?.shift&&Object.hasOwn(RECOVERY84,r.shift.kind)&&Number.isFinite(r.shift.readyAt)?{kind:r.shift.kind,readyAt:r.shift.readyAt}:null};
     // A reload after prepayment settles unused charging credit once, against last saved charge.
@@ -104,8 +116,10 @@ export class Store {
     // Additional recovery repayment capped at 30% of gross income, after existing deductions.
     const recovery=Math.min(recoveryDebt84(this.data),Math.floor(n*.30),Math.max(0,n-paid-trafficPaid),this.data.wallet);
     if(recovery>0){this.data.wallet-=recovery;this.data.recovery84.debt-=recovery;this.logTx(-recovery,"Emergency service debt repayment");}
+    const service=Math.min(serviceDebt89(this.data),Math.max(0,Math.floor(n*.30)-recovery),Math.max(0,this.data.wallet));
+    if(service){this.data.wallet-=service;this.data.serviceDebt89-=service;this.logTx(-service,"Charging / food debt repayment");}
     this.save();
-    return {gross:n,medical:paid,traffic:trafficPaid,recovery,net:n-paid-trafficPaid-recovery};
+    return {gross:n,medical:paid,traffic:trafficPaid,recovery,...(service?{service}:{}),net:n-paid-trafficPaid-recovery-service};
   }
   dailyLogin84(day=dhakaDay()){
     const r=this.data.recovery84;
@@ -158,11 +172,13 @@ export class Store {
   collisionFine(fine){const amount=Math.max(0,Math.round(fine));const paid=Math.min(this.data.wallet,amount);this.data.wallet-=paid;this.data.medical.trafficDebt+=amount-paid;this.logTx(-paid,"Collision fine");this.save();return paid;}
   redLight(){const paid=chargeSignal(this.data);this.logTx(-paid,"Red light violation");this.save();return paid;}
   repayMedical(){const paid=manualRepayment(this.data);if(paid)this.logTx(-paid,"Manual medical repayment");this.save();return paid;}
-  buyRest58(id,kind,energy) { const q=restQuote58(id,energy,this.data.wallet,kind); if(!q)return false;this.data.wallet-=q.cost;this.data.driverEnergy=q.target;this.logTx(-q.cost,"Driver break: "+q.name);this.save();return q; }
+  buyRest58(id,kind,energy) { const q=foodQuote89(this.data,id,energy,kind); if(!q)return false;const paid=Math.min(this.data.wallet,q.cost),borrowed=q.cost-paid;this.data.wallet-=paid;this.data.serviceDebt89+=borrowed;this.data.driverEnergy=q.target;this.logTx(-paid,"Driver break: "+q.name+(borrowed?" · credit ৳"+borrowed:""));this.save();return {...q,paid,borrowed}; }
   beginCharge63(cost,start) {
-    if(this.data.chargeCredit63||!Number.isInteger(cost)||cost<=0||cost>100||!Number.isFinite(start)||start<0||start>100||this.data.wallet<cost)return false;
-    this.data.wallet-=cost;this.data.battery=start;this.data.chargeCredit63={cost,start};
-    this.logTx(-cost,'Roadside charging');this.save();return true;
+    if(this.data.chargeCredit63||!Number.isInteger(cost)||cost<=0||cost>100||!Number.isFinite(start)||start<0||start>100 )return false;
+    const paid=Math.min(this.data.wallet,cost),borrowed=cost-paid;
+    if(borrowed&&(borrowed>creditRoom89(this.data,start)||start+cost>36))return false;
+    this.data.wallet-=paid;this.data.serviceDebt89+=borrowed;this.data.battery=start;this.data.chargeCredit63={cost,start,...(borrowed?{borrowed}: {})};
+    this.logTx(-paid,'Roadside charging'+(borrowed?' · credit ৳'+borrowed:''));this.save();return true;
   }
   finishCharge63(battery) {
     const credit=this.data.chargeCredit63;if(!credit)return 0;
@@ -170,8 +186,9 @@ export class Store {
     const end=valid?Math.max(credit.start,Math.min(100,credit.start+credit.cost,Number.isFinite(battery)?battery:credit.start)):this.data.battery;
     const refund=valid?chargeRefund(credit,end):0;
     this.data.chargeCredit63=null;this.data.battery=end;
-    if(refund){this.data.wallet+=refund;this.logTx(refund,'Unused charging credit refund');}
-    this.save();return refund;
+    const cancelled=Math.min(refund,Math.max(0,Number(credit.borrowed)||0),serviceDebt89(this.data));this.data.serviceDebt89-=cancelled;const cashRefund=refund-cancelled;
+    if(cashRefund){this.data.wallet+=cashRefund;this.logTx(cashRefund,'Unused charging cash refund');}
+    this.save();return cashRefund;
   }
   repair80(gain,start){
     if(!Number.isFinite(start)||Math.abs(start-this.data.condition)>1e-6)return false;

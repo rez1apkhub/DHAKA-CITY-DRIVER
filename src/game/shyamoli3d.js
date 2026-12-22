@@ -290,10 +290,10 @@ export class Shyamoli3D {
    for(let x=-13.8;x<14;x+=2.4){this.box(g,x,h+1.38,z,.11,2.27,.11,steel);const beam=this.box(g,x+1.12,h+1.85,z,.10,1.56,.10,steel);beam.rotation.z=-.70;}
   }
   for(const side of [-1,1]){
-   this.box(g,side*13.05,2.62,0,.56,5.24,.56,deck);
+   this.box(g,side*12,2.62,0,.56,5.24,.56,deck);
    const dir=side;const steps=22;
    for(let i=0;i<steps;i++){
-    const z=dir*(1.65+i*.48),y=h+.22-(i+1)*(h+.22)/steps,x=at(z)+side*13.35;
+    const z=dir*(1.65+i*.48),y=h+.22-(i+1)*(h+.22)/steps,x=at(z)+side*12;
     this.box(g,x,y-.11,z,1.65,.22,.56,deck);
     for(const dx of [-.84,.84]){this.box(g,x+dx,y+.44,z,.075,.88,.075,steel);this.box(g,x+dx,y+.88,z,.095,.10,.57,steel);}
    }

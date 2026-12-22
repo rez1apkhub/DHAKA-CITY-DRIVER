@@ -39,3 +39,15 @@ export function sidewalkCuts76(lo,hi){
  }
  return [...new Set(cuts.map(x=>Math.round(x*1e8)/1e8))].sort((a,b)=>a-b);
 }
+
+export function bridgeClear89(z){
+ for(let dz=-13;dz<=13;dz+=.25)for(const side of [-1,1]){
+  const x=side*12;
+  if(roadBands76(z+dz).some(([l,r])=>l<x+1.1&&r>x-1.1))return false;
+ }
+ return true;
+}
+export function bridgeSite89(z){
+ for(let d=0;d<=90;d++)for(const sign of [1,-1])if(bridgeClear89(z+d*sign))return z+d*sign;
+ return null;
+}

@@ -1,4 +1,4 @@
-export const STATION_SPACING=360;
+export const STATION_SPACING=240;
 export const stationAt=z=>Math.round((z+30)/STATION_SPACING)*STATION_SPACING-30;
 export const stationsNear=(z,span=360)=>{const a=[];for(let q=stationAt(z-span-STATION_SPACING/2);q<=z+span+STATION_SPACING/2;q+=STATION_SPACING)a.push(q);return a;};
 export const chargingReady=(p,z)=>Math.abs(p.z-z)<=6&&Math.abs(p.x+7.4)<=1+(p.width||1.3)/2&&Math.abs(p.speed)<.7;

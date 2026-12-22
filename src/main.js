@@ -1,4 +1,4 @@
-import {frameRate75,resolution75,FrameMeter75} from './core/render75.js';
+import {frameRate75,resolution89,FrameMeter75} from './core/render75.js';
 import {setTextureFiltering74} from './game/textures.js';
 import {ResolutionGovernor} from './core/traffic49.js';
 import {graphicsProfile} from './core/driving44.js';
@@ -29,10 +29,10 @@ const desktop75=matchMedia("(pointer: fine)").matches;
 let renderer = null;
 try { renderer = new THREE.WebGLRenderer({ canvas, antialias: desktop75, powerPreference: 'high-performance' }); }
 catch (e) { $('boot').innerHTML = '<p>Sorry — WebGL is not available on this device/browser, so the 3D game cannot start.</p>'; throw e; }
-renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.12; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.04; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const governor=new ResolutionGovernor(), meter75=new FrameMeter75();
 setTextureFiltering74(renderer.capabilities.getMaxAnisotropy(),desktop75);
-const pr=()=>resolution75({width:innerWidth,height:innerHeight,dpr:devicePixelRatio||1,quality:data.settings.quality,desktop:desktop75,scale:governor.scale,maxTexture:renderer.capabilities.maxTextureSize});
+const pr=()=>resolution89({width:innerWidth,height:innerHeight,dpr:devicePixelRatio||1,quality:data.settings.quality,desktop:desktop75,scale:governor.scale,maxTexture:renderer.capabilities.maxTextureSize});
 let currentRatio=0,currentWidth=0,currentHeight=0;
 function sizeRenderer75(){
  const ratio=pr();if(Math.abs(currentRatio-ratio)<.005&&currentWidth===innerWidth&&currentHeight===innerHeight)return;

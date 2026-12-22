@@ -2,6 +2,7 @@ import { SHYAMOLI_PLACES } from '../data/shyamoli.js';
 import { branchOpen } from './junctions.js';
 import { roundZ } from './roundabout.js';
 import { center } from './roadplay.js';
+import {bridgeClear89} from './sidewalk76.js';
 const slope=23/62+9/32;
 const civic=new Set(['park','university','hospital','cinema','mall','tower','office','stadium','museum','heritage','curzon','mosque','terminal','metro','market']);
 const special={curzon:{length:22,depth:12,height:10},mosque:{length:18,depth:15,height:12},stadium:{length:21,depth:15,height:8},heritage:{length:18,depth:12,height:8},museum:{length:14,depth:11,height:9},terminal:{length:16,depth:10,height:6},metro:{length:12,depth:8,height:7},market:{length:14,depth:8,height:5}};
@@ -17,7 +18,7 @@ export function makeShyamoliLayout(anchor,direction=-1,list=SHYAMOLI_PLACES){
  const clear=(z,side,len)=>!branchOpen(z,side,len/2+3)&&(side>0||Math.abs(z-roundZ(z))>len/2+11);
  const bridge=list.find(p=>p.type==='bridge');
  let bd=bridge?19:0;
- while(bridge&&(!clear(anchor+bd*sign,1,27)||branchOpen(anchor+bd*sign,-1,17)))bd++;
+ while(bridge&&(!clear(anchor+bd*sign,1,27)||branchOpen(anchor+bd*sign,-1,17)||!bridgeClear89(anchor+bd*sign)))bd++;
  const bz=anchor+bd*sign;
  const places=bridge?[{...bridge,z:bz,side:0,length:27,depth:0,height:7.5,front:0,x:center(bz)}]:[];
  // Park and civic landmarks on the wide eastern strip. Smaller facades on both sides.

@@ -86,3 +86,9 @@ export function localTurn66(e,j){
  let length=0;for(let i=0;i<out.length;i++){if(i)length+=Math.hypot(out[i].x-out[i-1].x,out[i].z-out[i-1].z);out[i].s=length;}
  return {z:j,from,to,dir,mode:'local66',localExit:!local,points:out,length,distance:0,hold:null};
 }
+
+export function signalHUD89(p,clock){
+ if(Math.abs(p.x)>10||Math.abs(Math.cos(p.yaw))<.65)return null;
+ const dir=-Math.sign(Math.cos(p.yaw))*(p.speed<-.1?-1:1),j=nextJunction(p.z-dir*6,dir),distance=(j-p.z)*dir;
+ return distance>=-6&&distance<=90?{junction:j,distance:Math.max(0,distance),phase:coordinatedPhase(clock,j)}:null;
+}

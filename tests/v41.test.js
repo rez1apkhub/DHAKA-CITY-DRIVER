@@ -44,6 +44,15 @@ test('DriveGame scene construction, charging, mirrors, U-turn and camera cycle i
  game.updatePassengerTrip(.05,true);assert.equal(game.phase,'dropoff');assert.equal(game.p.speed,0);assert.equal(paid,0);
  game.updatePassengerTrip(1.7);assert.equal(game.phase,'drive');assert.equal(game.passengerRoute,null);assert.equal(paid,230);
  game.updatePassengerTrip(2);assert.equal(payments,1);assert.equal(game.receipt.tip,30);assert.equal(game.receipt.net,205);assert.equal(game.receipt.deduction,25);game.updateHud();assert.match(game.$('h-receipt').textContent,/হাতে ৳205/);assert.ok(game.driverEnergy<89);
+ // V89: next pickup is a live unused waiter, with real route; low-charge and
+ // low-energy guidance take precedence without deleting the passenger.
+ game.driverEnergy=85;game.battery=75;game.updateHud();
+ assert(game.nextWaiter89);assert(!game.nextWaiter89.ref.used);assert.equal(game.routeCache.target,game.nextWaiter89.z);
+ game.battery=19;game.updateHud();assert(game.charger68);assert.equal(game.routeCache.target,game.charger68.z);
+ game.battery=75;game.driverEnergy=15;game.updateHud();
+ const food=game.restLots78();assert(food.length);assert(food.some(l=>game.routeCache.target===l.z));game.driverEnergy=85;
+ store.data.serviceDebt89=12;game.updateHud();assert.match(game.$('h-debt89').textContent,/৳12/);store.data.serviceDebt89=0;
+ 
  game.world.streetscape52.update(game.p.z,null,null);const lot=game.world.streetscape52.restLots58().find(v=>v.side===-1&&v.kind==='tea');assert.ok(lot);
  game.p.x=-7.95;game.p.z=lot.z;game.p.speed=0;game.driverEnergy=60;const wallet=store.data.wallet;
  assert.ok(game.openRest58());assert.equal(game.phase,'restmenu58');assert.ok(game.startRest58('tea'));assert.equal(game.phase,'resting58');

@@ -310,3 +310,12 @@ input[type=checkbox]{width:24px;height:24px}
 #hud .charger-nav87[aria-pressed="true"]{background:#35ae75;color:#082f25;box-shadow:0 0 0 2px #b9ffda}
 #hud .fare-receipt{max-width:min(320px,60vw);white-space:normal;line-height:1.35;text-align:center}
 @media(max-height:480px){#hud .charger-nav87{top:calc(88px + env(safe-area-inset-top));right:9px;padding:1px 7px;font-size:11px}#hud .fare-receipt{font-size:10px}}
+
+#hud .debt89{display:block;font-size:11px;color:#ffe1a0;font-weight:700;margin-top:2px}
+#hud .debt89[hidden],#hud .signal89[hidden]{display:none}
+#hud .signal89{position:absolute;right:9px;top:calc(255px + env(safe-area-inset-top));z-index:6;display:flex;align-items:center;gap:5px;background:#101b25ee;border:1px solid #738c91;padding:6px;border-radius:8px;color:white;pointer-events:none;font-size:11px}
+#hud .signal89 i{width:11px;height:11px;background:#39424a;border-radius:50%;border:1px solid #ffffff30}
+#hud .signal89[data-phase=red] i:nth-child(1){background:#ff3434;box-shadow:0 0 8px #ff3434}
+#hud .signal89[data-phase=amber] i:nth-child(2){background:#ffcb36;box-shadow:0 0 8px #ffcb36}
+#hud .signal89[data-phase=green] i:nth-child(3){background:#37ea83;box-shadow:0 0 8px #37ea83}
+@media(max-height:480px){#hud .signal89{top:calc(177px + env(safe-area-inset-top));font-size:9px;padding:3px;gap:3px}}
