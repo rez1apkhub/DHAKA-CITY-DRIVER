@@ -1,4 +1,4 @@
-# DHAKA TRAFFIC 🛺
+# DHAKA CITY DRIVER (DCD) 🛺
 
 Mobile-first 3D web game / PWA built with **Three.js + Vite** (+ Leaflet for the real map).
 Drive a Bangladeshi battery-powered three-wheeler through Dhaka-style traffic, negotiate fares,
@@ -451,3 +451,11 @@ Bangla-first Game Rules, instant sound button, separated instrument stack, gentl
 - Improved clear-weather draw distance/fog and contrast, increased adaptive pixel budget (desktop medium 1.5x vs 1.25x; subject to GPU and screen limits). New saves default to 90 FPS cap; 30/60/90/120 remain selectable. Existing choices preserved. Actual refresh rate and FPS depend on hardware and browser.
 - This cumulative patch includes V64–89 and is intended for an already deployed V63-or-later repository. Retain unchanged assets and existing deploy.yml. No need to install intermediate versions.
 - Tests use Node and real Three.js geometry with mocked DOM/renderer; actual GPU rendering, performance, screens, Android APK and GitHub deployment require device/repository validation. Offline simulated roads are not a geographically exact Dhaka map.
+
+
+### V90 — DCD official rebranding
+- Approved DCD artwork is the exact source image in scripts/icon-source.png, resized without redrawing for menu, loading screen, favicon, Apple and PWA icons and Android launcher. Maskable/adaptive versions add emerald/transparent safe-area padding; the OS may mask or truncate the icon/label.
+- Visible title, full app label, PWA metadata, Android app label, workflows and release version now use DHAKA CITY DRIVER / DCD.
+- Preserve legacy Android application ID, WebView origin, PWA id/scope and browser localStorage key so in-place updates on the same origin preserve existing player data. APK must be signed by the same key for in-place installation. Do not clear site data or uninstall.
+- Gameplay remains V89. Cumulative V63+ patch is split only for upload file limits; extract both into the same repository root and preserve unchanged files. No need to deploy intermediate versions.
+- Automated tests and production build validate web assets and identity compatibility; actual Android installation/launcher and PWA refresh still require device verification.

@@ -109,7 +109,7 @@ const app = {
       const nextGame = new DriveGame(data, cfg, cb, hudEl);
       this.screen = "game"; this.game = nextGame; engine.active = nextGame; resize();
     } catch (error) {
-      console.error('[DHAKA TRAFFIC] Game launch failed:', error);
+      console.error('[DCD] Game launch failed:', error);
       this.clearGame(); engine.active = this.garage; this.mode = 'menu';
       hudEl.classList.remove('on'); hudEl.innerHTML = '';
       uiEl.classList.remove('hidden');

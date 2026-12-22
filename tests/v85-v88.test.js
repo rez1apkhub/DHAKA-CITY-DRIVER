@@ -109,3 +109,36 @@ test('V89 resolution budget raises clarity within texture and area bounds',()=>{
  assert(resolution89({width:1920,height:1080,desktop:true,scale:.6})<1.5);
  assert(resolution89({width:3840,height:2160,desktop:true,quality:'ultra'})**2*3840*2160<=7000000.01);
 });
+
+// V90 official brand: approved artwork, install identity, and native/web labels.
+test('V90 DCD name and PWA identity stay compatible with existing installs',()=>{
+ const manifest=JSON.parse(read('public/manifest.webmanifest'));
+ assert.equal(manifest.name,'DHAKA CITY DRIVER');
+ assert.equal(manifest.short_name,'DHAKA CITY DRIVER');
+ for(const k of ['id','scope','start_url'])assert.equal(manifest[k],'./');
+ assert.match(read('index.html'),/<title>DHAKA CITY DRIVER — V90<\/title>/);
+ assert.match(read('src/ui/screens.js'),/DHAKA CITY DRIVER/);
+ assert.match(read('src/core/state.js'),/dhaka-traffic-save-v1/);
+ assert.match(read('public/sw.js'),/prefix\+'v90'/);
+ assert.match(read('public/sw.js'),/dhaka-traffic:/);
+});
+test('V90 approved artwork and web icon dimensions',async()=>{
+ const {createHash}=await import('node:crypto');
+ const bytes=p=>readFileSync(new URL('../'+p,import.meta.url));
+ assert.equal(createHash('sha256').update(bytes('scripts/icon-source.png')).digest('hex'),'139c2fb7e7dfc9ad7cea1114908339394af8926d1c70e50cd944817cfe4f06b3');
+ for(const icon of JSON.parse(read('public/manifest.webmanifest')).icons){
+  const b=bytes('public/'+icon.src),[w,h]=icon.sizes.split('x').map(Number);
+  assert.equal(b.readUInt32BE(16),w);assert.equal(b.readUInt32BE(20),h);
+ }
+ for(const [p,size] of [['public/icons/logo-384.png',384],['public/icons/apple-touch-icon.png',180],['public/icons/favicon-32.png',32],['android/app/src/main/res/drawable-nodpi/dcd_launcher.png',512],['android/app/src/main/res/drawable-nodpi/dcd_foreground.png',432]]){
+  const b=bytes(p);assert.equal(b.readUInt32BE(16),size);assert.equal(b.readUInt32BE(20),size);
+ }
+});
+test('V90 Android label and resource references retain original package and local web origin',()=>{
+ assert.match(read('android/app/build.gradle'),/applicationId 'com\.dhakatraffic\.game'/);
+ assert.match(read('android/app/build.gradle'),/versionCode 90/);
+ assert.match(read('android/app/src/main/AndroidManifest.xml'),/android:label="DHAKA CITY DRIVER"/);
+ assert.match(read('android/app/src/main/AndroidManifest.xml'),/android:icon="@drawable\/dcd_launcher"/);
+ assert.match(read('android/app/src/main/res/drawable-v26/dcd_launcher.xml'),/@drawable\/dcd_foreground/);
+ assert.match(read('android/app/src/main/java/com/dhakatraffic/game/MainActivity.java'),/https:\/\/appassets\.androidplatform\.net\/assets\/index\.html/);
+});

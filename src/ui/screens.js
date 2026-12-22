@@ -38,7 +38,8 @@ export const screens = {
   <section class="screen menu">
     <div class="wallet-chip top-right">${fmtMoney(d.wallet)}</div>
     <div class="menu-bottom">
-      <img class="logo" src="icons/logo-384.png" alt="DHAKA TRAFFIC" width="120" height="120" />
+      <img class="logo" src="icons/logo-384.png" alt="DCD — DHAKA CITY DRIVER" width="120" height="120" />
+      <h1 class="dcd-title">DHAKA CITY DRIVER</h1>
       <button class="btn big" data-go="modes">▶ ${isBn(d) ? 'খেলা শুরু' : 'PLAY'}</button>
       <div class="grid2">
         <button class="btn alt" data-go="garage">🔧 ${isBn(d) ? 'গ্যারেজ' : 'Garage'}</button><button class="btn alt" data-go="missions">🎯 ${isBn(d) ? 'মিশন' : 'Missions'}</button>
@@ -155,7 +156,7 @@ export const screens = {
     <div class="card"><b>Rendering performance</b><small id="render-status75">Measuring current scene…</small><small>High / ultra sharpen PC graphics; medium balances detail and speed. A 90/120 FPS limit requires a compatible display and GPU.</small><label class="field row"><span>Show FPS and render resolution</span><input type="checkbox" data-change="setShowFps75" ${d.settings.showFps75?'checked':''}/></label></div>
     <label class="field">Driving camera<select data-change="setCam"><option value="chase" ${d.settings.cam === 'chase' ? 'selected' : ''}>Chase (close)</option><option value="far" ${d.settings.cam === 'far' ? 'selected' : ''}>Far</option><option value="driver" ${d.settings.cam === 'driver' ? 'selected' : ''}>Driver view (first person)</option></select></label>
     <div class="card"><b>Controls</b><small>Keyboard: ←/→ or A/D steer · ↑/W accelerate · Shift turbo · Space brake · ↓/S reverse · H horn · Esc pause</small><small>Touch: arrow buttons or drag the steering wheel. Hold the wheel center to sound the horn; release the rim to recenter.</small></div>
-    <button class="btn red" data-act="resetAll">Reset all progress</button><p class="credit">DHAKA TRAFFIC · Developed by Md. Rezwanul Islam</p></div></section>`,
+    <button class="btn red" data-act="resetAll">Reset all progress</button><p class="credit">DHAKA CITY DRIVER · Developed by Md. Rezwanul Islam</p></div></section>`,
 
   pause: ({ app,d=app.data }) => `<section class="screen overlay"><div class="dialog"><h2>Paused</h2>
     <button class="btn big green" data-act="resume">▶ Resume</button>

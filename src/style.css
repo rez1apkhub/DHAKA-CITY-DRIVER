@@ -319,3 +319,10 @@ input[type=checkbox]{width:24px;height:24px}
 #hud .signal89[data-phase=amber] i:nth-child(2){background:#ffcb36;box-shadow:0 0 8px #ffcb36}
 #hud .signal89[data-phase=green] i:nth-child(3){background:#37ea83;box-shadow:0 0 8px #37ea83}
 @media(max-height:480px){#hud .signal89{top:calc(177px + env(safe-area-inset-top));font-size:9px;padding:3px;gap:3px}}
+
+/* V90 official DCD name and approved icon, preserving menu navigation and scene. */
+#boot{background:radial-gradient(ellipse at 50% 36%, #174b36, #08271d 60%, #04170f);color:#fff9e1}
+#boot img{border-radius:20px;box-shadow:0 12px 32px #0007}
+.menu .dcd-title{font-size:clamp(17px,3.5vw,26px);font-weight:900;letter-spacing:.055em;line-height:1.1;text-align:center;color:#ffe3a4;margin:0;text-shadow:0 2px 7px #000}
+.menu .logo{border-radius:16px;margin-bottom:0}
+@media(max-height:500px){.menu .dcd-title{font-size:14px}}

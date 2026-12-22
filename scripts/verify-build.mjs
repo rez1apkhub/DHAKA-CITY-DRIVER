@@ -11,3 +11,10 @@ const precache=JSON.parse(readFileSync(resolve(root,'precache53.json'),'utf8'));
 for(const p of precache)if(!existsSync(resolve(root,p)))throw Error('Missing offline asset '+p);
 for(const [,p] of html.matchAll(/(?:src|href)="(\.\/[^"#?]+)"/g))if(!precache.includes(p))throw Error('HTML asset not precached '+p);
 console.log('Offline precache verified:',precache.length,'entries');
+const manifest=JSON.parse(readFileSync(resolve(root,'manifest.webmanifest'),'utf8'));
+if(manifest.name!=='DHAKA CITY DRIVER'||manifest.id!=='./')throw Error('DCD manifest identity mismatch');
+for(const p of [...manifest.icons.map(i=>i.src),'icons/logo-384.png','icons/apple-touch-icon.png','icons/favicon-32.png','favicon.ico']){
+ if(!existsSync(resolve(root,p))||!precache.includes('./'+p))throw Error('DCD icon not in offline build: '+p);
+}
+if(!html.includes('DHAKA CITY DRIVER — V90'))throw Error('DCD title missing');
+console.log('DCD branding and offline icons verified');
