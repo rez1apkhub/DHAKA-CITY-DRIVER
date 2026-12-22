@@ -2,7 +2,7 @@ plugins { id 'com.android.application' }
 android {
  namespace 'com.dhakatraffic.game'
  compileSdk 35
- defaultConfig { applicationId 'com.dhakatraffic.game'; minSdk 23; targetSdk 35; versionCode 90; versionName '1.0-rc90' }
+ defaultConfig { applicationId 'com.dhakatraffic.game'; minSdk 23; targetSdk 35; versionCode 91; versionName '1.0-rc91' }
  sourceSets { main { assets.srcDirs = ['../../dist'] } }
 }
 dependencies { implementation 'androidx.webkit:webkit:1.12.1' }

@@ -1,5 +1,5 @@
 export const MUSIC_TRACKS=Object.freeze([
- {file:'audio/dhoom-01.mp3',title:'Dhoom — Background Mix'},
+ {file:'audio/dhoom-01.mp3',title:'DHOOM 4 — Turbo BGM'},
 ]);
 export const ORIGINAL_TRACK={file:'audio/night-drive.mp3',title:'Night Drive — Original'};
 export function nextMusicIndex(i){return (i+1)%MUSIC_TRACKS.length;}

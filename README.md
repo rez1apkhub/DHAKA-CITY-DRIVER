@@ -459,3 +459,9 @@ Bangla-first Game Rules, instant sound button, separated instrument stack, gentl
 - Preserve legacy Android application ID, WebView origin, PWA id/scope and browser localStorage key so in-place updates on the same origin preserve existing player data. APK must be signed by the same key for in-place installation. Do not clear site data or uninstall.
 - Gameplay remains V89. Cumulative V63+ patch is split only for upload file limits; extract both into the same repository root and preserve unchanged files. No need to deploy intermediate versions.
 - Automated tests and production build validate web assets and identity compatibility; actual Android installation/launcher and PWA refresh still require device verification.
+
+### V91 — DCD Turbo music update
+- The supplied DHOOM 4 BGM replaces audio/dhoom-01.mp3. Full track preserved, MP3 128 kbps stereo, album art removed to reduce file weight. The source file's licensing has not been independently verified; confirm rights before public distribution.
+- Normal and welcome music (Night Drive) unchanged. Turbo plays only when Turbo is active, loops the single track, resumes the previous normal music when deactivated, and honors sound controls.
+- Keep the V90 DCD official icon and identity. Cache bumped to V91, Android versionCode 91.
+- Cumulative V63+ delivery: Part 1 contains prerequisite artwork, audio, and supporting files; Part 2 contains all .github workflows and the final code. Extract both and commit together, or upload Part 1 before Part 2. Retain unchanged repository files.

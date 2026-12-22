@@ -111,15 +111,15 @@ test('V89 resolution budget raises clarity within texture and area bounds',()=>{
 });
 
 // V90 official brand: approved artwork, install identity, and native/web labels.
-test('V90 DCD name and PWA identity stay compatible with existing installs',()=>{
+test('V91 DCD name and PWA identity stay compatible with existing installs',()=>{
  const manifest=JSON.parse(read('public/manifest.webmanifest'));
  assert.equal(manifest.name,'DHAKA CITY DRIVER');
  assert.equal(manifest.short_name,'DHAKA CITY DRIVER');
  for(const k of ['id','scope','start_url'])assert.equal(manifest[k],'./');
- assert.match(read('index.html'),/<title>DHAKA CITY DRIVER — V90<\/title>/);
+ assert.match(read('index.html'),/<title>DHAKA CITY DRIVER — V91<\/title>/);
  assert.match(read('src/ui/screens.js'),/DHAKA CITY DRIVER/);
  assert.match(read('src/core/state.js'),/dhaka-traffic-save-v1/);
- assert.match(read('public/sw.js'),/prefix\+'v90'/);
+ assert.match(read('public/sw.js'),/prefix\+'v91'/);
  assert.match(read('public/sw.js'),/dhaka-traffic:/);
 });
 test('V90 approved artwork and web icon dimensions',async()=>{
@@ -134,11 +134,22 @@ test('V90 approved artwork and web icon dimensions',async()=>{
   const b=bytes(p);assert.equal(b.readUInt32BE(16),size);assert.equal(b.readUInt32BE(20),size);
  }
 });
-test('V90 Android label and resource references retain original package and local web origin',()=>{
+test('V91 Android label and resource references retain original package and local web origin',()=>{
  assert.match(read('android/app/build.gradle'),/applicationId 'com\.dhakatraffic\.game'/);
- assert.match(read('android/app/build.gradle'),/versionCode 90/);
+ assert.match(read('android/app/build.gradle'),/versionCode 91/);
  assert.match(read('android/app/src/main/AndroidManifest.xml'),/android:label="DHAKA CITY DRIVER"/);
  assert.match(read('android/app/src/main/AndroidManifest.xml'),/android:icon="@drawable\/dcd_launcher"/);
  assert.match(read('android/app/src/main/res/drawable-v26/dcd_launcher.xml'),/@drawable\/dcd_foreground/);
  assert.match(read('android/app/src/main/java/com/dhakatraffic/game/MainActivity.java'),/https:\/\/appassets\.androidplatform\.net\/assets\/index\.html/);
+});
+
+test('V91 default Turbo track is new supplied DHOOM 4 BGM; normal track remains unchanged',async()=>{
+ const {MUSIC_TRACKS,ORIGINAL_TRACK}=await import('../src/core/music47.js');
+ const {createHash}=await import('node:crypto');
+ const hash=p=>createHash('sha256').update(readFileSync(new URL('../public/'+p,import.meta.url))).digest('hex');
+ assert.equal(MUSIC_TRACKS.length,1);
+ assert.equal(MUSIC_TRACKS[0].title,'DHOOM 4 — Turbo BGM');
+ assert.equal(MUSIC_TRACKS[0].file,'audio/dhoom-01.mp3');
+ assert.equal(hash(MUSIC_TRACKS[0].file),'25687f91880299feaf7bbc1b12ea6c99e5f2fda251ed6fea19faba921b7bbe81');
+ assert.equal(hash(ORIGINAL_TRACK.file),'81e94e36310f07315e68ce6f43f3a999ecc6c93ffd4467cbc3ffd67835a6d8e4');
 });
