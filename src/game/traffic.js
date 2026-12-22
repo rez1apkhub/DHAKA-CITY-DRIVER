@@ -413,9 +413,10 @@ export class Traffic {
     let first=null;
     for(let i=this.list.length-1;i>=0;i--){
       const e=this.list[i];
-      if(!sweepZMayOverlap61(a0,a1,e.previous50?.z??e.z,e.z,e.w,e.l))continue;
+      if(!sweepZMayOverlap61(a0,a1,e.previous50?.z??e.z,e.z,e.w,e.l)){if(e.type==='ped')e.contact97=false;continue;}
       const b1=worldPose({...e,heading:e.mesh.rotation.y},true),b0=e.previous50||b1;
-      const h=sweptImpact(a0,a1,b0,b1);if(!h)continue;
+      const h=sweptImpact(a0,a1,b0,b1);if(!h){if(e.type==='ped'&&Math.hypot(a1.x-b1.x,a1.z-b1.z)>3)e.contact97=false;continue;}
+      if(e.type==='ped'&&h.initial&&Math.hypot(a1.x-b1.x,a1.z-b1.z)>Math.hypot(a0.x-b0.x,a0.z-b0.z)+.00001)continue;
       if(e.type==='obs'&&!e.solid){hits.push({e,kind:'pothole',rel:Math.abs(p.speed)});this.remove(i);continue;}
       if(!first||h.t<first.h.t)first={e,h,b1};
     }
@@ -431,9 +432,8 @@ export class Traffic {
         const sign=Math.abs(dx)>.2?Math.sign(dx):0,zz=Math.sign(dz)||1;
         for(let k=0;k<8&&overlap(worldPose(p),b1);k++){const x=p.x+(sign&&Math.abs(dx)>Math.abs(dz)?sign*.15:0),z=p.z+(sign&&Math.abs(dx)>Math.abs(dz)?0:zz*.15);if(!roadAllowed(z,x))break;p.x=x;p.z=z;}
       }
-      if(ped&&Math.abs(p.speed)<.5)return hits;
-      hits.push({e,kind:ped?'ped':'crash',rel});
-      if(ped&&rel>=1.2){const i=this.list.indexOf(e);if(i>=0)this.remove(i);}
+      if(ped){const moving=Math.abs(p.speed)>=.5;p.speed=0;if(moving&&!e.contact97){hits.push({e,kind:'ped',rel});if(rel>=1.2)e.contact97=true;}return hits;}
+      hits.push({e,kind:'crash',rel});
       if(rel<2.5||parkedAtCurb(p))p.speed=0;
     }
     return hits;

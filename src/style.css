@@ -384,3 +384,8 @@ input[type=checkbox]{width:24px;height:24px}
 #hud #h-ind-hazard small{font-size:6px;line-height:1;font-weight:900;letter-spacing:-.1px}
 #hud .charger-nav87{display:flex;align-items:center;gap:3px;line-height:1.2}
 #hud .charger-nav87 span{font-size:9px;letter-spacing:.015em}
+
+/* V97: status belongs to the middle-column flow, not an absolute screen coordinate. */
+#hud .hud-mid .advanced-status{position:static;transform:none;inset:auto;align-self:center;box-sizing:border-box;max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:center;line-height:1.25;font-size:clamp(9px,1.65vw,12px);padding:4px 8px;z-index:auto}
+#hud .hud-mid .cash-live{box-sizing:border-box;max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:center}
+#hud .hud-mid .passenger-reaction{position:static;transform:none;max-width:100%;width:auto;box-sizing:border-box;overflow-wrap:anywhere}

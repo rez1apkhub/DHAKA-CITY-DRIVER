@@ -35,7 +35,7 @@ export function sidewalkCuts76(lo,hi){
   for(const d of [110,112,117.94,139.06,145,147])add(j+d);
   for(const d of [-6-JUNCTION_FLARE77,-8,-6,6,8,6+JUNCTION_FLARE77])add(j+d);
   for(const d of [-3.1-SHORTCUT_FLARE77,-5.1,-3.1,3.1,5.1,3.1+SHORTCUT_FLARE77])add(j+45+d);
-  for(const r of [8,10])for(const h of [0,4,6]){const dz=Math.sqrt(r*r-h*h);add(j+90-dz);add(j+90+dz);}
+  for(const r of [ROUND_R,ROUND_R+2])for(const h of [0,4,6]){const dz=Math.sqrt(r*r-h*h);add(j+90-dz);add(j+90+dz);}
  }
  return [...new Set(cuts.map(x=>Math.round(x*1e8)/1e8))].sort((a,b)=>a-b);
 }

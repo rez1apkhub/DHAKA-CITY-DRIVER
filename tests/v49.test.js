@@ -29,7 +29,7 @@ test('adaptive resolution reduces quality under load, recovers gradually, and re
  for(let i=0;i<45*4;i++)g.sample(16.7,16.7);
  assert.ok(g.scale>.58&&g.scale<.8);
 });
-test('game speed caps and turbo base upgraded',()=>{assert.equal(Math.round(speedForLevel(0)*3.6),58);assert.equal(Math.round(speedForLevel(5)*3.6),73);});
+test('game speed caps and turbo base upgraded',()=>{assert.equal(Math.round(speedForLevel(0)*3.6),42);assert.equal(Math.round(speedForLevel(5)*3.6),57);});
 test('actual traffic horn yields and moves pedestrian without teleport',()=>{
  const t=new Traffic(new THREE.Scene(),{vehicles:0,obstacles:0,ped:0,speedMul:1},'low');
  const v={...car,z:-40,cruise:5,mesh:new THREE.Group(),wantTurn:false};const pl={...p,z:-30};

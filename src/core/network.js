@@ -2,7 +2,7 @@ import {diagonalAt79,diagonalAllowed79,diagonalSites79} from './diagonal79.js';
 import {apronAllows77} from './corners77.js';
 import {junctionAt} from './junctions.js';
 import {shortcutAt,shortcutCenters, isShortcutConnector} from './urban46.js';
-import {roundDistance,roundRoad,ISLAND_R,bypassLane,roundZ} from './roundabout.js';
+import {roundDistance,roundRoad,ROUND_R,ISLAND_R,bypassLane,roundZ} from './roundabout.js';
 import {center,localX65,localHalf65,localJunction65,localConnector65} from './roadplay.js';
 export const bypassOffset=-29;
 // Virtual route centerline keeps clear of the island, including graph endpoints.
@@ -50,7 +50,7 @@ export function routeWorld(path){return path.flatMap((a,i)=>{
  // If the player is on the opposite arc of the roundabout, follow the island
  // circumference rather than drawing a chord through the raised center.
  const j=roundZ(b.z),ar=Math.hypot(a.x+29,a.z-j),br=Math.hypot(b.x+29,b.z-j);
- if(!parallel&&ar>=ISLAND_R+.7&&br>=ISLAND_R+.7&&ar<=8.01&&br<=8.01&&Array.from({length:n+1},(_,k)=>{const t=k/n;return Math.hypot(b.x+29+(a.x-b.x)*t,b.z-j+(a.z-b.z)*t)<ISLAND_R+.7;}).some(Boolean)){
+ if(!parallel&&ar>=ISLAND_R+.7&&br>=ISLAND_R+.7&&ar<=ROUND_R+.01&&br<=ROUND_R+.01&&Array.from({length:n+1},(_,k)=>{const t=k/n;return Math.hypot(b.x+29+(a.x-b.x)*t,b.z-j+(a.z-b.z)*t)<ISLAND_R+.7;}).some(Boolean)){
   const from=Math.atan2(b.z-j,b.x+29),to=Math.atan2(a.z-j,a.x+29),delta=Math.atan2(Math.sin(to-from),Math.cos(to-from)),count=Math.max(4,Math.ceil(Math.abs(delta)*6));
   return Array.from({length:count},(_,k)=>{const t=(k+1)/count,angle=from+delta*t,r=br+(ar-br)*t,z=j+Math.sin(angle)*r;return {x:center(z)-29+Math.cos(angle)*r,z};});
  }

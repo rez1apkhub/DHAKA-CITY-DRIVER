@@ -441,6 +441,22 @@ export class World {
     for (const c of this.chunks) if (c.z - pz > CHUNK * 1.6) this.fillChunk(c, Math.min(...this.chunks.map(v => v.z)) - CHUNK);
     for (const c of this.chunks) if (pz - c.z > CHUNK * 6.5) this.fillChunk(c, Math.max(...this.chunks.map(v => v.z)) + CHUNK);
   }
+  nearbyPedestrians97(p,signalOfficer){
+    const out=[],pos=this.pedVec97??(this.pedVec97=new THREE.Vector3()),wx=roadCenterX(p.z)+p.x;
+    const add=m=>{
+      if(!m||!m.visible||!m.parent)return;
+      let z=m.position.z,visible=true;
+      for(let a=m.parent;a;a=a.parent){if(!a.visible){visible=false;break;}z+=a.position.z;}
+      if(!visible||Math.abs(z-p.z)>8)return;
+      m.getWorldPosition(pos);
+      if(Math.abs(pos.x-wx)<8&&Math.abs(pos.z-p.z)<8)out.push({id:m,x:pos.x,z:pos.z});
+    };
+    for(const c of this.chunks){for(const ped of c.pedestrians)add(ped.mesh);if(Math.abs(c.z-p.z)<70)for(const w of c.waiters)if(!w.used)add(w.mesh);}
+    for(const c of this.street46.chunks)for(const ped of c.people)add(ped.a);
+    for(const b of this.street46.branchWalks55)if(b.g.visible)for(const ped of b.people)add(ped.a);
+    add(this.street46.risk);add(signalOfficer);
+    return out;
+  }
   /** t in [0,1): 0 midnight, 0.5 noon. */
   setTime(t) {
     this.t = t = ((t % 1) + 1) % 1;

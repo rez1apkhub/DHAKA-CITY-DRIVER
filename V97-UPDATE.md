@@ -1,0 +1,10 @@
+# DHAKA CITY DRIVER — V97
+
+Incremental source patch for an already deployed V96 repository. Extract into the repository root, replace matching files, and upload preserving relative paths, including both .github workflows. Existing game assets, save key and Android app ID remain unchanged.
+
+- Base rickshaw 42 km/h (previously 58); fully upgraded base 57 (previously 73); premium rickshaw 59 (previously 75). Turbo retains +25% top speed. Vehicle acceleration coefficient reduced to 6.5, including other vehicle tiers; CNG and car top speeds unchanged. Actual speed also depends on condition, charge, terrain and energy.
+- Moderately softer steering at speed, normal response at low speeds. Wider roundabout (9.5 m radius vs 8 m); island stays solid, sidewalk and route geometry follow the revised boundary. Progressively slow on approach, target 14.4 km/h inside. Low-speed roundabout edge contact stops, without vehicle damage, and can reverse out. Manual steering stays available.
+- Sweep collision tests cover nearby visible world pedestrians (sidewalk walkers, waiting passengers, side-road/branch pedestrians, risk person and officer), in addition to moving traffic pedestrians. Contact stops motion instead of allowing pass-through, repeated contact is deduplicated, backing out is possible. Decorative figures outside travel lanes are not all registered as collision actors.
+- Weather/condition status now takes its own normal-flow row in the central HUD, with debt and route wrapping rather than covering each other. Passenger reaction also participates in HUD flow.
+- Negotiated fare reference rises from round5(30 + 28 × km) to round5(35 + 32 × km). Examples: 1 km 60→65, 3 km 115→130, 5 km 170→195 BDT; actual fare can vary by negotiation.
+- Automated regression: 279/279 passed including 5 new tests. One older pavement expectation was updated for the wider radius and sidewalk cut planes follow the new radii. Production build and offline asset verification checked. Chromium failed to launch because its executable was absent, so live browser screenshots/layout, real-device FPS, and interaction playtesting are not confirmed.

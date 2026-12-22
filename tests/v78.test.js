@@ -17,7 +17,7 @@ test('V78 economy: small impacts damage the vehicle only, severe impacts still c
  for(const speed of [.8,2,4,7.99]){const impact=collisionCost78(speed);assert.equal(impact.fine,0);assert.ok(impact.damage>0);}
  assert.ok(collisionCost78(12).fine>0);assert.equal(collisionCost78(100).fine,30);assert.equal(poleCost78(4.9),0);
  assert.deepEqual(VEHICLES.map(v=>v.cost),[0,3500,9500,32000]);
- assert.deepEqual(REST_MENU58.map(v=>v.cost),[10,18,30,55,85]);assert.equal(VEHICLES[0].speed,58);
+ assert.deepEqual(REST_MENU58.map(v=>v.cost),[10,18,30,55,85]);assert.equal(VEHICLES[0].speed,42);
 });
 test('V78 station spacing and single turbo music',()=>{
  const s=stationsNear(0,1000);assert.equal(STATION_SPACING,240);assert.ok(s.every((v,i)=>!i||v-s[i-1]===240));assert.equal(MUSIC_TRACKS.length,1);

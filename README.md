@@ -495,3 +495,6 @@ Bangla-first Game Rules, instant sound button, separated instrument stack, gentl
 
 ## V96
 See [V96-UPDATE.md](V96-UPDATE.md) for the incremental update, speed tuning, HUD fixes, fountain and mobile rendering changes.
+
+## V97
+See [V97-UPDATE.md](V97-UPDATE.md) for the V96 incremental patch: lower rickshaw speed, swept pedestrian collision, easier roundabouts, separate weather/condition HUD row, and increased fares.
