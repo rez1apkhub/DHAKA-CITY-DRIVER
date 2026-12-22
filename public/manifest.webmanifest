@@ -1,19 +1,41 @@
 {
-  "name": "DHAKA TRAFFIC GAME",
-  "short_name": "Dhaka Traffic",
-  "description": "Drive a Bangladeshi battery-powered rickshaw through Dhaka.",
+  "name": "DHAKA CITY DRIVER",
+  "short_name": "DHAKA CITY DRIVER",
+  "description": "DCD \u2014 Drive, earn and explore Dhaka in a 3D city driving and life simulator.",
   "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#0b1d4d",
-  "theme_color": "#0b1d4d",
-  "categories": ["games"],
+  "background_color": "#08271d",
+  "theme_color": "#08271d",
+  "categories": [
+    "games"
+  ],
   "icons": [
-    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "icons/icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
-    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }

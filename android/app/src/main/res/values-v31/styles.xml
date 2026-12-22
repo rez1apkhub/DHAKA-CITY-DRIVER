@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="DcdTheme" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/dcd_emerald</item>
+        <item name="android:statusBarColor">@color/dcd_emerald</item>
+        <item name="android:navigationBarColor">@color/dcd_emerald</item>
+        <item name="android:windowSplashScreenBackground">@color/dcd_emerald</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/dcd_launcher</item>
+    </style>
+</resources>

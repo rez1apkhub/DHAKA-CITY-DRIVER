@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="dcd_emerald">#08271D</color>
+    <style name="DcdTheme" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/dcd_emerald</item>
+        <item name="android:statusBarColor">@color/dcd_emerald</item>
+        <item name="android:navigationBarColor">@color/dcd_emerald</item>
+    </style>
+</resources>
