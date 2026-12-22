@@ -1,3 +1,4 @@
+import {medianOpen77} from './corners77.js';
 import {roadAllowed} from './network.js';
 import { sweptImpact, worldPose } from './physics50.js';
 import { junctionAt, lateralLimit } from './junctions.js';
@@ -12,7 +13,7 @@ export function advanceRoad(p, dt) {
   let safe={z:p.z,x:p.x,hit:false};
   for(let i=1;i<=n;i++){
     const t=i/n,zz=p.z+(z-p.z)*t,xx=center(p.z)+p.x+(x-center(p.z)-p.x)*t-center(zz);
-    const median=Math.abs(xx)<1&&Math.abs(zz-junctionAt(zz).z)>=7;
+    const median=Math.abs(xx)<1&&!medianOpen77(zz);
     if(!roadAllowed(zz,xx)||median)return {...safe,hit:true};
     safe={z:zz,x:xx,hit:false};
   }
@@ -31,8 +32,8 @@ export function roadPreview(z, x) {
 export function signalPoles59(z, radius=1) {
  const j=junctionAt(z).z, poles=[];
  for(let n=-radius;n<=radius;n++)for(const side of [-1,1]){
-  const junction=j+n*180, zz=junction-side*8.8;
-  poles.push({id:junction+':'+side,junction,side,z:zz,x:side*9.27,w:.54,l:.54});
+  const junction=j+n*180, zz=junction-side*12.4;
+  poles.push({id:junction+':'+side,junction,side,z:zz,x:side*11.85,w:.54,l:.54});
  }
  return poles;
 }

@@ -7,7 +7,7 @@ export function destination54(place,z,mode,direction=-1){
  // Variation intrinsic to each destination, not random changes mid-ride.
  const hash=[...(place?.id||'')].reduce((n,c)=>n+c.charCodeAt(0),0);
  const type=mode||['main','parallel','side'][hash%3];
- if(type==='local'){while(Math.abs(z-junctionAt(z).z)<12)z+=direction;return {x:localX65(z)+direction*3.0,z,type,direction,rotation:0,label:'স্থানীয় বাঁকানো সড়ক'};}
+ if(type==='local'){while(Math.abs(z-junctionAt(z).z)<12||Math.abs(z-shortcutZ(z))<9)z+=direction;return {x:localX65(z)+direction*3.0,z,type,direction,rotation:0,label:'স্থানীয় বাঁকানো সড়ক'};}
  if(type==='side'){
   let j=junctionAt(z);if(!j.four)j=junctionAt(j.z+direction*180);
   return {x:22,z:j.z-3.4,type,direction,rotation:Math.PI/2,label:'চৌরাস্তা • পাশের রাস্তা'};

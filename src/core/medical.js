@@ -1,7 +1,7 @@
 // Fictional game compensation, not real-world legal fines. Speed in m/s.
 export function severity(speed) {
   const s=Math.abs(Number(speed)||0);
-  return s<3?{name:'Minor',fine:50,rep:2}:s<6?{name:'Moderate',fine:100,rep:5}:s<9?{name:'Major',fine:250,rep:10}:{name:'Severe',fine:500,rep:20};
+  return s<3?{name:'Minor',fine:30,rep:2}:s<6?{name:'Moderate',fine:70,rep:5}:s<9?{name:'Major',fine:150,rep:10}:{name:'Severe',fine:300,rep:20};
 }
 export function medicalCharge(d,speed) {
   const a=severity(speed), paid=Math.min(Math.max(0,d.wallet),a.fine);

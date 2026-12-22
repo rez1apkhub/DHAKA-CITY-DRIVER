@@ -1,7 +1,8 @@
+import {cornerAprons77,JUNCTION_FLARE77,SHORTCUT_FLARE77,medianOpen77} from '../core/corners77.js';
 import * as THREE from 'three';
 import {center,localX65,localHalf65,localJunction65} from '../core/roadplay.js';
 import {junctionAt,branchOpen} from '../core/junctions.js';
-import {shortcutCenters} from '../core/urban46.js';
+import {shortcutCenters,shortcutZ} from '../core/urban46.js';
 import {roundDistance,ROUND_R} from '../core/roundabout.js';
 // World-space paint follows the same curved centerline as collision and traffic.
 export function paintGeometry(snap,kind='white',span=360){
@@ -16,8 +17,11 @@ export function paintGeometry(snap,kind='white',span=360){
   for(let z=Math.ceil(lo/3)*3;z<hi;z+=3){
    if(Math.abs(z-junctionAt(z).z)>10){for(const x of [-8.87,8.87])if(!branchOpen(z,Math.sign(x),1))quad(x-.055,x+.055,z,z+3);}
    if(Math.abs(z-junctionAt(z).z)>10&&!branchOpen(z,-1,2)&&Math.floor(z/3)%3===0)for(const x of [-6,-3,3,6])quad(x-.055,x+.055,z,z+3);
-   if(Math.abs(z-(Math.round((z+120)/360)*360-120))>8){const l=localX65(z),off=localX65(z+3)-l;for(const x of [l-localHalf65+.12,l+localHalf65-.12])quad(x-.045,x+.045,z,z+3,off,.054);if(Math.floor(z/3)%3===0)quad(l-.045,l+.045,z,z+3,off,.054);}
+   if(Math.abs(z-(Math.round((z+120)/360)*360-120))>8&&Math.abs(z+1.5-shortcutZ(z+1.5))>7.8){const l=localX65(z),off=localX65(z+3)-l;for(const x of [l-localHalf65+.12,l+localHalf65-.12])quad(x-.045,x+.045,z,z+3,off,.054);if(Math.floor(z/3)%3===0)quad(l-.045,l+.045,z,z+3,off,.054);}
    if(!branchOpen(z,-1,2)&&roundDistance(z,-29)>ROUND_R+3){for(const x of [-32.85,-25.15])quad(x-.045,x+.045,z,z+3,0,.061);if(Math.floor(z/3)%3===0)quad(-29.055,-28.945,z,z+3,0,.061);}
+  }
+  for(const j of shortcutCenters(lo,hi))for(const [a,b] of [[localX65(j)+localHalf65+3,-36],[-22,-12]]){
+    for(const d of [-2.8,2.8])if(b>a)quad(a,b,j+d-.045,j+d+.045,0,.055);
   }
   for(let j=junctionAt(lo).z;j<=hi+10;j+=180){
    // Cross-road edge lines, broken center lane and yield lines.
@@ -35,9 +39,9 @@ export function paintGeometry(snap,kind='white',span=360){
    }
   }
  }else if(kind==='yellow'){
-  for(let z=Math.ceil(lo/3)*3;z<hi;z+=3)if(Math.abs(z-junctionAt(z).z)>8)for(const x of [-.46,.46])quad(x-.045,x+.045,z,z+3);
+  for(let z=Math.ceil(lo/3)*3;z<hi;z+=3)if(!medianOpen77(z)&&!medianOpen77(z+3))for(const x of [-.46,.46])quad(x-.045,x+.045,z,z+3);
  }else{
-  for(const j of shortcutCenters(lo,hi))for(let x=-24;x<-10;x+=2.6){const z=j+Math.sin(x)*1.65;quad(x-.45,x+.55,z-.15,z+.22,0,.034);}
+  for(const j of shortcutCenters(lo,hi))for(let x=-47;x<-10;x+=2.6)if(Math.abs(x+29)>5){const z=j+Math.sin(x)*1.65;quad(x-.45,x+.55,z-.15,z+.22,0,.034);}
   // Dark repaired asphalt sections, flush with surface, deterministic by world index.
   for(let z=Math.ceil(lo/17)*17;z<hi;z+=17){if(Math.abs(z-junctionAt(z).z)<13)continue;const x=[-5.1,-2.2,4.8,7.0][Math.abs(Math.round(z/17))%4];quad(x-.34,x+.42,z-.7,z+1.1,0,.039);}
  }
@@ -51,14 +55,35 @@ export class RoadDetail50{
 
 // Cross-road mesh follows the same center curve used by navigation, instead of a flat
 // transverse plane that drifts away from collision geometry on sharp bends.
+// Add smooth entrance extensions to the existing cross-road geometry; each
+// strip follows the same world-space curvature as the road and sidewalks.
+function appendAprons77(pts,uv,ix,j,shortcut,y){
+ const half=shortcut?3.1:6,r=shortcut?SHORTCUT_FLARE77:JUNCTION_FLARE77;
+ for(const dir of [-1,1]){
+  const n=24;
+  for(let i=0;i<n;i++){
+   const z0=j+dir*(half+r*i/n),z1=j+dir*(half+r*(i+1)/n);
+   const A=cornerAprons77(z0+dir*1e-7,j,shortcut),B=cornerAprons77(z1-dir*1e-7,j,shortcut);
+   for(let k=0;k<A.length;k++){
+    const a=A[k],b=B[k]??(i===n-1?(a[1]-a[0]<.02?[a[0],a[0]]:a):a),v=pts.length/3;
+    const [l0,r0]=a,[l1,r1]=b;
+    for(const [x,z] of [[l0,z0],[r0,z0],[l1,z1],[r1,z1]]){pts.push(center(z)-center(j)+x,y,z-j);uv.push(x/8,(z-j)/12);}
+    if(dir>0)ix.push(v,v+2,v+1,v+1,v+2,v+3);else ix.push(v,v+1,v+2,v+1,v+3,v+2);
+   }
+  }
+ }
+}
+
 export function junctionSurface55(j,four){
  const pts=[],uv=[],ix=[],hi=four?29:0;
  for(let i=0;i<=24;i++){const z=j-6+i*.5;const x=center(z)-center(j),lo=localJunction65(j)?localX65(z)-localHalf65:-33;pts.push(x+lo,0,z-j,x+hi,0,z-j);uv.push(0,i/24,(hi-lo)/8,i/24);if(i<24){const k=i*2;ix.push(k,k+2,k+1,k+1,k+2,k+3);}}
+ appendAprons77(pts,uv,ix,j,false,0);
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(ix);g.computeVertexNormals();return g;
 }
 // Flush connector, same centerline as collision, no raised asphalt slab.
 export function shortcutSurface59(j){
  const pts=[],uv=[],ix=[];
- for(let i=0;i<=16;i++){const dz=-3.1+i*6.2/16,x=center(j+dz)-center(j);pts.push(x-33,.027,dz,x-8,.027,dz);uv.push(0,i/16,3,i/16);if(i<16){const k=i*2;ix.push(k,k+2,k+1,k+1,k+2,k+3);}}
+ for(let i=0;i<=16;i++){const dz=-3.1+i*6.2/16,x=center(j+dz)-center(j);pts.push(x+localX65(j+dz)-localHalf65,.027,dz,x-8,.027,dz);uv.push(0,i/16,6,i/16);if(i<16){const k=i*2;ix.push(k,k+2,k+1,k+1,k+2,k+3);}}
+ appendAprons77(pts,uv,ix,j,true,.027);
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(ix);g.computeVertexNormals();return g;
 }

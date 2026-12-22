@@ -5,8 +5,8 @@ import {buildCockpit41,drawDashboard41,animateCockpitHands} from '../src/game/co
 import {vehicleStats} from '../src/data/vehicleData.js';
 import {junctionAt} from '../src/core/junctions.js';
 test('charging reserve, cash-capped quote, duration and station geometry',()=>{assert.equal(canPickup(10),false);assert.equal(canPickup(10.01),true);assert.deepEqual(chargeQuote(40,100,15),{gain:15,cost:15,target:55,seconds:4.5});assert.equal(chargeQuote(98.8,100,10).cost,2);assert.ok(chargingReady({x:-7.85,z:-30,speed:0},-30));assert.ok(!chargingReady({x:-4.5,z:-30,speed:0},-30));for(const z of stationsNear(0,1000)){assert.ok(Math.abs(z-junctionAt(z).z)>=30);assert.equal(stationAt(z),z);}});
-test('career purchase requires XP and funds, re-selection free',()=>{const d={wallet:60000,career:{xp:100,owned:['rickshaw'],active:'rickshaw'}};assert.equal(buyVehicle(d,'cng'),false);d.career.xp=3000;assert.ok(buyVehicle(d,'car'));assert.equal(d.wallet,10000);assert.equal(d.career.active,'car');assert.ok(buyVehicle(d,'rickshaw'));assert.ok(buyVehicle(d,'car'));assert.equal(d.wallet,10000);assert.equal(vehicleTier('car').speed,130);assert.ok(careerXP(100,0,0)>careerXP(50,2,1));});
-test('82–102 km/h upgrade range',()=>{const up={speed:0,motor:0,brake:0,steering:0,battery:0,suspension:0};assert.equal(Math.round(vehicleStats(up).maxSpeed*3.6),82);up.speed=5;assert.equal(Math.round(vehicleStats(up).maxSpeed*3.6),102);});
+test('career purchase requires XP and funds, re-selection free',()=>{const d={wallet:60000,career:{xp:100,owned:['rickshaw'],active:'rickshaw'}};assert.equal(buyVehicle(d,'cng'),false);d.career.xp=3000;assert.ok(buyVehicle(d,'car'));assert.equal(d.wallet,28000);assert.equal(d.career.active,'car');assert.ok(buyVehicle(d,'rickshaw'));assert.ok(buyVehicle(d,'car'));assert.equal(d.wallet,28000);assert.equal(vehicleTier('car').speed,130);assert.ok(careerXP(100,0,0)>careerXP(50,2,1));});
+test('70–90 km/h upgrade range',()=>{const up={speed:0,motor:0,brake:0,steering:0,battery:0,suspension:0};assert.equal(Math.round(vehicleStats(up).maxSpeed*3.6),70);up.speed=5;assert.equal(Math.round(vehicleStats(up).maxSpeed*3.6),90);});
 test('actual cockpit Three.js geometry and dual independent render targets; simulated Canvas only',()=>{const prev=globalThis.document;const ctx=new Proxy({createLinearGradient:()=>({addColorStop(){}})},{get:(t,k)=>t[k]??(()=>{})});globalThis.document={createElement:()=>({width:0,height:0,getContext:()=>ctx})};try{const g=buildCockpit41();assert.ok(g instanceof THREE.Group);const m=g.userData.mirrors;assert.equal(m.length,2);assert.notEqual(m[0].target,m[1].target);assert.ok(m.every(v=>v.camera instanceof THREE.PerspectiveCamera&&v.target.texture.repeat.x===-1));assert.equal(g.userData.hands.length,2);assert.ok(g.userData.hands.every(h=>h.fingers.length===4&&h.hand.getObjectByName('thumb')));animateCockpitHands(g,1,true,true,1,10);assert.equal(g.userData.handlebar.rotation.z,-.18);assert.equal(g.userData.hands[0].fingers[0].rotation.x,-.25);assert.equal(g.userData.hands[1].hand.rotation.x,-.12);drawDashboard41(g,42,68,1,true);assert.equal(g.userData.dash.last,'42,68,1,true,D');m.forEach(v=>v.target.dispose());}finally{globalThis.document=prev;}});
 test('DriveGame scene construction, charging, mirrors, U-turn and camera cycle integration (mock DOM and renderer)',async()=>{
  const prev={document:globalThis.document,innerWidth:globalThis.innerWidth,innerHeight:globalThis.innerHeight,window:globalThis.window};
@@ -44,9 +44,9 @@ test('DriveGame scene construction, charging, mirrors, U-turn and camera cycle i
  const walk=game.rest58.walk;game.tickRest58(walk/2);game.updateCamera(.1,true);assert.ok(game.restWalker59.visible);assert.equal(game.model.driver.visible,false);assert.equal(game.cockpit.visible,false);
  assert.equal(store.data.wallet,wallet);assert.equal(game.driverEnergy,60);
  game.tickRest58(walk/2+1);assert.equal(game.rest58.stage,'eat');assert.equal(game.restWalker59.visible,false);
- game.tickRest58(5);assert.equal(game.rest58.stage,'return');assert.equal(game.driverEnergy,78);assert.equal(store.data.wallet,wallet-25);
- game.tickRest58(walk+.01);assert.equal(game.phase,'drive');game.updateCamera(.1,true);assert.ok(game.cockpit.visible);assert.equal(store.data.wallet,wallet-25);
- assert.ok(game.openRest58());assert.ok(game.startRest58('tea'));game.tickRest58(.5);game.closeRest58();game.tickRest58(game.rest58.walk+.1);assert.equal(store.data.wallet,wallet-25);assert.equal(game.driverEnergy,78);assert.equal(game.phase,'drive');
+ game.tickRest58(5);assert.equal(game.rest58.stage,'return');assert.equal(game.driverEnergy,78);assert.equal(store.data.wallet,wallet-18);
+ game.tickRest58(walk+.01);assert.equal(game.phase,'drive');game.updateCamera(.1,true);assert.ok(game.cockpit.visible);assert.equal(store.data.wallet,wallet-18);
+ assert.ok(game.openRest58());assert.ok(game.startRest58('tea'));game.tickRest58(.5);game.closeRest58();game.tickRest58(game.rest58.walk+.1);assert.equal(store.data.wallet,wallet-18);assert.equal(game.driverEnergy,78);assert.equal(game.phase,'drive');
  assert.ok(game.hudEl.innerHTML.includes('h-area'));assert.ok(game.junctionSignals59.length===6);
  assert.ok(!game.hudEl.innerHTML.includes('h-district'));
  const chunk=game.world.chunks[0],waiting=chunk.waiters[0],id=waiting.mesh.userData.identity;
@@ -56,7 +56,7 @@ test('DriveGame scene construction, charging, mirrors, U-turn and camera cycle i
  assert.deepEqual(game.rideIdentity,id);assert.deepEqual(game.model.passenger.userData.identity,id);assert.equal(game.phase,'boarding');
  const seat=game.passengerSeat63.clone();game.updateVisual(.1);assert.ok(game.model.passenger.position.equals(seat));
  game.world.setParliament(-300);assert.equal(game.world.street46.parliamentZ,-300);game.world.setParliament(null);assert.equal(game.world.street46.parliament.visible,false);
- assert.ok(game.world.walks.every(w=>w.material.map.repeat.y===600));
+ assert.equal(game.world.sidewalk76.surface.material.map.repeat.y,1);assert.ok(game.world.sidewalk76.surface.geometry.attributes.position.count>0);
  assert.ok(game.world.chunks.some(c=>c.group.getObjectByName('debdaru-tree')));
  // V67/68 actual drive integration: accept a positive-direction ride, zoom,
  // switch to reachable charge guidance and resume the original route.
@@ -82,6 +82,12 @@ test('DriveGame scene construction, charging, mirrors, U-turn and camera cycle i
   const hand=game.model.driver.userData.walkParts.hands72[i].getWorldPosition(new THREE.Vector3());
   assert.ok(grip.distanceTo(hand)<.012);
  }
+ // V78 actual state: small impact wears the car without charging cash.
+ const condition=game.condition;let charged=0;game.cb.onCollisionFine=n=>{charged+=n;return n;};game.hitCd=0;game.p.x=-4.5;game.p.speed=5;game.hit(5,'crash');assert.equal(charged,0);assert.ok(game.condition<condition);
+ // Area state changes on a local-road journey and returns to the original area.
+ const {localX65}=await import('../src/core/roadplay.js');game.phase='drive';game.passengerRoute=null;game.freeAreas78=null;game.freeAreaAnchor59=0;game.p.z=0;game.stepFreeArea78();const area=game.origin.id;
+ game.p.z=-361;game.p.x=localX65(game.p.z);game.stepFreeArea78();assert.notEqual(game.origin.id,area);
+ game.p.z=0;game.stepFreeArea78();assert.equal(game.origin.id,area);
  game.dispose();
  }finally{Object.assign(globalThis,prev);}
 });

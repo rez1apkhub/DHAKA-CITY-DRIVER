@@ -9,14 +9,14 @@ test('V58 driver energy falls per moving second and trip; no loss while stopped;
  assert.equal(staminaFactor58(25),1);assert.ok(staminaFactor58(0)>.5&&staminaFactor58(0)<1);
 });
 test('V58 rest pricing, wallet and shop type gates, capacity and safe stop',()=>{
- assert.equal(restQuote58('tea',60,24,'tea'),null);assert.equal(restQuote58('rice',60,100,'tea'),null);
+ assert.equal(restQuote58('tea',60,17,'tea'),null);assert.equal(restQuote58('rice',60,100,'tea'),null);
  assert.equal(restQuote58('meal',85,120,'hotel').target,100);assert.equal(restQuote58('tea',100,500,'tea'),null);
  assert.equal(restQuote58('cigarette',50,500,'paan'),null);assert.equal(restQuote58('paan',50,15,'paan').gain,9);
  const lot={z:20,side:-1};const p={x:-7.9,z:20,speed:0};assert.ok(restReady58(p,lot));assert.ok(!restReady58({...p,speed:2},lot));assert.ok(!restReady58({...p,x:-4.5},lot));assert.ok(!restReady58({...p,z:29},lot));
 });
 test('V58 saved wallet transaction and energy changes atomically, insufficient balance is rejected',async()=>{
- const {store}=await import('../src/core/state.js');store.reset();store.data.driverEnergy=40;store.data.wallet=80;const q=store.buyRest58('rice','hotel',40);assert.equal(q.target,90);assert.equal(store.data.driverEnergy,90);assert.equal(store.data.wallet,5);assert.equal(store.data.log[0].amount,-75);
- assert.equal(store.buyRest58('tea','tea',90),false);assert.equal(store.data.driverEnergy,90);assert.equal(store.data.wallet,5);store.reset();
+ const {store}=await import('../src/core/state.js');store.reset();store.data.driverEnergy=40;store.data.wallet=70;const q=store.buyRest58('rice','hotel',40);assert.equal(q.target,90);assert.equal(store.data.driverEnergy,90);assert.equal(store.data.wallet,15);assert.equal(store.data.log[0].amount,-55);
+ assert.equal(store.buyRest58('tea','tea',90),false);assert.equal(store.data.driverEnergy,90);assert.equal(store.data.wallet,15);store.reset();
 });
 
 import {restStage59} from '../src/core/streetLife.js';

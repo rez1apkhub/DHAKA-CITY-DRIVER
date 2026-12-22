@@ -14,7 +14,7 @@ import {Scene} from 'three';
 test('Turbo audio switches only on state transitions and restores sound position',()=>{
  const old=globalThis.document;globalThis.document={baseURI:'https://example.test/game/',querySelector:()=>null};
  try{const a=new AudioSys();let srcWrites=0,src='';a.musicTrack={currentTime:19,loop:false,pause(){},play(){return Promise.resolve();},get src(){return src},set src(v){src=v;srcWrites++;}};
- a.loadMusic();a.musicTrack.currentTime=22;a.setTurboMusic(true);assert.ok(src.endsWith('dhoom-01.mp3'));a.musicTrack.currentTime=8;const c=srcWrites;a.setTurboMusic(true);assert.equal(srcWrites,c);a.setTurboMusic(false);assert.ok(src.endsWith('night-drive.mp3'));assert.equal(a.musicTrack.currentTime,22);a.setTurboMusic(true);assert.equal(a.musicTrack.currentTime,8);a.nextMusic();assert.ok(src.endsWith('dhoom-02.mp3'));a.setTurboMusic(false);
+ a.loadMusic();a.musicTrack.currentTime=22;a.setTurboMusic(true);assert.ok(src.endsWith('dhoom-01.mp3'));a.musicTrack.currentTime=8;const c=srcWrites;a.setTurboMusic(true);assert.equal(srcWrites,c);a.setTurboMusic(false);assert.ok(src.endsWith('night-drive.mp3'));assert.equal(a.musicTrack.currentTime,22);a.setTurboMusic(true);assert.equal(a.musicTrack.currentTime,8);a.nextMusic();assert.ok(src.endsWith('dhoom-01.mp3'));a.setTurboMusic(false);
  }finally{globalThis.document=old;}
 });
 test('actual multi-road endpoints and wrong-road rejection',()=>{

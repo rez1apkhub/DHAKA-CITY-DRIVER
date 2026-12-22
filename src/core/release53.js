@@ -1,3 +1,4 @@
+import {STATION_SPACING,stationAt} from './charging41.js';
 // Road-local swept contact: slab intersection, including diagonal approaches.
 export function markerContact(p, previous, x, z, halfWidth, halfLength) {
   const a=previous??p, dx=p.x-a.x, dz=p.z-a.z;
@@ -21,7 +22,7 @@ export function chargeRefund(charge,battery){
   return Math.max(0,charge.cost-Math.ceil(Math.max(0,battery-charge.start)-1e-8));
 }
 export function chargerAhead(z,reverse=false){
-  const near=Math.round((z+30)/120)*120-30;
+  const near=stationAt(z);
   if(Math.abs(z-near)<=6)return near;
-  return (reverse?Math.ceil((z+30)/120):Math.floor((z+30)/120))*120-30;
+  return (reverse?Math.ceil((z+30)/STATION_SPACING):Math.floor((z+30)/STATION_SPACING))*STATION_SPACING-30;
 }

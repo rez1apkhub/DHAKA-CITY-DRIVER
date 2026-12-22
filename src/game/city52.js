@@ -1,7 +1,8 @@
 // Original streetscape: modular Dhaka-inspired mixed-use buildings, not real-world replicas.
 // Each lot is outside both the main-road and bypass corridors. Geometry is batched per lot.
 import * as THREE from 'three';
-import {center} from '../core/roadplay.js';
+import {center,localX65,localHalf65} from '../core/roadplay.js';
+import {shortcutZ} from '../core/urban46.js';
 import {branchOpen} from '../core/junctions.js';
 import {roundDistance,ROUND_R} from '../core/roundabout.js';
 import {districtOccupies} from '../core/shyamoliDistrict.js';
@@ -38,6 +39,7 @@ export class Streetscape52 {
   this.quality=quality;this.geo=new THREE.BoxGeometry(1,1,1);this.plane=new THREE.PlaneGeometry(1,1);
   this.mats=new Map();this.panels=new Map();this.lots=[];this.snap=null;
   for(let i=0;i<30;i++)for(const s of [-1,1]){const slot=new THREE.Group();this.root.add(slot);this.lots.push({slot,s,i,variant:-1,building:null});}
+  for(let i=0;i<12;i++){const slot=new THREE.Group();this.root.add(slot);this.lots.push({slot,s:-1,i,local:true,variant:-1,building:null});}
   // Reusable models per side; cloned meshes are allocated only when the lot enters a new variant.
   this.farTemplates=[];this.templates=STREET_TYPES52.map((t,i)=>this.build(t,i));
  }
@@ -85,6 +87,11 @@ export class Streetscape52 {
     if(t.kind!=='paan'){box(a+side*.65,.44,2.60,.45,.12,1.65,0x7e5135);for(const z of [2,3.2])box(a+side*.65,.22,z,.10,.42,.14,0x69523b);}
    }
    if(t.kind==='hotel'||t.kind==='restaurant'){for(const z of [-2.1,2.1]){box(-.4,.80,z,1.25,.10,1.05,0x856047);box(-.4,.40,z,.15,.8,.15,0x554c41);for(const x of [-1.35,.55])box(x,.43,z,.44,.11,.65,0x8b6d4f);}}
+   // Visible menu, shelves and individual tableware inside the open food shop.
+   const menu=canvasTex('food-menu78-'+i,384,192,(c,w,h)=>{c.fillStyle='#28382d';c.fillRect(0,0,w,h);c.fillStyle='#f7eac8';c.font='bold 32px sans-serif';c.textAlign='center';c.fillText(t.kind==='paan'?'পান · পানি':t.kind==='tea'?'চা  ৳১৮':'ভাত ও তরকারি',w/2,55);c.font='24px sans-serif';c.fillText(t.kind==='tea'?'সিঙ্গারা  ৳৩০':t.kind==='paan'?'তামাকবিহীন পান  ৳১০':'ভাত-ডাল  ৳৫৫',w/2,105);c.fillText(t.kind==='tea'?'TEA STALL':t.kind==='paan'?'PAAN SHOP':'RICE HOTEL',w/2,157);});
+   this.panel(g,'food-menu78-'+i,menu,-f+.28,2.18,-1.1,2.55,.94,true);
+   for(const y of [1.05,1.53]){box(-f+.34,y,1.45,.53,.08,2.6,0x795e47);for(let k=0;k<5;k++)box(-f+.30,y+.15,.45+k*.48,.29,.29,.28,[0xb4c4b8,0xd6bb8d,0xad6235][k%3]);}
+   if(t.kind==='hotel'||t.kind==='restaurant')for(const z of [-2.1,2.1])for(const x of [-.7,-.12]){box(x,.87,z,.38,.035,.38,0xe2ded2);box(x,.91,z,.23,.05,.23,0xd5bc83);}
    if(t.kind==='tea'){const kettle=new THREE.Mesh(new THREE.SphereGeometry(.20,10,8),this.mat(0xaeb6b6));kettle.position.set(f+.44,1.25,.68);g.add(kettle);box(f+.43,1.46,.68,.13,.06,.13,0x393d3a);}
   }
   // Alternating canvas panels and metal framing, recessed shop-front visual detail.
@@ -134,16 +141,17 @@ export class Streetscape52 {
   // Ring assignment by absolute index, so buildings don't slide or change when the player moves.
   const begin=Math.floor(z/15)-22;
   for(const lot of this.lots){
-   const n=begin+((lot.i-begin%30+30)%30),p=n*15+7.5,s=lot.s;
-   const count=STREET_TYPES52.length,variant=(((n+(s>0?2:0))%5+5)%5===0)?8:(((n+(s>0?2:0))%5+5)%5===2)?9:(((n+(s>0?2:0))%5+5)%5===4)?10:((n*5+(s>0?3:0))%count+count)%count;
-   lot.slot.visible=Math.abs(p-z)<265&&lotVisible52(p,s,layout,parliamentZ);
+   const localBegin=Math.floor(z/30)-8;
+   const n=lot.local?localBegin+((lot.i-localBegin%12+12)%12):begin+((lot.i-begin%30+30)%30),p=lot.local?n*30+15:n*15+7.5,s=lot.s;
+   const count=STREET_TYPES52.length,variant=lot.local?[8,9,10,2,6,0,7,3][(n%8+8)%8]:(((n+(s>0?2:0))%5+5)%5===0)?8:(((n+(s>0?2:0))%5+5)%5===2)?9:(((n+(s>0?2:0))%5+5)%5===4)?10:((n*5+(s>0?3:0))%count+count)%count;
+   lot.slot.visible=Math.abs(p-z)<(lot.local?190:265)&&(lot.local?Math.abs(p-shortcutZ(p))>12&&Math.abs(p-(Math.round((p+120)/360)*360-120))>14:lotVisible52(p,s,layout,parliamentZ));
    if(!lot.slot.visible)continue;
    const near=Math.abs(p-z)<({low:42,medium:68,high:100,ultra:135}[this.quality]??85)+(lot.near?8:-8);
    if(variant!==lot.variant||near!==lot.near){if(lot.building){lot.building.traverse(o=>{if(o.isInstancedMesh)o.dispose();});lot.slot.remove(lot.building);}lot.building=(near?this.templates:this.farTemplates)[variant].clone(true);lot.slot.add(lot.building);lot.variant=variant;lot.near=near;}
-   const pose=lotPose52(p,s);lot.slot.position.set(pose.x,0,p);lot.slot.rotation.y=s>0?Math.PI:0;lot.slot.userData={z:p,side:s,variant};
+   const pose=lot.local?{x:center(p)+localX65(p)-10.6}:lotPose52(p,s);lot.slot.position.set(pose.x,0,p);lot.slot.rotation.y=s>0?Math.PI:0;lot.slot.userData={z:p,side:s,variant};
   }
  }
- restLots58(){return this.lots.filter(l=>l.slot.visible&&['tea','hotel','paan','restaurant'].includes(STREET_TYPES52[l.variant]?.kind)).map(l=>({z:l.slot.position.z,side:l.s,kind:STREET_TYPES52[l.variant].kind,name:STREET_TYPES52[l.variant].bn,doorX:l.slot.position.x-l.s*1.65,doorZ:l.slot.position.z-l.s*(-1.8)}));}
+ restLots58(){return this.lots.filter(l=>l.slot.visible&&['tea','hotel','paan','restaurant'].includes(STREET_TYPES52[l.variant]?.kind)).map(l=>({z:l.slot.position.z,side:l.s,kind:STREET_TYPES52[l.variant].kind,name:STREET_TYPES52[l.variant].bn,bayX:l.local?localX65(l.slot.position.z)-localHalf65+.8:l.s*7.75,doorX:l.slot.position.x-l.s*1.65,doorZ:l.slot.position.z-l.s*(-1.8)}));}
  setNight(n){for(const m of this.panels.values())m.emissiveIntensity=m.userData.lit?n*.58:0;}
  dispose(){for(const l of this.lots)l.slot.traverse(o=>{if(o.isInstancedMesh)o.dispose();});for(const g of this.templates)g.traverse(o=>{if(o.isInstancedMesh)o.dispose();});for(const m of this.mats.values())m.dispose();for(const m of this.panels.values())m.dispose();this.geo.dispose();this.plane.dispose();this.root.removeFromParent();}
 }

@@ -14,7 +14,7 @@ test('Turbo alone switches playlist and restores both playback positions',()=>{
   const n=writes;a.setTurboMusic(true);assert.equal(writes,n);
   a.setTurboMusic(false);assert.ok(src.endsWith('night-drive.mp3'));assert.equal(a.musicTrack.currentTime,17);assert.equal(a.turboMusic,false);
   a.setTurboMusic(true);assert.equal(a.musicTrack.currentTime,9);
-  a.nextMusic();assert.ok(src.endsWith('dhoom-02.mp3'));a.setTurboMusic(false);assert.ok(src.endsWith('night-drive.mp3'));
+  a.nextMusic();assert.ok(src.endsWith('dhoom-01.mp3'));a.setTurboMusic(false);assert.ok(src.endsWith('night-drive.mp3'));
   for(const p of ['../src/main.js','../src/game/driveGame.js','../src/ui/screens.js']){
    const code=readFileSync(new URL(p,import.meta.url),'utf8');
    assert.doesNotMatch(code,/toggleRadio|stopRadio|data-act="radio|id="h-radio/);

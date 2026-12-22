@@ -1,3 +1,4 @@
+import {apronAllows77} from './corners77.js';
 import {junctionAt} from './junctions.js';
 import {shortcutAt,shortcutCenters, isShortcutConnector} from './urban46.js';
 import {roundDistance,roundRoad,ISLAND_R,bypassLane,roundZ} from './roundabout.js';
@@ -8,14 +9,14 @@ const bypass65=z=>{const d=Math.abs(z-roundZ(z));return -29-(d<10?5.7*Math.cos(d
 export function networkRoute(p,target,cost=()=>0,endX=-6.5){
  const start={x:p.x,z:p.z}, end={x:endX,z:target};
  const lo=Math.floor((Math.min(p.z,target)+120)/180)-1, hi=Math.ceil((Math.max(p.z,target)+120)/180)+1;
- const branch=(x,z)=>roundRoad(z,x)?null:x>8.05?junctionAt(z).z:x<-33&&Math.abs(x-localX65(z))>localHalf65&&localConnector65(z,x)?Math.round((z+120)/360)*360-120:x<-8.05&&x>-25?(isShortcutConnector(z)?shortcutCenters(z-4,z+4)[0]??null:junctionAt(z).z):null;
+ const branch=(x,z)=>roundRoad(z,x)?null:x>8.05?junctionAt(z).z:x<-33&&Math.abs(x-localX65(z))>localHalf65&&(localConnector65(z,x)||shortcutAt(z,x))?(isShortcutConnector(z)?shortcutCenters(z-4,z+4)[0]??z:Math.round((z+120)/360)*360-120):x<-8.05&&x>-25?(isShortcutConnector(z)?shortcutCenters(z-4,z+4)[0]??null:junctionAt(z).z):null;
  const startBranch=branch(p.x,p.z),endBranch=branch(endX,target);
  const zs=[...new Set([p.z,target,...[startBranch,endBranch].filter(v=>v!==null),...shortcutCenters(lo*180-120,hi*180-120),...Array.from({length:hi-lo+1},(_,i)=>(lo+i)*180-120)])].sort((a,b)=>a-b);
  const nodes=zs.flatMap(z=>[{x:-6.5,z},{x:bypass65(z),z,bypass65:true},{x:localX65(z),z},{x:6.5,z}]); nodes.push(start,end); const s=nodes.length-2,t=s+1;
  const edges=nodes.map(()=>[]); const link=(a,b)=>{const w=worldDistance65(routeWorld([nodes[a],nodes[b]]));edges[a].push([b,w+cost(nodes[a],nodes[b])]);edges[b].push([a,w+cost(nodes[b],nodes[a])]);};
  zs.forEach((z,i)=>{if(i)for(let lane=0;lane<4;lane++)link(i*4+lane,(i-1)*4+lane);
  if(Math.abs((z+120)/180-Math.round((z+120)/180))<1e-6||isShortcutConnector(z))link(i*4,i*4+1);
- if(localJunction65(z))link(i*4+1,i*4+2);
+ if(localJunction65(z)||isShortcutConnector(z))link(i*4+1,i*4+2);
  if(Math.abs(z-junctionAt(z).z)<.001)link(i*4,i*4+3);});
  const attach=(id,branchZ)=>{
   const a=nodes[id],z=branchZ??a.z,i=zs.indexOf(z)*4;
@@ -25,7 +26,7 @@ export function networkRoute(p,target,cost=()=>0,endX=-6.5){
   }
   link(id,i+lane);
   if(branchZ!==null&&a.x<=-8.05&&a.x>=-25)link(id,i+(lane===1?0:1));
-  if(branchZ!==null&&a.x<-33&&localConnector65(a.z,a.x)){link(id,i+1);link(id,i+2);}
+  if(branchZ!==null&&a.x<-33&&(localConnector65(a.z,a.x)||shortcutAt(a.z,a.x))){link(id,i+1);link(id,i+2);}
  };
  attach(s,startBranch);attach(t,endBranch);
  if(startBranch!==null&&startBranch===endBranch&&Math.abs(p.z-target)<.001)link(s,t);
@@ -33,7 +34,7 @@ export function networkRoute(p,target,cost=()=>0,endX=-6.5){
  while(seen.size<nodes.length){let u=-1;for(let i=0;i<nodes.length;i++)if(!seen.has(i)&&(u<0||d[i]<d[u]))u=i;if(u<0||!Number.isFinite(d[u])||u===t)break;seen.add(u);for(const [v,w] of edges[u])if(d[u]+w<d[v]){d[v]=d[u]+w;prev[v]=u;}}
  const path=[];for(let u=t;u!==undefined;u=prev[u]){path.unshift(nodes[u]);if(u===s)break;}return {path,distance:worldDistance65(routeWorld(path)),cost:d[t]};
 }
-export function roadAllowed(z,x){const j=Math.round((z+120)/180)*180-120;if(roundDistance(z,x)<ISLAND_R+.7)return false;return localConnector65(z,x)||Math.abs(x-localX65(z))<=localHalf65||shortcutAt(z,x)||Math.abs(x)<=8.05||roundRoad(z,x)||Math.abs(x-bypassOffset)<=4|| (Math.abs(z-j)<=6&&x>=-33&&x<=(junctionAt(z).four?29:8.05));}
+export function roadAllowed(z,x){const j=Math.round((z+120)/180)*180-120;if(roundDistance(z,x)<ISLAND_R+.7)return false;return apronAllows77(z,x)||localConnector65(z,x)||Math.abs(x-localX65(z))<=localHalf65||shortcutAt(z,x)||Math.abs(x)<=8.05||roundRoad(z,x)||Math.abs(x-bypassOffset)<=4|| (Math.abs(z-j)<=6&&x>=-33&&x<=(junctionAt(z).four?29:8.05));}
 export function worldDistance65(points){return points.slice(1).reduce((n,p,i)=>n+Math.hypot(p.x-points[i].x,p.z-points[i].z),0);}
 export function routeWorld(path){return path.flatMap((a,i)=>{
  if(!i)return [{x:center(a.z)+a.x,z:a.z}];

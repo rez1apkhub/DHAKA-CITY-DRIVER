@@ -51,7 +51,7 @@ export class Atmosphere52{
     const k=i*6;this.positions[k]=x;this.positions[k+1]=y;this.positions[k+2]=dz;this.positions[k+3]=x+.11;this.positions[k+4]=y+.62;this.positions[k+5]=dz-.10;
    }this.rain.geometry.attributes.position.needsUpdate=true;
   }
-  const snap=Math.floor(z/30)*30;this.pools.material.opacity=night*(.55+s.wet*.3);this.pools.visible=night>.08;
+  const snap=Math.floor(z/30)*30,lights=world.streetLight76??night;this.pools.material.opacity=lights*(.67+s.wet*.25);this.pools.visible=lights>.08;
   if(snap!==this.snap){
    this.snap=snap;const d=new THREE.Object3D();
    for(let i=0;i<24;i++){const p=snap+60-Math.floor(i/2)*30-10,side=i%2?1:-1;

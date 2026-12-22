@@ -392,3 +392,12 @@ Additional right-side and outer-local-road waiting passengers stream with the ci
 
 ### V75 visual quality & bilingual rules
 See [V75-HD-PERFORMANCE.md](V75-HD-PERFORMANCE.md). Upload the contents of the cumulative patch into the repository root, retaining all existing assets and workflows. Choose Settings → Graphics quality → High on a capable PC, or Medium on lower-powered hardware; Settings → Frame rate limit and Show FPS and render resolution allow measurement rather than assuming a guaranteed frame rate.
+
+### V76 — continuous sidewalks and brighter street lighting
+See [V76-STREET-LIGHTING.md](V76-STREET-LIGHTING.md). Noon starts clear with stronger sunlight; evening lights cover side streets, shortcuts, and roundabouts. Upload this cumulative patch to the existing V63+ repository root; keep unchanged assets.
+
+### V77 — connecting-road turn clearance
+See [V77-CORNER-TURNING.md](V77-CORNER-TURNING.md). Tapered, widened junction and shortcut mouths align asphalt and collision; signals move away from the turn. Manual steering with temporary high-speed turning assistance. Upload the cumulative patch into an existing V63+ repository.
+
+### V78 — economy, alley network and optional food stops
+See [V78-ECONOMY-ALLEYS-FOOD.md](V78-ECONOMY-ALLEYS-FOOD.md). Lower cash penalties and prices, damage-based minor collisions, one turbo track, wider connected shortcut coverage, district progression and amber food bays. Upload cumulative V63+ patch into existing repository.

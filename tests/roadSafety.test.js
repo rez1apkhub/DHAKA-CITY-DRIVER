@@ -16,11 +16,11 @@ test('V59 swept pole impact blocks high-speed movement and limits fine',()=>{
  assert.ok(signalFine59(2)>0);assert.equal(signalFine59(100),40);
 });
 
-test('V59 actual legal-lane approach turning into the footpath pole stops before the pole',()=>{
+test('V77 legal-lane turning approach no longer clips a signal pole',()=>{
  const p={x:-7.5,z:-109.6,yaw:.5,speed:16,width:1.3,length:2.6};
  const next=advanceRoad(p,.033);
  assert.equal(next.hit,false);const hit=signalImpact59(p,{...p,...next});
- assert.ok(hit&&!hit.initial);assert.ok(hit.z>next.z);assert.ok(Math.abs(hit.x)<8.05);
+ assert.equal(hit,null);
 });
 
 import {yaw,steerHeading65,headingAfterMove65,wrapHeading65,localX65} from '../src/core/roadplay.js';

@@ -1,7 +1,8 @@
 import {existsSync,readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 const root=resolve('dist');
-for(const p of ['index.html','sw.js','manifest.webmanifest','audio/night-drive.mp3',...Array.from({length:5},(_,i)=>'audio/dhoom-0'+(i+1)+'.mp3'),'icons/icon-192.png']) if(!existsSync(resolve(root,p))) throw Error('Missing '+p);
+for(const p of ['index.html','sw.js','manifest.webmanifest','audio/night-drive.mp3','audio/dhoom-01.mp3','icons/icon-192.png']) if(!existsSync(resolve(root,p))) throw Error('Missing '+p);
+for(let i=2;i<=5;i++)if(existsSync(resolve(root,'audio/dhoom-0'+i+'.mp3')))throw Error('Unused turbo audio included');
 const html=readFileSync(resolve(root,'index.html'),'utf8');
 for(const [,p] of html.matchAll(/(?:src|href)="(\.\/[^"#?]+)"/g)) if(!existsSync(resolve(root,p))) throw Error('Missing HTML asset '+p);
 if(!html.includes('./assets/')) throw Error('Expected relative bundled assets');

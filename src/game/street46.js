@@ -2,7 +2,6 @@ import * as THREE from 'three';
 import {canvasTex} from './textures.js';
 import {makePerson} from './rickshawModel.js';
 import {poseWalk,characterDetail,crowdDetail61} from './human45.js';
-import {brickFootpathTexture} from './footpath43.js';
 import {center} from '../core/roadplay.js';
 import {branchOpen,junctionAt} from '../core/junctions.js';
 import {bypassNear} from '../core/roundabout.js';
@@ -27,11 +26,11 @@ export function buildParliament46(){const g=new THREE.Group(), concrete=0xb7b4a9
  label(g,'জাতীয় সংসদ ভবন','#33594a',0,1.3,14,9,1);return g;}
 export class UrbanStreet46{
  constructor(scene,quality){this.scene=scene;this.quality=quality;this.chunks=[];this.parliament=buildParliament46();for(const child of this.parliament.children)if(child.isGroup)batchStaticChildren(child);batchStaticChildren(this.parliament);this.parliament.visible=false;scene.add(this.parliament);this.parliamentZ=null;
- const walk=new THREE.MeshStandardMaterial({map:brickFootpathTexture(),roughness:.95});for(let n=0;n<7;n++){const g=new THREE.Group(),items=[],people=[];scene.add(g);for(let z=-55;z<=0;z+=5)for(const side of [-1,1]){const a=box(g,side<0?-34.1:-23.9,.055,z,2.05,.11,5.1,walk);items.push({a,x:a.position.x,z,side});}for(let z=-53;z<0;z+=9){const a=box(g,-29,.033,z,.12,.015,3.0,0xc7c4ae);items.push({a,x:-29,z,side:0});}for(let i=0;i<3;i++){const z=-7-i*18,a=shop(n*3+i,1);batchStaticChildren(a);a.position.set(-40.6,0,z);g.add(a);items.push({a,x:-40.6,z,side:-1});}for(let i=0;i<(quality==='low'?6:10);i++){const side=i%2===0?-1:1,z=-3-i*5.5,a=makePerson([0x9b4b40,0x467757,0x384e87,0xba8b39][i%4],true,{seed:i+n*14,style:i===0?'uniform':undefined});a.scale.setScalar(1.25);g.add(a);people.push({a,x:side<0?-34.1:-23.9,z,side,phase:i});}this.chunks.push({g,items,people,z:Infinity});}
+ for(let n=0;n<7;n++){const g=new THREE.Group(),items=[],people=[];scene.add(g);for(let i=0;i<3;i++){const z=-7-i*18,a=shop(n*3+i,1);batchStaticChildren(a);a.position.set(-40.6,0,z);g.add(a);items.push({a,x:-40.6,z,side:-1});}for(let i=0;i<(quality==='low'?6:10);i++){const side=i%2===0?-1:1,z=-3-i*5.5,a=makePerson([0x9b4b40,0x467757,0x384e87,0xba8b39][i%4],true,{seed:i+n*14,style:i===0?'uniform':undefined});a.scale.setScalar(1.25);g.add(a);people.push({a,x:side<0?-34.1:-23.9,z,side,phase:i});}this.chunks.push({g,items,people,z:Infinity});}
  this.links=[];this.bridges=[];for(let i=0;i<5;i++){const g=new THREE.Group();scene.add(g);const road=new THREE.Mesh(shortcutSurface59(0),new THREE.MeshStandardMaterial({color:0xb1b1a7,map:roadTex(false),roughness:.95}));road.receiveShadow=true;g.add(road);this.links.push(g);const b=bridge();batchStaticChildren(b);scene.add(b);this.bridges.push(b);}
  // V55: active sidewalks on the right-hand branch of four-way junctions.
  this.branchWalks55=[];for(let i=0;i<5;i++){const g=new THREE.Group(),people=[];g.name='spur-sidewalk55';scene.add(g);
-  for(const side of [-1,1]){box(g,19.9,.07,side*7.0,18.0,.14,2.0,walk);box(g,19.9,.10,side*6.05,18.0,.2,.16,0xb3ac92);
+  for(const side of [-1,1]){
    for(let k=0;k<(quality==='low'?2:3);k++){const a=makePerson([0x875d43,0x4b7d85,0xb65066][k],true,{seed:55+i*19+k+side*3});a.scale.setScalar(1.24);g.add(a);people.push({a,x:14+k*5.1,side,phase:i+k*1.7});}}
   batchStaticChildren(g);this.branchWalks55.push({g,people});}
  this.risk=makePerson(0x51453e,true,{seed:46});this.risk.scale.setScalar(1.32);scene.add(this.risk);}

@@ -37,3 +37,13 @@ export function bargain(p,quote,round=0){
  return {kind:'counter',fare:offer,line:round===0?`এটা তো অনেক বেশি হয়ে গেল, ${offer} টাকা দিব।`:`আচ্ছা, ${offer} টাকা দিব, চলেন।`};
 }
 export const trackPose=(center,z,length)=>{const a=z-length/2,b=z+length/2;return {x:(center(a)+center(b))/2,z,yaw:Math.atan2(center(b)-center(a),length),length:Math.hypot(center(b)-center(a),length)};};
+
+// Free-roam district transitions use the curated adjacency graph, not GPS.
+export function nextFreeDistrict78(origin,dir,sideRoad,previous){
+ const neighbors=[...(graph.get(origin.id)?.keys()??[])].map(id=>byId[id]);
+ const choices=neighbors.filter(l=>l.id!==previous?.id);
+ const pool=choices.length?choices:neighbors;
+ if(!pool.length)return origin;
+ pool.sort((a,b)=>a.id.localeCompare(b.id));
+ return pool[sideRoad?0:dir<0?pool.length-1:Math.floor(pool.length/2)];
+}

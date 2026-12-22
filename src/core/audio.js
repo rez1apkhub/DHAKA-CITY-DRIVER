@@ -107,7 +107,7 @@ export class AudioSys {
     if(active){
       this.normalPosition=this.musicTrack?.currentTime||0;
       this.radioReturn=this.musicMode;
-      this.musicMode='playlist';this.musicIndex=this.radioIndex;this.musicFailures=0;
+      this.musicMode='playlist';this.musicIndex=0;this.musicFailures=0;
       if(this.musicTrack){this.loadMusic(this.turboPosition||0);}
     }else{
       this.radioIndex=this.musicIndex;this.turboPosition=this.musicTrack?.currentTime||0;
@@ -116,11 +116,11 @@ export class AudioSys {
     }
   }
   isRadioOn(){return this.musicMode==='playlist';}
-  toggleRadio(){if(this.isRadioOn()){this.radioIndex=this.musicIndex;this.musicMode=this.radioReturn==='local'&&this.localMusicURL?'local':'original';}else{this.radioReturn=this.musicMode;this.musicMode='playlist';this.musicIndex=this.radioIndex;this.musicFailures=0;}if(!this.musicTrack)this.init();else this.loadMusic();return this.isRadioOn();}
+  toggleRadio(){if(this.isRadioOn()){this.radioIndex=this.musicIndex;this.musicMode=this.radioReturn==='local'&&this.localMusicURL?'local':'original';}else{this.radioReturn=this.musicMode;this.musicMode='playlist';this.musicIndex=0;this.musicFailures=0;}if(!this.musicTrack)this.init();else this.loadMusic();return this.isRadioOn();}
   stopRadio(){if(this.isRadioOn())this.toggleRadio();}
-  currentMusic(){return this.musicMode==='local'?{title:this.localMusicName||'Local audio'}:this.musicMode==='original'?ORIGINAL_TRACK:MUSIC_TRACKS[this.musicIndex];}
+  currentMusic(){return this.musicMode==='local'?{title:this.localMusicName||'Local audio'}:this.musicMode==='original'?ORIGINAL_TRACK:MUSIC_TRACKS[0];}
   updateMusicLabel(){const e=typeof document!=='undefined'?document.querySelector?.('#now-playing47'):null;if(e)e.textContent=this.currentMusic().title;}
-  loadMusic(position=0){if(!this.musicTrack)return;this.pendingMusicSeek=position;this.musicTrack.pause();this.musicTrack.loop=this.musicMode!=='playlist';this.musicTrack.src=this.musicMode==='local'?this.localMusicURL:new URL(this.currentMusic().file,document.baseURI).href;try{this.musicTrack.currentTime=position;}catch(_){}this.updateMusicLabel();this.applyBuses();}
+  loadMusic(position=0){if(!this.musicTrack)return;this.pendingMusicSeek=position;this.musicTrack.pause();this.musicTrack.loop=true;this.musicTrack.src=this.musicMode==='local'?this.localMusicURL:new URL(this.currentMusic().file,document.baseURI).href;try{this.musicTrack.currentTime=position;}catch(_){}this.updateMusicLabel();this.applyBuses();}
   setMusicMode(mode){if(this.localMusicURL){URL.revokeObjectURL(this.localMusicURL);this.localMusicURL=null;}this.musicMode=mode==='original'?'original':'playlist';this.musicIndex=0;this.musicFailures=0;if(!this.musicTrack)this.init();else this.loadMusic();}
   nextMusic(reset=true){this.turboPosition=0;if(this.musicMode!=='playlist'){this.setMusicMode('playlist');return;}if(reset)this.musicFailures=0;this.musicIndex=nextMusicIndex(this.musicIndex);this.loadMusic();}
   setLocalMusic(file){if(!file){this.setMusicMode('original');return;}if(!this.musicTrack)this.init();if(!this.musicTrack)return;if(this.localMusicURL)URL.revokeObjectURL(this.localMusicURL);this.localMusicURL=URL.createObjectURL(file);this.localMusicName=file.name;this.musicMode='local';this.loadMusic();}

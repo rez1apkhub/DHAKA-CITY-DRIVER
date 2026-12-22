@@ -6,11 +6,11 @@ export function hornProfile(kind,distance){const f={bus:180,cng:490,car:350,truc
 
 // V58 fictional game economy; driver stamina is independent of vehicle charge.
 export const REST_MENU58=Object.freeze([
- {id:'paan',name:'তামাকবিহীন পান ও পানি',cost:15,gain:9,seconds:4,kinds:['paan']},
- {id:'tea',name:'চা ও বিস্কুট',cost:25,gain:18,seconds:6,kinds:['tea','restaurant']},
- {id:'snack',name:'সিঙ্গারা ও চা',cost:40,gain:28,seconds:8,kinds:['tea','restaurant']},
- {id:'rice',name:'ভাত, ডাল ও সবজি',cost:75,gain:50,seconds:12,kinds:['hotel','restaurant']},
- {id:'meal',name:'ভাত, মাছ/মাংস ও সবজি',cost:120,gain:75,seconds:16,kinds:['hotel','restaurant']}
+ {id:'paan',name:'তামাকবিহীন পান ও পানি',cost:10,gain:9,seconds:4,kinds:['paan']},
+ {id:'tea',name:'চা ও বিস্কুট',cost:18,gain:18,seconds:6,kinds:['tea','restaurant']},
+ {id:'snack',name:'সিঙ্গারা ও চা',cost:30,gain:28,seconds:8,kinds:['tea','restaurant']},
+ {id:'rice',name:'ভাত, ডাল ও সবজি',cost:55,gain:50,seconds:12,kinds:['hotel','restaurant']},
+ {id:'meal',name:'ভাত, মাছ/মাংস ও সবজি',cost:85,gain:75,seconds:16,kinds:['hotel','restaurant']}
 ]);
 export const stamina58=v=>typeof v==='number'&&Number.isFinite(v)?Math.max(0,Math.min(100,v)):100;
 export const fatigue58=(energy,seconds,speed,trip=false)=>stamina58(stamina58(energy)-(trip?12:Math.max(0,Number.isFinite(seconds)?seconds:0)*(Math.abs(speed)>.5?.035:0)));
@@ -22,6 +22,7 @@ export function restQuote58(id,energy,wallet,kind){
 }
 export function restReady58(p,lot){
  if(!lot||Math.abs(p.speed)>=.7||Math.abs(p.z-lot.z)>7)return false;
+ if(Number.isFinite(lot.bayX))return Math.abs(p.x-lot.bayX)<=1.05;
  const x=p.x,side=lot.side;
  return side===-1?x>=-8.45&&x<=-7.15:side===1&&x>=7.15&&x<=8.45;
 }

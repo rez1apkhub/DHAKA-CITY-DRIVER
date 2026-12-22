@@ -1,9 +1,10 @@
+import {localX65,localHalf65} from './roadplay.js';
 // All coordinates are synthetic game coordinates, not real geography.
 export const shortcutZ=z=>Math.round((z+75)/180)*180-75;
-export const shortcutAt=(z,x,margin=0)=>x<-8.05&&x>=-33&&Math.abs(z-shortcutZ(z))<=3.1+margin;
+export const shortcutAt=(z,x,margin=0)=>x<-8.05&&x>=localX65(z)-localHalf65&&Math.abs(z-shortcutZ(z))<=3.1+margin;
 export const shortcutCenters=(lo,hi)=>{const a=[];for(let z=Math.ceil((lo+75)/180)*180-75;z<=hi;z+=180)a.push(z);return a;};
 export const isShortcutConnector=z=>Math.abs(z-shortcutZ(z))<=3.1;
-export const shortcutRoughness=(p,t)=>shortcutAt(p.z,p.x)&&p.x>-25? .035+.015*Math.sin(t*12):0;
+export const shortcutRoughness=(p,t)=>shortcutAt(p.z,p.x)&&Math.abs(p.x+29)>4&&Math.abs(p.x-localX65(p.z))>localHalf65? .035+.015*Math.sin(t*12):0;
 export function sirenLevel(distance){return Math.max(0,Math.min(.36,.36*(1-Math.max(0,distance-5)/85)**2))*(distance<90?1:0);}
 export function closestEmergency(p,actors){
  let nearest=null,best=Infinity;

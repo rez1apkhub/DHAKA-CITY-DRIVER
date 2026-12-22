@@ -1,0 +1,38 @@
+import {activeAprons77,JUNCTION_FLARE77,SHORTCUT_FLARE77} from './corners77.js';
+// Visual carriageway envelopes in the same lateral coordinates as network.js.
+// Pavement is the union of roadside margins, minus every intersecting road.
+import {junctionAt} from './junctions.js';
+import {localX65,localHalf65,localJunction65} from './roadplay.js';
+import {shortcutZ} from './urban46.js';
+import {ROUND_X,ROUND_R,roundZ} from './roundabout.js';
+const E=1e-7;
+export function mergeIntervals76(intervals){
+ const a=intervals.filter(([l,r])=>r-l>E).map(v=>[...v]).sort((a,b)=>a[0]-b[0]),out=[];
+ for(const [l,r] of a){const last=out.at(-1);if(last&&l<=last[1]+E)last[1]=Math.max(last[1],r);else out.push([l,r]);}return out;
+}
+export function subtractIntervals76(a,b){
+ const out=[];for(const [l,r] of mergeIntervals76(a)){let p=l;for(const [x,y] of mergeIntervals76(b)){if(y<=p)continue;if(x>=r)break;if(x>p)out.push([p,Math.min(x,r)]);p=Math.max(p,y);if(p>=r)break;}if(p<r)out.push([p,r]);}return out.filter(([l,r])=>r-l>E);
+}
+export function roadBands76(z,padding=false){
+ const local=localX65(z),a=[[-9,9],[-33,-25],[local-localHalf65,local+localHalf65]];
+ const outer=[[-13,13],[-35,-23],[local-localHalf65-2,local+localHalf65+2]];
+ const j=junctionAt(z),jd=Math.abs(z-j.z),left=localJunction65(j.z)?local-localHalf65:-33,right=j.four?29:0;
+ if(jd<6)a.push([left,right]);if(jd<8)outer.push([left,right]);
+ const sd=Math.abs(z-shortcutZ(z));if(sd<3.1)a.push([local-localHalf65,-8]);if(sd<5.1)outer.push([local-localHalf65,-8]);
+ const d=Math.abs(z-roundZ(z));for(const [radius,target] of [[ROUND_R,a],[ROUND_R+2,outer]])if(d<radius){const half=Math.sqrt(radius*radius-d*d);target.push([ROUND_X-half,ROUND_X+half]);}
+ const aprons=activeAprons77(z);a.push(...aprons);outer.push(...aprons.map(([l,r])=>[l-1.1,r+1.1]));
+ return mergeIntervals76(padding?outer:a);
+}
+export const sidewalkBands76=z=>subtractIntervals76(roadBands76(z,true),roadBands76(z));
+export const onSidewalk76=(z,x,margin=0)=>sidewalkBands76(z).some(([l,r])=>x>=l+margin&&x<=r-margin);
+// Stable cut planes at every transverse road opening and at curve transition points.
+export function sidewalkCuts76(lo,hi){
+ const cuts=[lo,hi];const add=z=>{if(z>lo&&z<hi)cuts.push(z);};
+ for(let k=Math.ceil(lo);k<hi;k++)add(k);
+ for(let j=junctionAt(lo).z-180;j<=hi+180;j+=180){
+  for(const d of [-6-JUNCTION_FLARE77,-8,-6,6,8,6+JUNCTION_FLARE77])add(j+d);
+  for(const d of [-3.1-SHORTCUT_FLARE77,-5.1,-3.1,3.1,5.1,3.1+SHORTCUT_FLARE77])add(j+45+d);
+  for(const r of [8,10])for(const h of [0,4,6]){const dz=Math.sqrt(r*r-h*h);add(j+90-dz);add(j+90+dz);}
+ }
+ return [...new Set(cuts.map(x=>Math.round(x*1e8)/1e8))].sort((a,b)=>a-b);
+}
