@@ -261,9 +261,9 @@ export class Traffic {
           for(const o of [...this.list,p]){if(o===e||Math.abs(o.x-e.x)>2.2)continue;const d=(o.z-e.z)*e.dir;if(d>0&&d-(e.l+(o.l||o.length||2.6))/2<gap){gap=d-(e.l+(o.l||o.length||2.6))/2;lead=o.dir===e.dir?o.speed:0;}}
           const desired=queueSpeed55(gap,lead,Math.min(e.cruise,7),e.speed);e.speed+=clamp(desired-e.speed,-10*dt,3*dt);
           const oldZ=e.z,oldX=e.x;let nextZ=e.z+e.dir*e.speed*dt;
-          const j=nextJunction(e.z,e.dir),entry=j-e.dir*5.7;
+          const alley=shortcutZ(e.z),alleyEntry=alley-e.dir*2.4,viaAlley=(alleyEntry-e.z)*e.dir>=0&&(nextZ-alleyEntry)*e.dir>=0;const j=viaAlley?alley:nextJunction(e.z,e.dir),entry=j-e.dir*(viaAlley?2.4:5.7);
           if(e.wantTurn===undefined)e.wantTurn=Math.random()<.55;
-          if(e.wantTurn&&localJunction65(j)&&e.lastTurn!==j&&(entry-e.z)*e.dir>=0&&(nextZ-entry)*e.dir>=0){
+          if(e.wantTurn&&(localJunction65(j)||viaAlley)&&e.lastTurn!==j&&(entry-e.z)*e.dir>=0&&(nextZ-entry)*e.dir>=0){
             const t=localTurn66(e,j);
             if(turnEntry55(e,t,this.list,p)){e.turn=t;e.z=entry;e.x=t.from;e.mesh.position.set(roadCenterX(entry)+e.x,0,entry);e.speed=Math.min(e.speed,3.5);e.wantTurn=undefined;continue;}
             e.lastTurn=j;e.wantTurn=undefined;
@@ -328,8 +328,8 @@ export class Traffic {
         if(mustStop&&dist>=0&&(nextZ-stop)*e.dir>=-.5){nextZ=stop-e.dir*.5;e.speed=0;}
         if(e.wantTurn===undefined)e.wantTurn=e.kind!=='bus'&&e.kind!=='truck'&&Math.random()<.42;
         const alley=shortcutZ(e.z),four=junctionAt(cross).four;
-        const useAlley=e.x<8&&e.dir<0&&e.kind!=='police'&&Math.random()<.65&&e.lastTurn!==alley&&(alley-e.dir*2.4-e.z)*e.dir>=0&&(nextZ-(alley-e.dir*2.4))*e.dir>=0;
-        const mode=useAlley?'alley':e.x<-18&&localJunction65(cross)&&!['bus','truck','ambulance','police'].includes(e.kind)&&Math.random()<.55?'local66':four&&Math.abs(e.x)<8&&Math.random()<.45?'spur':'connector';
+        const useAlley=e.x<8&&e.dir<0&&!['bus','truck','ambulance','police'].includes(e.kind)&&Math.random()<.65&&e.lastTurn!==alley&&(alley-e.dir*2.4-e.z)*e.dir>=0&&(nextZ-(alley-e.dir*2.4))*e.dir>=0;
+        const mode=useAlley?(e.x<-18&&Math.random()<.55?'local66':'alley'):e.x<-18&&localJunction65(cross)&&!['bus','truck','ambulance','police'].includes(e.kind)&&Math.random()<.55?'local66':four&&Math.abs(e.x)<8&&Math.random()<.45?'spur':'connector';
         const turnZ=useAlley?alley:cross,entry=turnZ-e.dir*(useAlley?2.4:5.7);
         const mayStart=e.laneTarget==null&&e.wantTurn&&e.lastTurn!==turnZ&&(entry-e.z)*e.dir>=0&&(nextZ-entry)*e.dir>=0&&(useAlley||!mustStop);
         if(mayStart){

@@ -9,8 +9,8 @@ import {World} from '../src/game/world.js';
 import {deodarTree} from '../src/game/footpath43.js';
 const grad={addColorStop(){}},ctx=new Proxy({createLinearGradient:()=>grad,createRadialGradient:()=>grad,measureText:t=>({width:String(t).length*10}),getImageData:()=>({data:new Uint8ClampedArray(4)})},{get:(t,k)=>t[k]??(()=>{})});
 globalThis.document={createElement:()=>({getContext:()=>ctx})};
-test('eleven storefront designs, safe lots outside both roads and reserved landmarks / branches',()=>{
- assert.equal(STREET_TYPES52.length,11);const layout=makeShyamoliLayout(0);
+test('twelve storefront designs, safe lots outside both roads and reserved landmarks / branches',()=>{
+ assert.equal(STREET_TYPES52.length,12);const layout=makeShyamoliLayout(0);
  for(let z=-500;z<=500;z+=7.5)for(const s of [-1,1]){
   const lot=lotPose52(z,s);
   for(const dz of [-4,0,4])for(const x of [lot.x-2.5,lot.x+2.5]){

@@ -88,6 +88,16 @@ test('DriveGame scene construction, charging, mirrors, U-turn and camera cycle i
  const {localX65}=await import('../src/core/roadplay.js');game.phase='drive';game.passengerRoute=null;game.freeAreas78=null;game.freeAreaAnchor59=0;game.p.z=0;game.stepFreeArea78();const area=game.origin.id;
  game.p.z=-361;game.p.x=localX65(game.p.z);game.stepFreeArea78();assert.notEqual(game.origin.id,area);
  game.p.z=0;game.stepFreeArea78();assert.equal(game.origin.id,area);
+ // V80 real workshop marker, service and cancellation integration.
+ game.world.streetscape52.update(-45,null,null);const workshop=game.world.streetscape52.workshopLots80().find(v=>v.z===-45);assert.ok(workshop);
+ game.p.x=workshop.bayX;game.p.z=workshop.z;game.p.speed=0;game.phase='drive';game.passengerRoute=null;game.dialogOpen=false;
+ game.condition=store.data.condition=50;store.data.wallet=150;
+ game.cb.onRepair80=(gain,start)=>store.repair80(gain,start);
+ game.updateHud();assert.equal(game.$('h-repair-25').hidden,false);assert.ok(game.workshopMarkers80.slots.some(v=>v.visible));
+ assert.ok(game.startRepair80(25));assert.equal(game.phase,'repair80');assert.ok(game.mechanic80.visible);
+ game.tickRepair80(2);assert.equal(store.data.wallet,150);assert.equal(game.condition,50);
+ assert.ok(game.cancelRepair80());assert.equal(store.data.wallet,150);assert.equal(game.condition,50);
+ assert.ok(game.startRepair80(25));game.tickRepair80(10);assert.equal(store.data.wallet,75);assert.equal(game.condition,75);assert.equal(game.phase,'drive');assert.equal(game.mechanic80.visible,false);
  game.dispose();
  }finally{Object.assign(globalThis,prev);}
 });

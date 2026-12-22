@@ -1,3 +1,4 @@
+import {repairQuote80} from './workshop80.js';
 import {chargeRefund} from './release53.js';
 import {stamina58,restQuote58} from './streetLife.js';
 import {careerXP} from './career41.js';
@@ -97,6 +98,11 @@ export class Store {
     this.data.chargeCredit63=null;this.data.battery=end;
     if(refund){this.data.wallet+=refund;this.logTx(refund,'Unused charging credit refund');}
     this.save();return refund;
+  }
+  repair80(gain,start){
+    if(!Number.isFinite(start)||Math.abs(start-this.data.condition)>1e-6)return false;
+    const q=repairQuote80(this.data.condition,this.data.wallet,gain);if(!q)return false;
+    this.data.wallet-=q.cost;this.data.condition=q.target;this.logTx(-q.cost,'Roadside workshop repair');this.save();return q;
   }
   spend(n, reason) {
     if (!Number.isFinite(n)||n<0||this.data.wallet < n) return false;

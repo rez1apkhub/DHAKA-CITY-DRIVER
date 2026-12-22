@@ -1,3 +1,4 @@
+import {diagonalAt79} from './diagonal79.js';
 import {activeAprons77,JUNCTION_FLARE77,SHORTCUT_FLARE77} from './corners77.js';
 // Visual carriageway envelopes in the same lateral coordinates as network.js.
 // Pavement is the union of roadside margins, minus every intersecting road.
@@ -20,6 +21,7 @@ export function roadBands76(z,padding=false){
  if(jd<6)a.push([left,right]);if(jd<8)outer.push([left,right]);
  const sd=Math.abs(z-shortcutZ(z));if(sd<3.1)a.push([local-localHalf65,-8]);if(sd<5.1)outer.push([local-localHalf65,-8]);
  const d=Math.abs(z-roundZ(z));for(const [radius,target] of [[ROUND_R,a],[ROUND_R+2,outer]])if(d<radius){const half=Math.sqrt(radius*radius-d*d);target.push([ROUND_X-half,ROUND_X+half]);}
+ const diagonal=diagonalAt79(z);if(diagonal){a.push([diagonal.x-diagonal.half,diagonal.x+diagonal.half]);outer.push([diagonal.x-diagonal.half-1.25,diagonal.x+diagonal.half+1.25]);}
  const aprons=activeAprons77(z);a.push(...aprons);outer.push(...aprons.map(([l,r])=>[l-1.1,r+1.1]));
  return mergeIntervals76(padding?outer:a);
 }
@@ -30,6 +32,7 @@ export function sidewalkCuts76(lo,hi){
  const cuts=[lo,hi];const add=z=>{if(z>lo&&z<hi)cuts.push(z);};
  for(let k=Math.ceil(lo);k<hi;k++)add(k);
  for(let j=junctionAt(lo).z-180;j<=hi+180;j+=180){
+  for(const d of [110,112,117.94,139.06,145,147])add(j+d);
   for(const d of [-6-JUNCTION_FLARE77,-8,-6,6,8,6+JUNCTION_FLARE77])add(j+d);
   for(const d of [-3.1-SHORTCUT_FLARE77,-5.1,-3.1,3.1,5.1,3.1+SHORTCUT_FLARE77])add(j+45+d);
   for(const r of [8,10])for(const h of [0,4,6]){const dz=Math.sqrt(r*r-h*h);add(j+90-dz);add(j+90+dz);}

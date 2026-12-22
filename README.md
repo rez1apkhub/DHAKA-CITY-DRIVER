@@ -401,3 +401,6 @@ See [V77-CORNER-TURNING.md](V77-CORNER-TURNING.md). Tapered, widened junction an
 
 ### V78 — economy, alley network and optional food stops
 See [V78-ECONOMY-ALLEYS-FOOD.md](V78-ECONOMY-ALLEYS-FOOD.md). Lower cash penalties and prices, damage-based minor collisions, one turbo track, wider connected shortcut coverage, district progression and amber food bays. Upload cumulative V63+ patch into existing repository.
+
+### V81 — connected driving, roadside workshop and rendering refinement
+Cumulative V63+ patch containing V79–V81 and the previous V64–V78 changes. See [V81-CONNECTED-DRIVING.md](V81-CONNECTED-DRIVING.md). Upload into an existing V63-or-newer repository; keep existing unchanged files. No separate V79/V80 deployment required.
