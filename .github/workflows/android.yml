@@ -28,6 +28,6 @@ jobs:
       - run: gradle -p android assembleDebug
       - uses: actions/upload-artifact@v4
         with:
-          name: DCD-V100-debug-apk
+          name: DCD-V101-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
