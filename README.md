@@ -507,3 +507,6 @@ See [V99-UPDATE.md](V99-UPDATE.md) for bounded pavement caching, lower-poly dist
 
 ## V100
 See [V100-UPDATE.md](V100-UPDATE.md) for the cumulative V97-based release, better low-cost traffic silhouettes, stable building LOD, child proportions, pedestrian yielding and WebGL context handling.
+
+## V101 — Mobile clarity & timing
+See [V101-UPDATE.md](V101-UPDATE.md). Mobile render resolution, crisp instruments, low-FPS timing and rotation improvements; base V100.

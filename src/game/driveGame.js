@@ -1,3 +1,4 @@
+import {simulationSteps101,cockpitFit101,rotate101} from '../core/mobile101.js';
 import {roundLimit97,roundSpeed97,steerScale97,pedestrianContact97,contactStillNear97} from '../core/roadContact97.js';
 import {disposeFountain96} from './fountain96.js';
 import {icon92} from '../ui/controlIcons92.js';
@@ -120,13 +121,14 @@ export class DriveGame {
     </div>
     </div>
       <div class="hud-mid"><div class="area59" id="h-area">📍 ${esc(banglaName(this.origin))}</div><div id="h-receipt" class="fare-receipt" hidden></div><div id="h-reaction" class="passenger-reaction" hidden></div><div class="cash-live"><small>AVAILABLE CASH · REP <span id="h-rep">${this.data.stats.reputation??75}</span></small><b id="h-cash">${cashLabel(this.data.wallet)}</b><span id="h-debt89" class="debt89" hidden></span></div><div class="advanced-status" id="h-advanced"></div>${this.free ? '<div class="near" id="h-near">Explore Dhaka • Find passengers on the roadside</div>' : `<div class="route"><span>${esc(c.pickup.name)}</span><div class="bar"><i id="h-prog"></i></div><span>${esc(c.dest.name)}</span></div><div class="near" id="h-near"></div>`}</div>
-      <div class="hud-actions83"><button class="hud-btn" id="h-ind-hazard" aria-label="Hazard lights" aria-pressed="false">${icon92("hazard")}<small>HAZARD</small></button><button class="hud-btn" id="h-cam" aria-label="Switch video camera view" title="Camera view">${icon92("camera")}</button><button class="hud-btn" id="h-pause" aria-label="Pause">${icon92("pause")}${icon92("play")}</button></div>
+      <div class="hud-actions83"><button class="hud-btn" id="h-ind-hazard" aria-label="Hazard lights" aria-pressed="false">${icon92("hazard")}<small>HAZARD</small></button>${c.mobile96?'<button class="hud-btn" id="h-rotate101" aria-label="Switch portrait or landscape" title="Rotate screen">'+icon92("rotate")+'<small>ROTATE</small></button>':""}<button class="hud-btn" id="h-cam" aria-label="Switch video camera view" title="Camera view">${icon92("camera")}</button><button class="hud-btn" id="h-pause" aria-label="Pause">${icon92("pause")}${icon92("play")}</button></div>
     </div>
-    <button id="h-charge-nav87" class="charger-nav87" aria-label="Navigate to nearest charger" aria-pressed="false" title="Navigate to charging station">⚡ <span>CHARGE</span></button><canvas id="h-nav" class="road-nav" width="150" height="150" role="button" tabindex="0" aria-label="Navigation map, tap to switch zoom"></canvas><div id="h-signal89" class="signal89" hidden><i></i><i></i><i></i><b></b></div><div class="rain-overlay" id="h-rain"></div><div id="h-msg" class="hud-msg"></div>
+    <button id="h-charge-nav87" class="charger-nav87" aria-label="Navigate to nearest charger" aria-pressed="false" title="Navigate to charging station">⚡ <span>CHARGE</span></button><canvas id="h-nav" class="road-nav" width="${c.mobile96?300:150}" height="${c.mobile96?300:150}" role="button" tabindex="0" aria-label="Navigation map, tap to switch zoom"></canvas><div id="h-signal89" class="signal89" hidden><i></i><i></i><i></i><b></b></div><div class="rain-overlay" id="h-rain"></div><div id="h-msg" class="hud-msg"></div>
     <div class="ctl-left"><div class="indicator-row"><button id="h-ind-left" aria-label="Left indicator" aria-pressed="false">${icon92("left")}<small>LEFT IND.</small></button><button id="h-ind-right" aria-label="Right indicator" aria-pressed="false">${icon92("right")}<small>RIGHT IND.</small></button></div><button class="ctl sm arrow82" data-ctl="horn" aria-label="Horn" title="Hold to sound horn">${icon92("horn")}<span>HORN</span></button><button class="ctl arrow82" data-ctl="left" aria-label="Left">${icon92("left")}</button><button class="ctl arrow82" data-ctl="right" aria-label="Right">${icon92("right")}</button><div class="wheel-control82"><div class="wheel-ring82" data-wheel82 aria-label="Drag steering wheel left or right"><div class="wheel-turn82"><div class="wheel-rim82"></div><i class="wheel-spoke82 s1"></i><i class="wheel-spoke82 s2"></i><i class="wheel-spoke82 s3"></i><i class="wheel-center-mark82"></i></div></div><button class="wheel-horn82" data-ctl="horn" aria-label="Hold center to sound horn" title="Hold horn">HORN</button></div></div>
     <div class="service-controls"><button id="h-charge" hidden>⚡ Full charge</button><button id="h-charge-25" hidden>⚡ +25%</button><button id="h-uturn" hidden>↶ U-turn</button><button id="h-break" hidden>☕ খাবার ও বিশ্রাম</button><button id="h-break-cancel" hidden>বিরতি বাতিল</button><button id="h-repair-25" hidden>🔧 +25%</button><button id="h-repair-full" hidden>🔧 Full repair</button><button id="h-repair-cancel" hidden>Cancel repair</button><span id="h-repair-status"></span><span id="h-break-status"></span><span id="h-charge-status"></span></div><div class="ctl-right"><div class="utility92"><button class="hud-btn" id="h-light" aria-label="Toggle headlights" aria-pressed="false">${icon92("light")}<small>LIGHT</small></button><button class="hud-btn" id="h-sound" aria-label="Toggle game sound" aria-pressed="false">${icon92("sound")}<small>SOUND</small></button><button class="ctl turbo48" data-ctl="turbo" id="h-turbo" aria-label="Hold Turbo, uses extra battery" title="Hold Turbo (Shift)">${icon92("turbo")}<span>TURBO</span><small id="h-turbo-state">HOLD</small></button></div><button class="ctl" data-ctl="rev" aria-label="Reverse">${icon92("reverse")}<span>REV</span></button><button class="ctl" data-ctl="brake" aria-label="Brake">${icon92("brake")}<span>BRAKE</span></button><button class="ctl big" data-ctl="gas" aria-label="Hold accelerator">${icon92("accel")}<span>ACCEL</span></button></div>`;
-    this.hudEl.classList.add('on');
+    this.hudEl.classList.add('on');this.hudEl.classList.toggle('mobile101',!!c.mobile96);
     const hudNodes=new Map();this.$ = (id) => {if(!hudNodes.has(id))hudNodes.set(id,this.hudEl.querySelector('#'+id));return hudNodes.get(id);};
+    const rotate=this.$('h-rotate101');if(c.mobile96&&rotate)rotate.onclick=async()=>{if(this.rotating101)return;this.rotating101=true;releaseAll();try{await rotate101({landscape:innerWidth>innerHeight,orientation:globalThis.screen?.orientation,root:document.documentElement,fullscreen:document.fullscreenElement||matchMedia('(display-mode: standalone)').matches,notify:m=>this.cb.toast(m)});}finally{this.rotating101=false;releaseAll();}};
     this.signal=0; this.signalLamps=[];
     for(const side of [-1,1]) for(const z of (this.tier.id==="car"?[-2.12,2.12]:[-1.1,1.1])){const m=new THREE.Mesh(new THREE.SphereGeometry(.075,8,6),new THREE.MeshBasicMaterial({color:0xffa000}));m.position.set(side*(this.tier.id==="car"?.79:.64),.65,z);m.visible=false;this.model.group.add(m);this.signalLamps.push({m,side});}
     ['left','right','hazard'].forEach((name,i)=>{this.$('h-ind-'+name).onclick=()=>{this.signal=this.signal===i+1?0:i+1;['left','right','hazard'].forEach((n,j)=>{const b=this.$('h-ind-'+n),active=this.signal===j+1;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));});};});
@@ -154,7 +156,7 @@ export class DriveGame {
   stepFrame(seconds){
     if(this.disposed||this.done)return;
     if(this.paused){if(this.lastCameraMode57!==this.data.settings.cam||this.lastCameraAspect57!==this.camera.aspect)this.updateCamera(0,true);return;}
-    const {total,n,dt}=simulationSteps57(seconds);
+    const {total,n,dt}=simulationSteps101(seconds,!!this.cfg.mobile96);
     if(total<=0)return;
     const startSpeed=this.p.speed;
     for(let i=0;i<n&&!this.done&&!this.disposed;i++)this.update(dt,false);
@@ -452,8 +454,8 @@ export class DriveGame {
     // First-person camera: place the eye point ahead of the driver's head, just
     // behind the windscreen. Hide the driver mesh in this mode so the head/body
     // can never intersect the camera or obscure the road on narrow mobile screens.
-    this.cockpit.visible = mode === 'driver'; this.cockpit.scale.x=Math.min(1, this.camera.aspect*.82);
-    if(mode!==this.lastCameraMode57){this.lastCameraMode57=mode;this.mirrorState57=null;this.refs.speed.parentElement.hidden=mode==='driver';this.$('h-instruments').hidden=mode==='driver';this.hudEl.classList.toggle('external48',mode!=='driver');if(mode==='driver')drawDashboard41(this.cockpit,Math.round(Math.abs(p.speed)*3.6),this.battery,this.signal,false);}
+    this.cockpit.visible = mode === 'driver'; const fit=cockpitFit101(this.camera.aspect,!!this.cfg.mobile96);this.cockpit.scale.set(fit.x,fit.y,fit.z);this.cockpit.position.y=fit.offset;
+    if(mode!==this.lastCameraMode57){this.lastCameraMode57=mode;this.mirrorState57=null;const hide=mode==='driver'&&!this.cfg.mobile96;this.refs.speed.parentElement.hidden=hide;this.$('h-instruments').hidden=hide;this.hudEl.classList.toggle('driver101',mode==='driver');this.hudEl.classList.toggle('external48',mode!=='driver');if(mode==='driver')drawDashboard41(this.cockpit,Math.round(Math.abs(p.speed)*3.6),this.battery,this.signal,false);}
 
     if (mode === 'driver') {
       this.model.group.visible = false; this.model.driver.visible = false;
@@ -498,7 +500,7 @@ export class DriveGame {
   updateHud() {
     this.syncSound83();
     const r = this.refs, p = this.p;
-    const canvas=this.$('h-nav'), g=canvas.getContext('2d');
+    const canvas=this.$('h-nav'), g=canvas.getContext('2d');if(this.cfg.mobile96)g.setTransform(2,0,0,2,0,0);
     const dest=this.passengerRoute?(this.passengerRoute.target??destination54(null,this.passengerRoute.startZ-this.passengerRoute.meters,'main')):(!this.free?this.destination54:null);
     const destDistance=dest?(this.routeCache?.target===dest.z&&this.routeCache?.targetX===dest.x?routeProgress68(this.routeCache.world,p).distance:Math.hypot(p.x-dest.x,p.z-dest.z)*1.4):null;
     const empty=this.free&&!this.passengerRoute;

@@ -6,8 +6,8 @@ export function buildCockpit41(){
  const add=(parent,geo,m,x,y,z,order=1000)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.renderOrder=order;parent.add(o);return o;};
  const black=mat(0x181c1e),chrome=mat(0x9ca4a5,.8,.24),rubber=mat(0x111212,0,.9),skin=mat(0xa97651,0,.76);
  const cv=document.createElement('canvas');cv.width=1024;cv.height=360;
- const tx=new THREE.CanvasTexture(cv);tx.colorSpace=THREE.SRGBColorSpace;
- add(g,new THREE.PlaneGeometry(.98,.345),new THREE.MeshBasicMaterial({map:tx,transparent:true,depthTest:false,depthWrite:false}),0,-.48,-1.02,1010);
+ const tx=new THREE.CanvasTexture(cv);tx.colorSpace=THREE.SRGBColorSpace;tx.generateMipmaps=false;tx.minFilter=THREE.LinearFilter;tx.magFilter=THREE.LinearFilter;
+ add(g,new THREE.PlaneGeometry(.98,.345),new THREE.MeshBasicMaterial({map:tx,toneMapped:false,transparent:true,depthTest:false,depthWrite:false}),0,-.48,-1.02,1010);
  const bezel=add(g,roundedBody45(1.015,.36,.095,.048),black,0,-.48,-1.074,1009);bezel.name='dashboard physical housing';
  const bar=new THREE.Group();bar.position.set(0,-.46,-1.13);g.add(bar);g.userData.handlebar=bar;
  const wrap=document.createElement('canvas');wrap.width=512;wrap.height=128;const c=wrap.getContext('2d');c.fillStyle='#1b742e';c.fillRect(0,0,512,128);

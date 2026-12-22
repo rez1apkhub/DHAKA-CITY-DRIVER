@@ -9,10 +9,10 @@ export function textureScale74(key,w,h){
   if(/^(sign|banner|shop52-|upper52-|vehicle-plate|ambulance49-sign|rickshaw51-folk|storefront74|frontage44|seat|carpet)/.test(key))return Math.min(2,1280/Math.max(w,h));
   return 1;
 }
-let anisotropy74=4, hdTextures74=false;
-export function textureMultiplier74(key,w,h){return hdTextures74?textureScale74(key,w,h):1;}
+let anisotropy74=4, hdTextures74=false, mobileText74=false;
+export function textureMultiplier74(key,w,h){return hdTextures74?textureScale74(key,w,h):mobileText74&&/^(sign|banner|shop52-|upper52-|vehicle-plate|ambulance49-sign|storefront74|frontage44)/.test(key)?Math.max(1,Math.min(1.5,1024/Math.max(w,h))):1;}
 export function textureFilter74(){return anisotropy74;}
-export function setTextureFiltering74(max,desktop=false){hdTextures74=desktop;anisotropy74=Math.max(1,Math.min(8,max||1));for(const t of Object.values(cache)){t.anisotropy=anisotropy74;t.needsUpdate=true;}}
+export function setTextureFiltering74(max,desktop=false,mobile=false){hdTextures74=desktop;mobileText74=mobile;anisotropy74=Math.max(1,Math.min(8,max||1));for(const t of Object.values(cache)){t.anisotropy=anisotropy74;t.needsUpdate=true;}}
 
 export function canvasTex(key, w, h, draw, opts = {}) {
   if (cache[key]) return cache[key];

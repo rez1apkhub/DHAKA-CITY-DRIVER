@@ -389,3 +389,41 @@ input[type=checkbox]{width:24px;height:24px}
 #hud .hud-mid .advanced-status{position:static;transform:none;inset:auto;align-self:center;box-sizing:border-box;max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:center;line-height:1.25;font-size:clamp(9px,1.65vw,12px);padding:4px 8px;z-index:auto}
 #hud .hud-mid .cash-live{box-sizing:border-box;max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:center}
 #hud .hud-mid .passenger-reaction{position:static;transform:none;max-width:100%;width:auto;box-sizing:border-box;overflow-wrap:anywhere}
+
+/* V101 mobile-only safe layout: native-resolution HTML instruments, not 3D texture text. */
+#hud.mobile101 .hud-top{left:max(7px,env(safe-area-inset-left));right:max(7px,env(safe-area-inset-right));gap:5px}
+#hud.mobile101 .hud-actions83{gap:3px}
+#hud.mobile101 .hud-actions83 .hud-btn{width:34px;height:36px;border-radius:9px}
+#hud.mobile101 .hud-actions83 #h-pause{width:43px;height:43px}
+#hud.mobile101 #h-rotate101 small{font-size:6px;font-weight:900}
+#hud.mobile101 .hud-column83 .driver-energy58{display:grid;grid-template-columns:auto 1fr;gap:2px 3px;align-items:center;padding:4px;font-size:12px;white-space:normal}
+#hud.mobile101 .hud-column83 .driver-energy58 b{font-size:17px;white-space:nowrap}
+#hud.mobile101 .hud-column83 .driver-energy58 span{grid-column:1/-1;font-size:10px;line-height:1.1;text-align:center}
+#hud.mobile101 .hud-column83 .driver-energy58 i{display:none}
+#hud.mobile101.driver101 .instruments48 .speed b{font-size:24px}
+#hud.mobile101.driver101 .instruments48 .speed{padding:4px}
+#hud.mobile101.driver101 .instruments48 .battery48 b{font-size:20px}
+#hud.mobile101.driver101 .instruments48 .battery48{padding:3px}
+#hud.mobile101 .hud-mid .near{overflow-wrap:anywhere;line-height:1.25}
+#hud.mobile101 .service-controls{bottom:39%;width:min(52vw,300px);gap:3px}
+#hud.mobile101 .service-controls span{max-width:100%;overflow-wrap:anywhere;background:#102b28ee}
+#hud.mobile101 .service-controls button{font-size:12px;padding:6px 9px}
+#hud.mobile101 .ctl-left{left:max(8px,env(safe-area-inset-left))}
+#hud.mobile101 .ctl-right{right:max(8px,env(safe-area-inset-right))}
+#hud.mobile101 .road-nav,#hud.mobile101 .charger-nav87,#hud.mobile101 .signal89{right:max(9px,env(safe-area-inset-right))}
+@media(max-width:480px){
+ #hud.mobile101 .hud-actions83{display:grid;grid-template-columns:repeat(2,34px);gap:3px}
+ #hud.mobile101 .hud-actions83 #h-pause{width:34px;height:36px}
+ #hud.mobile101 .hud-column83{width:75px}
+ #hud.mobile101 .road-nav{top:calc(118px + env(safe-area-inset-top));width:84px;height:84px}
+ #hud.mobile101 .charger-nav87{top:calc(118px + env(safe-area-inset-top));padding:3px 5px}
+ #hud.mobile101 .signal89{top:calc(208px + env(safe-area-inset-top))}
+}
+@media(orientation:landscape) and (max-height:520px){
+ #hud.mobile101 .hud-column83{width:95px}
+ #hud.mobile101 .hud-mid{max-width:48vw;margin-inline:auto}
+ #hud.mobile101 .service-controls{bottom:38%;width:min(40vw,270px)}
+ #hud.mobile101.driver101 .instruments48{grid-template-columns:1fr 1fr;gap:3px;width:95px}
+ #hud.mobile101.driver101 .instruments48 .speed b,#hud.mobile101.driver101 .instruments48 .battery48 b{font-size:18px}
+ #hud.mobile101.driver101 .instruments48 small{font-size:7px;letter-spacing:0}
+}

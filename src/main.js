@@ -1,3 +1,4 @@
+import {resolution101,frameSeconds101} from './core/mobile101.js';
 import {frameRate75,resolution89,FrameMeter75} from './core/render75.js';
 import {setTextureFiltering74} from './game/textures.js';
 import {mobileFrame96} from './core/performance96.js';
@@ -28,12 +29,12 @@ const canvas = $('gl'), uiEl = $('ui'), hudEl = $('hud');
 /* ---------- renderer / loop ---------- */
 const desktop75=matchMedia("(pointer: fine)").matches && !matchMedia("(pointer: coarse)").matches;
 let renderer = null;
-try { renderer = new THREE.WebGLRenderer({ canvas, antialias: desktop75, powerPreference: 'high-performance' }); }
+try { renderer = new THREE.WebGLRenderer({ canvas, antialias: desktop75 || data.settings.quality !== "low", powerPreference: 'high-performance' }); }
 catch (e) { $('boot').innerHTML = '<p>Sorry — WebGL is not available on this device/browser, so the 3D game cannot start.</p>'; throw e; }
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.04; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const governor=new AdaptiveBudget93(), meter75=new FrameMeter75();
-setTextureFiltering74(renderer.capabilities.getMaxAnisotropy(),desktop75);
-const pr=()=>resolution89({width:innerWidth,height:innerHeight,dpr:devicePixelRatio||1,quality:data.settings.quality,desktop:desktop75,scale:governor.scale,maxTexture:renderer.capabilities.maxTextureSize});
+setTextureFiltering74(renderer.capabilities.getMaxAnisotropy(),desktop75,!desktop75);
+const pr=()=>resolution101({width:innerWidth,height:innerHeight,dpr:devicePixelRatio||1,quality:data.settings.quality,desktop:desktop75,scale:governor.scale,maxTexture:renderer.capabilities.maxTextureSize});
 let currentRatio=0,currentWidth=0,currentHeight=0;
 function sizeRenderer75(){
  const ratio=pr();if(Math.abs(currentRatio-ratio)<.005&&currentWidth===innerWidth&&currentHeight===innerHeight)return;
@@ -45,7 +46,7 @@ const fpsBadge=document.createElement('output');fpsBadge.className='fps75';fpsBa
 function resize() {
   renderer.shadowMap.enabled=!!graphicsProfile(data.settings.quality).shadow; sizeRenderer75();
   const a = engine.active; if (!a) return;
-  if (a.fit) a.fit(innerWidth / innerHeight); else { a.camera.aspect = innerWidth / innerHeight; a.camera.updateProjectionMatrix(); }
+  if (a.fit) a.fit(innerWidth / innerHeight); else { a.camera.aspect = innerWidth / innerHeight; a.camera.updateProjectionMatrix(); a.updateCamera?.(0,true); }
 }
 const engine = { active: null, idle: false };
 let updateAt=performance.now(), wasInactive=true, wasPaused=false;
@@ -68,7 +69,7 @@ function loop(now) {
   if(now-nextRender>250)nextRender=now; // retain visible stall measurements
   if(now+.7<nextRender)return;
   nextRender+=interval; if(nextRender<now-interval)nextRender=now+interval;
-  const dt=Math.max(0,Math.min(.12,(now-updateAt)/1000));updateAt=now;
+  const dt=frameSeconds101((now-updateAt)/1000,!desktop75&&a!==app.garage);updateAt=now;
   if(pendingResize98){pendingResize98=false;sizeRenderer75();}
   const workStart=performance.now();
   if(a.world)a.world.renderScale81=governor.scale;
