@@ -1,3 +1,4 @@
+import {createInstall108} from './core/install108.js';
 import {resolution101,frameSeconds101} from './core/mobile101.js';
 import {frameRate75,resolution89,FrameMeter75} from './core/render75.js';
 import {setTextureFiltering74} from './game/textures.js';
@@ -26,6 +27,8 @@ const $ = (id) => document.getElementById(id);
 const data = store.data;
 const canvas = $('gl'), uiEl = $('ui'), hudEl = $('hud');
 
+const syncInstall108=()=>{const b=$('install108');if(b){b.hidden=!install108.visible();b.disabled=install108.isBusy();}};
+const install108=createInstall108(window,syncInstall108);
 /* ---------- renderer / loop ---------- */
 const desktop75=matchMedia("(pointer: fine)").matches && !matchMedia("(pointer: coarse)").matches;
 let renderer = null;
@@ -102,7 +105,7 @@ const app = {
   },
   render() {
     const f = screens[this.screen]; uiEl.classList.remove('hidden');
-    uiEl.innerHTML = f({ d: data, p: this.params, app: this }); const s = uiEl.querySelector('.scroll, .gpanel .scroll'); if (s) s.scrollTop = 0;
+    uiEl.innerHTML = f({ d: data, p: this.params, app: this }); syncInstall108(); const s = uiEl.querySelector('.scroll, .gpanel .scroll'); if (s) s.scrollTop = 0;
   },
   toast(msg, kind = '') {
     const t = document.createElement('div'); t.className = 'toast ' + kind; t.textContent = msg; $('toasts').appendChild(t);
@@ -237,6 +240,12 @@ const C = {
   setLanguage: (el) => { data.settings.language = el.value; store.save(); app.render(); },
 };
 uiEl.addEventListener('click', (e) => {
+  if(e.target.closest('#install108')){
+    install108.install().then(result=>{if(result==='help'){
+      const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+      const hint=$('install-help108');if(hint){hint.hidden=false;hint.textContent=ios?'Safari: Share → Add to Home Screen → Add.':'Browser menu (⋮) → Install app / Add to Home screen. If unavailable, open this link in Chrome or Edge.';}
+    }});return;
+  }
   audio.init(); const go = e.target.closest('[data-go]'), act = e.target.closest('[data-act]');
   if (act && !act.disabled) { audio.click(); A[act.dataset.act] && A[act.dataset.act](act); }
   else if (go && !go.disabled) { audio.click(); app.go(go.dataset.go, go.dataset.p ? JSON.parse(go.dataset.p) : {}); audio.updateMusicLabel(); }

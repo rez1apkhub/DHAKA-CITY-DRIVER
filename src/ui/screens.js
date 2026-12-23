@@ -41,6 +41,8 @@ export const screens = {
       <img class="logo" src="icons/logo-384.png" alt="DCD — DHAKA CITY DRIVER" width="120" height="120" />
       <h1 class="dcd-title">DHAKA CITY DRIVER</h1>
       <button class="btn big" data-go="modes">▶ ${isBn(d) ? 'খেলা শুরু' : 'PLAY'}</button>
+      <button id="install108" class="btn gold install108" type="button" hidden>⬇ ${isBn(d) ? 'গেম ইনস্টল করুন' : 'INSTALL GAME'}</button>
+      <p id="install-help108" class="install-help108" role="status" hidden></p>
       <div class="grid2">
         <button class="btn alt" data-go="garage">🔧 ${isBn(d) ? 'গ্যারেজ' : 'Garage'}</button><button class="btn alt" data-go="missions">🎯 ${isBn(d) ? 'মিশন' : 'Missions'}</button>
         <button class="btn alt" data-go="map">🗺️ ${isBn(d) ? 'মানচিত্র' : 'Map'}</button><button class="btn alt" data-go="profile">👤 ${isBn(d) ? 'প্রোফাইল' : 'Profile'}</button>

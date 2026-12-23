@@ -506,3 +506,9 @@ input[type=checkbox]{width:24px;height:24px}
  #hud.mobile101 .ctl-right>.ctl .control-icon92{width:19px;height:19px}
  #hud.mobile101 .ctl-right>.ctl span{font-size:clamp(8px,2.5vh,11px);line-height:1.1;letter-spacing:0}
 }
+
+/* V108: compact home installation control */
+.menu .install108[hidden],.menu .install-help108[hidden]{display:none!important}
+.menu .install108{padding:8px 12px;font-size:14px;min-height:36px}
+.menu .install-help108{font-size:12px;margin:0;text-align:center;color:#fff;line-height:1.3}
+.menu .menu-bottom{min-height:0;max-height:100%;overflow:auto;touch-action:pan-y}
