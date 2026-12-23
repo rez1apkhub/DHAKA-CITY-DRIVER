@@ -492,3 +492,17 @@ input[type=checkbox]{width:24px;height:24px}
  #hud.mobile101 .hud-msg{top:calc(145px + env(safe-area-inset-top));max-height:40px;font-size:10px}
  #hud.mobile101 .road-nav{width:72px;height:72px}
 }
+
+/* V106: orange horn, compact landscape instruments and pedal label clearance. */
+#hud .ctl-left .ctl[data-ctl=horn],#hud .wheel-horn82{background:linear-gradient(155deg,#ffb05c,#f08022 65%,#d35b0b);border-color:#ffd0a0;color:#211408;text-shadow:none}
+#hud .ctl-left .ctl[data-ctl=horn].on,#hud .wheel-horn82.on{background:linear-gradient(155deg,#f09039,#d65b10);box-shadow:inset 0 2px 5px #0006}
+@media(orientation:landscape) and (max-height:520px){
+ #hud.mobile101 .hud-column83 .instruments48{align-items:start}
+ #hud.mobile101 .hud-column83 .instruments48 .hud-chip{height:auto;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:2px;padding:4px 3px;line-height:1.05}
+ #hud.mobile101 .hud-column83 .instruments48 .hud-chip b{font-size:17px;line-height:1.05}
+ #hud.mobile101 .hud-column83 .instruments48 .hud-chip small{font-size:8px;line-height:1.05;letter-spacing:0}
+ #hud.mobile101 .hud-mid .near{flex:0 1 auto;width:max-content;max-width:100%;padding:3px 8px}
+ #hud.mobile101 .ctl-right>.ctl{padding:4px 2px;gap:2px}
+ #hud.mobile101 .ctl-right>.ctl .control-icon92{width:19px;height:19px}
+ #hud.mobile101 .ctl-right>.ctl span{font-size:clamp(8px,2.5vh,11px);line-height:1.1;letter-spacing:0}
+}

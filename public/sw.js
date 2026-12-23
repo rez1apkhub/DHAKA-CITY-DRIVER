@@ -1,6 +1,6 @@
 const scope=self.registration.scope;
 const prefix='dhaka-traffic:'+scope+':';
-const CACHE=prefix+'v105';
+const CACHE=prefix+'v106';
 self.addEventListener('install',e=>e.waitUntil((async()=>{
  const r=await fetch(new URL('precache53.json',scope),{cache:'no-store'});
  if(!r.ok)throw Error('Offline manifest unavailable');

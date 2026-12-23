@@ -20,8 +20,8 @@ export function buildCockpit41(){
   const hand=new THREE.Group();hand.name=s<0?'left-human-hand':'right-human-hand';hand.position.set(s*.58,0,0);bar.add(hand);
   const palm=add(hand,new THREE.SphereGeometry(.08,24,16),skin,0,.014,.067,1030);palm.scale.set(1.12,.72,.82);palm.name="palm facing driver";
   const wrist=add(hand,new THREE.SphereGeometry(.057,18,12),skin,-s*.014,-.07,.14,1028);wrist.scale.set(.94,1.35,1.15);
-  const arm=add(hand,new THREE.CylinderGeometry(.054,.083,.42,18),skin,-s*.048,-.21,.27,1027);arm.rotation.x=-.88;arm.rotation.z=-s*.19;
-  const cuff=add(hand,new THREE.CylinderGeometry(.082,.086,.13,16),mat(0x344658,0,.95),-s*.07,-.35,.41,1026);cuff.rotation.copy(arm.rotation);
+  const arm=add(hand,new THREE.CylinderGeometry(.054,.073,.32,18),skin,-s*.048,-.18,.245,1027);arm.rotation.x=-.88;arm.rotation.z=-s*.19;
+  const cuff=add(hand,new THREE.CylinderGeometry(.073,.077,.12,16),mat(0x344658,0,.95),-s*.07,-.285,.345,1026);cuff.rotation.copy(arm.rotation);
   const fingers=[];const nail=mat(0xc49a83,0,.54);
   for(let i=0;i<4;i++){
    const f=new THREE.Group();f.name='finger-'+i;f.position.set(s*(-.058+i*.038),.047,.043);hand.add(f);fingers.push(f);
@@ -47,8 +47,8 @@ export function drawDashboard41(g,speed,batt,signal,blink,mode='D'){
  c.fillStyle='#070f15';c.fillRect(105,75,814,205);c.strokeStyle='#56636a';c.lineWidth=6;c.strokeRect(105,75,814,205);
  // Segmented live speed band above the digital readout.
  for(let i=0;i<20;i++){c.fillStyle=i<Math.ceil(Math.min(115,speed)/115*20)?(i<14?'#39e1ac':i<17?'#e9c848':'#ff7556'):'#1b303a';c.fillRect(344+i*16.8,90,13,8);}
- c.textAlign='center';c.fillStyle='#53dfff';c.font='bold 118px monospace';c.fillText(String(speed).padStart(2,'0'),512,220);c.font='bold 29px sans-serif';c.fillText('km/h',512,254);
- c.strokeStyle=batt<=10?'#ff6250':'#70ef62';c.lineWidth=7;c.strokeRect(156,111,107,51);c.fillStyle=c.strokeStyle;c.fillRect(266,126,10,21);c.fillRect(164,119,91*Math.max(0,batt)/100,35);c.font='bold 44px sans-serif';c.fillText(Math.round(batt)+'%',213,218);
+ c.textAlign='center';c.fillStyle='#53dfff';c.font='bold 118px monospace';c.fillText(String(speed).padStart(2,'0'),512,220);c.font='bold 36px sans-serif';c.fillText('km/h',512,263);
+ c.strokeStyle=batt<=10?'#ff6250':'#70ef62';c.lineWidth=7;c.strokeRect(156,111,107,51);c.fillStyle=c.strokeStyle;c.fillRect(266,126,10,21);c.fillRect(164,119,91*Math.max(0,batt)/100,35);c.font='bold 49px sans-serif';c.fillText(Math.round(batt)+'%',213,218);
  c.fillStyle='#56dcff';c.font='bold 60px sans-serif';c.fillText(mode,816,180);
  c.fillStyle=blink&&(signal===1||signal===3)?'#79ff65':'#294a36';c.font='bold 42px sans-serif';c.fillText('◀',765,245);c.fillStyle=blink&&(signal===2||signal===3)?'#79ff65':'#294a36';c.fillText('▶',867,245);
  d.tx.needsUpdate=true;
