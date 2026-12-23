@@ -8,7 +8,7 @@ export function resolution101(opts){
  const w=Math.max(1,width),h=Math.max(1,height);
  const cap=({low:1.15,medium:1.75,high:2,ultra:2.35})[quality]??1.75;
  const wanted=Math.min(Math.max(1,dpr),cap);
- return Math.max(.1,Math.min(wanted*Math.max(.76,Math.min(1,scale)),Math.sqrt(3_000_000/(w*h)),maxTexture/w,maxTexture/h));
+ return Math.max(.1,Math.min(wanted*Math.max(.58,Math.min(1,scale)),Math.sqrt(3_000_000/(w*h)),maxTexture/w,maxTexture/h));
 }
 export function frameSeconds101(seconds,mobile){
  return Math.max(0,Math.min(mobile?.25:.12,Number.isFinite(seconds)?seconds:0));
@@ -32,6 +32,9 @@ export async function rotate101({landscape,orientation,root,fullscreen,notify}){
   if(!fullscreen&&typeof root?.requestFullscreen==='function'){
    try{await root.requestFullscreen();}catch{}
   }
-  await orientation.lock(target);return true;
- }catch{notify('এই ব্রাউজারে সরাসরি ঘোরানো যায় না · Auto-rotate চালু করুন');return false;}
+  try{await orientation.lock(target);}catch(first){
+   // Some browsers accept the generic orientation but reject the primary variant.
+   await orientation.lock(landscape?'portrait':'landscape');
+  }return true;
+ }catch{notify('Auto-rotate চালু করে ফোন ঘোরান');return false;}
 }

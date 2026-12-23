@@ -1,0 +1,5 @@
+# V105 cumulative optimization candidate (V102 base)
+Includes V103 and V104. Extract over the V102 repository root, replacing matching files. Do not deploy intermediate patches separately.
+Changes: mobile adaptive resolution now responds down to .58 scale; dashboard canvas increased to 1536x540 with scaled drawing coordinates; compact HUD layout and short-landscape map/notice adjustments; version/cache identifiers updated.
+Verification: six targeted tests pass; full suite 167 pass / 26 fail because Three.js is unavailable; full build and device tests not verified. Dashboard texture changes also affect desktop driver view. Lower adaptive scale trades sharpness for speed under load. No measured FPS improvement claimed.
+Next development: actual mobile/desktop visual and FPS profiling; driver hand/handlebar geometry; native orientation compatibility on target browsers; resolve dependencies and run full regression/build; adjust HUD based on device test. Flyover deferred. Full backup only after user acceptance.

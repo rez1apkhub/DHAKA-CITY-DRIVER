@@ -427,3 +427,68 @@ input[type=checkbox]{width:24px;height:24px}
  #hud.mobile101.driver101 .instruments48 .speed b,#hud.mobile101.driver101 .instruments48 .battery48 b{font-size:18px}
  #hud.mobile101.driver101 .instruments48 small{font-size:7px;letter-spacing:0}
 }
+
+/* V103 mobile compact HUD: keep the road centre clear. */
+#hud.mobile101 .hud-column83{width:76px;gap:3px}
+#hud.mobile101 .hud-column83 .instruments48{display:grid;grid-template-columns:1fr;gap:3px}
+#hud.mobile101 .instruments48 .hud-chip{min-width:0;width:100%;padding:3px 4px;box-sizing:border-box}
+#hud.mobile101 .instruments48 .hud-chip b{font-size:21px;line-height:1.05}
+#hud.mobile101 .instruments48 .hud-chip small{font-size:8px;line-height:1.1}
+#hud.mobile101 .hud-column83 .driver-energy58{display:flex;flex-wrap:wrap;justify-content:center;gap:2px;font-size:10px;padding:3px}
+#hud.mobile101 .hud-column83 .driver-energy58 b{font-size:14px}
+#hud.mobile101:not(.details-open103) .drive-stats59 .chip:not(.driver-energy58){display:none}
+#hud.mobile101 .details103{pointer-events:auto;background:#102b38ee;color:#fff;border:1px solid #7d9890;border-radius:6px;font-size:10px;padding:4px;min-height:24px}
+#hud.mobile101 .hud-mid{gap:3px;align-items:center}
+#hud.mobile101 .hud-mid .cash-live{display:flex;align-items:center;justify-content:center;gap:4px;padding:3px 5px;min-width:0}
+#hud.mobile101 .hud-mid .cash-live small{font-size:8px}
+#hud.mobile101 .hud-mid .cash-live b{font-size:16px;white-space:nowrap}
+#hud.mobile101 .hud-mid .area59,#hud.mobile101 .hud-mid .advanced-status{font-size:10px;padding:3px 5px}
+#hud.mobile101 .hud-mid .near{font-size:10px;line-height:1.2;padding:3px 5px;max-width:100%;box-sizing:border-box}
+#hud.mobile101 .hud-msg{top:calc(108px + env(safe-area-inset-top));left:25%;right:25%;padding:3px 5px;font-size:11px;line-height:1.25;background:#102b38dd;border-radius:6px}
+#hud.mobile101 .service-controls{left:auto;right:9px;transform:none;bottom:calc(2 * var(--key92) + 25px + env(safe-area-inset-bottom));width:min(32vw,160px);align-items:flex-end}
+#hud.mobile101 .service-controls span{font-size:10px;padding:3px 5px}
+#hud.mobile101 .service-controls button{font-size:10px;padding:5px}
+#hud.mobile101 .drive-stats59{max-height:28vh;overflow:auto;pointer-events:auto}
+@media(orientation:landscape) and (max-height:520px){
+ #hud.mobile101 .hud-column83{width:100px}
+ #hud.mobile101 .hud-column83 .instruments48{grid-template-columns:1fr 1fr}
+ #hud.mobile101 .instruments48 .hud-chip b{font-size:17px}
+ #hud.mobile101 .hud-mid{max-width:40vw}
+ #hud.mobile101 .hud-mid .area59,#hud.mobile101 .hud-mid .cash-live,#hud.mobile101 .hud-mid .advanced-status{display:inline-flex}
+ #hud.mobile101 .hud-msg{top:calc(78px + env(safe-area-inset-top));left:30%;right:30%}
+ #hud.mobile101 .drive-stats59{max-height:18vh}
+}
+
+/* V104: mobile-only road visibility and compact, crisp instruments. */
+#hud.mobile101 .hud-mid .cash-live small{font-size:9px;line-height:1.1}
+#hud.mobile101 .hud-mid .cash-live b{font-size:15px}
+#hud.mobile101 .hud-mid .near{background:#102b38e8;font-size:11px;line-height:1.2}
+#hud.mobile101 .hud-mid .advanced-status{font-size:10px;line-height:1.2}
+#hud.mobile101 .hud-msg{top:calc(142px + env(safe-area-inset-top));left:auto;right:max(8px,env(safe-area-inset-right));width:min(36vw,180px);box-sizing:border-box;text-shadow:none;font-weight:700;overflow-wrap:anywhere}
+#hud.mobile101 .hud-msg:not(.show){visibility:hidden}
+#hud.mobile101.moving104 .service-controls span:empty{display:none}
+#hud.mobile101 .hud-column83 .drive-stats59{overflow:visible;max-height:none}
+#hud.mobile101.details-open103 .hud-column83 .drive-stats59{max-height:24vh;overflow:auto}
+#hud.mobile101 .instruments48 .hud-chip{font-variant-numeric:tabular-nums;text-shadow:none}
+#hud.mobile101 .hud-column83 .driver-energy58{font-variant-numeric:tabular-nums}
+@media(max-width:480px){#hud.mobile101 .hud-msg{top:calc(245px + env(safe-area-inset-top))}#hud.mobile101 .hud-mid .cash-live{flex-wrap:wrap}}
+@media(orientation:landscape) and (max-height:520px){
+ #hud.mobile101 .hud-column83{width:104px}
+ #hud.mobile101 .hud-mid{max-width:43vw;display:flex;flex-direction:row;flex-wrap:wrap;justify-content:center;align-content:flex-start}
+ #hud.mobile101 .hud-mid .near{flex-basis:100%}
+ #hud.mobile101 .hud-msg{top:calc(188px + env(safe-area-inset-top));width:min(24vw,170px)}
+ #hud.mobile101 .service-controls{width:min(25vw,155px);bottom:calc(var(--key92) + var(--utility92) + 18px + env(safe-area-inset-bottom))}
+ #hud.mobile101 .hud-column83 .driver-energy58{padding:2px}
+ #hud.mobile101.details-open103 .hud-column83 .drive-stats59{max-height:15vh}
+}
+
+/* V105: keep compact instruments within their columns, and preserve controls. */
+#hud.mobile101 .hud-column83 .instruments48 .speed{position:static;inset:auto}
+#hud.mobile101 .hud-column83 .instruments48{min-width:0}
+#hud.mobile101 .hud-mid .near{max-width:100%;overflow-wrap:anywhere}
+#hud.mobile101 .hud-msg{max-height:54px;overflow:hidden}
+#hud.mobile101 .hud-mid .cash-live,#hud.mobile101 .hud-mid .advanced-status{box-shadow:none;text-shadow:none}
+@media(orientation:landscape) and (max-height:390px){
+ #hud.mobile101 .hud-msg{top:calc(145px + env(safe-area-inset-top));max-height:40px;font-size:10px}
+ #hud.mobile101 .road-nav{width:72px;height:72px}
+}
