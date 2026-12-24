@@ -14,7 +14,7 @@ export function buildCockpit51(tier='rickshaw'){
  if(tier==='rickshaw'||tier==='premium'){
   const frame=standard(0x24383a,.55,.25);
   // Camera-local steering head and front apron extend beyond the lower viewport.
-  panel(g,frame,0,-1.04,-1.14,.24,.72,.18,'rickshaw steering head',1002);
+  part(g,new THREE.CylinderGeometry(.045,.065,.82,16),frame,0,-1.08,-1.14,'rickshaw steering head',1002);
   return g;
  }
  const stem=g.getObjectByName('handlebar stem');if(stem){stem.scale.y=.35/.94;stem.position.y=-.22;}

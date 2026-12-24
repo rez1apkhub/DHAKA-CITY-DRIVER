@@ -1,3 +1,4 @@
+import {antialias112,initialScale112,shadowDelay112} from './core/performance112.js';
 import {createInstall108} from './core/install108.js';
 import {resolution101,frameSeconds101} from './core/mobile101.js';
 import {frameRate75,resolution89,FrameMeter75} from './core/render75.js';
@@ -32,10 +33,11 @@ const install108=createInstall108(window,syncInstall108);
 /* ---------- renderer / loop ---------- */
 const desktop75=matchMedia("(pointer: fine)").matches && !matchMedia("(pointer: coarse)").matches;
 let renderer = null;
-try { renderer = new THREE.WebGLRenderer({ canvas, antialias: desktop75 || data.settings.quality !== "low", powerPreference: 'high-performance' }); }
+try { renderer = new THREE.WebGLRenderer({ canvas, antialias: antialias112(desktop75,data.settings.quality), powerPreference: 'high-performance' }); }
 catch (e) { $('boot').innerHTML = '<p>Sorry — WebGL is not available on this device/browser, so the 3D game cannot start.</p>'; throw e; }
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.04; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const governor=new AdaptiveBudget93(), meter75=new FrameMeter75();
+governor.scale=initialScale112(desktop75,data.settings.quality,navigator.deviceMemory);
 setTextureFiltering74(renderer.capabilities.getMaxAnisotropy(),desktop75,!desktop75);
 const pr=()=>resolution101({width:innerWidth,height:innerHeight,dpr:devicePixelRatio||1,quality:data.settings.quality,desktop:desktop75,scale:governor.scale,maxTexture:renderer.capabilities.maxTextureSize});
 let currentRatio=0,currentWidth=0,currentHeight=0;
@@ -83,7 +85,7 @@ function loop(now) {
   const hadFrame=lastRender!==0;lastRender=now;
   // Keep shadows cached between updates; mirror passes never redraw the shadow atlas.
   renderer.shadowMap.autoUpdate=false;
-  if(renderer.shadowMap.enabled&&now-shadowT>=shadowInterval93(governor.scale,desktop75)){renderer.shadowMap.needsUpdate=true;shadowT=now;}
+  if(renderer.shadowMap.enabled&&now-shadowT>=shadowDelay112(shadowInterval93(governor.scale,desktop75),!desktop75,governor.scale)){renderer.shadowMap.needsUpdate=true;shadowT=now;}
   renderer.render(a.scene,a.camera);
   if(a!==app.garage&&!a.paused&&hadFrame&&governor.sample(frameMs,performance.now()-workStart,meter75.budget(interval)))pendingResize98=true;
   const updated=meter75.frame(now);
