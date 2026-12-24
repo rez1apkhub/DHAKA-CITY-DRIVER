@@ -561,8 +561,8 @@ export class DriveGame {
       g.fillText(Math.round(routeProgress.distance)+'m · '+(eta===null?'—':eta<60?eta+'s':Math.ceil(eta/60)+'m'),5,144);if(pin.off){g.save();g.translate(x,y+3);g.rotate(pin.angle);g.fillStyle=pinColor;g.beginPath();g.moveTo(0,-7);g.lineTo(-4,5);g.lineTo(4,5);g.closePath();g.fill();g.restore();}
     }
     const servicePin=(z,x,color,label)=>{const q=project(roadCenterX(z)+x,z),pin=edgePin68(q.x,q.y);g.fillStyle=color;g.strokeStyle='#fff';g.lineWidth=1.5;g.beginPath();g.arc(pin.x,pin.y,7,0,Math.PI*2);g.fill();g.stroke();g.fillStyle='#fff';g.font='bold 10px sans-serif';g.fillText(label,pin.x-4,pin.y+3);};
-    for(const [id,active] of [['h-food110',this.finder110==='food'||foodRoute],['h-pass110',this.finder110==='passenger'||pickupRoute]])this.$(id)?.setAttribute('aria-pressed',String(active));
-    this.$('h-charge-nav87')?.setAttribute('aria-pressed',String(low));
+    for(const [id,active] of [['h-food110',this.finder110==='food'||foodRoute],['h-pass110',this.finder110==='passenger'||pickupRoute]])this.$(id)?.setAttribute?.('aria-pressed',String(active));
+    this.$('h-charge-nav87')?.setAttribute?.('aria-pressed',String(low));
     const visiblePin=(z,x,color,label)=>{const q=project(roadCenterX(z)+x,z);if(q.x>9&&q.x<141&&q.y>15&&q.y<133)servicePin(z,x,color,label);};
     if(this.chargeNav87||low)for(const z of stationsNear(p.z,Math.min(span,1200)))if(z!==chargeTarget)visiblePin(z,-7.4,'#b88600','C');
     if(this.finder110==='food'||foodRoute)for(const l of restLots)if(!foodRoute||l.z!==food?.z)visiblePin(l.z,l.bayX??l.side*7.75,'#c66212','F');
