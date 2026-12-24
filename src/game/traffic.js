@@ -113,9 +113,10 @@ export function makeVehicle(kind) {
     for (const s of [-1, 1]) for (const z of [-3.4, 3.2]) wheel(g, s * 1.2, 0.5, z, 0.5, 0.3);
     for (const s of [-1, 1]) { put(g, new THREE.Mesh(bx(0.4, 0.2, 0.05), headM), s * 0.9, 0.9, -5.02); put(g, new THREE.Mesh(bx(0.4, 0.2, 0.05), tailM), s * 0.9, 0.9, 5.02); }
   } else if (kind === 'truck') {
-    g.userData.paint62=pick([0x2d6a4f, 0xb5651d, 0x335c99]);
+    const medicine=Math.random()<.35;g.userData.paint62=medicine?0xf5f5ef:pick([0x2d6a4f, 0xb5651d, 0x335c99]);
     put(g, new THREE.Mesh(roundedBody45(2.3,1.8,2,.16), mat(g.userData.paint62)), 0, 1.3, -2.7);
-    put(g, new THREE.Mesh(bx(2.4, 2.4, 5.2), mat(pick([0xcdbf9a, 0x8a8f98, 0xb8504a]))), 0, 1.7, 1.2);
+    put(g, new THREE.Mesh(bx(2.4, 2.4, 5.2), mat(medicine?0xf5f5ef:pick([0xcdbf9a, 0x8a8f98, 0xb8504a]))), 0, 1.7, 1.2);
+    if(medicine){const tex=canvasTex('medicine117',1024,256,(c,w,h)=>{c.fillStyle='#f5f5ef';c.fillRect(0,0,w,h);c.fillStyle='#176849';c.fillRect(0,h-20,w,20);c.textAlign='center';c.fillStyle='#174b78';c.font='bold 76px sans-serif';c.fillText('INCEPTA',w/2,105);c.font='bold 45px sans-serif';c.fillText('PHARMACEUTICALS',w/2,172);});const m=busLabel94(tex);for(const side of [-1,1])put(g,new THREE.Mesh(new THREE.PlaneGeometry(4.6,1.15),m),side*1.225,1.85,1.2).rotation.y=side*Math.PI/2;put(g,new THREE.Mesh(new THREE.PlaneGeometry(2.1,.65),m),0,1.85,3.83);g.userData.medicine117=true;}
     for (const s of [-1, 1]) for (const z of [-2.7, 2.2, 3.4]) wheel(g, s * 1.1, 0.45, z, 0.45, 0.3);
     for (const s of [-1, 1]) { put(g, new THREE.Mesh(bx(0.3, 0.2, 0.05), headM), s * 0.8, 0.9, -3.72); put(g, new THREE.Mesh(bx(0.3, 0.2, 0.05), tailM), s * 0.8, 0.9, 3.82); }
   } else if (kind === 'rickshaw'||kind==='erickshaw') {rickshaw49(g,wheel,makePerson,kind==='erickshaw');
@@ -141,12 +142,12 @@ export function makeVehicle(kind) {
 
   if(kind==='bus') {
     const labelName=g.userData.busStyle[0],labelColor=g.userData.busStyle[2];
-    const tex=canvasTex('bus94-'+labelName,512,96,(ctx,w,h)=>{
+    const tex=canvasTex('bus94-'+labelName,1024,192,(ctx,w,h)=>{
       ctx.fillStyle='#f4ecd9';ctx.fillRect(0,0,w,h);
-      ctx.fillStyle='#'+labelColor.toString(16).padStart(6,'0');ctx.fillRect(0,0,w,9);ctx.fillRect(0,h-9,w,9);
-      ctx.fillStyle='#193037';ctx.font='bold 43px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(labelName,w/2,49,w-26);
+      ctx.fillStyle='#'+labelColor.toString(16).padStart(6,'0');ctx.fillRect(0,0,w,12);ctx.fillRect(0,h-12,w,12);
+      ctx.fillStyle='#193037';ctx.font='bold 112px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(labelName,w/2,h/2,w-40);
     });
-    const lm=busLabel94(tex);for(const side of [-1,1]){const sign=put(g,new THREE.Mesh(new THREE.PlaneGeometry(4.8,.65),lm),side*1.29,1.65,0);sign.rotation.y=side*Math.PI/2;}put(g,new THREE.Mesh(new THREE.PlaneGeometry(1.9,.35),lm),0,2.79,-5.11).rotation.y=Math.PI;
+    const lm=busLabel94(tex);for(const side of [-1,1]){const sign=put(g,new THREE.Mesh(new THREE.PlaneGeometry(4.8,.65),lm),side*1.34,1.65,0);sign.rotation.y=side*Math.PI/2;}put(g,new THREE.Mesh(new THREE.PlaneGeometry(1.9,.35),lm),0,2.79,-5.16).rotation.y=Math.PI;put(g,new THREE.Mesh(new THREE.PlaneGeometry(1.9,.35),lm),0,2.79,5.16);
     for(const side of [-1,1]) {
       put(g,new THREE.Mesh(bx(.035,.22,9.5),mat(g.userData.busStyle[2])),side*1.27,1.36,0);
       put(g,new THREE.Mesh(bx(.04,.15,9.5),mat(0xf1f1e9)),side*1.28,1.08,0);

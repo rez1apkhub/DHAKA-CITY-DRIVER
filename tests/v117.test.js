@@ -1,0 +1,2 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {haptic117} from '../src/core/controls.js';
+test('haptics respect setting and duration',()=>{const old=Object.getOwnPropertyDescriptor(globalThis,'navigator');const calls=[];Object.defineProperty(globalThis,'navigator',{configurable:true,value:{vibrate:n=>calls.push(n)}});try{haptic117({dataset:{}});haptic117({dataset:{}},28);haptic117({dataset:{vibration:'off'}});assert.deepEqual(calls,[18,28]);}finally{if(old)Object.defineProperty(globalThis,'navigator',old);else delete globalThis.navigator;}});
