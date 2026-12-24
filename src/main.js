@@ -37,7 +37,7 @@ try { renderer = new THREE.WebGLRenderer({ canvas, antialias: antialias112(deskt
 catch (e) { $('boot').innerHTML = '<p>Sorry — WebGL is not available on this device/browser, so the 3D game cannot start.</p>'; throw e; }
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.04; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const governor=new AdaptiveBudget93(), meter75=new FrameMeter75();
-governor.scale=initialScale112(desktop75,data.settings.quality,navigator.deviceMemory);
+governor.scale=desktop75||data.settings.quality==='ultra'?initialScale112(desktop75,data.settings.quality,navigator.deviceMemory):.74;
 setTextureFiltering74(renderer.capabilities.getMaxAnisotropy(),desktop75,!desktop75);
 const pr=()=>resolution101({width:innerWidth,height:innerHeight,dpr:devicePixelRatio||1,quality:data.settings.quality,desktop:desktop75,scale:governor.scale,maxTexture:renderer.capabilities.maxTextureSize});
 let currentRatio=0,currentWidth=0,currentHeight=0;
@@ -49,7 +49,7 @@ function sizeRenderer75(){
 }
 const fpsBadge=document.createElement('output');fpsBadge.className='fps75';fpsBadge.hidden=true;document.body.appendChild(fpsBadge);
 function resize() {
-  renderer.shadowMap.enabled=!!graphicsProfile(data.settings.quality).shadow; sizeRenderer75();
+  renderer.shadowMap.enabled=!!graphicsProfile(data.settings.quality).shadow&&(desktop75||data.settings.quality==='ultra'); sizeRenderer75();
   const a = engine.active; if (!a) return;
   if (a.fit) a.fit(innerWidth / innerHeight); else { a.camera.aspect = innerWidth / innerHeight; a.camera.updateProjectionMatrix(); a.updateCamera?.(0,true); }
 }
@@ -59,7 +59,7 @@ let pendingResize98=false,contextLost100=false;
 canvas.addEventListener("webglcontextlost",e=>{e.preventDefault();contextLost100=true;wasInactive=true;fpsBadge.hidden=false;fpsBadge.textContent="Graphics paused · restoring…";});
 canvas.addEventListener("webglcontextrestored",()=>{contextLost100=false;wasInactive=true;governor.reset();currentRatio=0;pendingResize98=true;fpsBadge.hidden=true;});
 let lastRender = 0, nextRender=0, shadowT=-Infinity, renderActive=null, renderInterval=0;
-function applyControls(){hudEl.dataset.vibration=data.settings.vibration116===false?'off':'on';hudEl.dataset.size=data.settings.controlSize;hudEl.dataset.layout=data.settings.controlLayout;hudEl.dataset.steering=normalizeSteering82(data.settings.steeringMode);}
+function applyControls(){hudEl.dataset.vibration=data.settings.vibration116===false?'off':'on';hudEl.dataset.size=data.settings.controlSize;hudEl.dataset.layout=data.settings.controlLayout;hudEl.dataset.steering='arrows';}
 function loop(now) {
   requestAnimationFrame(loop);
   meter75.tick(now);
@@ -67,7 +67,7 @@ function loop(now) {
   if(contextLost100){wasInactive=true;updateAt=now;return;}
   if(!a||engine.idle||document.hidden){wasInactive=true;updateAt=now;fpsBadge.hidden=true;return;}
   // Match expensive scene updates to the selected rendering cadence.
-  const interval=a.paused?200:1000/(a===app.garage?Math.min(60,frameRate75(data.settings.frameLimit)):mobileFrame96(frameRate75(data.settings.frameLimit),!desktop75,governor.scale));
+  const interval=a.paused?200:1000/(a===app.garage?Math.min(60,frameRate75(data.settings.frameLimit)):mobileFrame96(frameRate75(data.settings.frameLimit),!desktop75,governor.scale,data.settings.quality));
   if(wasInactive||wasPaused!==!!a.paused||renderActive!==a){updateAt=now;nextRender=now;wasInactive=false;wasPaused=!!a.paused;meter75.reset();lastRender=0;governor.stalls=0;}
 
   if(renderActive!==a||renderInterval!==interval){renderActive=a;renderInterval=interval;nextRender=now;lastRender=0;shadowT=-Infinity;}
@@ -236,7 +236,7 @@ const C = {
   setCityVolume: (el) => { data.settings.cityVolume = +el.value; audio.setCityVolume(+el.value); store.save(); },
   setMotorVolume: (el) => { data.settings.motorVolume = +el.value; audio.setMotorVolume(+el.value); store.save(); },
   setControlSize: el=>{data.settings.controlSize=el.value;applyControls();store.save();},
-  setSteeringMode82: el=>{releaseAll();data.settings.steeringMode=normalizeSteering82(el.value);applyControls();store.save();},
+  setSteeringMode82: el=>{releaseAll();data.settings.steeringMode='arrows';applyControls();store.save();},
   setControlLayout: el=>{data.settings.controlLayout=el.value;applyControls();store.save();},
   setFrameLimit: el=>{data.settings.frameLimit=String(frameRate75(el.value));governor.reset();sizeRenderer75();store.save();},
   setVibration116: el=>{data.settings.vibration116=el.checked;applyControls();store.save();},

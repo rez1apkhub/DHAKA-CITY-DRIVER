@@ -22,7 +22,7 @@ export function cockpitFit101(aspect,mobile){
  if(!mobile)return {x:Math.min(1,aspect*.82),y:1,z:1,offset:0};
  const s=Math.min(1,Math.max(.28,aspect*.82));
  // Scale uniformly rather than stretching the instrument text in portrait.
- return {x:s,y:s,z:1,offset:-.1*(1-s)};
+ return {x:s,y:s,z:1,offset:.12*(1-s)};
 }
 export async function rotate101({landscape,orientation,root,fullscreen,notify}){
  const target=landscape?'portrait-primary':'landscape-primary';

@@ -21,11 +21,8 @@ test('DriveGame scene construction, charging, mirrors, U-turn and two-camera cyc
  game.p.x=-4.5;game.p.z=-120;game.startUTurn();assert.equal(game.phase,'uturn');game.tickUTurn(2.8);assert.equal(game.p.x,4.5);assert.equal(game.p.yaw,Math.PI);assert.equal(game.phase,'drive');
  game.cycleCam();assert.equal(store.data.settings.cam,'chase');game.cycleCam();assert.equal(store.data.settings.cam,'driver');
  game.traffic.clear();game.update(.016);
- // V82 real DriveGame consumes a fractional wheel input, not just arrow buttons.
- game.hudEl.dataset.steering='wheel';const ring=game.hudEl.querySelector('[data-wheel82]');
- ring.fire('pointerdown',50,6);ring.fire('pointermove',88.1,28);game.steer=0;game.update(.05);assert.ok(game.steer<-.1&&game.steer>-.35);
- ring.fire('pointerup',88.1,28);const wheelSteer=game.steer;game.update(.05);assert.ok(Math.abs(game.steer)<Math.abs(wheelSteer));
- game.hudEl.dataset.steering='arrows';game.steer=0;
+ // V119 removes the wheel UI; verify held arrow input reaches simulation.
+ const {setControl,releaseAll:clear119}=await import('../src/core/controls.js');game.steer=0;setControl('left','test',true);game.update(.05);assert.ok(game.steer>0);clear119();game.steer=0;
 
  // Exercise the actual simulation step, not just the boost helper.
  const {input,releaseAll}=await import('../src/core/controls.js');

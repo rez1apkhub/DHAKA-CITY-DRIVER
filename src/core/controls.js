@@ -41,10 +41,12 @@ export function bindKeyboard(onPause){
 }
 export function releaseAll(){resetWheel82?.();wheelAngle82=0;for(const k in input){held[k].clear();input[k]=0;}globalThis.document?.querySelectorAll('[data-ctl].on').forEach(b=>b.classList.remove('on'));}
 export function bindTouch(root){
- root.querySelectorAll('button:not([data-ctl])').forEach(btn=>{if(!btn.dataset?.ctl)btn.addEventListener('pointerdown',()=>haptic117(root));});
+ // Delegate release feedback for touch: Android browsers may require pointerup activation.
+ if(root.addEventListener&&!root.__haptic119){root.__haptic119=true;root.addEventListener('pointerup',e=>{const b=e.target?.closest?.('button,[role="button"]');if(b&&!b.disabled&&!b.hidden&&e.pointerType!=='mouse')haptic117(root,['brake','horn','turbo'].includes(b.dataset?.ctl)?28:18);},true);root.addEventListener('click',e=>{const b=e.target?.closest?.('button,[role="button"]');if(b&&!b.disabled&&!b.hidden&&e.detail===0)haptic117(root);},true);}
+
  root.querySelectorAll('[data-ctl]').forEach(btn=>{
   const k=btn.dataset.ctl, fingers=new Set();
-  const down=e=>{e.preventDefault();if(!fingers.size)haptic117(root,['brake','horn','turbo'].includes(k)?28:18);fingers.add(e.pointerId);setControl(k,'pointer:'+e.pointerId,true);btn.classList.add('on');try{btn.setPointerCapture(e.pointerId);}catch(_){}};
+  const down=e=>{e.preventDefault();if(!fingers.size&&e.pointerType!=='touch')haptic117(root,['brake','horn','turbo'].includes(k)?28:18);fingers.add(e.pointerId);setControl(k,'pointer:'+e.pointerId,true);btn.classList.add('on');try{btn.setPointerCapture(e.pointerId);}catch(_){}};
   const up=e=>{e.preventDefault();fingers.delete(e.pointerId);setControl(k,'pointer:'+e.pointerId,false);if(!input[k]||!fingers.size)btn.classList.remove('on');};
   btn.addEventListener('pointerdown',down);
   for(const type of ['pointerup','pointercancel','lostpointercapture'])btn.addEventListener(type,up);

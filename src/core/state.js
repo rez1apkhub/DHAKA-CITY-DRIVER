@@ -91,7 +91,7 @@ export class Store {
     } catch (e) { console.warn('Save load failed', e); }
     for (const id of Object.keys(this.data.achievements)) if (!ACHIEVEMENTS.some(a => a.id === id)) delete this.data.achievements[id];
     if(this.data.custom.body==="blue"&&this.data.custom.seat==="orange"){this.data.custom.body="lime";this.data.custom.seat="black";for(const k of ["body:lime","seat:black"])if(!this.data.owned.includes(k))this.data.owned.push(k);}
-    this.data.settings.steeringMode=normalizeSteering82(this.data.settings.steeringMode);
+    this.data.settings.steeringMode='arrows';
     if(this.data.settings.cam==="side")this.data.settings.cam="driver";
     if(!["chase","driver"].includes(this.data.settings.cam))this.data.settings.cam="chase";
     this.data.driverEnergy=stamina58(this.data.driverEnergy);this.listeners = [];

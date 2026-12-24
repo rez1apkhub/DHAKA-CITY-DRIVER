@@ -31,12 +31,12 @@ test('V82 wheel gesture, dead zone, recenter, second finger horn and accelerator
 });
 test('V82 pause offers both control types and retains the selected option',()=>{
  const html=screens.pause({app:{data:{settings:{sound:true,steeringMode:'wheel'}}}});
- assert.match(html,/value="wheel" selected/);assert.match(html,/value="arrows"/);assert.match(html,/setSteeringMode82/);
+ assert.doesNotMatch(html,/setSteeringMode82/);
 });
 test('V82 saved preference migrates old saves and round-trips with wallet intact',async()=>{
  let saved=JSON.stringify({wallet:1234,settings:{quality:'high'}});const old=globalThis.localStorage;
  globalThis.localStorage={getItem:()=>saved,setItem:(_k,v)=>{saved=v;}};
  try{const {Store}=await import('../src/core/state.js');const a=new Store();assert.equal(a.data.settings.steeringMode,'arrows');assert.equal(a.data.wallet,1234);
- a.data.settings.steeringMode='wheel';a.save();const b=new Store();assert.equal(b.data.settings.steeringMode,'wheel');assert.equal(b.data.wallet,1234);
+ a.data.settings.steeringMode='wheel';a.save();const b=new Store();assert.equal(b.data.settings.steeringMode,'arrows');assert.equal(b.data.wallet,1234);
  }finally{globalThis.localStorage=old;}
 });
