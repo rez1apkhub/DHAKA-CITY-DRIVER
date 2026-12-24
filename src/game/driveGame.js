@@ -180,7 +180,7 @@ export class DriveGame {
       this.steer += ((live&&!this.dialogOpen?steeringDemand82():0) - this.steer) * Math.min(1, hp.response * .55 * dt);
       const previousSpeed=p.speed;this.previousSpeed50=previousSpeed; const load=rideLoad(this.model.passenger.visible,this.passengerRoute?.trait??this.cfg.trait);
       const rough=shortcutRoughness(p,this.elapsed);if(rough){this.shake=Math.max(this.shake,rough);}
-      const boost=driveBoost({requested:!!on('turbo'),battery:this.battery,live:live&&!this.dialogOpen,rough:!!rough,speed:p.speed,brake:!!on('brake'),reverse:!!on('rev'),normalMax:st.maxSpeed*conditionFactor(this.condition)*staminaFactor58(this.driverEnergy),normalAccel:st.accel*hp.accel*conditionFactor(this.condition)*load.accel*staminaFactor58(this.driverEnergy)});
+      const boost=driveBoost({requested:!!on('turbo'),battery:this.battery,live:live&&!this.dialogOpen,rough:!!rough,speed:p.speed,brake:!!on('brake'),reverse:!!on('rev'),turboRatio:this.tier.id==='rickshaw'?35/32:undefined,normalMax:st.maxSpeed*(this.tier.id==='rickshaw'?Math.max(.85,conditionFactor(this.condition)):conditionFactor(this.condition))*staminaFactor58(this.driverEnergy),normalAccel:st.accel*hp.accel*(this.tier.id==='rickshaw'?1.12*Math.max(.85,conditionFactor(this.condition)):conditionFactor(this.condition))*load.accel*staminaFactor58(this.driverEnergy)});
       this.turboActive=boost.active;audio.setTurboMusic(boost.active);const throttle=(!!on('gas')||boost.active)&&!on('brake');const maxS=Math.min(boost.max,roundLimit97(p));
       const response=driveResponse({speed:p.speed,gas:throttle,brake:!!on('brake'),reverse:!!on('rev'),accel:boost.accel,brakeRate:st.brake*hp.brake*this.weather.grip*load.brake,maxSpeed:maxS,battery:this.battery,dt,previousTorque:this.torque50||0});p.speed=roundSpeed97(turnSpeed77({...p,speed:response.speed},this.steer,dt),p,dt);this.torque50=response.torque;
       const yr = steerScale97(p) * this.steer * st.steer * (Math.abs(p.speed)<5?.85:.70) * clamp(p.speed / 1.5, -1, 1) * steeringAtSpeed(p.speed,st.maxSpeed);
@@ -338,7 +338,7 @@ export class DriveGame {
     }
     const places=[];for(const l of layouts)for(const v of l.places)if(!places.some(q=>q.id===v.id||((q.side===v.side||q.side===0||v.side===0)&&Math.abs(q.z-v.z)<(q.length+v.length)/2+3)))places.push(v);
     this.world.setDistricts54({anchor:z,stream57:true,places,min:Math.min(z,...places.map(v=>v.z-v.length/2)),max:Math.max(z,...places.map(v=>v.z+v.length/2))});
-    for(const v of landmarks) this.routeSigns.push(this.world.addGantry(z+travelDir*v.t*meters,'NEAR',v.l.name,'#176347',false));
+    for(const v of this.areaTrip56.route) this.routeSigns.push(this.world.addGantry(z+travelDir*(v.t*meters+(v.t===0?Math.min(15,meters/4):0)),'',v.l.name,'#176347',false));
   }
   openRoadsidePassenger(waiter) {
     if(!canPickup(this.battery)||this.phase!=='drive'||this.dialogOpen||this.passengerRoute)return; releaseAll();this.torque50=0;this.p.speed=0; this.p.x=waiter.bayX??PICKUP_X; if(Number.isFinite(waiter.worldZ))this.p.z=clamp(this.p.z,waiter.worldZ-3,waiter.worldZ+3); this.waiter=waiter; this.dialogOpen=true;

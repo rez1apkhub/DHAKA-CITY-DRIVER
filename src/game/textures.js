@@ -163,6 +163,6 @@ export function bannerTex(title, sub, color) {
   return canvasTex('banner' + title + sub, 512, 128, (g, w, h) => {
     g.fillStyle = color; g.fillRect(0, 0, w, h); g.strokeStyle = '#fff'; g.lineWidth = 6; g.strokeRect(5, 5, w - 10, h - 10);
     g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.font = 'bold 30px sans-serif'; g.fillText(title, w / 2, 40); g.font = 'bold 44px sans-serif'; g.fillText(sub, w / 2, 88);
+    if (!title) { g.font = 'bold 58px sans-serif'; g.fillText(sub, w / 2, h / 2, w - 32); } else { g.font = 'bold 30px sans-serif'; g.fillText(title, w / 2, 40); g.font = 'bold 44px sans-serif'; g.fillText(sub, w / 2, 88); }
   });
 }
