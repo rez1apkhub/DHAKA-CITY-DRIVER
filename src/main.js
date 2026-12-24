@@ -59,7 +59,7 @@ let pendingResize98=false,contextLost100=false;
 canvas.addEventListener("webglcontextlost",e=>{e.preventDefault();contextLost100=true;wasInactive=true;fpsBadge.hidden=false;fpsBadge.textContent="Graphics paused · restoring…";});
 canvas.addEventListener("webglcontextrestored",()=>{contextLost100=false;wasInactive=true;governor.reset();currentRatio=0;pendingResize98=true;fpsBadge.hidden=true;});
 let lastRender = 0, nextRender=0, shadowT=-Infinity, renderActive=null, renderInterval=0;
-function applyControls(){hudEl.dataset.size=data.settings.controlSize;hudEl.dataset.layout=data.settings.controlLayout;hudEl.dataset.steering=normalizeSteering82(data.settings.steeringMode);}
+function applyControls(){hudEl.dataset.vibration=data.settings.vibration116===false?'off':'on';hudEl.dataset.size=data.settings.controlSize;hudEl.dataset.layout=data.settings.controlLayout;hudEl.dataset.steering=normalizeSteering82(data.settings.steeringMode);}
 function loop(now) {
   requestAnimationFrame(loop);
   meter75.tick(now);
@@ -95,11 +95,13 @@ function loop(now) {
 addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 150));
 
 /* ---------- app controller ---------- */
+const backStack116=[];let restoring116=false;
 const app = {
   data, setup: { pickup: 'shyamoli', dest: 'mohammadpur', diff: 0, tod: 0.5, mode: 'ride' }, screen: 'menu', params: {}, game: null, mode: 'menu',
   garage: new GarageView(data), neg: null, brief: null, result: null, newAch: [], failReason: '', failInfo: {}, lastCfg: null,
   go(name, params = {}) {
     if (!Object.hasOwn(screens, name)) name = 'menu';
+    if(!restoring116&&name!==this.screen){if(name==='menu')backStack116.length=0;else if(!this.game&&!['game','pause'].includes(this.screen))backStack116.push({name:this.screen,params:this.params});}
     unmountMap(); this.screen = name; this.params = params;
     if (name === 'map') engine.idle = true; else engine.idle = false;
     if (!this.game) { engine.active = this.garage; this.garage.refresh(data); resize(); }
@@ -237,6 +239,7 @@ const C = {
   setSteeringMode82: el=>{releaseAll();data.settings.steeringMode=normalizeSteering82(el.value);applyControls();store.save();},
   setControlLayout: el=>{data.settings.controlLayout=el.value;applyControls();store.save();},
   setFrameLimit: el=>{data.settings.frameLimit=String(frameRate75(el.value));governor.reset();sizeRenderer75();store.save();},
+  setVibration116: el=>{data.settings.vibration116=el.checked;applyControls();store.save();},
   setShowFps75: el=>{data.settings.showFps75=el.checked;store.save();},
   setQuality: (el) => { data.settings.quality = el.value; governor.reset();store.save(); resize(); }, setCam: (el) => { data.settings.cam = el.value==='driver'?'driver':'chase'; app.game?.updateCamera?.(0,true); store.save(); },
   setLanguage: (el) => { data.settings.language = el.value; store.save(); app.render(); },
@@ -270,6 +273,19 @@ addEventListener('pagehide',()=>{releaseAll();if(app.game){data.battery=app.game
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();releaseAll();if(app.game && app.screen==='game')app.pause();app.toast('Graphics context lost. Reload if the display does not recover.','bad');});
 canvas.addEventListener('webglcontextrestored',()=>resize());
 app.go('menu'); resize(); requestAnimationFrame(loop);
+// Keep browser back within the app until the user confirms exit.
+if(history.pushState){
+ history.replaceState({dcdBase116:true},'');history.pushState({dcdGuard116:true},'');
+ let exiting116=false;
+ addEventListener('popstate',()=>{
+  if(exiting116)return;
+  if(app.game&&app.screen==='game'){app.pause();}
+  else if(app.game&&app.screen==='pause'){app.quit();}
+  else if(app.screen!=='menu'){const prev=backStack116.pop()||{name:'menu',params:{}};restoring116=true;try{app.go(prev.name,prev.params);}finally{restoring116=false;}}
+  else if(window.confirm('Exit DHAKA CITY DRIVER?')){exiting116=true;history.back();return;}
+  history.pushState({dcdGuard116:true},'');
+ });
+}
 if(store.dailyLogin84()){app.render();app.toast('Daily login reward +৳50','good');}
 // Update only the visible timer; no scene or menu rebuild every second.
 setInterval(()=>{const s=data.recovery84.shift,t=document.getElementById('recovery-count84'),b=document.getElementById('recovery-claim84');if(s&&t&&b){const n=Math.max(0,Math.ceil((s.readyAt-Date.now())/1000));t.textContent=n?n+'s remaining':'Ready to collect';b.disabled=n>0;}},500);

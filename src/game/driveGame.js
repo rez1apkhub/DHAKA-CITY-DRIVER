@@ -179,13 +179,13 @@ export class DriveGame {
       if(this.phase==="charging")this.tickCharge(dt);if(this.phase==="resting58")this.tickRest58(dt);if(this.phase==="repair80")this.tickRepair80(dt);
       const hp=handling80(this.tier.id);const live = this.phase === 'drive';
       const on = (k) => (live && !this.dialogOpen ? input[k] : 0);
-      this.steer += ((live&&!this.dialogOpen?steeringDemand82():0) - this.steer) * Math.min(1, hp.response * .55 * (this.tier.id==="rickshaw"||this.tier.id==="premium"?1.3:1) * dt);
+      this.steer += ((live&&!this.dialogOpen?steeringDemand82():0) - this.steer) * Math.min(1, hp.response * .95 * (this.tier.id==="rickshaw"||this.tier.id==="premium"?1.3:1) * dt);
       const previousSpeed=p.speed;this.previousSpeed50=previousSpeed; const load=rideLoad(this.model.passenger.visible,this.passengerRoute?.trait??this.cfg.trait);
       const rough=shortcutRoughness(p,this.elapsed);if(rough){this.shake=Math.max(this.shake,rough);}
-      const boost=driveBoost({requested:!!on('turbo'),battery:this.battery,live:live&&!this.dialogOpen,rough:!!rough,speed:p.speed,brake:!!on('brake'),reverse:!!on('rev'),turboRatio:this.tier.id==='rickshaw'?35/32:undefined,normalMax:st.maxSpeed*(this.tier.id==='rickshaw'?Math.max(.85,conditionFactor(this.condition)):conditionFactor(this.condition))*staminaFactor58(this.driverEnergy),normalAccel:st.accel*hp.accel*(this.tier.id==='rickshaw'?1.12*Math.max(.85,conditionFactor(this.condition)):conditionFactor(this.condition))*load.accel*staminaFactor58(this.driverEnergy)});
+      const boost=driveBoost({requested:!!on('turbo'),battery:this.battery,live:live&&!this.dialogOpen,rough:!!rough,speed:p.speed,brake:!!on('brake'),reverse:!!on('rev'),turboRatio:this.tier.id==='rickshaw'?35/30:undefined,normalMax:st.maxSpeed*(this.tier.id==='rickshaw'?Math.max(.85,conditionFactor(this.condition)):conditionFactor(this.condition))*staminaFactor58(this.driverEnergy),normalAccel:st.accel*hp.accel*(this.tier.id==='rickshaw'?1.12*Math.max(.85,conditionFactor(this.condition)):conditionFactor(this.condition))*load.accel*staminaFactor58(this.driverEnergy)});
       this.turboActive=boost.active;audio.setTurboMusic(boost.active);const throttle=(!!on('gas')||boost.active)&&!on('brake');const maxS=Math.min(boost.max,roundLimit97(p));
       const response=driveResponse({speed:p.speed,gas:throttle,brake:!!on('brake'),reverse:!!on('rev'),accel:boost.accel,brakeRate:st.brake*hp.brake*this.weather.grip*load.brake,maxSpeed:maxS,battery:this.battery,dt,previousTorque:this.torque50||0});p.speed=roundSpeed97(turnSpeed77({...p,speed:response.speed},this.steer,dt),p,dt);this.torque50=response.torque;
-      const yr = steerScale97(p) * this.steer * st.steer * (Math.abs(p.speed)<5?.85:.70) * ((this.tier.id==="rickshaw"||this.tier.id==="premium")?1+.3*Math.max(0,1-Math.abs(p.speed)/8):1) * clamp(p.speed / 1.5, -1, 1) * steeringAtSpeed(p.speed,st.maxSpeed);
+      const yr = steerScale97(p) * this.steer * st.steer * (Math.abs(p.speed)<5?1.55:1.15) * ((this.tier.id==="rickshaw"||this.tier.id==="premium")?1+.3*Math.max(0,1-Math.abs(p.speed)/8):1) * clamp(p.speed / 1.5, -1, 1) * steeringAtSpeed(p.speed,st.maxSpeed);
       const before={...p};
       p.yaw=steerHeading65(p,cappedYaw80(yr*turnGrip(p.speed,this.steer,this.weather.grip),p.speed,this.tier.id),dt);
       const next=advanceRoad(p,dt);
@@ -228,7 +228,7 @@ export class DriveGame {
       // energy
       if (live) {
         this.driverEnergy=fatigue58(this.driverEnergy,dt,p.speed);
-        const used = energyUsed(p.speed,dt,st.energyFactor,st.maxSpeed,load,throttle)*boost.drain;
+        const used = energyUsed(p.speed,dt,st.energyFactor,st.maxSpeed,load,throttle)*boost.drain/1.4;
         this.energyConsumed=(this.energyConsumed||0)+used;this.battery = Math.max(0, this.battery - used);
         if ((this.energySaveT=(this.energySaveT??0)+dt)>=5) {this.energySaveT=0;this.cb.onEnergy?.(this.battery);this.cb.onDriverEnergy?.(this.driverEnergy);}
         if (this.battery <= 0 && Math.abs(p.speed) < 0.4 && !chargingReady(p,stationAt(p.z))) return this.fail('Battery depleted — the motor cut out.');

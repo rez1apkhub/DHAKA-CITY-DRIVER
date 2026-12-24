@@ -546,3 +546,12 @@ input[type=checkbox]{width:24px;height:24px}
 /* V115: keep map labels legible without increasing render resolution. */
 #hud .road-nav{cursor:pointer;touch-action:manipulation}
 #hud .road-nav:focus-visible{outline:2px solid #78e7c8;outline-offset:2px}
+/* V116: lightweight glass reflection, no expensive backdrop filter. */
+#hud .ctl-left .ctl,#hud .ctl-right .ctl,#hud .indicator-row button,#hud .hud-actions83 .hud-btn,#hud .utility92 .hud-btn{position:relative;isolation:isolate;overflow:hidden;box-shadow:inset 0 1px 1px #ffffffa0,inset 0 -3px 5px #0005,0 4px 0 #101820,0 5px 7px #0006;border-radius:13px}
+#hud .ctl-left .ctl[data-ctl=horn]{position:absolute}
+#hud .ctl-left .ctl::before,#hud .ctl-right .ctl::before,#hud .indicator-row button::before,#hud .hud-actions83 .hud-btn::before,#hud .utility92 .hud-btn::before{content:'';position:absolute;inset:2px 3px 52%;border-radius:10px;background:linear-gradient(180deg,#ffffff65,#ffffff08);pointer-events:none;z-index:-1}
+#hud .ctl.on,#hud .ctl:active{transform:translateY(2px);box-shadow:inset 0 2px 5px #0007,0 1px 0 #101820}
+#hud[data-steering=arrows] .ctl-left{--steer116:calc(var(--key92) * 1.14);width:calc(2 * var(--steer116) + var(--gap92))}
+#hud[data-steering=arrows] .ctl-left .ctl[data-ctl=left],#hud[data-steering=arrows] .ctl-left .ctl[data-ctl=right]{width:var(--steer116);height:var(--steer116)}
+@media(orientation:portrait){#hud.mobile101 .hud-msg{top:calc(var(--maptop113) + var(--map113) + 42px);width:var(--map113)}}
+@media(orientation:landscape) and (max-height:520px){#hud.mobile101 .hud-msg{top:calc(88px + 84px + 35px + env(safe-area-inset-top))}}

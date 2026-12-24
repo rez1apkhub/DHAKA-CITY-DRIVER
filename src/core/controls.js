@@ -42,7 +42,7 @@ export function releaseAll(){resetWheel82?.();wheelAngle82=0;for(const k in inpu
 export function bindTouch(root){
  root.querySelectorAll('[data-ctl]').forEach(btn=>{
   const k=btn.dataset.ctl, fingers=new Set();
-  const down=e=>{e.preventDefault();fingers.add(e.pointerId);setControl(k,'pointer:'+e.pointerId,true);btn.classList.add('on');try{btn.setPointerCapture(e.pointerId);}catch(_){}};
+  const down=e=>{e.preventDefault();if(!fingers.size&&(k==='left'||k==='right')&&root.dataset?.vibration!=='off'){try{globalThis.navigator?.vibrate?.(18);}catch(_){}}fingers.add(e.pointerId);setControl(k,'pointer:'+e.pointerId,true);btn.classList.add('on');try{btn.setPointerCapture(e.pointerId);}catch(_){}};
   const up=e=>{e.preventDefault();fingers.delete(e.pointerId);setControl(k,'pointer:'+e.pointerId,false);if(!input[k]||!fingers.size)btn.classList.remove('on');};
   btn.addEventListener('pointerdown',down);
   for(const type of ['pointerup','pointercancel','lostpointercapture'])btn.addEventListener(type,up);

@@ -151,6 +151,7 @@ export const screens = {
     <label class="field">Rickshaw motor volume<input type="range" min="0" max="1" step="0.05" value="${d.settings.motorVolume ?? 0.22}" data-change="setMotorVolume" /></label>
     <div class="card"><b>City soundscape</b><small>Traffic passing, distant horns, crowd murmur and occasional rickshaw bells are mixed separately from the motor.</small></div>
     <label class="field">Graphics quality<select data-change="setQuality">${['low', 'medium', 'high', 'ultra'].map((q) => `<option ${d.settings.quality === q ? 'selected' : ''}>${q}</option>`).join('')}</select></label>
+    <label class="field row"><span>Steering vibration</span><input type="checkbox" data-change="setVibration116" ${d.settings.vibration116!==false?'checked':''}/></label>
     <label class="field">Steering control<select data-change="setSteeringMode82"><option value="arrows" ${d.settings.steeringMode!=='wheel'?'selected':''}>Arrow buttons + separate horn</option><option value="wheel" ${d.settings.steeringMode==='wheel'?'selected':''}>Steering wheel + center horn</option></select></label>
     <label class="field">Control size<select data-change="setControlSize">${['compact','normal','large'].map(q=>`<option ${d.settings.controlSize===q?'selected':''}>${q}</option>`).join('')}</select></label>
     <label class="field">Control layout<select data-change="setControlLayout">${['standard','mirrored'].map(q=>`<option ${d.settings.controlLayout===q?'selected':''}>${q}</option>`).join('')}</select></label>
@@ -163,6 +164,7 @@ export const screens = {
   pause: ({ app,d=app.data }) => `<section class="screen overlay"><div class="dialog"><h2>Paused</h2>
     <button class="btn big green" data-act="resume">▶ Resume</button>
     <label class="field row"><span>Sound</span><input type="checkbox" data-change="setSound" ${app.data.settings.sound ? 'checked' : ''} /></label>
+    <label class="field row"><span>Steering vibration</span><input type="checkbox" data-change="setVibration116" ${d.settings.vibration116!==false?'checked':''}/></label>
     <label class="field">Steering control<select data-change="setSteeringMode82"><option value="arrows" ${d.settings.steeringMode!=='wheel'?'selected':''}>Arrow buttons + separate horn</option><option value="wheel" ${d.settings.steeringMode==='wheel'?'selected':''}>Steering wheel + center horn</option></select></label>
     <button class="btn alt" data-act="quitRecovery84">⚡ End ride &amp; go to recovery (no fare)</button><button class="btn red" data-act="quit">✖ Quit (no payment)</button></div></section>`,
 
