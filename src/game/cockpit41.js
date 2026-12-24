@@ -13,7 +13,7 @@ export function buildCockpit41(){
  const wrap=document.createElement('canvas');wrap.width=512;wrap.height=128;const c=wrap.getContext('2d');c.fillStyle='#1b742e';c.fillRect(0,0,512,128);
  for(let x=0;x<512;x+=64){c.fillStyle='#b72429';c.fillRect(x,0,28,128);for(let y=20;y<128;y+=36){c.fillStyle='#f7d24c';c.beginPath();c.arc(x+30,y,11,0,Math.PI*2);c.fill();c.fillStyle='#ffe4b7';c.beginPath();c.arc(x+30,y,4,0,Math.PI*2);c.fill();}}
  const wt=new THREE.CanvasTexture(wrap);wt.colorSpace=THREE.SRGBColorSpace;
- const stem=add(bar,new THREE.CylinderGeometry(.038,.052,.35,16),chrome,0,-.22,.015);stem.rotation.x=.18;stem.name="handlebar stem";
+ const stem=add(bar,new THREE.CylinderGeometry(.045,.065,.94,16),chrome,0,-.49,.015);stem.name="handlebar stem";
  const rod=add(bar,new THREE.CylinderGeometry(.035,.035,1.36,16),new THREE.MeshStandardMaterial({map:wt}),0,0,0);rod.rotation.z=Math.PI/2;
  for(const s of [-1,1]){
   const grip=add(bar,new THREE.CylinderGeometry(.056,.056,.22,16),rubber,s*.59,0,0,1020);grip.rotation.z=Math.PI/2;
@@ -23,7 +23,7 @@ export function buildCockpit41(){
   // Continuous tapered forearm from the palm to a sleeve extending below the camera.
   const sleeve=mat(0x344658,0,.95);
   const segment=(from,to,r1,r2,m,name)=>{const a=new THREE.Vector3(...from),b=new THREE.Vector3(...to),d=b.clone().sub(a),mid=a.clone().add(b).multiplyScalar(.5);const mesh=add(hand,new THREE.CylinderGeometry(r2,r1,d.length(),20),m,mid.x,mid.y,mid.z,1027);mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());mesh.name=name;return mesh;};
-  const wrist=[0,-.025,.105],elbow=[s*.035,-.32,.43],base=[s*.09,-.83,.88];
+  const wrist=[0,-.025,.085],elbow=[-s*.025,-.25,.38],base=[-s*.055,-.79,.88];
   segment(wrist,elbow,.045,.069,skin,'continuous forearm');
   const joint=add(hand,new THREE.SphereGeometry(.046,18,12),skin,...wrist,1028);joint.scale.set(1,.8,1);
   segment(elbow,base,.073,.105,sleeve,'sleeve to driver');
@@ -53,8 +53,8 @@ export function drawDashboard41(g,speed,batt,signal,blink,mode='D'){
  c.fillStyle='#070f15';c.fillRect(105,75,814,205);c.strokeStyle='#56636a';c.lineWidth=6;c.strokeRect(105,75,814,205);
  // Segmented live speed band above the digital readout.
  for(let i=0;i<20;i++){c.fillStyle=i<Math.ceil(Math.min(115,speed)/115*20)?(i<14?'#39e1ac':i<17?'#e9c848':'#ff7556'):'#1b303a';c.fillRect(344+i*16.8,90,13,8);}
- c.textAlign='center';c.fillStyle='#53dfff';c.font='bold 118px monospace';c.fillText(String(speed).padStart(2,'0'),512,220);c.font='bold 40px sans-serif';c.fillText('km/h',512,263);
- c.strokeStyle=batt<=10?'#ff6250':'#70ef62';c.lineWidth=7;c.strokeRect(156,111,107,51);c.fillStyle=c.strokeStyle;c.fillRect(266,126,10,21);c.fillRect(164,119,91*Math.max(0,batt)/100,35);c.font='bold 49px sans-serif';c.fillText(Math.round(batt)+'%',213,218);
+ c.textAlign='center';c.fillStyle='#53dfff';c.font='bold 118px monospace';c.fillText(String(speed).padStart(2,'0'),512,220);c.font='bold 43px sans-serif';c.fillText('km/h',512,263);
+ c.strokeStyle=batt<=10?'#ff6250':'#70ef62';c.lineWidth=7;c.strokeRect(156,111,107,51);c.fillStyle=c.strokeStyle;c.fillRect(266,126,10,21);c.fillRect(164,119,91*Math.max(0,batt)/100,35);c.font='bold 54px sans-serif';c.fillText(Math.round(batt)+'%',213,218);
  c.fillStyle='#56dcff';c.font='bold 60px sans-serif';c.fillText(mode,816,180);
  c.fillStyle=blink&&(signal===1||signal===3)?'#79ff65':'#294a36';c.font='bold 42px sans-serif';c.fillText('◀',765,245);c.fillStyle=blink&&(signal===2||signal===3)?'#79ff65':'#294a36';c.fillText('▶',867,245);
  d.tx.needsUpdate=true;

@@ -29,8 +29,9 @@ export async function rotate101({landscape,orientation,root,fullscreen,notify}){
  if(typeof orientation?.lock!=='function'){notify('Auto-rotate চালু করে ফোন ঘোরান');return false;}
  try{
   // Fullscreen is often necessary in a regular browser. A standalone PWA may permit lock directly.
-  if(!fullscreen&&typeof root?.requestFullscreen==='function'){
-   try{await root.requestFullscreen();}catch{}
+  if(!fullscreen){
+   const request=root?.requestFullscreen??root?.webkitRequestFullscreen;
+   if(typeof request==='function'){try{await request.call(root);}catch{}}
   }
   try{await orientation.lock(target);}catch(first){
    // Some browsers accept the generic orientation but reject the primary variant.

@@ -24,6 +24,7 @@ export function drawAsphalt94(c,w,h){
   c.fillStyle='rgba('+n+','+(n+1)+','+n+',.32)';
   tileFill(c,w,h,x,y,sz,sz*(.6+r()));
  }
+ for(let i=0;i<12000;i++){const x=r()*w,y=r()*h,n=45+Math.floor(r()*105);c.fillStyle='rgba('+n+','+n+','+n+',.24)';tileFill(c,w,h,x,y,.4+r()*.9,.4+r()*.9);}
  for(let i=0;i<98;i++){
   const x=r()*w,y=r()*h,d=8+r()*32;
   c.fillStyle=i%2?'#8b847515':'#232b2b12';tileFill(c,w,h,x,y,d,d*.55);

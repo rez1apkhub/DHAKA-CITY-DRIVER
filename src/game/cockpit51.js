@@ -11,7 +11,13 @@ function panel(g,m,x,y,z,w,h,d,name,order=1003){
 }
 export function buildCockpit51(tier='rickshaw'){
  const g=buildCockpit41();g.userData.tier=tier;
- if(tier==='rickshaw'||tier==='premium')return g;
+ if(tier==='rickshaw'||tier==='premium'){
+  const frame=standard(0x24383a,.55,.25);
+  // Camera-local steering head and front apron extend beyond the lower viewport.
+  panel(g,frame,0,-1.04,-1.14,.24,.72,.18,'rickshaw steering head',1002);
+  return g;
+ }
+ const stem=g.getObjectByName('handlebar stem');if(stem){stem.scale.y=.35/.94;stem.position.y=-.22;}
  const rubber=standard(0x202526,.95),trim=standard(0x8e959a,.32,.55),dash=standard(tier==='car'?0x31383d:0x174b35),screen=standard(0x17252a,.27);
  const bar=g.userData.handlebar;
  const dashPlane=g.children.find(o=>o.material?.map===g.userData.dash.tx);
