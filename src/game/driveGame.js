@@ -1,3 +1,4 @@
+import {steeringResponse118} from '../core/stability118.js';
 import {pickMap114} from '../core/map114.js';
 import {hudInterval112} from '../core/performance112.js';
 import {simulationSteps101,cockpitFit101,rotate101} from '../core/mobile101.js';
@@ -109,7 +110,7 @@ export class DriveGame {
     if (!this.free) { this.destination54=destination54(cfg.dest,-this.L,cfg.kind==='challenge'?'main':districtRoadMode65(cfg.pickup,cfg.dest));this.world.addDestinationBeacon(this.destination54.z, cfg.dest.name,this.destination54); this.addRouteSigns(cfg.pickup,cfg.dest,0,this.L); }
     for (let z = -110; z > -Math.min(this.L, 3600); z -= 150) this.world.addZebra(z);
     this.foodStops78=new FoodStops78(this.scene);this.workshopMarkers80=new FoodStops78(this.scene,"repair"); this.buildHud(); this.createStations(); audio.engine(true); audio.ambience(true); audio.music(true);
-    this.camPos = new THREE.Vector3(-4.5, 4, 8); this.camYaw = 0; this.updateCamera(1, true); this.updateHud();
+    this.camPos = new THREE.Vector3(-4.5, 4, 8); this.camYaw = 0; this.model.group.position.set(roadCenterX(this.p.z)+this.p.x,0,this.p.z);this.model.group.rotation.y=this.p.yaw+roadYaw(this.p.z);this.updateCamera(1, true); this.updateHud();
   }
   buildHud() {
     const c = this.cfg;
@@ -179,7 +180,7 @@ export class DriveGame {
       if(this.phase==="charging")this.tickCharge(dt);if(this.phase==="resting58")this.tickRest58(dt);if(this.phase==="repair80")this.tickRepair80(dt);
       const hp=handling80(this.tier.id);const live = this.phase === 'drive';
       const on = (k) => (live && !this.dialogOpen ? input[k] : 0);
-      this.steer += ((live&&!this.dialogOpen?steeringDemand82():0) - this.steer) * Math.min(1, hp.response * .95 * (this.tier.id==="rickshaw"||this.tier.id==="premium"?1.3:1) * dt);
+      this.steer=steeringResponse118(this.steer,live&&!this.dialogOpen?steeringDemand82():0,dt,hp.response*(this.tier.id==="rickshaw"||this.tier.id==="premium"?1.3:1));
       const previousSpeed=p.speed;this.previousSpeed50=previousSpeed; const load=rideLoad(this.model.passenger.visible,this.passengerRoute?.trait??this.cfg.trait);
       const rough=shortcutRoughness(p,this.elapsed);if(rough){this.shake=Math.max(this.shake,rough);}
       const boost=driveBoost({requested:!!on('turbo'),battery:this.battery,live:live&&!this.dialogOpen,rough:!!rough,speed:p.speed,brake:!!on('brake'),reverse:!!on('rev'),turboRatio:this.tier.id==='rickshaw'?35/30:undefined,normalMax:st.maxSpeed*(this.tier.id==='rickshaw'?Math.max(.85,conditionFactor(this.condition)):conditionFactor(this.condition))*staminaFactor58(this.driverEnergy),normalAccel:st.accel*hp.accel*(this.tier.id==='rickshaw'?1.12*Math.max(.85,conditionFactor(this.condition)):conditionFactor(this.condition))*load.accel*staminaFactor58(this.driverEnergy)});

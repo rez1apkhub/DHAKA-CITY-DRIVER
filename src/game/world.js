@@ -1,3 +1,4 @@
+import {crowdGrid118} from '../core/stability118.js';
 import {skylineGeometry102,detailBatch102,syncDetail102,skylineDetailVisible102,roundNeedsUpdate102} from './optimization102.js';
 import {WalkCache99,walkStep99} from '../core/walk99.js';
 import {makeFountain96,updateFountain96} from './fountain96.js';
@@ -408,6 +409,8 @@ export class World {
       for(const b of this.street46.bridges)if(b.visible)for(const side of [-1,1])for(let j=0;j<19;j++){const z=b.position.z+1.2+j*.46;add(roadCenterX(z)+side*12,z,1,.35);}
       this.walkGrid98=grid;
     }
+    const crowd118=crowdGrid118();
+    for(const c of this.street46.chunks)for(const o of c.people)if(o.a.visible&&!crowd118.claim(o.a.position.x,o.a.position.z))o.a.visible=false;
     // Independent absolute world paths: chunk recycling never moves a nearby walker.
     for (const chunk of this.chunks) for (const ped of chunk.pedestrians || []) {
       if(Math.abs(ped.walkZ-pz)>crowdRange96(this.mobile96,this.renderScale81)+8){ped.walkZ+=ped.dir*dt*ped.pace;const d=ped.walkZ-pz;if(d>260)ped.walkZ-=520*Math.ceil((d-260)/520);if(d<-260)ped.walkZ+=520*Math.ceil((-260-d)/520);ped.mesh.visible=false;continue;}
@@ -420,6 +423,7 @@ export class World {
       const d=Math.abs(ped.walkZ-pz);ped.phase+=dt*5.2*ped.pace;
       ped.mesh.visible=here!==null&&d<crowdRange96(this.mobile96,this.renderScale81);
       if(!ped.mesh.visible)continue;
+      if(!crowd118.claim(roadCenterX(ped.walkZ)+here,ped.walkZ)){ped.walkZ=before;ped.mesh.visible=false;continue;}
       ped.mesh.position.set(roadCenterX(ped.walkZ)+here,.16+Math.abs(Math.sin(ped.phase))*.025,ped.walkZ);
       ped.mesh.rotation.y=roadYaw(ped.walkZ)+(ped.dir<0?0:Math.PI);
       if(poseDue93(ped,dt,d,this.renderScale81)){crowdDetail61(ped.mesh,d,effectiveQuality93(this.quality,this.renderScale81??1));poseWalk(ped.mesh,ped.phase,Math.abs(ped.walkZ-before)>1e-5?1:0,0);}
