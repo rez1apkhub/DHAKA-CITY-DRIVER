@@ -295,7 +295,7 @@ export class AudioSys {
     const t=this.ctx.currentTime, gain=this.ctx.createGain(), filter=this.ctx.createBiquadFilter();
     const small=tier!=="car";filter.type='bandpass';filter.frequency.value=small?1750:850;filter.Q.value=small?.8:.65;gain.gain.value=0;filter.connect(gain).connect(this.master);
     const oscs=(small?[680,940]:[385,465]).map((f,i)=>{const o=this.ctx.createOscillator();o.type=small&&i===0?'square':'sawtooth';o.frequency.value=f;o.connect(filter);o.start();return o;});
-    gain.gain.setTargetAtTime(small?.105:.17,t,.018);this.heldHorn={gain,oscs};
+    gain.gain.setTargetAtTime(small?.18:.24,t,.018);this.heldHorn={gain,oscs};
     oscs[0].onended=()=>{filter.disconnect();gain.disconnect();};
   }
 
