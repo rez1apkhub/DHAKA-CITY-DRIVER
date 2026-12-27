@@ -1,3 +1,4 @@
+import {clearSegment136} from './walk136.js';
 import {sidewalkBands76} from './sidewalk76.js';
 import {signalPoles59} from './roadSafety.js';
 import {center} from './roadplay.js';
@@ -47,12 +48,12 @@ export function walkStep99(actor,dt,pace,desired,grid,cache,player=null){
  let goal=clearWalk99(look,x,at(look),cache)?x:chooseWalk99(look,desired(look),at(look),cache);
  if(goal===null)goal=chooseWalk99(next,desired(next),at(next),cache);
  const dx=goal===null?0:Math.max(-dt*.75,Math.min(dt*.75,goal-x)),nx=x+dx;
- if(clearWalk99(next,nx,at(next),cache)&&clearWalk99((next+z)/2,(nx+x)/2,at((next+z)/2),cache)){
+ if(clearWalk99(next,nx,at(next),cache)&&clearWalk99((next+z)/2,(nx+x)/2,at((next+z)/2),cache)&&clearSegment136(grid,z,x,next,nx)){
   if(!walkerMayMove100(player,z,x,next,nx)){actor.wait99=.35;return true;}
   actor.walkZ=next;actor.x99=nx;return true;
  }
  // If the forward lane is obstructed, make room laterally before advancing.
  const side=chooseWalk99(z,desired(z),at(z),cache);
- if(side!==null&&side!==x){const sx=x+Math.max(-dt*.75,Math.min(dt*.75,side-x));if(clearWalk99(z,sx,at(z),cache)&&walkerMayMove100(player,z,x,z,sx)){actor.x99=sx;return true;}}
+ if(side!==null&&side!==x){const sx=x+Math.max(-dt*.75,Math.min(dt*.75,side-x));if(clearWalk99(z,sx,at(z),cache)&&clearSegment136(grid,z,x,z,sx)&&walkerMayMove100(player,z,x,z,sx)){actor.x99=sx;return true;}}
  actor.dir99=-dir;actor.wait99=.45;return true;
 }

@@ -1,3 +1,4 @@
+import {flyoverRange130} from '../core/flyover130.js';
 import {diagonalSites79,diagonalAt79,diagonalClear79} from '../core/diagonal79.js';
 import {cornerAprons77,JUNCTION_FLARE77,SHORTCUT_FLARE77,medianOpen77} from '../core/corners77.js';
 import * as THREE from 'three';
@@ -6,7 +7,7 @@ import {junctionAt,branchOpen} from '../core/junctions.js';
 import {shortcutCenters,shortcutZ} from '../core/urban46.js';
 import {roundDistance,ROUND_R} from '../core/roundabout.js';
 // World-space paint follows the same curved centerline as collision and traffic.
-export function paintGeometry(snap,kind='white',span=360){
+export function paintGeometry(snap,kind='white',span=360,flyover=false){
  const pts=[],ix=[];
  function quad(x1,x2,z1,z2,off=0,y=.05){
   let k=pts.length/3;pts.push(center(z1)+x1-snap.x,y,z1-snap.z,center(z1)+x2-snap.x,y,z1-snap.z,center(z2)+x2+off-snap.x,y,z2-snap.z,center(z2)+x1+off-snap.x,y,z2-snap.z);
@@ -17,7 +18,7 @@ export function paintGeometry(snap,kind='white',span=360){
  if(kind==='white'){
   for(let z=Math.ceil(lo/3)*3;z<hi;z+=3){
    if(Math.abs(z-junctionAt(z).z)>10){for(const x of [-9.87,9.87])if(!branchOpen(z,Math.sign(x),1))quad(x-.055,x+.055,z,z+3);}
-   if(Math.abs(z-junctionAt(z).z)>10&&!branchOpen(z,-1,2)&&Math.floor(z/3)%3===0)for(const x of [-6,-3,3,6])quad(x-.055,x+.055,z,z+3);
+   if(Math.abs(z-junctionAt(z).z)>10&&!branchOpen(z,-1,2)&&Math.floor(z/3)%3===0)for(const x of [-6,-3,3,6])if(!flyover||Math.abs(x)>3.1||!flyoverRange130(z+1.5,1.5))quad(x-.055,x+.055,z,z+3);
    if(Math.abs(z-(Math.round((z+120)/360)*360-120))>8&&Math.abs(z+1.5-shortcutZ(z+1.5))>7.8){const l=localX65(z),off=localX65(z+3)-l;for(const x of [l-localHalf65+.12,l+localHalf65-.12])if(!diagonalClear79(z+1.5,x,1))quad(x-.045,x+.045,z,z+3,off,.054);if(Math.floor(z/3)%3===0)quad(l-.045,l+.045,z,z+3,off,.054);}
    if(!branchOpen(z,-1,2)&&roundDistance(z,-29)>ROUND_R+3){for(const x of [-32.85,-25.15])if(!diagonalClear79(z+1.5,x,1))quad(x-.045,x+.045,z,z+3,0,.061);if(Math.floor(z/3)%3===0)quad(-29.055,-28.945,z,z+3,0,.061);}
   }
@@ -36,12 +37,12 @@ export function paintGeometry(snap,kind='white',span=360){
     const left=dir<0?-9.9:.45,right=dir<0?-.45:9.9, line=j-dir*9.35;
     quad(left,right,line-.16,line+.16);
     const cross=j-dir*6.7;
-    for(let x=left+.12;x<right-.25;x+=.88)quad(x,Math.min(x+.47,right-.08),cross-1.25,cross+1.25);
+    for(let x=left+.12;x<right-.25;x+=.88)if(!flyover||!flyoverRange130(cross,2)||Math.abs(x)>3.55)quad(x,Math.min(x+.47,right-.08),cross-1.25,cross+1.25);
     for(const x of dir<0?[-4.5,-1.5]:[4.5,7.5]){const z=j-dir*20;quad(x-.075,x+.075,z-1.1,z+1.1);tri([x-.42,z+dir*.65],[x+.42,z+dir*.65],[x,z+dir*1.6]);}
    }
   }
  }else if(kind==='yellow'){
-  for(let z=Math.ceil(lo/3)*3;z<hi;z+=3)if(!medianOpen77(z)&&!medianOpen77(z+3))for(const x of [-.46,.46])quad(x-.045,x+.045,z,z+3);
+  for(let z=Math.ceil(lo/3)*3;z<hi;z+=3)if(!medianOpen77(z)&&!medianOpen77(z+3)&&(!flyover||!flyoverRange130(z+1.5,1.5)))for(const x of [-.46,.46])quad(x-.045,x+.045,z,z+3);
  }else{
   for(const j of shortcutCenters(lo,hi))for(let x=-47;x<-10;x+=2.6)if(Math.abs(x+29)>5){const z=j+Math.sin(x)*1.65;quad(x-.45,x+.55,z-.15,z+.22,0,.034);}
   // Flush roadside drains and circular manholes, in the existing batched layer.
@@ -60,8 +61,8 @@ export function paintGeometry(snap,kind='white',span=360){
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));g.setIndex(ix);g.computeVertexNormals();return g;
 }
 export class RoadDetail50{
- constructor(scene){this.root=new THREE.Group();this.root.name='road-detail50';scene.add(this.root);this.layers=['white','yellow','patch'].map((k,i)=>{const m=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshStandardMaterial({color:[0xe4e3d8,0xe5be46,0x424545][i],roughness:.94,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1}));this.root.add(m);return {k,m};});this.snap=null;}
- update(z){const s=Math.round(z/48)*48;if(s===this.snap)return;this.snap=s;const x=center(s);this.root.position.set(x,0,s);for(const {k,m} of this.layers){m.geometry.dispose();m.geometry=paintGeometry({z:s,x},k);}}
+ constructor(scene,flyover=false){this.flyover=flyover;this.root=new THREE.Group();this.root.name='road-detail50';scene.add(this.root);this.layers=['white','yellow','patch'].map((k,i)=>{const m=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshStandardMaterial({color:[0xe4e3d8,0xe5be46,0x424545][i],roughness:.94,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1}));this.root.add(m);return {k,m};});this.snap=null;}
+ update(z){const s=Math.round(z/48)*48;if(s===this.snap)return;this.snap=s;const x=center(s);this.root.position.set(x,0,s);for(const {k,m} of this.layers){m.geometry.dispose();m.geometry=paintGeometry({z:s,x},k,360,this.flyover);}}
  dispose(){for(const {m} of this.layers){m.geometry.dispose();m.material.dispose();}this.root.removeFromParent();}
 }
 

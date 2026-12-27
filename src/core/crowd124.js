@@ -1,3 +1,4 @@
+import {clearSegment136} from './walk136.js';
 import {center} from './roadplay.js';
 import {clearWalk99,walkStep99} from './walk99.js';
 import {walkerMayMove100} from './contact100.js';
@@ -42,7 +43,7 @@ export function crowdWalk124(actor,dt,pace,desired,grid,cache,player,flow){
   const side=dir<0?-1:1;
   for(const s of [side,-side]){
    const sx=x+s*Math.min(.12,dt*.9);
-   if(clearWalk99(z,sx,at(z),cache)&&walkerMayMove100(player,z,x,z,sx)&&flow.move(actor,center(z)+sx,z)){
+   if(clearWalk99(z,sx,at(z),cache)&&clearSegment136(grid,z,x,z,sx)&&walkerMayMove100(player,z,x,z,sx)&&flow.move(actor,center(z)+sx,z)){
     actor.x99=sx;actor.crowdWait124=0;actor.wait99=0;return true;
    }
   }

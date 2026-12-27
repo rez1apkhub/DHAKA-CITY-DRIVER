@@ -1,3 +1,4 @@
+import {flyoverRange130,flyoverApproach136} from '../core/flyover130.js';
 import {MetroBatch126} from './optimization126.js';
 import {freezeBranch125} from './optimization125.js';
 import {batchStaticChildren} from './batching50.js';
@@ -7,13 +8,19 @@ import { trackPose, metroSupportAllowed56 } from '../core/livingCity.js';
 import * as THREE from 'three';
 // Original procedural scenery; no external models or network requests.
 export class City3D {
-  constructor(scene, center, quality) {
+  constructor(scene, center, quality,flyover=false) {
+    this.flyover136=flyover;this.metroLift136=flyover?6.5:0;
     this.center = center; this.root = new THREE.Group(); scene.add(this.root);this.root.updateMatrix();this.root.matrixAutoUpdate=false;
     this.geo = new THREE.BoxGeometry(1,1,1); this.mats = new Map();
-    this.sections = []; this.supports=[]; this.time = 0;
+    this.sections = []; this.supports=[];this.portals136=[]; this.time = 0;
     for(let i=0;i<22;i++) {
       const g = new THREE.Group(); this.root.add(g); this.sections.push(g);
       const support=new THREE.Group();this.root.add(support);this.supports.push(support);
+      if(flyover){
+        const frame=new THREE.Group();this.root.add(frame);this.portals136.push(frame);
+        for(const side of [-1,1])this.box(frame,side*12.1,7.725,0,.76,15.45,1.1,0xa5a39b).castShadow=true;
+        this.box(frame,0,15.72,0,25,.62,1.25,0x9da4a5).castShadow=true;
+      }
       this.box(g,0,8.5,0,4.8,0.85,12,0x9a9b95);
       const pillar=this.box(support,0,4.8,0,.85,9.6,1.3,0xa5a39b);pillar.castShadow=true;
       this.box(support,0,.48,0,.67,.96,1.24,0x777b78);
@@ -53,7 +60,7 @@ export class City3D {
       for(const side of [-1,1]){this.box(car,side*.93,9.7,z-5.85,.25,.17,.055,0xffe6b5);for(const dz of [-3.5,3.1]){this.box(car,side*1.43,10.4,dz,.035,1.65,.08,0x8d9da1);this.box(car,side*1.43,10.4,dz+.85,.035,1.65,.06,0x8d9da1);}}
       for(const dz of [-3.5,3.5])this.box(car,0,9.17,dz,2.25,.25,1.2,0x323b40);
     }
-    this.metroBatch126=new MetroBatch126(this.root,[...this.sections,...this.supports],this.geo);
+    this.metroBatch126=new MetroBatch126(this.root,[...this.sections,...this.supports,...this.portals136],this.geo);
     for(const g of [...this.stations,...this.cars]){batchStaticChildren(g);freezeBranch125(g);}
     this.puddles=[];
     const count=quality==='low'?8:18;
@@ -63,15 +70,18 @@ export class City3D {
   box(g,x,y,z,w,h,d,color){if(!this.mats.has(color))this.mats.set(color,new THREE.MeshStandardMaterial({color,roughness:.78}));const m=new THREE.Mesh(this.geo,this.mats.get(color));m.position.set(x,y,z);m.scale.set(w,h,d);g.add(m);return m;}
   update(z,dt,rain,district=null){
     this.time+=dt;const snap=Math.round(z/12)*12;
-    if(this.sectionSnap!==snap||this.lastDistrict!==district){this.sectionSnap=snap;this.lastDistrict=district;this.sections.forEach((g,i)=>{const p=snap+84-i*12;const pose=trackPose(this.center,p,12);g.position.set(pose.x,1.4,p);g.rotation.y=pose.yaw;g.scale.z=pose.length/12+.025;g.visible=true;g.updateMatrix();const support=this.supports[i];support.position.set(pose.x,0,p);support.rotation.y=pose.yaw;support.visible=metroSupportAllowed56(p,district);support.updateMatrix();});this.metroBatch126.sync();}
+    if(this.sectionSnap!==snap||this.lastDistrict!==district){this.sectionSnap=snap;this.lastDistrict=district;this.sections.forEach((g,i)=>{const p=snap+84-i*12;const pose=trackPose(this.center,p,12);g.position.set(pose.x,1.4+this.metroLift136,p);g.rotation.y=pose.yaw;g.scale.z=pose.length/12+.025;g.visible=true;g.updateMatrix();const support=this.supports[i];support.position.set(pose.x,0,p);support.rotation.y=pose.yaw;const over=this.flyover136&&flyoverRange130(p,2),clear=metroSupportAllowed56(p,district);
+      support.visible=clear&&!over&&!(this.flyover136&&flyoverApproach136(p,2));
+      support.scale.y=(9.6+this.metroLift136)/9.6;support.updateMatrix();
+      if(this.flyover136){const frame=this.portals136[i];frame.position.set(this.center(p),0,p);frame.visible=over&&clear&&!flyoverApproach136(p,4);frame.updateMatrix();}});this.metroBatch126.sync();}
     // Absolute world motion; recycle only outside the visible corridor.
     if(this.trainZ===undefined)this.trainZ=z+105;
     this.trainZ-=dt*13;
     if(this.trainZ<z-240)this.trainZ=z+105;
     if(this.trainZ>z+250)this.trainZ=z+105;
     this.train.visible=this.trainZ>snap-150&&this.trainZ+24<snap+78;
-    if(this.train.visible)this.cars.forEach((car,i)=>{const p=this.trainZ+i*12;const pose=trackPose(this.center,p,12);car.position.set(pose.x,1.4,p);car.rotation.y=pose.yaw;car.updateMatrix();});
-    this.stations.forEach((g,i)=>{const p=Math.round((z+30)/240)*240-30+(i-1)*240;if(g.userData.stationZ93!==p){g.userData.stationZ93=p;const pose=trackPose(this.center,p,24);g.position.set(pose.x,1.4,p);g.rotation.y=pose.yaw;g.updateMatrix();}g.visible=Math.abs(p-z)<145&&!(district?.places??[]).some(q=>q.type==='bridge'&&Math.abs(p-q.z)<25)&&Math.abs(p-junctionAt(p).z)>25;});
+    if(this.train.visible)this.cars.forEach((car,i)=>{const p=this.trainZ+i*12;const pose=trackPose(this.center,p,12);car.position.set(pose.x,1.4+this.metroLift136,p);car.rotation.y=pose.yaw;car.updateMatrix();});
+    this.stations.forEach((g,i)=>{const p=Math.round((z+30)/240)*240-30+(i-1)*240;if(g.userData.stationZ93!==p){g.userData.stationZ93=p;const pose=trackPose(this.center,p,24);g.position.set(pose.x,1.4+this.metroLift136,p);g.rotation.y=pose.yaw;g.updateMatrix();}g.visible=Math.abs(p-z)<145&&!(district?.places??[]).some(q=>q.type==='bridge'&&Math.abs(p-q.z)<25)&&Math.abs(p-junctionAt(p).z)>25;});
     const wet=Number(rain)||0,base=Math.floor(z/9)-Math.floor(this.puddles.length*.7);
     if(wet<=.12){if(this.puddlesWet61!==false)for(const m of this.puddles)m.visible=false;this.puddlesWet61=false;return;}
     this.puddlesWet61=true;

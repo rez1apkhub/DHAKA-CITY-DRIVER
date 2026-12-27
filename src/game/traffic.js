@@ -1,4 +1,5 @@
-import {surfaceHeight130,flyoverCorridor130,nextFlyoverLayer130,flyoverLane130,flyoverHeight130,flyoverGrade130,flyoverPortal130,flyoverExit130,elevated130,FLYOVER130} from '../core/flyover130.js';
+import {clearSegment136} from '../core/walk136.js';
+import {surfaceHeight130,flyoverCorridor130,nextFlyoverLayer130,flyoverLane130,flyoverHeight130,flyoverGrade130,flyoverPortal130,flyoverExit130,elevated130,FLYOVERS136,flyoverAt136,nextPortal136,flyoverApproach136,flyoverGroundBlocked136} from '../core/flyover130.js';
 import {compactCrowd126} from '../core/performance126.js';
 import {share125,disposeTrees125} from './optimization125.js';
 import {trafficTarget96,trafficDraw96} from '../core/performance96.js';
@@ -208,7 +209,7 @@ export class Traffic {
   /** Fill the road with traffic ahead before the trip starts. */
   prime(pz) {
     if(this.flyoverEnabled130){
-     for(const [z,dir,kind] of [[-158,-1,'car'],[-258,1,'rickshaw']]){
+     for(const f of FLYOVERS136)for(const [z,dir,kind] of [[f.hi-38,-1,'car'],[f.lo+42,1,'rickshaw']]){
       if(Math.abs(z-pz)>285||this.list.length>=this.target)continue;
       const mesh=makeVehicle(kind),K=KINDS[kind],x=flyoverLane130(dir);mesh.userData.kind61=kind;
       mesh.position.set(roadCenterX(z)+x,flyoverHeight130(z),z);mesh.rotation.set(Math.atan(flyoverGrade130(z)*dir),roadYaw(z)+(dir>0?Math.PI:0),0);this.scene.add(mesh);
@@ -219,9 +220,9 @@ export class Traffic {
   releaseMesh50(mesh){if(mesh.userData.far50)updateTrafficLOD50(mesh,mesh.userData.kind61,0,this.quality);disposeTrees125([mesh]);}
   clear() { for (const e of this.list) {this.releaseMesh50(e.mesh);this.scene.remove(e.mesh);} this.list.length = 0; for(const bucket of this.pool50.values())for(const m of bucket)this.releaseMesh50(m);this.pool50.clear(); }
   lanePicked(dir, z, w, l) {
-    const lanes = dir < 0 ? LANES_SAME : LANES_ONC;
+    const lanes = this.flyoverEnabled130?[dir*4.5,dir*7.5]:dir < 0 ? LANES_SAME : LANES_ONC;
     for (let t = 0; t < 6; t++) {
-      const x = trafficLane(pick(lanes));
+      const x = this.flyoverEnabled130?pick(lanes):trafficLane(pick(lanes));
       if (!this.list.some((e) => Math.abs(e.x - x) < 2 && Math.abs(e.z - z) < (e.l + l) / 2 + 12)) return x;
     }
     return null;
@@ -245,7 +246,7 @@ export class Traffic {
     if(turn){const n=sampleTurn55(turn,turn.distance+.25);mesh.rotation.y=Math.atan2(-(roadCenterX(n.z)+n.x-roadCenterX(z)-x),-(n.z-z));}
     mesh.position.set(roadCenterX(z) + x, 0, z); this.scene.add(mesh);
     const cruise = rand(K.v[0], K.v[1]) * this.diff.speedMul;
-    this.list.push({ type: 'veh', kind, mesh, x, z, w: K.w, l: K.l, dir, cruise, speed: turn?Math.min(cruise,3):local65?Math.min(cruise,5):cruise, turn,local65, impatient: Math.random() < .35 });
+    this.list.push({ type: 'veh', kind, mesh, x, z, w: K.w, l: K.l, dir, cruise, speed: turn?Math.min(cruise,3):local65?Math.min(cruise,5):cruise, turn,local65,flyoverEnabled130:!!this.flyoverEnabled130, impatient: Math.random() < .35 });
     return true;
   }
   spawnObstacle(pz, playerX = -4.5) {
@@ -260,9 +261,10 @@ export class Traffic {
   }
   spawnPed(pz,heading=0) {
     const left = Math.random() < 0.5,dir=Math.cos(heading)>=0?-1:1,j=nextJunction(pz+dir*25,dir),z=j-dir*6.7;
+    if(this.flyoverEnabled130&&flyoverApproach136(z,2))return;
     if(this.list.some(e=>e.type==='ped'&&!e.crossed86&&Math.abs(e.z-z)<1&&Math.sign(e.x)===(left?-1:1)))return;
     const mesh = makePerson(pick([0x2a6f4e, 0xb23a5a, 0x335c99, 0xd0a020, 0x6b4a8a])); mesh.scale.setScalar(1.33);
-    const x0 = left ? -11.2 : 11.2; mesh.position.set(roadCenterX(z) + x0, 0.2, z); mesh.rotation.y = left ? -Math.PI / 2 : Math.PI / 2; this.scene.add(mesh);
+    const x0 = left ? -11.2 : 11.2;if(!clearSegment136(this.worldWalk136?.walkStatic136,z,x0,z,x0)||this.worldWalk136?.crowd125&&!this.worldWalk136.crowd125.clear(null,roadCenterX(z)+x0,z)){this.releaseMesh50(mesh);return;} mesh.position.set(roadCenterX(z) + x0, 0.2, z); mesh.rotation.y = left ? -Math.PI / 2 : Math.PI / 2; this.scene.add(mesh);
     this.list.push({ type: 'ped', kind: 'ped', mesh, x: x0, z, w: 0.6, l: 0.6, vx: (left ? 1 : -1) * rand(1.0, 1.75), speed: 0, dir: 0, t: Math.random() * 6 });
   }
   /** Advance AI. player = {x,z,speed,yaw}. */
@@ -281,7 +283,7 @@ export class Traffic {
     this.rearTimer = (this.rearTimer || 0) + dt;
     if (this.rearTimer > 7) { this.rearTimer = 0; if (this.list.length < this.target + 5) this.spawnVehicle(p.z, true); }
     this.pedTimer += dt; if (this.pedTimer > 1 / Math.max(0.01, this.diff.ped * this.qm * 3.0)) { this.pedTimer = 0; if(this.list.filter(e=>e.type==='ped'&&!e.crossed86).length<Math.round(5+4*this.qm)&&this.list.filter(e=>e.type==='ped').length<Math.round(10+8*this.qm))this.spawnPed(p.z,p.yaw); }
-    for(const e of this.list)e.previous50=worldPose({...e,heading:e.mesh.rotation.y},true);
+    for(const e of this.list){e.flyoverEnabled130=!!this.flyoverEnabled130;e.previous50=worldPose({...e,heading:e.mesh.rotation.y},true);}
     const pvz = -p.speed * Math.cos(p.yaw);
     for (let i = this.list.length - 1; i >= 0; i--) {
       const e = this.list[i];
@@ -291,7 +293,7 @@ export class Traffic {
         if(e.kind==='ambulance')e.mesh.userData.beacons.forEach((b,i)=>b.material.color.setHex(Math.floor(this.signalClock*5)%2===i?(i?0x3388ff:0xff2222):0x182035));
         if(e.kind==='police')e.mesh.userData.beacons?.forEach((b,i)=>b.material.color.setHex(Math.floor(this.signalClock*3)%2===i?0x326cff:0x182035));
         if(e.flyover130&&!e.turn){
-          const leave=flyoverExit130(e.dir),entry=leave-e.dir*5.7;
+          const bridge=flyoverAt136(e.z);if(!bridge){e.flyover130=false;continue;}const leave=flyoverExit130(e.dir,bridge),entry=leave-e.dir*5.7;
           let gap=1e5,lead=6;
           for(const o of [...this.list,p]){if(o===e||(!o.flyover130&&elevated130(e))||Math.abs(o.x-e.x)>1.9)continue;const d=(o.z-e.z)*e.dir;if(d>0&&d-(e.l+(o.l||o.length||2.6))/2<gap){gap=d-(e.l+(o.l||o.length||2.6))/2;lead=o.dir===e.dir?o.speed:o===p?Math.max(0,pvz*e.dir):0;}}
           const dist=Math.max(0,(entry-e.z)*e.dir),t=dist<9?(e.exitTurn130??=makeTurn55(e,leave,'flyover-exit',e.dir<0?-4.5:4.5)):null;
@@ -387,12 +389,12 @@ export class Traffic {
         if(e.wantTurn===undefined)e.wantTurn=e.kind!=='bus'&&e.kind!=='truck'&&Math.random()<.42;
         const alley=shortcutZ(e.z),four=junctionAt(cross).four;
         const useAlley=e.x<8&&e.dir<0&&!['bus','truck','ambulance','police'].includes(e.kind)&&Math.random()<.65&&e.lastTurn!==alley&&(alley-e.dir*2.4-e.z)*e.dir>=0&&(nextZ-(alley-e.dir*2.4))*e.dir>=0;
-        const pilotEntry=this.flyoverEnabled130&&!useAlley&&cross===flyoverPortal130(e.dir)&&['car','cng','rickshaw','erickshaw','bike','bicycle'].includes(e.kind);
+        const candidate=nextPortal136(e.z,e.dir);const pilotEntry=this.flyoverEnabled130&&!useAlley&&candidate&&Math.abs(e.x)<8&&cross===flyoverPortal130(e.dir,candidate)&&['car','cng','rickshaw','erickshaw','bike','bicycle'].includes(e.kind);
         const mode=pilotEntry?'flyover-entry':useAlley?(e.x<-18&&Math.random()<.55?'local66':'alley'):e.x<-18&&localJunction65(cross)&&!['bus','truck','ambulance','police'].includes(e.kind)&&Math.random()<.55?'local66':four&&Math.abs(e.x)<8&&Math.random()<.45?'spur':'connector';
         const turnZ=useAlley?alley:cross,entry=turnZ-e.dir*(useAlley?2.4:5.7);
         const mayStart=e.laneTarget==null&&e.wantTurn&&e.lastTurn!==turnZ&&(entry-e.z)*e.dir>=0&&(nextZ-entry)*e.dir>=0&&(useAlley||!mustStop);
         if(mayStart){
-          const t=mode==='local66'?localTurn66(e,turnZ):makeTurn55(e,turnZ,mode,pilotEntry?flyoverLane130(e.dir):null);
+          const t=mode==='local66'?localTurn66(e,turnZ):makeTurn55(e,turnZ,mode,pilotEntry?flyoverLane130(e.dir,candidate):null);
           if(turnEntry55(e,t,this.list,p)){e.turn=t;e.z=entry;e.x=t.from;e.mesh.position.set(roadCenterX(entry)+e.x,0,entry);e.speed=Math.min(e.speed,3.5);e.wantTurn=undefined;continue;}
           e.lastTurn=turnZ;e.wantTurn=undefined;
         }
@@ -403,12 +405,12 @@ export class Traffic {
       } else if (e.type === 'ped') {
         if(e.crossed86){
           const dz=e.walkDir86*dt*1.2;
-          if(onSidewalk76(e.z+dz,e.x,.2)){e.z+=dz;e.t+=dt*5;e.mesh.rotation.y=roadYaw(e.z)+(e.walkDir86>0?Math.PI:0);e.mesh.position.set(roadCenterX(e.z)+e.x,.08,e.z);if(Math.abs(e.z-p.z)<50)poseWalk(e.mesh,e.t,.8);}
+          if(onSidewalk76(e.z+dz,e.x,.32)&&this.pedClear136(e,e.z+dz,e.x)){e.z+=dz;e.t+=dt*5;e.mesh.rotation.y=roadYaw(e.z)+(e.walkDir86>0?Math.PI:0);e.mesh.position.set(roadCenterX(e.z)+e.x,.08,e.z);if(Math.abs(e.z-p.z)<50)poseWalk(e.mesh,e.t,.8);}
           else poseWalk(e.mesh,e.t,0);
           if(Math.abs(e.z-p.z)>105)this.remove(i);
           continue;
         }
-        const heard=horn&&hornAhead(p,e);const waiting=Math.abs(e.x)>=9.3&&e.x*e.vx<0&&!e.entered86&&!crossingEntry86(this.signalClock,junctionAt(e.z).z,e.vx);const v=waiting?0:pedestrianPath(e,this.list,p,dt,heard);const walking=Math.abs(v)>0; if(walking){if(heard&&Math.abs(e.x)<9.3&&!e.heard){this.hornResponse++;e.heard=true;} e.x+=v*dt;if(Math.abs(e.x)<9.3)e.entered86=true; e.t+=dt*6*(heard?1.5:1);e.mesh.rotation.y=v>0?-Math.PI/2:Math.PI/2;e.vx=Math.sign(v)*(Math.abs(e.vx)||1.1);e.wait=0;}else if(!heard)e.heard=false; e.mesh.position.x = roadCenterX(e.z) + e.x; e.mesh.position.y = .055 + (walking?Math.abs(Math.sin(e.t))*.023:0);
+        const heard=horn&&hornAhead(p,e);const waiting=Math.abs(e.x)>=9.3&&e.x*e.vx<0&&!e.entered86&&!crossingEntry86(this.signalClock,junctionAt(e.z).z,e.vx);let v=waiting?0:pedestrianPath(e,this.list,p,dt,heard);if(v&&!this.pedClear136(e,e.z,e.x+v*dt))v=0;const walking=Math.abs(v)>0; if(walking){if(heard&&Math.abs(e.x)<9.3&&!e.heard){this.hornResponse++;e.heard=true;} e.x+=v*dt;if(Math.abs(e.x)<9.3)e.entered86=true; e.t+=dt*6*(heard?1.5:1);e.mesh.rotation.y=v>0?-Math.PI/2:Math.PI/2;e.vx=Math.sign(v)*(Math.abs(e.vx)||1.1);e.wait=0;}else if(!heard)e.heard=false; e.mesh.position.x = roadCenterX(e.z) + e.x; e.mesh.position.y = .055 + (walking?Math.abs(Math.sin(e.t))*.023:0);
         const pd=Math.abs(e.z-p.z);
         if(poseDue93(e,dt,pd,this.renderScale93)){crowdDetail61(e.mesh,pd,effectiveQuality93(this.quality,this.renderScale93??1),compactCrowd126(this.mobile96,this.quality,this.renderScale93));poseWalk(e.mesh,e.t,walking?1:0);}
         if(Math.abs(e.x)>11.6&&e.x*e.vx>0){e.x=Math.sign(e.x)*11.6;e.crossed86=true;e.walkDir86=Math.sign(e.z-junctionAt(e.z).z)||1;e.vx=0;}
@@ -416,7 +418,13 @@ export class Traffic {
       } else if (e.z - p.z > 40 || p.z-e.z>300) this.remove(i);
     }
   }
-  remove(i) { const e = this.list[i];this.scene.remove(e.mesh);this.list.splice(i,1);
+  pedClear136(e,z,x){
+    const world=this.worldWalk136,wx=roadCenterX(z)+x;
+    if(!clearSegment136(world?.walkStatic136,e.z,e.x,z,x))return false;
+    if(this.list.some(o=>o!==e&&o.type==='ped'&&Math.hypot(roadCenterX(o.z)+o.x-wx,o.z-z)<.75))return false;
+    return !world?.crowd125||world.crowd125.move(e,wx,z);
+  }
+  remove(i) { const e = this.list[i];this.worldWalk136?.crowd125?.release(e);this.scene.remove(e.mesh);this.list.splice(i,1);
     if(e.type==='veh'){if(!this.pool50.has(e.kind))this.pool50.set(e.kind,[]);const bucket=this.pool50.get(e.kind);if(bucket.length<2){bucket.push(e.mesh);return;}}
     this.releaseMesh50(e.mesh);
   }
@@ -451,14 +459,14 @@ export class Traffic {
     if(first){
       const {e,h,b1}=first;const rel=relativeImpact(p,{...e,heading:e.mesh.rotation.y}),ped=e.type==='ped';
       const moved=Math.hypot(a0.x-a1.x,a0.z-a1.z);
-      if(!h.initial){if(moved>0.001){const z=from.z+(p.z-from.z)*h.safe;const x=a0.x+(a1.x-a0.x)*h.safe-roadCenterX(z);const layer=h.safe<.5?!!from.flyover130:!!p.flyover130;if(roadAllowed(z,x,layer)){p.x=x;p.z=z;if(p.flyoverEnabled130)p.flyover130=layer;}}
+      if(!h.initial){if(moved>0.001){const z=from.z+(p.z-from.z)*h.safe;const x=a0.x+(a1.x-a0.x)*h.safe-roadCenterX(z);const layer=h.safe<.5?!!from.flyover130:!!p.flyover130;if(roadAllowed(z,x,layer)&&(!p.flyoverEnabled130||layer||!flyoverGroundBlocked136(z,x,(p.width||1.3)/2+.1))){p.x=x;p.z=z;if(p.flyoverEnabled130)p.flyover130=layer;}}
         p.yaw=(from.yaw||0)+Math.atan2(Math.sin(p.yaw-(from.yaw||0)),Math.cos(p.yaw-(from.yaw||0)))*h.safe;
       }
       // For a stopped vehicle touched by moving AI, resolve the overlap without teleporting.
       if(overlap(worldPose(p),b1)){
         const c=worldPose(p),dx=c.x-b1.x,dz=c.z-b1.z;
         const sign=Math.abs(dx)>.2?Math.sign(dx):0,zz=Math.sign(dz)||1;
-        for(let k=0;k<8&&overlap(worldPose(p),b1);k++){const x=p.x+(sign&&Math.abs(dx)>Math.abs(dz)?sign*.15:0),z=p.z+(sign&&Math.abs(dx)>Math.abs(dz)?0:zz*.15);const layer=nextFlyoverLayer130(p,z,x,!!p.flyoverEnabled130);if(layer===null||!roadAllowed(z,x,layer))break;p.x=x;p.z=z;if(p.flyoverEnabled130)p.flyover130=layer;}
+        for(let k=0;k<8&&overlap(worldPose(p),b1);k++){const x=p.x+(sign&&Math.abs(dx)>Math.abs(dz)?sign*.15:0),z=p.z+(sign&&Math.abs(dx)>Math.abs(dz)?0:zz*.15);const layer=nextFlyoverLayer130(p,z,x,!!p.flyoverEnabled130);if(layer===null||!roadAllowed(z,x,layer)||(p.flyoverEnabled130&&!layer&&flyoverGroundBlocked136(z,x,(p.width||1.3)/2+.1)))break;p.x=x;p.z=z;if(p.flyoverEnabled130)p.flyover130=layer;}
       }
       if(ped){const moving=Math.abs(p.speed)>=.5;p.speed=0;if(moving&&!e.contact97){hits.push({e,kind:'ped',rel});if(rel>=1.2)e.contact97=true;}return hits;}
       hits.push({e,kind:'crash',rel});

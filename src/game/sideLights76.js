@@ -1,10 +1,12 @@
 import * as THREE from 'three';
+import {flyoverApproach136} from '../core/flyover130.js';
 import {center} from '../core/roadplay.js';
 import {sideLampSites76} from '../core/lighting76.js';
 import {canvasTex} from './textures.js';
 const CAP=256;
 export class SideLights76{
- constructor(scene){
+ constructor(scene,flyover=false){
+  this.flyover=flyover;
   this.root=new THREE.Group();this.root.name='side-road-lights76';scene.add(this.root);
   const metal=new THREE.MeshStandardMaterial({color:0x687477,metalness:.45,roughness:.58});
   this.bulbMat=new THREE.MeshStandardMaterial({color:0xffe9b8,emissive:0xffd28a,emissiveIntensity:0});
@@ -21,7 +23,7 @@ export class SideLights76{
  update(z,x=0,level=0){
   const snap=Math.round(z/48)*48;
   if(snap!==this.snap){
-   this.snap=snap;this.sites=sideLampSites76(snap).slice(0,CAP);
+   this.snap=snap;this.sites=sideLampSites76(snap).filter(s=>!this.flyover||Math.abs(s.x)>14||!flyoverApproach136(s.z,3)).slice(0,CAP);
    const d=new THREE.Object3D(),set=(b,i,x,y,z,sx,sy,sz,rx=0,ry=0)=>{d.position.set(x,y,z);d.scale.set(sx,sy,sz);d.rotation.set(rx,ry,0);d.updateMatrix();b.setMatrixAt(i,d.matrix);};
    this.sites.forEach((s,i)=>{
     const dx=s.tw-s.wx,dz=s.tz-s.z,len=Math.hypot(dx,dz),angle=-Math.atan2(dz,dx);

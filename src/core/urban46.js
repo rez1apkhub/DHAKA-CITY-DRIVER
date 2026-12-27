@@ -1,3 +1,4 @@
+import {flyoverApproach136,flyoverRange130} from './flyover130.js';
 import {localX65,localHalf65} from './roadplay.js';
 // All coordinates are synthetic game coordinates, not real geography.
 export const shortcutZ=z=>Math.round((z+75)/180)*180-75;
@@ -24,8 +25,8 @@ function closingGap(e,x,actors,p,look=65){
 // Emergency does NOT consult traffic signals. It may cross the median only at
 // an actual junction, and may remain in a clear contra-flow lane until the next one.
 export function emergencyPlan(e,actors,p,junctionDist){
- const normal=laneCandidates(e.dir), opposite=laneCandidates(-e.dir),wrong=e.x*e.dir<0;
- const choices=wrong?(junctionDist<5?[...normal,...opposite]:opposite):(junctionDist<5?[...normal,...opposite]:normal);
+ const available=dir=>e.flyoverEnabled130?[dir*4.5,dir*7.5]:laneCandidates(dir);const normal=available(e.dir), opposite=available(-e.dir),wrong=e.x*e.dir<0;
+ const bridge=e.flyoverEnabled130&&(flyoverApproach136(e.z,25)||flyoverRange130(e.z));const choices=bridge?(wrong?opposite:normal):wrong?(junctionDist<5?[...normal,...opposite]:opposite):(junctionDist<5?[...normal,...opposite]:normal);
  const clearBehind=x=>actors.every(a=>a===e||Math.abs(a.x-x)>((a.w||.6)+e.w)/2+.4||((a.z-e.z)*e.dir>0)||Math.abs(a.z-e.z)>8);
  const gaps=choices.filter(clearBehind).map(x=>({x,gap:closingGap(e,x,actors,p)}));
  const cur=closingGap(e,e.x,actors,p);

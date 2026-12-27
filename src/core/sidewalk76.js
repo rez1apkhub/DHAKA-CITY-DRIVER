@@ -1,3 +1,4 @@
+import {flyoverRange130} from './flyover130.js';
 import {diagonalAt79} from './diagonal79.js';
 import {activeAprons77,JUNCTION_FLARE77,SHORTCUT_FLARE77} from './corners77.js';
 // Visual carriageway envelopes in the same lateral coordinates as network.js.
@@ -47,7 +48,7 @@ export function bridgeClear89(z){
  }
  return true;
 }
-export function bridgeSite89(z){
- for(let d=0;d<=90;d++)for(const sign of [1,-1])if(bridgeClear89(z+d*sign))return z+d*sign;
+export function bridgeSite89(z,flyover=false){
+ for(let d=0;d<=(flyover?150:90);d++)for(const sign of [1,-1])if((!flyover||!flyoverRange130(z+d*sign,16))&&bridgeClear89(z+d*sign))return z+d*sign;
  return null;
 }

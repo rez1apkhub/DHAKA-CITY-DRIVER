@@ -193,6 +193,6 @@ export class Streetscape52 {
  restLots58(){return this.lots.filter(l=>l.slot.visible&&['tea','hotel','paan','restaurant'].includes(STREET_TYPES52[l.variant]?.kind)).map(l=>({z:l.slot.position.z,side:l.s,kind:STREET_TYPES52[l.variant].kind,name:STREET_TYPES52[l.variant].bn,bayX:l.local?localX65(l.slot.position.z)-localHalf65+.8:l.s*7.75,doorX:l.slot.position.x-l.s*1.65,doorZ:l.slot.position.z-l.s*(-1.8)}));}
  workshopLots80(){return this.lots.filter(l=>l.slot.visible&&STREET_TYPES52[l.variant]?.kind==='workshop').map(l=>({z:l.slot.position.z,side:l.s,kind:'workshop',name:STREET_TYPES52[l.variant].bn,bayX:l.local?localX65(l.slot.position.z)-localHalf65+.8:l.s*7.75,doorX:l.slot.position.x-l.s*1.65}));}
  setNight(n){for(const m of this.panels.values()){if(m.isMeshStandardMaterial)m.emissiveIntensity=m.userData.lit?n*.58:0;else if(m.isMeshBasicMaterial)m.color.setScalar(1-n*.28);}}
- tickActors98(z,dt){this.actors98.update(this.lots,STREET_TYPES52,z,dt,this.renderScale96??1,this.mobile96);}
+ tickActors98(z,dt,flow=null,grid=null){this.actors98.update(this.lots,STREET_TYPES52,z,dt,this.renderScale96??1,this.mobile96,flow,grid);}
  dispose(){this.actors98.dispose();for(const l of this.lots)disposeLot100(l);for(const g of [...this.templates,...this.farTemplates])g.traverse(o=>{if(o.isInstancedMesh)o.dispose();});for(const m of this.mats.values())m.dispose();for(const m of this.colorBatches126.values())m.dispose();for(const m of this.panels.values())m.dispose();this.geo.dispose();this.plane.dispose();this.root.removeFromParent();}
 }

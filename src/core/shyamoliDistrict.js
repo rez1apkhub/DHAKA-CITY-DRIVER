@@ -1,4 +1,4 @@
-import {flyoverReserve130} from './flyover130.js';
+import {flyoverReserve130,flyoverRange130} from './flyover130.js';
 import { SHYAMOLI_PLACES } from '../data/shyamoli.js';
 import { branchOpen } from './junctions.js';
 import { roundZ } from './roundabout.js';
@@ -19,7 +19,7 @@ export function makeShyamoliLayout(anchor,direction=-1,list=SHYAMOLI_PLACES,opti
  const clear=(z,side,len)=>!(options.flyover130&&flyoverReserve130(z,side,len/2+5))&&!branchOpen(z,side,len/2+3)&&(side>0||Math.abs(z-roundZ(z))>len/2+11);
  const bridge=list.find(p=>p.type==='bridge');
  let bd=bridge?19:0;
- while(bridge&&(!clear(anchor+bd*sign,1,27)||branchOpen(anchor+bd*sign,-1,17)||!bridgeClear89(anchor+bd*sign)))bd++;
+ while(bridge&&(!clear(anchor+bd*sign,1,27)||branchOpen(anchor+bd*sign,-1,17)||!bridgeClear89(anchor+bd*sign)||(options.flyover130&&flyoverRange130(anchor+bd*sign,17))))bd++;
  const bz=anchor+bd*sign;
  const places=bridge?[{...bridge,z:bz,side:0,length:27,depth:0,height:7.5,front:0,x:center(bz)}]:[];
  // Park and civic landmarks on the wide eastern strip. Smaller facades on both sides.

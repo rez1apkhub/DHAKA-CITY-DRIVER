@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import {FLYOVER130 as F,flyoverHeight130 as h,flyoverGrade130 as grade,flyoverCorridor130,flyoverLane130,flyoverPortal130,flyoverExit130,nextFlyoverLayer130,surfaceHeight130} from '../src/core/flyover130.js';
+import {FLYOVER130 as F,flyoverHeight130 as h,flyoverGrade130 as grade,flyoverCorridor130,flyoverLane130,flyoverPortal130,flyoverExit130,nextFlyoverLayer130,surfaceHeight130,flyoverGroundBlocked136} from '../src/core/flyover130.js';
 import {advanceRoad} from '../src/core/roadSafety.js';
 import {center,yaw} from '../src/core/roadplay.js';
 import {roadAllowed,networkRoute,routeWorld} from '../src/core/network.js';
@@ -14,12 +14,12 @@ import {Traffic} from '../src/game/traffic.js';
 import {arrival54} from '../src/core/routes54.js';
 import {roundLimit97} from '../src/core/roadContact97.js';
 const close=(a,b,t=.005)=>assert.ok(Math.abs(a-b)<t,`${a} != ${b}`);
-test('V130 continuous pilot profile, minimum underpass clearance, supports outside the ground road and pavements',()=>{
+test('V130/V136 continuous center-deck profile, underpass clearance and reserved central supports',()=>{
  for(const z of [F.lo,F.lo+F.flat,F.hi-F.flat,F.hi]){assert.equal(h(z),0);close(grade(z),0,.002);}
  assert.equal(h((F.lo+F.hi)/2),F.height);
  for(let z=F.lo;z<=F.hi;z+=.1){assert.ok(h(z)>=0&&h(z)<=F.height+1e-6);assert.ok(Math.abs(grade(z))<.168);}
- for(let z=-258.09;z<=-251.91;z+=.1){assert(roadAllowed(z,F.x));assert(h(z)-F.depth>=4.95);}
- const piers=flyoverPiers130();assert(piers.length>=6);for(const {x,z,height} of piers){assert(height>2);for(const q of [z-1.25,z,z+1.25])assert(roadBands76(q,true).every(([l,r])=>x+.75<l||x-.75>r));}
+ for(let z=-258.09;z<=-251.91;z+=.1){assert(flyoverGroundBlocked136(z,F.x));assert(h(z)-F.depth>=4.95);}
+ const piers=flyoverPiers130();assert(piers.length>=6);for(const {x,z,height} of piers){assert(height>4.7);assert.equal(x,0);for(const q of [z-1.25,z,z+1.25])assert(flyoverGroundBlocked136(q,x+.75));}
  const meshes=flyoverGeometry130();const a=meshes.surface.attributes.position;assert.equal(a.count,180*4);assert.equal(meshes.surface.attributes.uv.count,a.count);
  for(let i=0;i<a.count;i++){close(a.getY(i),h(a.getZ(i))+.035);assert.ok(Math.abs(a.getX(i)-center(a.getZ(i))-F.x)<=F.half+.001);}
  Object.values(meshes).forEach(g=>g.dispose());
@@ -44,7 +44,7 @@ test('V131 underpass cannot enter the bridge, elevated side cannot drive off, fl
  assert.equal(nextFlyoverLayer130({z:-255,x:F.x-1,flyover130:false},-255,F.x,true),false);
  assert.equal(nextFlyoverLayer130({z:-200,x:F.x,flyover130:true},-200,F.x+F.half+1,true),null);
  assert.equal(nextFlyoverLayer130({z:-120,x:F.x,flyover130:true},-120,-11,true),false);
- assert(!roadAllowed(-200,F.x));assert(roadAllowed(-200,F.x,true));
+ assert(flyoverGroundBlocked136(-200,F.x));assert(roadAllowed(-200,F.x,true));
  assert.equal(roundLimit97({x:F.x,z:-210,flyover130:true}),Infinity);
  assert.equal(arrival54({x:F.x,z:-255,flyover130:true},null,{x:F.x,z:-255},true),false);
 });

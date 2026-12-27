@@ -673,3 +673,10 @@ input[type=checkbox]{width:24px;height:24px}
  .garage .gpanel .up small{font-size:clamp(10px,2.2vh,13px)}
  .garage .gpanel .up .btn{flex-shrink:0;font-size:11px;padding:7px}
 }
+
+/* V136: retain essential readouts; desktop uses the same expandable stats as mobile. */
+#hud:not(.details-open103) .drive-stats59 .chip:not(.driver-energy58){display:none}
+#hud .details103{pointer-events:auto;background:#102b38c9;color:#e6f5f2;border:1px solid #7d9890a8;border-radius:8px;font-size:12px;padding:4px 10px;min-height:26px}
+#hud .hud-mid .near{align-self:center;width:max-content;max-width:min(100%,440px);background:#0c2636a8;color:#ecf9fc;border:1px solid #b9e3dd45;border-radius:10px;line-height:1.25;padding:4px 10px;overflow-wrap:anywhere}
+#hud:not(.mobile101) .hud-msg{left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:min(48vw,520px);top:25%;background:#102b38b8;border-radius:8px;font-size:15px;padding:4px 10px;text-shadow:none}
+#hud:not(.mobile101) .hud-msg:not(.show){visibility:hidden}

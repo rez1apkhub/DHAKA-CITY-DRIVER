@@ -1,5 +1,6 @@
 // Same-direction main-road lane changes; curb lane remains reserved for pickups.
 export function laneClear(e,x,actors,player){
+ if(e.flyoverEnabled130&&Math.abs(x)<4)return false;
  const clear=o=>{
   if(o===e || (o.type==='obs'&&!o.solid))return true;
   const lateral=Math.abs(o.x-x), d=(o.z-e.z)*e.dir;
@@ -11,7 +12,7 @@ export function laneClear(e,x,actors,player){
 }
 export function chooseLane(e,actors,p,junctionDistance,gap,leaderSpeed){
  if(e.x < -18 || junctionDistance<30 || gap>Math.max(12,e.speed*2) || leaderSpeed>=e.cruise-1)return null;
- const lanes=e.dir<0?[-4.5,-1.5]:[1.5,4.5,7.5];
+ const lanes=e.flyoverEnabled130?[e.dir*4.5,e.dir*7.5]:e.dir<0?[-4.5,-1.5]:[1.5,4.5,7.5];
  // No temporary arrays per candidate. Keep the same clearance, 80 m cap and tie order.
  const player={...p,w:p.width||1.3,l:p.length||2.6};
  const ahead=x=>{

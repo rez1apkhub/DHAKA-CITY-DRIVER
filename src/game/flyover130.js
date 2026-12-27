@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import {center} from '../core/roadplay.js';
-import {roadBands76} from '../core/sidewalk76.js';
-import {FLYOVER130 as F,flyoverHeight130,flyoverRange130} from '../core/flyover130.js';
+import {FLYOVER130,flyoverHeight130,FLYOVERS136} from '../core/flyover130.js';
 import {asphaltUV94} from './visual94.js';
 import {roadTex,canvasTex} from './textures.js';
 import {freezeBranch125} from './optimization125.js';
@@ -14,25 +13,34 @@ function builder(){
  finish(){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));g.setIndex(indices);g.computeVertexNormals();g.computeBoundingBox();g.computeBoundingSphere();return g;}};
 }
 const baseY=.035;
-const vertex=(x,z,h=0)=>[center(z)+F.x+x,baseY+flyoverHeight130(z)+h,z];
+const vertex=(x,z,h=0)=>[center(z)+x,baseY+flyoverHeight130(z)+h,z];
 function top(b,z0,z1,l,r,h=0){
  b.quad([vertex(l,z0,h),vertex(l,z1,h),vertex(r,z1,h),vertex(r,z0,h)]);
 }
 function vertical(b,z0,z1,x,low,high,reverse=false){
  const a=[vertex(x,z0,low),vertex(x,z0,high),vertex(x,z1,high),vertex(x,z1,low)];b.quad(reverse?a.reverse():a);
 }
-export function flyoverGeometry130(){
+export function flyoverGeometry130(F=FLYOVER130){
  const surface=builder(),structure=builder(),rail=builder(),white=builder(),yellow=builder();
  for(let a=F.lo;a<F.hi;a+=1){
   const b=a+1;top(surface,a,b,-F.half,F.half);
   if(Math.min(flyoverHeight130(a),flyoverHeight130(b))>.05){
    // Concrete soffit and side webs; at the very bottom the ramp meets
    // the ground plane without a deep downward protrusion.
-   const l=Math.max(-F.depth,-flyoverHeight130(a)),r=Math.max(-F.depth,-flyoverHeight130(b));
+   const low=z=>flyoverHeight130(z)<4.95?-flyoverHeight130(z):-F.depth;const l=low(a),r=low(b);
    structure.quad([vertex(-F.half,a,l),vertex(F.half,a,l),vertex(F.half,b,r),vertex(-F.half,b,r)]);
    structure.quad([vertex(-F.half,a,l),vertex(-F.half,b,r),vertex(-F.half,b,0),vertex(-F.half,a,0)]);
    structure.quad([vertex(F.half,a,l),vertex(F.half,a,0),vertex(F.half,b,0),vertex(F.half,b,r)]);
   }
+  if(Math.min(flyoverHeight130(a),flyoverHeight130(b))>=4.95){
+   for(const side of [-1,1]){
+    const inner=side*(F.half-.25),outer=side*F.half;
+    const v=(x,z,y)=>[center(z)+x,y,z];
+    structure.quad([v(inner,a,.23),v(inner,b,.23),v(outer,b,.23),v(outer,a,.23)]);
+    structure.quad([v(outer,a,0),v(outer,b,0),v(outer,b,.23),v(outer,a,.23)]);
+   }
+  }
+  if((a-F.lo<5||F.hi-b<5)&&Math.floor(a-F.lo)%2===0)for(const side of [-1,1])top(white,a,b,side>0?2.65:-2.85,side>0?2.85:-2.65,.023);
   if(a>=F.lo+F.flat&&b<=F.hi-F.flat){
    for(const side of [-1,1]){
     const x=side*F.half,inner=x-side*.20;
@@ -45,29 +53,29 @@ export function flyoverGeometry130(){
  }
  return {surface:asphaltUV94(surface.finish()),structure:structure.finish(),rail:rail.finish(),white:white.finish(),yellow:yellow.finish()};
 }
-// Do not place the support inside any shared carriageway or pavement,
-// including the roundabout, junction and shortcut. Require ample headroom.
-export function flyoverPiers130(){
+// Columns use only the central reserved strip. The original side lanes stay open.
+export function flyoverPiers130(F=FLYOVER130){
  const result=[];
  for(let z=F.lo+18;z<F.hi-16;z+=12){
   const h=flyoverHeight130(z)-F.depth;
-  if(h<2.2)continue;
-  const free=[z-1.25,z,z+1.25].every(q=>roadBands76(q,true).every(([l,r])=>F.x+.75<l||F.x-.75>r));
+  if(h<4.7)continue;
+  const free=[z-1.25,z,z+1.25].every(q=>flyoverHeight130(q)>5.1);
   if(free)result.push({x:F.x,z,height:h});
  }
  return result;
 }
 export class Flyover130{
- constructor(scene){
-  this.root=new THREE.Group();this.root.name='city-link-flyover130';scene.add(this.root);
-  const gs=flyoverGeometry130(),concrete=new THREE.MeshStandardMaterial({color:0x9ca3a0,roughness:.87,side:THREE.DoubleSide}),rails=new THREE.MeshStandardMaterial({color:0xc2c7c1,roughness:.83,side:THREE.DoubleSide});
+ constructor(scene,F=FLYOVER130){
+  this.spec=F;
+  this.root=new THREE.Group();this.root.name=F.id+'-flyover136';scene.add(this.root);
+  const gs=flyoverGeometry130(F),concrete=new THREE.MeshStandardMaterial({color:0x9ca3a0,roughness:.87,side:THREE.DoubleSide}),rails=new THREE.MeshStandardMaterial({color:0xc2c7c1,roughness:.83,side:THREE.DoubleSide});
   const road=new THREE.MeshStandardMaterial({map:roadTex(false),color:0xa5aaa6,roughness:.95,side:THREE.DoubleSide});
   const white=new THREE.MeshBasicMaterial({color:0xf2eee2,side:THREE.DoubleSide}),yellow=new THREE.MeshBasicMaterial({color:0xe0b550,side:THREE.DoubleSide});
   this.geometries=new Set(Object.values(gs));this.materials=new Set([road,concrete,rails,white,yellow]);
   for(const [name,material] of Object.entries({surface:road,structure:concrete,rail:rails,white,yellow})){
    const mesh=new THREE.Mesh(gs[name],material);mesh.name='flyover-'+name;mesh.receiveShadow=name==='surface';mesh.castShadow=name==='structure';this.root.add(mesh);
   }
-  const sites=flyoverPiers130(),geo=new THREE.BoxGeometry(1,1,1);this.geometries.add(geo);
+  const sites=flyoverPiers130(F),geo=new THREE.BoxGeometry(1,1,1);this.geometries.add(geo);
   // Two pieces per column, a single static draw.
   const batch=new THREE.InstancedMesh(geo,concrete,sites.length*2),o=new THREE.Object3D();batch.name='flyover-piers130';
   sites.forEach(({x,z,height},i)=>{
@@ -77,19 +85,32 @@ export class Flyover130{
   // Readable original signs, two small cached textures, no dynamic lights.
   const signGeo=new THREE.PlaneGeometry(3.8,1.35),postGeo=new THREE.BoxGeometry(.12,3.65,.12);
   this.geometries.add(signGeo);this.geometries.add(postGeo);
-  for(const [z,dir,arrow] of [[F.hi+11,-1,'←'],[F.lo-11,1,'→']]){
-   const texture=canvasTex('sign-flyover133-'+dir,512,192,(g,w,h)=>{
+  for(const [z,dir,arrow] of [[F.hi+11,-1,'↑'],[F.lo-11,1,'↑']]){
+   const texture=canvasTex('sign-flyover136-'+F.id+'-'+dir,512,192,(g,w,h)=>{
     g.fillStyle='#125b78';g.fillRect(0,0,w,h);g.strokeStyle='#f2f5f6';g.lineWidth=8;g.strokeRect(7,7,w-14,h-14);
     g.fillStyle='#fff';g.textAlign='center';g.font='bold 44px sans-serif';g.fillText('ফ্লাইওভার '+arrow,w/2,69);
-    g.font='bold 35px sans-serif';g.fillText('CITY LINK',w/2,117);g.font='bold 24px sans-serif';g.fillText('FLYOVER ENTRANCE',w/2,155);
+    g.font='bold 35px sans-serif';g.fillText(F.name.replace(' Flyover','').toUpperCase(),w/2,117);g.font='bold 24px sans-serif';g.fillText('FLYOVER ENTRANCE',w/2,155);
    });
    const mat=new THREE.MeshBasicMaterial({map:texture,side:THREE.FrontSide,toneMapped:false});this.materials.add(mat);
-   const group=new THREE.Group();group.name='flyover-entry-sign133';group.position.set(center(z)-13.7,0,z);group.rotation.y=dir<0?0:Math.PI;this.root.add(group);
+   const group=new THREE.Group();group.name='flyover-entry-sign133';group.position.set(center(z)+dir*13.7,0,z);group.rotation.y=dir<0?0:Math.PI;this.root.add(group);
    const post=new THREE.Mesh(postGeo,concrete);post.position.y=1.825;group.add(post);
    const face=new THREE.Mesh(signGeo,mat);face.position.set(0,3.55,.075);group.add(face);
   }
   freezeBranch125(this.root);
  }
- update(z){this.root.visible=flyoverRange130(z,245);}
+ update(z){this.root.visible=z>=this.spec.lo-165&&z<=this.spec.hi+165;}
  dispose(){this.batch.dispose();for(const g of this.geometries)g.dispose();for(const m of this.materials)m.dispose();this.root.removeFromParent();}
+}
+
+// Only nearby bridges enter the scene. Each object has bounded static meshes.
+export class Flyovers136{
+ constructor(scene){this.scene=scene;this.active=new Map();}
+ update(z){
+  for(const f of FLYOVERS136){let bridge=this.active.get(f.id);const margin=bridge?245:205,near=z>=f.lo-margin&&z<=f.hi+margin;
+   if(near&&!bridge){bridge=new Flyover130(this.scene,f);this.active.set(f.id,bridge);}
+   if(!near&&bridge){bridge.dispose();this.active.delete(f.id);continue;}
+   bridge?.update(z);
+  }
+ }
+ dispose(){for(const b of this.active.values())b.dispose();this.active.clear();}
 }

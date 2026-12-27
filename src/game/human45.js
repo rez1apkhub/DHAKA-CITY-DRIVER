@@ -42,10 +42,11 @@ export function buildPerson45(shirt=0x2a6f4e,standing=true,options={}){
  const arms=[],legs=[],knees=[],elbows=[],feet=[],hands72=[];
  const driver72=!standing&&options.driver72===true;
  const long=style==='kurta'||style==='salwar'||style==='hijab';
- const torso=add(g,long?tunic:chest,id.shirt,0,.72,0,1,1,.62);torso.name='tailored torso';
+ const build136=standing?.92+((Math.floor(seed/17)%7)/6)*.16:1,face136=standing?.94+(Math.floor(seed/19)%5)*.03:1;
+ const torso=add(g,long?tunic:chest,id.shirt,0,.72,0,build136,1,.62);torso.name='tailored torso';
  oval(g,pants,0,.46,.018,.138,.082,.094);
  add(g,cyl,skin,0,.956,0,.048,.10,.047);
- const head=new THREE.Group();head.position.set(0,1.086,-.004);if(options.child100)head.scale.set(1.13,1.1,1.13);g.add(head);
+ const head=new THREE.Group();head.position.set(0,1.086,-.004);if(options.child100)head.scale.set(1.13,1.1,1.13);else if(standing)head.scale.set(face136,1,1);g.add(head);
  add(head,faceGeo,skin,0,0,0,1,1,.94);
  // Skull cap at the back and naturally varying hairline.
  oval(head,hair,0,.089,.018,.098,.063,.088);
@@ -74,7 +75,7 @@ export function buildPerson45(shirt=0x2a6f4e,standing=true,options={}){
  cub(g,seam,0,.902,-.079,.07,.009,.01);}
  if(style==='uniform')cub(g,0xd9c38c,.086,.84,-.12,.052,.027,.009);
  for(const s of [-1,1]){
-  const a=new THREE.Group();a.position.set(s*.169,.849,0);a.rotation.z=s*.085;g.add(a);arms.push(a);
+  const a=new THREE.Group();a.position.set(s*.169*build136,.849,0);a.rotation.z=s*.085;g.add(a);arms.push(a);
   oval(a,id.shirt,0,-.038,0,.063,.069,.061);
   add(a,limb(.055,.043,driver72?.22:.16),id.shirt,0,driver72?-.135:-.113,0,1,1,.95);
   const e=new THREE.Group();e.position.y=driver72?-.245:-.19;e.rotation.x=standing?-.12:-.55;a.add(e);elbows.push(e);
@@ -92,7 +93,7 @@ export function buildPerson45(shirt=0x2a6f4e,standing=true,options={}){
    oval(e,skin,-s*.027,-.153,-.011,.012,.026,.014);
   }
   if(standing){
-   const l=new THREE.Group();l.position.set(s*.077,.455,.014);g.add(l);legs.push(l);
+   const l=new THREE.Group();l.position.set(s*.077*build136,.455,.014);g.add(l);legs.push(l);
    add(l,limb(.074,.049,.222),pants,0,-.109,0,1,1,.98);
    const k=new THREE.Group();k.position.y=-.218;l.add(k);knees.push(k);
    add(k,limb(.049,.033,.196),pants,0,-.096,0,1,1,.95);
@@ -129,14 +130,14 @@ export function poseWalk(person,phase,amount=1,turn=0){
  const a=THREE.MathUtils.clamp(amount,0,1),s=Math.sin(phase)*a;
  for(let i=0;i<p.legs.length;i++){
   const q=phase+i*Math.PI,step=Math.sin(q);
-  p.legs[i].rotation.x=.42*step*a;
+  p.legs[i].rotation.x=(.48*step+.045*Math.sin(q*2))*a;
   // Negative X knee flex pushes the swing foot backward relative to travel.
-  p.knees[i].rotation.x=-Math.max(0,step)*.73*a;
+  p.knees[i].rotation.x=-Math.max(0,step)*.77*a-.045*a;
   if(p.feet[i])p.feet[i].rotation.x=-p.legs[i].rotation.x-p.knees[i].rotation.x;
  }
- p.arms.forEach((arm,i)=>arm.rotation.x=(i===0?-1:1)*s*.32);
+ p.arms.forEach((arm,i)=>{arm.rotation.x=(i===0?-1:1)*s*.40;arm.rotation.z=(i===0?-1:1)*(.085+.022*Math.cos(phase)*a);});
  p.elbows?.forEach((e,i)=>e.rotation.x=-.12-Math.max(0,Math.sin(phase+i*Math.PI))*.32*a);
- p.torso.rotation.z=.032*s;p.torso.rotation.y=.035*s;p.head.rotation.y=turn*.24-.020*s;p.head.rotation.z=-s*.019;
+ p.torso.rotation.z=.038*s;p.torso.rotation.y=.065*s;p.head.rotation.y=turn*.24-.020*s;p.head.rotation.z=-s*.019;
 }
 export function sidewalkMotion(phase){
  // One smooth forward/back pacing cycle. Decelerates before turning.

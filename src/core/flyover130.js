@@ -1,37 +1,48 @@
-// Synthetic pilot link, not a surveyed Dhaka flyover. The main road, metro,
-// bypass and ground shortcut retain their original geometry and coordinates.
-export const FLYOVER130=Object.freeze({id:'pilot-130',name:'City Link Flyover',lo:-300,hi:-120,x:-18.5,half:3.55,height:7,flat:6,ramp:48,ease:6,depth:.52});
-const F=FLYOVER130;
-export const flyoverRange130=(z,margin=0)=>z>=F.lo-margin&&z<=F.hi+margin;
-export const flyoverCorridor130=(z,x,margin=0)=>flyoverRange130(z)&&Math.abs(x-F.x)<=F.half-margin;
-export const portalDistance130=z=>Math.min(Math.abs(z-F.lo),Math.abs(z-F.hi));
-export const portal130=z=>portalDistance130(z)<=F.flat+1e-6;
-export const flyoverReserve130=(z,side,margin=0)=>side<0&&flyoverRange130(z,margin);
-export const flyoverLane130=dir=>F.x+Math.sign(dir||-1)*1.65;
-export const flyoverPortal130=dir=>dir<0?F.hi:F.lo;
-export const flyoverExit130=dir=>dir<0?F.lo:F.hi;
+// Three synthetic two-way flyovers centered on the main avenue. All coordinates
+// are game coordinates, not surveyed Dhaka road geometry.
+const make=(id,name,lo)=>Object.freeze({id,name,lo,hi:lo+180,x:0,half:3.05,height:7,flat:6,ramp:48,ease:6,depth:.52});
+export const FLYOVER130=make('city-link','City Link Flyover',-300);
+export const FLYOVERS136=Object.freeze([make('south-link','South Link Flyover',-840),FLYOVER130,make('north-link','North Link Flyover',240)]);
+export const flyoverAt136=(z,margin=0)=>FLYOVERS136.find(f=>z>=f.lo-margin&&z<=f.hi+margin)??null;
+export const flyoverRange130=(z,margin=0)=>!!flyoverAt136(z,margin);
+export const flyoverCorridor130=(z,x,margin=0)=>{const f=flyoverAt136(z);return !!f&&Math.abs(x-f.x)<=f.half-margin;};
+export const portalDistance130=(z,f=flyoverAt136(z,8))=>f?Math.min(Math.abs(z-f.lo),Math.abs(z-f.hi)):Infinity;
+export const portal130=z=>portalDistance130(z)<=6+1e-6;
+// The deck is now on the existing asphalt. No need to reserve entire shop rows.
+export const flyoverReserve130=()=>false;
+export const flyoverLane130=(dir,f=FLYOVER130)=>f.x+Math.sign(dir||-1)*1.45;
+export const flyoverPortal130=(dir,f=FLYOVER130)=>dir<0?f.hi:f.lo;
+export const flyoverExit130=(dir,f=FLYOVER130)=>dir<0?f.lo:f.hi;
+export function nextPortal136(z,dir){
+ let best=null,d=Infinity;
+ for(const f of FLYOVERS136){const q=(flyoverPortal130(dir,f)-z)*dir;if(q>=-6&&q<d){best=f;d=q;}}
+ return best;
+}
+export const flyoverApproach136=(z,margin=0)=>FLYOVERS136.some(f=>Math.min(Math.abs(z-f.lo),Math.abs(z-f.hi))<=18+margin);
+export const flyoverMedianOpen136=z=>flyoverRange130(z);
+export const flyoverGroundBlocked136=(z,x,margin=.55)=>{const f=flyoverAt136(z);return !!f&&!portal130(z)&&Math.abs(x-f.x)<f.half+margin;};
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
-// Trapezoidal grade with ease-in/out; continuous first derivative at the
-// level road and crest. The maximum grade is 7/(48-6), not a sharp step.
 export function flyoverHeight130(z){
- if(!flyoverRange130(z))return 0;
- const u=clamp(Math.min(z-F.lo,F.hi-z)-F.flat,0,F.ramp),v=F.height/(F.ramp-F.ease);
- if(u<F.ease)return v*u*u/(2*F.ease);
- if(u>F.ramp-F.ease){const d=F.ramp-u;return F.height-v*d*d/(2*F.ease);}
- return v*(u-F.ease/2);
+ const f=flyoverAt136(z);if(!f)return 0;
+ const u=clamp(Math.min(z-f.lo,f.hi-z)-f.flat,0,f.ramp),v=f.height/(f.ramp-f.ease);
+ if(u<f.ease)return v*u*u/(2*f.ease);
+ if(u>f.ramp-f.ease){const d=f.ramp-u;return f.height-v*d*d/(2*f.ease);}
+ return v*(u-f.ease/2);
 }
 export function flyoverGrade130(z){const d=.06;return (flyoverHeight130(z+d)-flyoverHeight130(z-d))/(2*d);}
 export const surfaceHeight130=p=>p?.flyover130?flyoverHeight130(p.z):0;
 export const elevated130=p=>surfaceHeight130(p)>4.6;
-// Only a flat terminal can change road layer. The ground shortcut passing
-// underneath the middle cannot activate the flyover.
 export function nextFlyoverLayer130(previous,z,x,enabled=true,margin=.65){
  if(!enabled)return false;
- const inside=flyoverCorridor130(z,x,margin),flat=portal130(z)&&portal130(previous.z);
+ const f=flyoverAt136(z),old=flyoverAt136(previous.z,1);
+ const inside=!!f&&flyoverCorridor130(z,x,margin);
+ const flat=!!old&&portalDistance130(z,old)<=old.flat+1e-6&&portalDistance130(previous.z,old)<=old.flat+1e-6;
  if(previous.flyover130){
-  if(inside)return true;
-  return flat?false:null; // null means the raised edge is a collision barrier
+  if(inside&&f===old)return true;
+  return flat?false:null;
  }
  if(inside&&flat&&Math.abs(z-previous.z)>1e-7)return true;
+ // At flat entrance the player can steer in laterally, then engage by moving
+ // longitudinally. Midspan lateral entry never hops onto an elevated surface.
  return false;
 }

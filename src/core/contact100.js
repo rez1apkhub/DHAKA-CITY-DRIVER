@@ -4,7 +4,7 @@ import {center} from './roadplay.js';
 // Transform the segment into the vehicle's local frame and test the expanded
 // oriented footprint. An overlapping actor may move outward, never deeper.
 export function walkerMayMove100(player,z0,x0,z1,x1,margin=.34){
- if(!player)return true;
+ if(!player||worldPose(player).y>2.2)return true;
  if(Math.min(z0,z1)>player.z+6||Math.max(z0,z1)<player.z-6)return true;const p=worldPose(player);
  const c=Math.cos(p.yaw),s=Math.sin(p.yaw);
  const local=(z,x)=>{const dx=center(z)+x-p.x,dz=z-p.z;return [dx*c-dz*s,dx*s+dz*c];};

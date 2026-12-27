@@ -1,4 +1,4 @@
-import {flyoverCorridor130,FLYOVER130 as F,flyoverHeight130} from './flyover130.js';
+import {flyoverCorridor130,FLYOVERS136,flyoverHeight130,flyoverAt136} from './flyover130.js';
 import {diagonalAt79,diagonalAllowed79,diagonalSites79} from './diagonal79.js';
 import {apronAllows77} from './corners77.js';
 import {junctionAt} from './junctions.js';
@@ -35,12 +35,14 @@ export function networkRoute(p,target,cost=()=>0,endX=-6.5){
   if(branchZ!==null&&a.x<=-9.05&&a.x>=-25)link(id,i+(lane===1?0:1));
   if(branchZ!==null&&a.x<-33&&(localConnector65(a.z,a.x)||shortcutAt(a.z,a.x))){link(id,i+1);link(id,i+2);}
  };
- const pilot=(p.flyoverEnabled130||p.flyover130)&&zs.includes(F.lo)&&zs.includes(F.hi);
- if(pilot){
-  const ids=[F.lo,F.hi].map(z=>{const i=nodes.length;nodes.push({x:F.x,z,flyover130:true});edges.push([]);link(i,zs.indexOf(z)*4);link(i,zs.indexOf(z)*4+1);return i;});
+ let attached=false;
+ if(p.flyoverEnabled130||p.flyover130)for(const F of FLYOVERS136){
+  if(!zs.includes(F.lo)||!zs.includes(F.hi))continue;
+  const ids=[F.lo,F.hi].map(z=>{const i=nodes.length;nodes.push({x:F.x,z,flyover130:true});edges.push([]);link(i,zs.indexOf(z)*4);link(i,zs.indexOf(z)*4+3);return i;});
   link(ids[0],ids[1]);
-  if(p.flyover130){link(s,ids[0]);link(s,ids[1]);}else attach(s,startBranch,startDiag);
- }else attach(s,startBranch,startDiag);
+  if(p.flyover130&&flyoverAt136(p.z)===F){link(s,ids[0]);link(s,ids[1]);attached=true;}
+ }
+ if(!attached)attach(s,startBranch,startDiag);
  attach(t,endBranch,endDiag);
  if(!p.flyover130&&startBranch!==null&&startBranch===endBranch&&Math.abs(p.z-target)<.001)link(s,t);
  const d=nodes.map(()=>Infinity),prev=[],seen=new Set();d[s]=0;
