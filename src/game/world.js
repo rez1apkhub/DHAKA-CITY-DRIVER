@@ -1,3 +1,4 @@
+import {Flyover130} from './flyover130.js';
 import {ActorCull129} from './optimization129.js';
 import {mergePropMeshes126,batchColored126} from './optimization126.js';
 import {compactCrowd126,streamPositions126,walkStep126} from '../core/performance126.js';
@@ -114,7 +115,7 @@ function roadsideBoard(label, sub='') {
 
 export class World {
   constructor(scene, opts = {}) {
-    this.scene = scene; this.quality=opts.quality;this.mobile96=!!opts.mobile; this.t = 0.5; this.night = 0;
+    this.scene = scene; this.flyoverEnabled130=!!opts.flyover130;this.quality=opts.quality;this.mobile96=!!opts.mobile; this.t = 0.5; this.night = 0;
     this.hemi = new THREE.HemisphereLight(0xffffff, 0x555566, 1); scene.add(this.hemi);
     this.sun = new THREE.DirectionalLight(0xffffff, 1.5); this.sun.position.set(30,60,20);scene.add(this.sun,this.sun.target);
     const profile=graphicsProfile(this.quality);this.sun.castShadow=!!profile.shadow;
@@ -163,15 +164,15 @@ export class World {
     this.chunks = [];this.propCache125=new PropCache125();this.colorBatches126=new Map();
     this.stripSnap = null;
     this.atmosphere52=new Atmosphere52(scene,this.quality);this.rain=this.atmosphere52.rain;this.baseSun52=1.6;this.baseHemi52=1;
-    this.streetscape52=new Streetscape52(scene,this.quality,this.mobile96);this.streetscape52.mobile96=this.mobile96;this.paving52=new Paving52(scene);
+    this.streetscape52=new Streetscape52(scene,this.quality,this.mobile96,this.flyoverEnabled130);this.streetscape52.mobile96=this.mobile96;this.paving52=new Paving52(scene);
     for (let i = 0; i < NCHUNK; i++) { const c = this.makeChunk(); this.chunks.push(c); scene.add(c.group); }
     this.crowd83=new THREE.Group(); scene.add(this.crowd83);
     for(const c of this.chunks)for(const ped of c.pedestrians)this.crowd83.add(ped.mesh);
     this.busStops=Array.from({length:10},()=>{const b=roadsideBoard("BUS STOP","বাস স্টপ");scene.add(b);return b;});
-    this.shyamoli = new Shyamoli3D(scene,opts.quality);this.shyamoli.mobile96=this.mobile96;
+    this.shyamoli = new Shyamoli3D(scene,opts.quality);this.shyamoli.mobile96=this.mobile96;this.shyamoli.flyover130=this.flyoverEnabled130;
     this.street46=new UrbanStreet46(scene,this.quality);this.roadDetail50=new RoadDetail50(scene);this.reset(0);
     this.wires=new THREE.LineSegments(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:0x343537,transparent:true,opacity:.8}));scene.add(this.wires);
-    this.markers = [];installSceneMatrices125(scene);
+    this.markers = [];if(this.flyoverEnabled130)this.flyover130=new Flyover130(scene);installSceneMatrices125(scene);
   }
   makeChunk() {
     const group = new THREE.Group(), blds = [], pedestrians = [], waiters = [];
@@ -403,7 +404,7 @@ export class World {
   update(pz, dt, weather, playerX=0,player=null) {
     this.streetscape52.renderScale96=this.renderScale81??1;
     this.skyU.economy.value=this.mobile96&&(this.quality==='low'||(this.renderScale81??1)<.88)?1:0;
-    this.follow(pz);
+    this.follow(pz);this.flyover130?.update(pz);
     for(const g of this.roundabouts)updateFountain96(g.userData.fountain96,dt,Math.abs(g.position.z-pz),this.night??0,this.mobile96);
     this.shyamoli.update(pz);this.street46.renderScale93=this.renderScale81??1;this.street46.mobile96=this.mobile96;this.streetscape52.renderScale96=this.renderScale81??1;this.walkCache99??=new WalkCache99();
     const compact126=compactCrowd126(this.mobile96,this.quality,this.renderScale81),crowd124=this.crowd125??=new CrowdFlow124(),range124=crowdRange96(this.mobile96,this.renderScale81);crowd124.reset();
@@ -498,7 +499,11 @@ export class World {
         for(const c of this.chunks){
           for(const p of c.pedestrians)cull.hide(p.mesh);
           for(const w of c.waiters)cull.hide(w.mesh);
+          // Only explicitly static props; moving vendors can change their LOD.
+          if(this.staticCull134!==false&&c.props){const skip=c.cullAnimated134??=new Set((c.staticPeople126??[]).map(v=>v.root));for(const prop of c.props)if(!skip.has(prop))cull.hide(prop);}
         }
+        // Cache per immutable building variant, not per recycled slot.
+        if(this.staticCull134!==false)for(const l of this.streetscape52?.lots??[])if(l.building?.parent===l.slot)cull.hide(l.slot,l.building);
         for(const c of this.street46.chunks)for(const p of c.people)cull.hide(p.a);
         for(const b of this.street46.branchWalks55)if(b.g.visible)for(const p of b.people)cull.hide(p.a);
         for(const e of traffic?.list??[])if(e.type==='veh'||e.type==='ped')cull.hide(e.mesh);
@@ -507,7 +512,7 @@ export class World {
     });
   }
   disposeRemaining125(){
-    if(this.remainingDisposed125)return;this.remainingDisposed125=true;
+    if(this.remainingDisposed125)return;this.remainingDisposed125=true;this.flyover130?.dispose();
     const street=this.street46;
     const roots=[this.road,this.ground,this.sky,this.median,this.bypass,this.localRoad65,this.wires,
       ...this.zebras,...this.junctionMeshes,...this.roundabouts,...this.busStops,...this.chunks.map(c=>c.group),this.crowd83,

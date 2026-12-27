@@ -1,3 +1,4 @@
+import {normalizeOrientation134} from './orientation134.js';
 import {normalizeSteering82} from './controls.js';
 import {repairQuote80} from './workshop80.js';
 import {chargeRefund} from './release53.js';
@@ -58,7 +59,7 @@ const defaults = () => ({
   achievements: {},
   daily: {},
   log: [],
-  settings: { music: true, musicVolume: .35, sound: true, volume: 0.7, cityVolume: 0.72, motorVolume: 0.22, quality: 'medium', controlSize: 'normal', controlLayout: 'standard', steeringMode:'arrows', vibration116:true, frameLimit: '90', showFps75: false, cam: 'chase', language: 'en' },
+  settings: { orientation134:'portrait', music: true, musicVolume: .35, sound: true, volume: 0.7, cityVolume: 0.72, motorVolume: 0.22, quality: 'medium', controlSize: 'normal', controlLayout: 'standard', steeringMode:'arrows', vibration116:true, frameLimit: '90', showFps75: false, cam: 'chase', language: 'en' },
 });
 
 function merge(base, saved) {
@@ -92,6 +93,7 @@ export class Store {
     for (const id of Object.keys(this.data.achievements)) if (!ACHIEVEMENTS.some(a => a.id === id)) delete this.data.achievements[id];
     if(this.data.custom.body==="blue"&&this.data.custom.seat==="orange"){this.data.custom.body="lime";this.data.custom.seat="black";for(const k of ["body:lime","seat:black"])if(!this.data.owned.includes(k))this.data.owned.push(k);}
     this.data.settings.steeringMode='arrows';
+    this.data.settings.orientation134=normalizeOrientation134(this.data.settings.orientation134);
     if(this.data.settings.cam==="side")this.data.settings.cam="driver";
     if(!["chase","driver"].includes(this.data.settings.cam))this.data.settings.cam="chase";
     this.data.driverEnergy=stamina58(this.data.driverEnergy);this.listeners = [];

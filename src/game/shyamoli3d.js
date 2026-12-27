@@ -326,7 +326,7 @@ export class Shyamoli3D {
  }
  setAnchor(anchor,direction){
   if(this.layout&&districtContains(this.layout,anchor,24))return false;
-  return this.setLayout(makeShyamoliLayout(anchor,direction));
+  return this.setLayout(makeShyamoliLayout(anchor,direction,undefined,{flyover130:this.flyover130}));
  }
  buildItem57(item){
   if(item.g)return;

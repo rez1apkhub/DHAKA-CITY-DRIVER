@@ -1,3 +1,4 @@
+import {nextFlyoverLayer130} from './flyover130.js';
 import {medianOpen77} from './corners77.js';
 import {roadAllowed} from './network.js';
 import { sweptImpact, worldPose } from './physics50.js';
@@ -10,12 +11,13 @@ export function advanceRoad(p, dt) {
   const z = p.z - Math.cos(heading)*p.speed*dt;
   // Sweep the actual center path; stop at the last legal position, not a snapped lane.
   const n=Math.max(1,Math.ceil(Math.abs(p.speed*dt)/.25));
-  let safe={z:p.z,x:p.x,hit:false};
+  let safe={z:p.z,x:p.x,hit:false,...(p.flyoverEnabled130?{flyover130:!!p.flyover130}:{})};
   for(let i=1;i<=n;i++){
     const t=i/n,zz=p.z+(z-p.z)*t,xx=center(p.z)+p.x+(x-center(p.z)-p.x)*t-center(zz);
     const median=Math.abs(xx)<1&&!medianOpen77(zz);
-    if(!roadAllowed(zz,xx)||median)return {...safe,hit:true};
-    safe={z:zz,x:xx,hit:false};
+    const layer=nextFlyoverLayer130(safe,zz,xx,!!p.flyoverEnabled130,Math.max(.65,(p.width||1.3)/2+.18));
+    if(layer===null||(!layer&&(!roadAllowed(zz,xx)||median)))return {...safe,hit:true};
+    safe={z:zz,x:xx,hit:false,...(p.flyoverEnabled130?{flyover130:layer}:{})};
   }
   return safe;
 }

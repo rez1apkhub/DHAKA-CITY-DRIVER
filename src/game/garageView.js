@@ -1,3 +1,4 @@
+import {showroomFit134} from '../core/orientation134.js';
 import {disposeTrees125} from './optimization125.js';
 import {playerRickshawFinish51} from './vehicle51.js';
 import {makeVehicle} from './traffic.js';
@@ -19,11 +20,12 @@ export class GarageView {
     this.activeId="rickshaw";this.refresh(data);this.rot = 0.6; this.auto = true; this.vw = innerWidth; this.vh = innerHeight; this.setCam();
   }
   setCam() {
-    const a = this.vw / this.vh, d = a < 1 ? 8.5 / Math.max(0.55, a) * 0.75 : 6.4;
-    this.camera.aspect = a; this.camera.position.set(0, 1.9 + (a < 1 ? 0.6 : 0), d); this.camera.lookAt(0, 0.9, 0);
-    this.camera.setViewOffset(this.vw, this.vh, 0, this.vh * (a < 1 ? 0.14 : 0.06), this.vw, this.vh); this.camera.updateProjectionMatrix();
+    const f=showroomFit134(this.vw,this.vh,this.screen134);
+    this.camera.aspect=f.aspect;this.camera.position.set(0,f.height,f.distance);this.camera.lookAt(0,.9,0);
+    this.camera.setViewOffset(this.vw,this.vh,f.offsetX,f.offsetY,this.vw,this.vh);this.camera.updateProjectionMatrix();
+    this.scene.fog.near=Math.max(9,f.distance+2);this.scene.fog.far=Math.max(22,f.distance+12);
   }
-  fit(aspect) { this.vw = innerWidth; this.vh = innerHeight; this.setCam(); }
+  fit(aspect,screen='menu'){this.screen134=screen;this.vw=innerWidth;this.vh=innerHeight;this.setCam();}
   refresh(data) { const id=data.career?.active||'rickshaw';if(this.activeId!==id){disposeTrees125([...this.turn.children]);this.turn.clear();this.activeId=id;if(id==='car'||id==='cng'){const group=makeVehicle(id);this.model={group,apply:()=>{},wheels:{front:group.userData.wheels[0].axle}};}else {this.model=buildRickshaw();playerRickshawFinish51(this.model);this.model.passenger.visible=false;this.model.setLights(false);}this.turn.add(this.model.group);}this.model.apply(data); }
   update(dt) { if (this.auto) this.rot += dt * 0.5; this.turn.rotation.y = this.rot; this.model.wheels.front.rotation.x += dt; }
   drag(dx) { this.rot += dx * 0.01; this.auto = false; clearTimeout(this.t); this.t = setTimeout(() => (this.auto = true), 3000); }

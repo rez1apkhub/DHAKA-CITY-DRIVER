@@ -634,3 +634,42 @@ input[type=checkbox]{width:24px;height:24px}
 #landscape129 p{margin:0;color:#ddf5e8;font-size:clamp(13px,4vh,18px)}
 #landscape129 .landscape129-phone{position:relative;width:78px;height:46px;border:3px solid #95ecc5;border-radius:9px;flex:none}
 #landscape129 .landscape129-phone::after{content:'';position:absolute;right:4px;top:50%;transform:translateY(-50%);width:3px;height:15px;border-radius:3px;background:#95ecc5}
+
+/* V133 compact, non-interactive flyover guide; minimap uses matching blue. */
+.flyover133{display:inline-block;margin:3px auto;padding:4px 9px;border:1px solid #b4d9ff99;border-radius:8px;background:#123650e6;color:#e7f5ff;font-size:clamp(9px,1.25vw,12px);font-weight:750;line-height:1.2;text-align:center;white-space:nowrap;pointer-events:none}
+.flyover133[hidden]{display:none}
+
+/* V134: orientation selection remains reachable even if the OS refuses a lock. */
+#landscape129[data-mode=portrait] .landscape129-phone{width:46px;height:78px}
+#landscape129[data-mode=portrait] .landscape129-phone::after{top:auto;bottom:4px;left:50%;right:auto;transform:translateX(-50%);width:15px;height:3px}
+#landscape129 .btn{min-width:190px;min-height:40px;padding:8px 12px;touch-action:manipulation}
+#hud .finder110 button,#hud .finder110 #h-charge-nav87{display:flex;flex-flow:column nowrap;align-items:center;justify-content:center;gap:2px;min-width:0;white-space:nowrap;padding:3px 1px;line-height:1.05;overflow:hidden}
+#hud .finder110 button i{font-style:normal;font-size:12px;line-height:1}
+#hud .finder110 button span,#hud .finder110 #h-charge-nav87 span{font-size:8px;line-height:1.05;letter-spacing:0}
+@media (orientation:portrait){
+ #hud.mobile101 .finder110 button span,#hud.mobile101 .finder110 #h-charge-nav87 span{font-size:9px}
+}
+/* The same camera fit and panel split are used by both wide showroom pages.
+   Reserve the left 46% for the actual rotating vehicle, not an overlay. */
+@media (orientation:landscape) and (min-width:680px){
+ .screen.menu{pointer-events:none;align-items:flex-end;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+ .menu .wallet-chip.top-right{pointer-events:auto;left:calc(12px + env(safe-area-inset-left));right:auto}
+ .menu .menu-bottom{pointer-events:auto;width:54%;margin:auto 0;min-height:0;max-height:100%;padding:clamp(8px,2vh,20px) clamp(10px,2vw,28px);gap:clamp(4px,1vh,10px);background:linear-gradient(100deg,#0a184be6,#07122ffa);border-radius:18px 0 0 18px;overflow-y:auto;overscroll-behavior:contain}
+ .menu .logo{width:clamp(43px,12vh,100px);height:clamp(43px,12vh,100px);margin-bottom:0}
+ .menu .dcd-title{font-size:clamp(14px,3vh,26px)}
+ .menu .btn{min-height:31px;padding:clamp(6px,1.2vh,13px) 7px;font-size:clamp(12px,2.6vh,16px)}
+ .menu .btn.big{font-size:clamp(15px,3.7vh,22px);padding:clamp(7px,1.6vh,16px)}
+ .menu .grid2{gap:5px;min-width:0}
+ .menu .career-strip{font-size:clamp(9px,2vh,12px);line-height:1.2;padding:5px}
+ .menu .credit{font-size:clamp(10px,2vh,13px);margin:0}
+ .garage .bar-top{flex:none;padding:6px 12px}
+ .garage .gpanel{width:54%;height:auto;flex:1;min-height:0;margin:0 0 0 auto;padding:6px;gap:5px;border-radius:16px 0 0 0}
+ .garage .gpanel .tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible;gap:4px;padding:0}
+ .garage .gpanel .tabs button{min-width:0;font-size:clamp(10px,1.4vw,14px);padding:6px 2px;white-space:normal;overflow-wrap:anywhere}
+ .garage .gpanel .scroll{padding:5px 6px 10px;gap:6px;min-height:0}
+ .garage .gpanel .up{gap:6px;padding:8px;min-width:0}
+ .garage .gpanel .up .grow{min-width:0;overflow-wrap:anywhere}
+ .garage .gpanel .up .grow b{font-size:clamp(13px,2.8vh,16px)}
+ .garage .gpanel .up small{font-size:clamp(10px,2.2vh,13px)}
+ .garage .gpanel .up .btn{flex-shrink:0;font-size:11px;padding:7px}
+}

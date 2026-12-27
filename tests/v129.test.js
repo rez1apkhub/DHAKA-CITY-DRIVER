@@ -28,10 +28,10 @@ test('V129 requests a both-directions landscape lock only on supported installed
  assert.equal(await requestLandscape129({mobile:true,installed:true,orientation:{lock:async()=>{throw Error('denied');}}}),false);
  assert.deepEqual(calls,['landscape']);
 });
-test('V129 PWA and Android fix landscape without changing install identity, guard pauses and releases controls',()=>{
+test('V134 PWA and Android allow optional orientations without changing install identity, guard pauses and releases controls',()=>{
  const manifest=JSON.parse(read('public/manifest.webmanifest')),main=read('src/main.js');
- assert.equal(manifest.orientation,'landscape');assert.equal(manifest.id,'./');assert.equal(manifest.display,'standalone');
- assert.match(read('android/app/src/main/AndroidManifest.xml'),/android:screenOrientation="sensorLandscape"/);
+ assert.equal(manifest.orientation,'any');assert.equal(manifest.id,'./');assert.equal(manifest.display,'standalone');
+ assert.match(read('android/app/src/main/AndroidManifest.xml'),/android:screenOrientation="portrait"/);
  assert.match(read('index.html'),/id="landscape129"[^>]+hidden/);
  assert.match(read('src/style.css'),/#landscape129\[hidden\]\{display:none\}/);
  assert.match(main,/landscapeBlocked129=blocked;\s*releaseAll\(\);/);

@@ -1,3 +1,5 @@
+import {drivingFov134} from '../core/performance134.js';
+import {surfaceHeight130,flyoverHeight130,flyoverGrade130,flyoverCorridor130,FLYOVER130,flyoverExit130,flyoverPortal130} from '../core/flyover130.js';
 import {createSignalAtlas127,createSignalDisplay127,updateSignalDisplay127} from './signalCountdown127.js';
 import {simulationSteps126} from '../core/performance126.js';
 import {crowdDetail61} from './human45.js';
@@ -92,7 +94,7 @@ export class DriveGame {
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.1, 500);
     this.cockpit = buildCockpit51(this.tier.id,!!cfg.mobile96); this.cockpit.visible = false; this.camera.add(this.cockpit); this.scene.add(this.camera); this.cockpit.position.set(0,0,0); this.cockpit.traverse(o=>{if(o.isMesh){o.material.depthTest=true;o.material.depthWrite=!o.material.transparent;}});
-    this.world = new World(this.scene,{quality:data.settings.quality,mobile:!!cfg.mobile96}); this.city3d = new City3D(this.scene, roadCenterX, data.settings.quality); this.city3d.update(0,0,false); this.nightOn = null;
+    this.world = new World(this.scene,{quality:data.settings.quality,mobile:!!cfg.mobile96,flyover130:true}); this.city3d = new City3D(this.scene, roadCenterX, data.settings.quality); this.city3d.update(0,0,false); this.nightOn = null;
     if(["cng","car"].includes(this.tier.id)){const group=makeVehicle(this.tier.id),w=group.userData.wheels.map(v=>v.axle),driver=new THREE.Group(),passenger=this.tier.id==="cng"?makePerson(0xb23a5a,false):new THREE.Group(),pivot=new THREE.Group();group.add(driver,passenger,pivot);this.model={group,driver,passenger,pivot,wheels:{front:w[0],rl:w[1],rr:w[2]||w[0]},setLights:()=>{}};}else{this.model=buildRickshaw();this.model.apply(data);playerRickshawFinish51(this.model);} this.scene.add(this.model.group);this.model.group.traverse(o=>{if(o.isMesh&&!o.material.transparent){o.castShadow=true;o.receiveShadow=true;}});
     // Preserve the actual seat anchor (pelvis is ~0.43 model units above the seated model origin).
     if(this.tier.id==='cng'){this.model.passenger.scale.setScalar(.68);this.model.passenger.position.set(0,.84-.43*.68,.57);}
@@ -102,8 +104,8 @@ export class DriveGame {
     this.headBeam = new THREE.SpotLight(0xffedc4, 65, 34, .48, .65, 1.5);
     this.headBeam.position.set(0,.85,-1.1); this.headBeam.target.position.set(0,.05,-15);
     this.model.group.add(this.headBeam, this.headBeam.target); this.headBeam.visible = false;
-    this.traffic = new Traffic(this.scene, this.diff, data.settings.quality);this.traffic.mobile96=!!cfg.mobile96;this.world.mobile96=!!cfg.mobile96;this.world.streetscape52.mobile96=!!cfg.mobile96;
-    this.p = { x: -4.5, z: 0, yaw: 0, speed: 0, width:this.tier.id==="car"?1.8:1.3,length:this.tier.id==="car"?4.2:2.6 }; this.steer = 0; this.battery = data.battery; this.battStart = data.battery; this.driverEnergy=stamina58(data.driverEnergy);
+    this.traffic = new Traffic(this.scene, this.diff, data.settings.quality);this.traffic.mobile96=!!cfg.mobile96;this.traffic.flyoverEnabled130=true;this.world.mobile96=!!cfg.mobile96;this.world.streetscape52.mobile96=!!cfg.mobile96;
+    this.p = { flyoverEnabled130:true,flyover130:false,x: -4.5, z: 0, yaw: 0, speed: 0, width:this.tier.id==="car"?1.8:1.3,length:this.tier.id==="car"?4.2:2.6 }; this.steer = 0; this.battery = data.battery; this.battStart = data.battery; this.driverEnergy=stamina58(data.driverEnergy);
     this.condition = data.condition ?? 100; this.weather = clearWeather92(); this.elapsed = 0; this.score = 0; this.nearMisses = 0; this.sat = cfg.startSat ?? 100; this.collisions = 0; this.fines = 0; this.hitCd = 0; this.potCd = 0; this.shake = 0;
     this.phase = this.free ? 'drive' : 'boarding'; this.phaseT = 0; this.stopT = 0;
     this.waiter = null; this.waiterScan = 0; this.passengerRoute = null; this.dialog = null; this.dialogOpen = false; this.freeTrips = 0; this.paused = false; this.done = false; this.hudT = 0; this.wrongSide = false;
@@ -111,7 +113,7 @@ export class DriveGame {
     this.world.setTime(this.tod); this.traffic.prime(0); this.traffic.spawnVehicle(0,true);
     if(this.free)this.world.addGantry(-24, '', cfg.pickup ? cfg.pickup.name : 'Free Ride', '#1e7a3c', false);
     if (this.free && this.origin.id==='sangsad-bhaban') this.world.setParliament(0);
-    if (this.free && this.origin.id==='shyamoli') this.world.setShyamoli(0,-1);else if(this.free&&district54(this.origin.id).length)this.world.setDistricts54(makeShyamoliLayout(0,-1,district54(this.origin.id)));
+    if (this.free && this.origin.id==='shyamoli') this.world.setShyamoli(0,-1);else if(this.free&&district54(this.origin.id).length)this.world.setDistricts54(makeShyamoliLayout(0,-1,district54(this.origin.id),{flyover130:true}));
     if (!this.free) { this.destination54=destination54(cfg.dest,-this.L,cfg.kind==='challenge'?'main':districtRoadMode65(cfg.pickup,cfg.dest));this.world.addDestinationBeacon(this.destination54.z, cfg.dest.name,this.destination54); this.addRouteSigns(cfg.pickup,cfg.dest,0,this.L); }
     for (let z = -110; z > -Math.min(this.L, 3600); z -= 150) this.world.addZebra(z);
     this.foodStops78=new FoodStops78(this.scene);this.workshopMarkers80=new FoodStops78(this.scene,"repair"); this.buildHud(); this.createStations(); audio.engine(true); audio.ambience(true); audio.music(true);
@@ -129,10 +131,10 @@ export class DriveGame {
     </div>
     ${c.mobile96?'<button id="h-details103" class="details103" aria-expanded="false">＋ Stats</button>':""}
     </div>
-      <div class="hud-mid"><div class="area59" id="h-area">📍 ${esc(banglaName(this.origin))}</div><div id="h-receipt" class="fare-receipt" hidden></div><div id="h-reaction" class="passenger-reaction" hidden></div><div class="cash-live"><small>AVAILABLE CASH · REP <span id="h-rep">${this.data.stats.reputation??75}</span></small><b id="h-cash">${cashLabel(this.data.wallet)}</b><span id="h-debt89" class="debt89" hidden></span></div><div class="advanced-status" id="h-advanced"></div>${this.free ? '<div class="near" id="h-near">Explore Dhaka • Find passengers on the roadside</div>' : `<div class="route"><span>${esc(c.pickup.name)}</span><div class="bar"><i id="h-prog"></i></div><span>${esc(c.dest.name)}</span></div><div class="near" id="h-near"></div>`}</div>
+      <div class="hud-mid"><div class="area59" id="h-area">📍 ${esc(banglaName(this.origin))}</div><div class="flyover133" id="h-flyover133" hidden></div><div id="h-receipt" class="fare-receipt" hidden></div><div id="h-reaction" class="passenger-reaction" hidden></div><div class="cash-live"><small>AVAILABLE CASH · REP <span id="h-rep">${this.data.stats.reputation??75}</span></small><b id="h-cash">${cashLabel(this.data.wallet)}</b><span id="h-debt89" class="debt89" hidden></span></div><div class="advanced-status" id="h-advanced"></div>${this.free ? '<div class="near" id="h-near">Explore Dhaka • Find passengers on the roadside</div>' : `<div class="route"><span>${esc(c.pickup.name)}</span><div class="bar"><i id="h-prog"></i></div><span>${esc(c.dest.name)}</span></div><div class="near" id="h-near"></div>`}</div>
       <div class="hud-actions83"><button class="hud-btn" id="h-ind-hazard" aria-label="Hazard lights" aria-pressed="false">${icon92("hazard")}<small>HAZARD</small></button><button class="hud-btn" id="h-cam" aria-label="Switch video camera view" title="Camera view">${icon92("camera")}</button><button class="hud-btn" id="h-pause" aria-label="Pause">${icon92("pause")}${icon92("play")}</button></div>
     </div>
-    <div class="finder110"><button id="h-charge-nav87" class="charger-nav87" aria-label="Navigate to nearest charger" aria-pressed="false" title="Navigate to charging station">⚡ <span>CHARGE</span></button><button id="h-food110" aria-label="Find food" aria-pressed="false">🍴 FOOD</button><button id="h-pass110" aria-label="Find passenger" aria-pressed="false">👤 PAX</button></div><canvas id="h-nav" class="road-nav" width="${c.mobile96?300:150}" height="${c.mobile96?300:150}" role="button" tabindex="0" aria-label="Navigation map, tap to switch zoom"></canvas><div id="h-signal89" class="signal89" hidden aria-label="Traffic signal"><span class="sig127-lamps" aria-hidden="true"><i></i><i></i><i></i></span><strong id="h-signal-count127" class="sig127-count">--</strong><span class="sig127-info"><b id="h-signal-phase127"></b><small id="h-signal-distance127"></small></span></div><div class="rain-overlay" id="h-rain"></div><div id="h-msg" class="hud-msg"></div>
+    <div class="finder110"><button id="h-charge-nav87" class="charger-nav87" aria-label="Navigate to nearest charger" aria-pressed="false" title="Navigate to charging station"><i aria-hidden="true">⚡</i><span>CHG</span></button><button id="h-food110" aria-label="Find food" aria-pressed="false"><i aria-hidden="true">🍴</i><span>FOOD</span></button><button id="h-pass110" aria-label="Find passenger" aria-pressed="false"><i aria-hidden="true">👤</i><span>PAX</span></button></div><canvas id="h-nav" class="road-nav" width="${c.mobile96?300:150}" height="${c.mobile96?300:150}" role="button" tabindex="0" aria-label="Navigation map, tap to switch zoom"></canvas><div id="h-signal89" class="signal89" hidden aria-label="Traffic signal"><span class="sig127-lamps" aria-hidden="true"><i></i><i></i><i></i></span><strong id="h-signal-count127" class="sig127-count">--</strong><span class="sig127-info"><b id="h-signal-phase127"></b><small id="h-signal-distance127"></small></span></div><div class="rain-overlay" id="h-rain"></div><div id="h-msg" class="hud-msg"></div>
     <div class="ctl-left"><div class="indicator-row"><button id="h-ind-left" aria-label="Left indicator" aria-pressed="false">${icon92("left")}<small>LEFT IND.</small></button><button id="h-ind-right" aria-label="Right indicator" aria-pressed="false">${icon92("right")}<small>RIGHT IND.</small></button></div><button class="ctl sm arrow82" data-ctl="horn" aria-label="Horn" title="Hold to sound horn">${icon92("horn")}<span>HORN</span></button><button class="ctl arrow82" data-ctl="left" aria-label="Left">${icon92("left")}</button><button class="ctl arrow82" data-ctl="right" aria-label="Right">${icon92("right")}</button></div>
     <div class="service-controls"><button id="h-charge" hidden>⚡ Full charge</button><button id="h-charge-25" hidden>⚡ +25%</button><button id="h-uturn" hidden>↶ U-turn</button><button id="h-break" hidden>☕ খাবার ও বিশ্রাম</button><button id="h-break-cancel" hidden>বিরতি বাতিল</button><button id="h-repair-25" hidden>🔧 +25%</button><button id="h-repair-full" hidden>🔧 Full repair</button><button id="h-repair-cancel" hidden>Cancel repair</button><span id="h-repair-status"></span><span id="h-break-status"></span><span id="h-charge-status"></span></div><div class="ctl-right"><div class="utility92"><button class="hud-btn" id="h-light" aria-label="Toggle headlights" aria-pressed="false">${icon92("light")}<small>LIGHT</small></button><button class="hud-btn" id="h-sound" aria-label="Toggle game sound" aria-pressed="false">${icon92("sound")}<small>SOUND</small></button><button class="ctl turbo48" data-ctl="turbo" id="h-turbo" aria-label="Hold Turbo, uses extra battery" title="Hold Turbo (Shift)">${icon92("turbo")}<span>TURBO</span><small id="h-turbo-state">HOLD</small></button></div><button class="ctl" data-ctl="rev" aria-label="Reverse">${icon92("reverse")}<span>REV</span></button><button class="ctl" data-ctl="brake" aria-label="Brake">${icon92("brake")}<span>BRAKE</span></button><button class="ctl big" data-ctl="gas" aria-label="Hold accelerator">${icon92("accel")}<span>ACCEL</span></button></div>`;
     this.hudEl.classList.add('on');this.hudEl.classList.toggle('mobile101',!!c.mobile96);
@@ -194,7 +196,7 @@ export class DriveGame {
       const before={...p};
       p.yaw=steerHeading65(p,cappedYaw80(yr*turnGrip(p.speed,this.steer,this.weather.grip),p.speed,this.tier.id),dt);
       const next=advanceRoad(p,dt);
-      p.yaw=headingAfterMove65(p.z,next.z,p.yaw);p.x=next.x;p.z=next.z;
+      p.yaw=headingAfterMove65(p.z,next.z,p.yaw);p.x=next.x;p.z=next.z;p.flyover130=!!next.flyover130;
       if(this.turning)this.tickUTurn(dt);
       this.reverseHeading=Math.cos(p.yaw)<0;
       let poleHit59=false; if(live&&!this.dialogOpen){const impact=signalImpact59(before,p);if(impact){poleHit59=true;const speed=Math.abs(p.speed);Object.assign(p,{x:impact.x,z:impact.z,yaw:impact.yaw,speed:0});this.torque50=0;if(speed>.25&&this.signalContact59!==impact.pole.id){this.signalContact59=impact.pole.id;this.collisions++;const fine=poleCost78(speed);this.fines+=fine;if(fine)this.paidFines=(this.paidFines??0)+(this.cb.onCollisionFine?.(fine)??0);this.condition=wear(this.condition,1+speed*.4);this.cb.onDamage?.(this.condition);this.shake=.55;audio.crash();this.msg(fine?"ট্রাফিক সিগন্যালে ধাক্কা · জরিমানা ৳"+fine:"সিগন্যালে ধাক্কা · গাড়ির ক্ষতি",3000);}}else if(this.signalContact59&&!signalPoles59(p.z).some(o=>o.id===this.signalContact59&&Math.hypot(p.x-o.x,p.z-o.z)<3))this.signalContact59=null;}
@@ -222,9 +224,11 @@ export class DriveGame {
       if ((this.trafficHornT = (this.trafficHornT || 0)-dt) <= 0 && Math.abs(p.speed)<1 && !parkedAtCurb(p) && p.x > -6.5 && this.traffic.list.some(e=>e.type==='veh' && e.dir<0 && e.z>p.z && e.z-p.z<14 && Math.abs(e.x-p.x)<1.8)) { audio.horn(.5); this.trafficHornT=2; this.msg('পেছনে গাড়ি! রাস্তা ছাড়ুন',1500); }
       if(!this.rest58&&!this.repair80)for (const h of this.traffic.collide(p,before)) if(this.phase!=='dropoff'){if(h.kind==='ped')this.torque50=0;this.hit(h.rel, h.kind);}
       for (const n of this.traffic.nearMiss(p)) { const pts = n.gap < 0.55 ? 40 : 25; this.score += pts; this.nearMisses++; if(n.gap<1.0) this.reactPassenger(drivingReaction({speed:Math.abs(p.speed),nearPass:true})); this.msg(`নিকট দিয়ে নিরাপদে পার! +${pts} পয়েন্ট`, 1200); if (this.refs.score) this.refs.score.textContent = this.score; }
-      if (this.free && !this.passengerRoute && !this.dialogOpen && this.phase==='drive') (canPickup(this.battery)?this.scanPassengers(dt,before):this.pickupGlow&&(this.pickupGlow.visible=false)); else if(this.pickupGlow) this.pickupGlow.visible=false;
-      if(!canPickup(this.battery)&&audio.callActive)audio.stopCall();
+      if (!p.flyover130&&this.free && !this.passengerRoute && !this.dialogOpen && this.phase==='drive') (canPickup(this.battery)?this.scanPassengers(dt,before):this.pickupGlow&&(this.pickupGlow.visible=false)); else if(this.pickupGlow) this.pickupGlow.visible=false;
+      if((p.flyover130||!canPickup(this.battery))&&audio.callActive)audio.stopCall();
       if (this.passengerRoute) this.updatePassengerTrip(dt,!!on('brake'),before);
+      if(p.flyover130&&!flyoverCorridor130(p.z,p.x))p.flyover130=false;
+      if(p.flyover130!==before.flyover130){this.routeCache=null;this.charger68=null;this.msg(p.flyover130?'City Link Flyover · ফ্লাইওভার':'ফ্লাইওভার থেকে নেমেছেন',1600);}
       // wrong side of the road (oncoming lanes)
       this.wrongSide = (this.reverseHeading?p.x<-.5&&p.x>-ROAD_HALF-.4:p.x>.5&&p.x<ROAD_HALF+.4) && live && !this.free;
       if (this.wrongSide) this.sat -= (this.cfg.trait === 'gentle' ? 2.5 : 1.4) * dt;
@@ -246,8 +250,8 @@ export class DriveGame {
       if (!this.free && live && this.phase==='drive') {
         const prog = -p.z;
         if(this.cfg.kind==='ride'&&arrival54(p,before,this.destination54,!!on('brake'))){this.beginDropoff(this.destination54);}
-        else if(this.cfg.kind!=='ride'&&atDropoff(p.x,p.z,-this.L)&&Math.abs(p.speed)<2.2){this.stopT+=dt;if(this.stopT>.9)return this.finish();}else this.stopT=0;
-        if (p.z < this.destination54.z - 9 && this.msgT <= 0) this.msg('Passed the drop-off — reverse back!', 2500);
+        else if(this.cfg.kind!=='ride'&&!p.flyover130&&atDropoff(p.x,p.z,-this.L)&&Math.abs(p.speed)<2.2){this.stopT+=dt;if(this.stopT>.9)return this.finish();}else this.stopT=0;
+        if (!p.flyover130&&p.z < this.destination54.z - 9 && this.msgT <= 0) this.msg('Passed the drop-off — reverse back!', 2500);
         if (this.limit && this.elapsed > this.limit) return this.fail('Time is up!');
         if (this.sat <= 0) return this.fail('The passenger got out — satisfaction hit zero.');
       }
@@ -289,7 +293,7 @@ export class DriveGame {
     const night = this.manualLights ?? (this.world.night > 0.45); this.headBeam.visible = night; if (night !== this.nightOn) { this.nightOn = night; this.model.setLights(night); }
     for(const {m,side} of this.signalLamps) m.visible=(this.signal===3 || this.signal===(side<0?1:2)) && Math.floor(this.elapsed*3)%2===0;
     const g = this.model.group;const bob=this.rideBob80=surfaceRide80(p.z,p.speed,shortcutRoughness(p,this.elapsed),dt,this.rideBob80||0,st.bump*handling80(this.tier.id).bump);
-    g.position.set(roadCenterX(p.z) + p.x, bob, p.z); g.rotation.y = p.yaw + roadYaw(p.z); this.suspension50=suspensionStep(this.suspension50||{},p.speed,this.previousSpeed50??p.speed,this.steer,dt,st.bump*handling80(this.tier.id).bump);g.rotation.z=this.suspension50.roll;g.rotation.x=this.suspension50.pitch;
+    g.position.set(roadCenterX(p.z) + p.x, surfaceHeight130(p)+bob, p.z); g.rotation.y = p.yaw + roadYaw(p.z); this.suspension50=suspensionStep(this.suspension50||{},p.speed,this.previousSpeed50??p.speed,this.steer,dt,st.bump*handling80(this.tier.id).bump);g.rotation.z=this.suspension50.roll;g.rotation.x=this.suspension50.pitch+(p.flyover130?Math.atan(-flyoverGrade130(p.z)*Math.cos(p.yaw+roadYaw(p.z))):0);
     const sp = p.speed * dt; if(g.userData.wheels){for(const w of g.userData.wheels)w.axle.rotation.x-=sp/w.r;}else{this.model.wheels.front.rotation.x-=sp/.3;this.model.wheels.rl.rotation.x-=sp/.3;this.model.wheels.rr.rotation.x-=sp/.3;}
     const passenger=this.model.passenger;
     const exit=this.phase==='dropoff'?exitProgress(this.phaseT):0;
@@ -342,9 +346,9 @@ export class DriveGame {
     for(const g of this.routeSigns||[]) { this.world.removeDestinationBeacon(g); } this.routeSigns=[];
     const targetZ=this.passengerRoute?.target?.z??this.destination54?.z??z-meters;meters=Math.abs(targetZ-z);const travelDir=Math.sign(targetZ-z)||-1;this.areaTrip56={route:areaRoute56(a,b),start:z,target:targetZ};
     const landmarks=routeLandmarks(a,b);const parliament=landmarks.find(v=>v.l.id==='sangsad-bhaban');if(a.id==='sangsad-bhaban')this.world.setParliament(z);else if(b.id==='sangsad-bhaban')this.world.setParliament(targetZ);else if(parliament)this.world.setParliament(z+travelDir*parliament.t*meters);else this.world.setParliament(null);const district=districtSelection(a,b,z,meters,landmarks,travelDir);
-    const layouts=[];if(district)layouts.push(makeShyamoliLayout(district.anchor,district.direction));
+    const layouts=[];if(district)layouts.push(makeShyamoliLayout(district.anchor,district.direction,undefined,{flyover130:true}));
     for(const [place,anchor,direction] of [[a,z,travelDir],[b,targetZ,-travelDir],...landmarks.map(v=>[v.l,z+travelDir*v.t*meters,travelDir])]){
-      const list=district54(place.id);if(list.length)layouts.push(makeShyamoliLayout(anchor,direction,list));
+      const list=district54(place.id);if(list.length)layouts.push(makeShyamoliLayout(anchor,direction,list,{flyover130:true}));
     }
     const places=[];for(const l of layouts)for(const v of l.places)if(!places.some(q=>q.id===v.id||((q.side===v.side||q.side===0||v.side===0)&&Math.abs(q.z-v.z)<(q.length+v.length)/2+3)))places.push(v);
     this.world.setDistricts54({anchor:z,stream57:true,places,min:Math.min(z,...places.map(v=>v.z-v.length/2)),max:Math.max(z,...places.map(v=>v.z+v.length/2))});
@@ -480,18 +484,18 @@ export class DriveGame {
       const {forward,height,offset}=cockpitEye51(this.tier.id); // pulled back toward the driver's seat so both hands and handlebar are in frame
       const eye = this.driverEye119??=new THREE.Vector3();eye.set(
         roadCenterX(p.z) + p.x - Math.sin(yaw + roadYaw(p.z)) * forward + Math.cos(yaw+roadYaw(p.z))*offset,
-        height,
+        height+surfaceHeight130(p),
         p.z - Math.cos(yaw + roadYaw(p.z)) * forward - Math.sin(yaw+roadYaw(p.z))*offset
       );
       const target = this.driverTarget119??=new THREE.Vector3();target.set(
         eye.x - Math.sin(yaw + roadYaw(p.z)) * 22,
-        height-.06,
+        height+surfaceHeight130(p)-.06+(p.flyover130?-22*flyoverGrade130(p.z)*Math.cos(yaw+roadYaw(p.z)):0),
         eye.z - Math.cos(yaw + roadYaw(p.z)) * 22
       );
       this.camPos.copy(eye);
       this.camera.position.copy(this.camPos);
       this.camera.lookAt(target);
-      const fov=72+clamp(Math.abs(p.speed),0,16)*.14;if(Math.abs(this.camera.fov-fov)>.04){this.camera.fov=fov;this.camera.updateProjectionMatrix();}
+      const fov=drivingFov134(72+clamp(Math.abs(p.speed),0,16)*.14,this.camera.aspect,this.cfg.mobile96,this.data.settings.quality,true);if(Math.abs(this.camera.fov-fov)>.04){this.camera.fov=fov;this.camera.updateProjectionMatrix();}
       if(this.cfg.mobile96){const fit=cockpitPose120(this.camera.aspect,fov,this.tier.id);this.cockpit.scale.setScalar(fit.scale);this.cockpit.position.set(0,fit.y,fit.z);}else{const fit=cockpitFit101(this.camera.aspect,false);this.cockpit.scale.set(fit.x,fit.y,fit.z);this.cockpit.position.set(0,fit.offset,0);}
       this.shake = Math.max(0, this.shake - dt * 3);
       if (this.shake > 0) this.camera.position.y += Math.sin(this.elapsed*22)*this.shake*.016;
@@ -501,14 +505,14 @@ export class DriveGame {
     if (this.model.pivot) this.model.pivot.visible = true;
     if (this.model.windshield) this.model.windshield.visible = true;
     this.camYaw=snap?p.yaw:smoothAngle57(this.camYaw,p.yaw,dt,4.5);
-    const parked=parkedAtCurb(p); const back = parked?5:9.5, h = parked?6.8:4.4;
+    const parked=!p.flyover130&&parkedAtCurb(p); const back = parked?5:9.5, h = parked?6.8:4.4;
     const worldX = roadCenterX(p.z) + p.x; const tx = worldX + Math.sin(this.camYaw + roadYaw(p.z)) * back, tz = p.z + Math.cos(this.camYaw + roadYaw(p.z)) * back;
-    this.camTarget57??=new THREE.Vector3();this.camTarget57.set(tx,h,tz);this.camPos.lerp(this.camTarget57,snap?1:1-Math.exp(-dt*7));
+    this.camTarget57??=new THREE.Vector3();this.camTarget57.set(tx,h+surfaceHeight130(p)+(p.flyover130?Math.max(0,flyoverHeight130(tz)-surfaceHeight130(p)):0),tz);this.camPos.lerp(this.camTarget57,snap?1:1-Math.exp(-dt*7));
     this.camera.position.copy(this.camPos);
     this.shake = Math.max(0, this.shake - dt * 2.5);
     if (this.shake > 0) this.camera.position.add(new THREE.Vector3(Math.sin(this.elapsed*19)*this.shake*.09, Math.cos(this.elapsed*23)*this.shake*.06, 0));
-    if(this.rest58){this.camera.position.set(worldX-this.rest58.side*3.8,4.2,p.z+6.8);this.camera.lookAt((worldX+this.rest58.doorX)/2,1.1,(p.z+this.rest58.doorZ)/2);}else this.camera.lookAt(worldX - Math.sin(p.yaw + roadYaw(p.z)) * (parked?1:7.5), 1.25, p.z - Math.cos(p.yaw + roadYaw(p.z)) * (parked?1:7.5));
-    const fov = 60 + clamp(Math.abs(p.speed), 0, 16) * 0.7; if (Math.abs(this.camera.fov - fov) > 0.05) { this.camera.fov += (fov-this.camera.fov)*Math.min(1,dt*5); this.camera.updateProjectionMatrix(); }
+    if(this.rest58){this.camera.position.set(worldX-this.rest58.side*3.8,4.2,p.z+6.8);this.camera.lookAt((worldX+this.rest58.doorX)/2,1.1,(p.z+this.rest58.doorZ)/2);}else this.camera.lookAt(worldX - Math.sin(p.yaw + roadYaw(p.z)) * (parked?1:7.5), 1.25+surfaceHeight130(p), p.z - Math.cos(p.yaw + roadYaw(p.z)) * (parked?1:7.5));
+    const fov = drivingFov134(60+clamp(Math.abs(p.speed),0,16)*.7,this.camera.aspect,this.cfg.mobile96,this.data.settings.quality); if (Math.abs(this.camera.fov - fov) > 0.05) { this.camera.fov += (fov-this.camera.fov)*(snap?1:Math.min(1,dt*5)); this.camera.updateProjectionMatrix(); }
   }
   syncSound83(){const b=this.$('h-sound');if(!b)return;const v=this.data.settings.sound!==false;if(b.getAttribute?.("aria-pressed")!==String(!v))b.setAttribute?.("aria-pressed",String(!v));}
   updateSignalHUD127(){
@@ -577,6 +581,11 @@ export class DriveGame {
     for(const a of diagonalSites79(p.z-span,p.z+span)){const points=[];for(let i=0;i<=8;i++){const t=i/8,z=a.start+(a.end-a.start)*t;points.push({x:roadCenterX(z)+a.x0+(a.x1-a.x0)*t,z});}road(points,Math.max(1.5,6*frame.scale));}
     for(let z=junctionAt(p.z-span).z;z<p.z+span;z+=180){const j=junctionAt(z);road([{x:roadCenterX(z)+(localJunction65(z)?localX65(z):-29),z},{x:roadCenterX(z)+(j.four?29:0),z}],Math.max(2,10*frame.scale));}
     for(let z=roundZ(p.z-span);z<p.z+span;z+=180){const pts=[];for(let i=0;i<=24;i++){const a=i*Math.PI/12,zz=z+6*Math.sin(a);pts.push({x:roadCenterX(zz)-29+6*Math.cos(a),z:zz});}road(pts,Math.max(1.5,4.5*frame.scale));const q=project(roadCenterX(z)-29,z);g.fillStyle='#9fbf99';g.beginPath();g.arc(q.x,q.y,Math.max(1,3.2*frame.scale),0,Math.PI*2);g.fill();}
+    if(p.z+span>=FLYOVER130.lo&&p.z-span<=FLYOVER130.hi){
+      const pts=[];for(let z=FLYOVER130.lo;z<=FLYOVER130.hi;z+=3)pts.push({x:roadCenterX(z)+FLYOVER130.x,z});
+      stroke(pts,Math.max(4,7.1*frame.scale),'#fff');stroke(pts,Math.max(2.5,5.8*frame.scale),'#3165b4');
+      for(const z of [FLYOVER130.lo,FLYOVER130.hi]){const q=project(roadCenterX(z)+FLYOVER130.x,z);if(q.y>12&&q.y<138&&q.x>7&&q.x<143){g.fillStyle='#3165b4';g.strokeStyle='#fff';g.lineWidth=1.4;g.beginPath();g.arc(q.x,q.y,5.1,0,Math.PI*2);g.fill();g.stroke();g.fillStyle='#fff';g.font='bold 8px sans-serif';g.textAlign='center';g.fillText('F',q.x,q.y+2.8);g.textAlign='start';}}
+    }
     if(target!==null){
       const {route,world}=this.routeCache;
       const remaining=thinRoute68(routeProgress.remaining,frame.scale);
@@ -649,6 +658,8 @@ export class DriveGame {
     if(this.areaId110!==place110.id){this.areaId110=place110.id;this.areaUntil110=this.elapsed+3;}
     const entry110=this.elapsed<(this.areaUntil110??0),areaEl110=this.$('h-area');
     areaEl110.textContent=(entry110?'📍 ':'Crossing: ')+banglaName(place110);areaEl110.classList.toggle('entry110',entry110);
+    const bridgeHud=this.$('h-flyover133'),dir=-Math.sign(Math.cos(p.yaw||0))*(p.speed<-.1?-1:1),portal=flyoverPortal130(dir),approach=(portal-p.z)*dir;
+    if(bridgeHud){const hint=p.flyover130?'FLYOVER · '+surfaceHeight130(p).toFixed(1)+'m · Exit '+Math.round(Math.abs(flyoverExit130(dir)-p.z))+'m':approach>=-4&&approach<80&&Math.abs(p.x-FLYOVER130.x)<27?'FLYOVER '+Math.round(Math.max(0,approach))+'m · '+(p.x>FLYOVER130.x?(dir<0?'←':'→'):(dir<0?'→':'←')):'';bridgeHud.hidden=!hint;bridgeHud.textContent=hint;}
     if (this.free) { r.batt.textContent=Math.round(this.battery)+"%";r.batt.parentElement.classList.toggle("warn",this.battery<15); if (this.passengerRoute) { const left = this.remaining68??(low?Math.hypot(p.x-targetX,p.z-chargeTarget):destinationDistance54(p,dest)); r.rem.textContent = Math.round(left) + ' m'; r.near.textContent = low?`⚡ চার্জিং স্টেশন · ${Math.round(left)}m · যাত্রা পরে চালিয়ে যান`:this.cfg.mobile96?`${this.passengerRoute.destination.name} · ${Math.round(left)}m · ${left<40?'লাল মার্কে থামুন':'৳'+this.passengerRoute.fare}`:`এলাকা: ${area?.current?.name??this.origin.name} · গন্তব্য: ${this.passengerRoute.destination.name} · ${dest.label} • ${Math.round(left)}m • ${left<40?'ব্রেক করে লাল মার্ক স্পর্শ করুন':'ভাড়া ৳'+this.passengerRoute.fare}`; } else { r.rem.textContent = Math.round(this.remaining68??Math.abs(p.z-(this.freeAreaAnchor59??0))) + ' m'; if (this.msgT <= 0) r.near.textContent = low?'⚡ চার্জিং স্টেশনের হলুদ পথ ধরুন':foodRoute?'🍴 খাবারের দোকান · কমলা পথ ধরুন':pickupRoute?(this.cfg.mobile96?'👤 যাত্রী · সবুজ পথ ধরুন':'👤 পরবর্তী যাত্রী · সবুজ পথ অনুসরণ করুন'):(this.cfg.mobile96?"যাত্রী খুঁজুন":`Free roam · শুরু: ${this.origin.name} • যাত্রী খুঁজুন`); } return; }
     r.batt.textContent = Math.round(this.battery) + '%'; r.sat.textContent = Math.round(this.sat) + '%'; r.fare.textContent = this.cfg.fare ?? this.cfg.reward ?? 0;
     const rem = this.remaining68??(low?Math.hypot(p.x-targetX,p.z-chargeTarget):destinationDistance54(p,dest)); r.rem.textContent = Math.round(rem) + ' m';
@@ -665,7 +676,7 @@ export class DriveGame {
     const dir=Math.sign(delta),cell=this.freeCell78+dir;
     const next=this.freeAreas78.get(cell)??nextFreeDistrict78(this.origin,dir,p.x<-18,this.freeAreas78.get(this.freeCell78-dir));
     this.freeAreas78.set(cell,next);this.freeCell78=cell;this.origin=next;this.freeAreaAnchor59=p.z;
-    const district=district54(next.id);if(next.id==='shyamoli')this.world.setShyamoli(p.z,dir);else this.world.setDistricts54(makeShyamoliLayout(p.z,dir,district));
+    const district=district54(next.id);if(next.id==='shyamoli')this.world.setShyamoli(p.z,dir);else this.world.setDistricts54(makeShyamoliLayout(p.z,dir,district,{flyover130:true}));
     this.world.setParliament(next.id==='sangsad-bhaban'?p.z+dir*45:null);
   }
   restLots78(){
@@ -675,7 +686,7 @@ export class DriveGame {
   }
   nearestRest58(lots=this.restLots78()){return nearbyFood78(this.p,lots)[0]??null;
   }
-  openRest58(){
+  openRest58(){if(this.p.flyover130){this.msg('Exit the flyover first',1400);return;}
     const lot=this.nearestRest58();if(!this.free||this.passengerRoute||this.dialogOpen||this.paused||this.phase!=='drive'||!restReady58(this.p,lot))return false;
     if(this.driverEnergy>=99.99)return false;
     this.phase='restmenu58';this.p.speed=0;releaseAll();audio.stopCall();this.restLot58=lot;
@@ -723,7 +734,7 @@ export class DriveGame {
     this.rest58=null;this.restLot58=null;if(this.restWalker59)this.restWalker59.visible=false;
     if(this.phase==='restmenu58'||this.phase==='resting58')this.phase='drive';
   }
-  startRepair80(gain){
+  startRepair80(gain){if(this.p.flyover130){this.msg('Exit the flyover first',1400);return;}
     const p=this.p,lot=nearbyFood78(p,this.world.streetscape52.workshopLots80())[0];
     if(!this.free||this.passengerRoute||this.dialogOpen||this.paused||this.phase!=='drive'||!restReady58(p,lot)||!this.cb.onRepair80)return false;
     const q=repairQuote80(this.condition,this.data.wallet,gain);if(!q)return false;
@@ -765,13 +776,13 @@ export class DriveGame {
     this.chargeCable=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3()]),new THREE.LineBasicMaterial({color:0x42ff92}));this.chargeCable.visible=false;this.scene.add(this.chargeCable);this.updateStations();
   }
   updateStations(){const z=stationAt(this.p.z);if(z===this.stationSnap57)return;this.stationSnap57=z;this.stationMeshes.forEach((g,i)=>{const q=z+(i-1)*STATION_SPACING;g.position.set(roadCenterX(q)-9.8,0,q);g.rotation.y=roadYaw(q);});}
-  startCharge(target=100){
+  startCharge(target=100){if(this.p.flyover130){this.msg('Exit the flyover first',1400);return;}
     if(this.phase!=='drive'||this.dialogOpen||!chargingReady(this.p,stationAt(this.p.z)))return;
     const q=chargeQuote89(this.data,this.battery,target);const borrowed=Math.max(0,q.cost-this.data.wallet);if(!q.gain||!this.cb.onCharge?.(q.cost,this.battery)){this.msg('Not enough cash to charge');return;}
     this.charge={...q,start:this.battery,t:0,z:stationAt(this.p.z)};this.phase='charging';this.p.speed=0;releaseAll();this.chargeCable.visible=true;this.chargeCable.geometry.setFromPoints([new THREE.Vector3(roadCenterX(this.charge.z)-9.8,1,this.charge.z),new THREE.Vector3(roadCenterX(this.p.z)+this.p.x,.7,this.p.z)]);this.msg('Charging • ৳'+q.cost+(borrowed?' · বাকি ৳'+borrowed:''),3000);
   }
   tickCharge(dt){const c=this.charge;if(!c)return; c.t+=dt;this.battery=Math.min(c.target,c.start+c.gain*Math.min(1,c.t/Math.max(.01,c.seconds)));if(Math.floor(c.t)!==c.lastSave){c.lastSave=Math.floor(c.t);this.cb.onEnergy?.(this.battery);}if(c.t>=c.seconds){this.phase='drive';this.charge=null;this.chargeCable.visible=false;releaseAll();this.torque50=0;this.cb.onChargeSettled?.(this.battery);this.cb.onEnergy?.(this.battery);this.chargeNav87=false;this.$('h-charge-nav87').setAttribute?.('aria-pressed','false');this.routeCache=null;this.charger68=null;this.msg('Charging complete',2500);}}
-  startUTurn(){const p=this.p,j=junctionAt(p.z);if(this.phase!=='drive'||this.dialogOpen||Math.abs(p.speed)>=1||Math.abs(p.z-j.z)>=3||Math.abs(p.x)>9.05||this.traffic.list.some(e=>e.type==='veh'&&Math.abs(e.z-j.z)<13&&Math.abs(e.x)<9)){this.msg('Wait for a safe gap at the junction');return;}this.phase='uturn';this.turning={t:0,x:p.x,z:j.z,base:this.reverseHeading?Math.PI:0};releaseAll();}
+  startUTurn(){if(this.p.flyover130){this.msg('Exit the flyover first',1400);return;}const p=this.p,j=junctionAt(p.z);if(this.phase!=='drive'||this.dialogOpen||Math.abs(p.speed)>=1||Math.abs(p.z-j.z)>=3||Math.abs(p.x)>9.05||this.traffic.list.some(e=>e.type==='veh'&&Math.abs(e.z-j.z)<13&&Math.abs(e.x)<9)){this.msg('Wait for a safe gap at the junction');return;}this.phase='uturn';this.turning={t:0,x:p.x,z:j.z,base:this.reverseHeading?Math.PI:0};releaseAll();}
   tickUTurn(dt){const a=this.turning,p=this.p;a.t=Math.min(1,a.t+dt/2.8);const ang=a.t*Math.PI;p.x=a.x*Math.cos(ang);p.z=a.z+(a.base?1:-1)*Math.min(3,Math.abs(a.x))*Math.sin(ang);p.yaw=a.base+Math.PI*a.t;if(a.t>=1){this.reverseHeading=a.base===0;p.yaw=this.reverseHeading?Math.PI:0;this.turning=null;this.phase='drive';this.msg('U-turn complete');}}
   finish() {
     if (this.done) return; this.done = true; audio.setTurboMusic(false); audio.setHorn(false); audio.engine(false);  audio.stopCall();

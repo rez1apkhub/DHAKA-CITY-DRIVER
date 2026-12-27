@@ -59,12 +59,13 @@ export class ActorCull129{
  }
  // In this world the actor parents are identity groups or translation-only
  // sidewalk/streaming chunks. Read the current positions, not stale matrices.
- hide(root){
+ hide(root,staticSource=null){
   if(!root?.visible)return false;
   const proxy=root.userData.crowd61?.far?root.userData.crowd61.group:root.userData.far50?root.userData.proxy50:null;
-  const source=proxy??root;
+  const source=staticSource??proxy??root;
   if(!this.radii.has(source))this.radii.set(source,articulatedRadius129(source));
-  const radius=this.radii.get(source)*Math.max(Math.abs(root.scale.x),Math.abs(root.scale.y),Math.abs(root.scale.z))+.35;
+  const localRadius=staticSource?source.position.length()+this.radii.get(source)*Math.max(Math.abs(source.scale.x),Math.abs(source.scale.y),Math.abs(source.scale.z)):this.radii.get(source);
+  const radius=localRadius*Math.max(Math.abs(root.scale.x),Math.abs(root.scale.y),Math.abs(root.scale.z))+.35;
   if(!Number.isFinite(radius))return false;
   const center=this.sphere.center.copy(root.position);
   for(let p=root.parent;p;p=p.parent){

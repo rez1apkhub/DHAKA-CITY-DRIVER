@@ -1,3 +1,4 @@
+import {flyoverReserve130} from '../core/flyover130.js';
 import {batchColored126} from './optimization126.js';
 import {freezeBranch125} from './optimization125.js';
 import {selectLot100,disposeLot100,hideLot121} from './static100.js';
@@ -45,9 +46,9 @@ export function lotPose52(z,side){
  return {x:center(z)+side*18.8,z,side,length:8,depth:4.1};
 }
 export class Streetscape52 {
- constructor(scene,quality='medium',mobile=false){
+ constructor(scene,quality='medium',mobile=false,flyover=false){
   this.root=new THREE.Group();this.root.name='streetscape52';scene.add(this.root);this.root.updateMatrix();this.root.matrixAutoUpdate=false;
-  this.quality=quality;this.mobile96=mobile;this.actors98=new LivingActors98(scene,quality);this.geo=new THREE.BoxGeometry(1,1,1);this.plane=new THREE.PlaneGeometry(1,1);
+  this.quality=quality;this.mobile96=mobile;this.flyover130=flyover;this.actors98=new LivingActors98(scene,quality);this.geo=new THREE.BoxGeometry(1,1,1);this.plane=new THREE.PlaneGeometry(1,1);
   this.mats=new Map();this.colorBatches126=new Map();this.panels=new Map();this.lots=[];this.snap=null;
   for(let i=0;i<30;i++)for(const s of [-1,1]){const slot=freezeBranch125(new THREE.Group());this.root.add(slot);this.lots.push({slot,s,i,variant:-1,building:null});}
   for(let i=0;i<12;i++){const slot=freezeBranch125(new THREE.Group());this.root.add(slot);this.lots.push({slot,s:-1,i,local:true,variant:-1,building:null});}
@@ -182,7 +183,7 @@ export class Streetscape52 {
    const localBegin=Math.floor(z/30)-8;
    const n=lot.local?localBegin+((lot.i-localBegin%12+12)%12):begin+((lot.i-begin%30+30)%30),p=lot.local?n*30+15:n*15+7.5,s=lot.s;
    const count=15,workshop=lot.local?((n%12+12)%12===10):(s<0&&(n%24+24)%24===20),special=!lot.local&&s>0&&((n%3+3)%3===0),variant=workshop?STREET_TYPES52.length-1:special?15+((Math.floor(n/3)%7+7)%7):lot.local?[8,9,10,2,6,0,7,3,12,14][(n%10+10)%10]:(((n+(s>0?2:0))%5+5)%5===0)?8:(((n+(s>0?2:0))%5+5)%5===2)?9:(((n+(s>0?2:0))%5+5)%5===4)?10:(((n+(s>0?2:0))%5+5)%5===1)?2:((n*7+(s>0?3:0))%count+count)%count;
-   lot.slot.visible=Math.abs(p-z)<(lot.local?190:265)&&(lot.local?Math.abs(p-shortcutZ(p))>12&&Math.abs(p-(Math.round((p+120)/360)*360-120))>14:lotVisible52(p,s,layout,parliamentZ));
+   lot.slot.visible=Math.abs(p-z)<(lot.local?190:265)&&(lot.local?Math.abs(p-shortcutZ(p))>12&&Math.abs(p-(Math.round((p+120)/360)*360-120))>14:lotVisible52(p,s,layout,parliamentZ)&&!(this.flyover130&&flyoverReserve130(p,s,7)));
    if(!lot.slot.visible){hideLot121(lot);continue;}
    const near=Math.abs(p-z)<detail96+(lot.near?8:-8);
    selectLot100(lot,variant,near,this.templates,this.farTemplates);

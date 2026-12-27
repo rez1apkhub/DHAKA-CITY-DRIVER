@@ -19,6 +19,7 @@ export function destination54(place,z,mode,direction=-1){
  return {x:direction*7.15,z,type:'main',direction,rotation:0,label:'প্রধান সড়ক'};
 }
 export function arrival54(p,previous,target,braking){
+ if(p.flyover130)return false;
  if(!(Math.abs(p.speed)<=.7||braking&&Math.abs(p.speed)<=12))return false;
  const side=target.type==='side';
  const w=(side?p.length:p.width)||1.3,l=(side?p.width:p.length)||2.6;

@@ -1,3 +1,4 @@
+import {flyoverCorridor130,FLYOVER130 as F,flyoverHeight130} from './flyover130.js';
 import {diagonalAt79,diagonalAllowed79,diagonalSites79} from './diagonal79.js';
 import {apronAllows77} from './corners77.js';
 import {junctionAt} from './junctions.js';
@@ -8,7 +9,7 @@ export const bypassOffset=-29;
 // Virtual route centerline keeps clear of the island, including graph endpoints.
 const bypass65=z=>{const d=Math.abs(z-roundZ(z));return -29-(d<10?5.7*Math.cos(d*Math.PI/20)**2:0);};
 export function networkRoute(p,target,cost=()=>0,endX=-6.5){
- const start={x:p.x,z:p.z}, end={x:endX,z:target};
+ const start={x:p.x,z:p.z,...(p.flyover130?{flyover130:true}:{})}, end={x:endX,z:target};
  const lo=Math.floor((Math.min(p.z,target)+120)/180)-1, hi=Math.ceil((Math.max(p.z,target)+120)/180)+1;
  const branch=(x,z)=>roundRoad(z,x)?null:x>9.05?junctionAt(z).z:x<-33&&Math.abs(x-localX65(z))>localHalf65&&(localConnector65(z,x)||shortcutAt(z,x))?(isShortcutConnector(z)?shortcutCenters(z-4,z+4)[0]??z:Math.round((z+120)/360)*360-120):x<-9.05&&x>-25?(isShortcutConnector(z)?shortcutCenters(z-4,z+4)[0]??null:junctionAt(z).z):null;
  const onDiag=a=>a.x<-33&&Math.abs(a.x-localX65(a.z))>localHalf65&&diagonalAllowed79(a.z,a.x);
@@ -34,17 +35,24 @@ export function networkRoute(p,target,cost=()=>0,endX=-6.5){
   if(branchZ!==null&&a.x<=-9.05&&a.x>=-25)link(id,i+(lane===1?0:1));
   if(branchZ!==null&&a.x<-33&&(localConnector65(a.z,a.x)||shortcutAt(a.z,a.x))){link(id,i+1);link(id,i+2);}
  };
- attach(s,startBranch,startDiag);attach(t,endBranch,endDiag);
- if(startBranch!==null&&startBranch===endBranch&&Math.abs(p.z-target)<.001)link(s,t);
+ const pilot=(p.flyoverEnabled130||p.flyover130)&&zs.includes(F.lo)&&zs.includes(F.hi);
+ if(pilot){
+  const ids=[F.lo,F.hi].map(z=>{const i=nodes.length;nodes.push({x:F.x,z,flyover130:true});edges.push([]);link(i,zs.indexOf(z)*4);link(i,zs.indexOf(z)*4+1);return i;});
+  link(ids[0],ids[1]);
+  if(p.flyover130){link(s,ids[0]);link(s,ids[1]);}else attach(s,startBranch,startDiag);
+ }else attach(s,startBranch,startDiag);
+ attach(t,endBranch,endDiag);
+ if(!p.flyover130&&startBranch!==null&&startBranch===endBranch&&Math.abs(p.z-target)<.001)link(s,t);
  const d=nodes.map(()=>Infinity),prev=[],seen=new Set();d[s]=0;
  while(seen.size<nodes.length){let u=-1;for(let i=0;i<nodes.length;i++)if(!seen.has(i)&&(u<0||d[i]<d[u]))u=i;if(u<0||!Number.isFinite(d[u])||u===t)break;seen.add(u);for(const [v,w] of edges[u])if(d[u]+w<d[v]){d[v]=d[u]+w;prev[v]=u;}}
  const path=[];for(let u=t;u!==undefined;u=prev[u]){path.unshift(nodes[u]);if(u===s)break;}return {path,distance:worldDistance65(routeWorld(path)),cost:d[t]};
 }
-export function roadAllowed(z,x){const j=Math.round((z+120)/180)*180-120;if(roundDistance(z,x)<ISLAND_R+.7)return false;return diagonalAllowed79(z,x)||apronAllows77(z,x)||localConnector65(z,x)||Math.abs(x-localX65(z))<=localHalf65||shortcutAt(z,x)||Math.abs(x)<=9.05||roundRoad(z,x)||Math.abs(x-bypassOffset)<=4|| (Math.abs(z-j)<=6&&x>=-33&&x<=(junctionAt(z).four?29:9.05));}
-export function worldDistance65(points){return points.slice(1).reduce((n,p,i)=>n+Math.hypot(p.x-points[i].x,p.z-points[i].z),0);}
+export function roadAllowed(z,x,flyover=false){if(flyover)return flyoverCorridor130(z,x,.55);const j=Math.round((z+120)/180)*180-120;if(roundDistance(z,x)<ISLAND_R+.7)return false;return diagonalAllowed79(z,x)||apronAllows77(z,x)||localConnector65(z,x)||Math.abs(x-localX65(z))<=localHalf65||shortcutAt(z,x)||Math.abs(x)<=9.05||roundRoad(z,x)||Math.abs(x-bypassOffset)<=4|| (Math.abs(z-j)<=6&&x>=-33&&x<=(junctionAt(z).four?29:9.05));}
+export function worldDistance65(points){return points.slice(1).reduce((n,p,i)=>n+Math.hypot(p.x-points[i].x,p.z-points[i].z,(p.y??0)-(points[i].y??0)),0);}
 export function routeWorld(path){return path.flatMap((a,i)=>{
- if(!i)return [{x:center(a.z)+a.x,z:a.z}];
+ if(!i)return [{x:center(a.z)+a.x,z:a.z,...(a.flyover130?{y:flyoverHeight130(a.z),flyover130:true}:{})}];
  const b=path[i-1],n=Math.max(1,Math.ceil(Math.hypot(a.x-b.x,a.z-b.z)/1.5));
+ if(a.flyover130&&b.flyover130)return Array.from({length:n},(_,k)=>{const t=(k+1)/n,z=b.z+(a.z-b.z)*t;return {x:center(z)+b.x+(a.x-b.x)*t,z,y:flyoverHeight130(z),flyover130:true};});
  const local=Math.abs(a.x-localX65(a.z))<.001&&Math.abs(b.x-localX65(b.z))<.001;
  const parallel=a.bypass65&&b.bypass65&&a.z!==b.z;
  // If the player is on the opposite arc of the roundabout, follow the island

@@ -33,6 +33,8 @@ const recoveryShift84=d=>{
  return `<div class="card recovery-card84"><b>🧰 Garage assistance</b><small>Wait here or return later. Service only, no cash reward.</small><b id="recovery-count84">${seconds?seconds+'s remaining':'Ready to collect'}</b><button class="btn green" id="recovery-claim84" data-act="finishRecovery84" ${seconds?'disabled':''}>Collect recovery service</button><button class="btn alt" data-act="cancelRecovery84">Cancel assistance</button></div>`;
 };
 
+const orientationSelect134=d=>`<label class="field">Screen orientation / স্ক্রিনের দিক<select data-change="setOrientation134"><option value="portrait" ${d.settings.orientation134!=='landscape'&&d.settings.orientation134!=='auto'?'selected':''}>Portrait (default)</option><option value="landscape" ${d.settings.orientation134==='landscape'?'selected':''}>Landscape</option><option value="auto" ${d.settings.orientation134==='auto'?'selected':''}>Auto rotate</option></select></label>`;
+
 export const screens = {
   menu: ({ d }) => `
   <section class="screen menu">
@@ -142,6 +144,7 @@ export const screens = {
   },
 
   settings: ({ d }) => `<section class="screen panel">${head(isBn(d) ? 'সেটিংস' : 'Settings', d, 'menu')}<div class="scroll">
+    ${orientationSelect134(d)}<button class="btn alt sm" type="button" data-act="fullscreen134">Toggle fullscreen</button>
     <label class="field">Language / ভাষা<select data-change="setLanguage"><option value="en" ${d.settings.language !== 'bn' ? 'selected' : ''}>English</option><option value="bn" ${d.settings.language === 'bn' ? 'selected' : ''}>বাংলা</option></select></label>
     <label class="field row"><span>Sound</span><input type="checkbox" data-change="setSound" ${d.settings.sound ? 'checked' : ''} /></label>
     <label class="field row"><span>Background music (menu + gameplay)</span><input type="checkbox" data-change="setMusic" ${d.settings.music?'checked':''}/></label>
@@ -155,13 +158,14 @@ export const screens = {
     <label class="field">Control size<select data-change="setControlSize">${['compact','normal','large'].map(q=>`<option ${d.settings.controlSize===q?'selected':''}>${q}</option>`).join('')}</select></label>
     <label class="field">Control layout<select data-change="setControlLayout">${['standard','mirrored'].map(q=>`<option ${d.settings.controlLayout===q?'selected':''}>${q}</option>`).join('')}</select></label>
     <label class="field">Frame rate limit<select data-change="setFrameLimit">${FPS_LIMITS75.map(q=>`<option ${d.settings.frameLimit===q?'selected':''}>${q}</option>`).join('')}</select></label>
-    <div class="card"><b>Rendering performance</b><small id="render-status75">Measuring current scene…</small><small>High / ultra sharpen PC graphics; medium balances detail and speed. Mobile low / medium / high target 30 FPS to keep driving stable. Ultra can target 60 FPS. Distant detail adjusts before resolution; sharpness recovers automatically as load drops. PC supports higher frame limits.</small><label class="field row"><span>Show FPS and render resolution</span><input type="checkbox" data-change="setShowFps75" ${d.settings.showFps75?'checked':''}/></label></div>
+    <div class="card"><b>Rendering performance</b><small id="render-status75">Play with FPS diagnostics enabled to measure performance.</small><small>High / ultra sharpen PC graphics; medium balances detail and speed. Mobile low / medium / high target 30 FPS with a lighter landscape render budget. Ultra prioritizes graphics and may lag. Distant detail adjusts before resolution and sharpness recovers as load drops. PC supports higher frame limits.</small><label class="field row"><span>Show FPS and render resolution</span><input type="checkbox" data-change="setShowFps75" ${d.settings.showFps75?'checked':''}/></label></div>
     <label class="field">Driving camera<select data-change="setCam"><option value="chase" ${d.settings.cam === 'chase' ? 'selected' : ''}>Chase (close)</option><option value="driver" ${d.settings.cam === 'driver' ? 'selected' : ''}>Driver view (first person)</option></select></label>
     <div class="card"><b>Controls</b><small>Keyboard: ←/→ or A/D steer · ↑/W accelerate · Shift turbo · Space brake · ↓/S reverse · H horn · Esc pause</small><small>Touch: hold arrow buttons to steer; use the separate horn button.</small></div>
     <button class="btn red" data-act="resetAll">Reset all progress</button><p class="credit">DHAKA CITY DRIVER · Developed by Md. Rezwanul Islam</p></div></section>`,
 
   pause: ({ app,d=app.data }) => `<section class="screen overlay"><div class="dialog"><h2>Paused</h2>
     <button class="btn big green" data-act="resume">▶ Resume</button>
+    ${orientationSelect134(d)}
     <label class="field row"><span>Sound</span><input type="checkbox" data-change="setSound" ${app.data.settings.sound ? 'checked' : ''} /></label>
     <label class="field row"><span>Control vibration</span><input type="checkbox" data-change="setVibration116" ${d.settings.vibration116!==false?'checked':''}/></label>
     <button class="btn alt" data-act="quitRecovery84">⚡ End ride &amp; go to recovery (no fare)</button><button class="btn red" data-act="quit">✖ Quit (no payment)</button></div></section>`,

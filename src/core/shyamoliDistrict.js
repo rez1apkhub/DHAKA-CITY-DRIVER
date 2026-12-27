@@ -1,3 +1,4 @@
+import {flyoverReserve130} from './flyover130.js';
 import { SHYAMOLI_PLACES } from '../data/shyamoli.js';
 import { branchOpen } from './junctions.js';
 import { roundZ } from './roundabout.js';
@@ -13,9 +14,9 @@ export const districtSelection=(a,b,z,meters,nearby=[],direction=-1)=>{
  const hit=nearby.find(v=>v.l.id==='shyamoli');
  return hit?{anchor:z+direction*hit.t*meters,direction}:null;
 };
-export function makeShyamoliLayout(anchor,direction=-1,list=SHYAMOLI_PLACES){
+export function makeShyamoliLayout(anchor,direction=-1,list=SHYAMOLI_PLACES,options={}){
  const sign=direction<0?-1:1;
- const clear=(z,side,len)=>!branchOpen(z,side,len/2+3)&&(side>0||Math.abs(z-roundZ(z))>len/2+11);
+ const clear=(z,side,len)=>!(options.flyover130&&flyoverReserve130(z,side,len/2+5))&&!branchOpen(z,side,len/2+3)&&(side>0||Math.abs(z-roundZ(z))>len/2+11);
  const bridge=list.find(p=>p.type==='bridge');
  let bd=bridge?19:0;
  while(bridge&&(!clear(anchor+bd*sign,1,27)||branchOpen(anchor+bd*sign,-1,17)||!bridgeClear89(anchor+bd*sign)))bd++;

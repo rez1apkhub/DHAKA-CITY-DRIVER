@@ -4,6 +4,7 @@ import {roundDistance,ROUND_R,ROUND_X,roundZ} from './roundabout.js';
 // Arcade roundabout approach: keep the controls manual, reduce forward speed
 // progressively and leave braking and reverse fully available.
 export function roundLimit97(p){
+ if(p.flyover130)return Infinity;
  const r=roundDistance(p.z,p.x);
  if(r<=ROUND_R+1)return 4.0;
  if(Math.abs(p.x-ROUND_X)<7&&Math.abs(p.z-roundZ(p.z))<ROUND_R+12)

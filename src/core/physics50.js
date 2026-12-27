@@ -1,12 +1,14 @@
+import {surfaceHeight130} from './flyover130.js';
 import {center,yaw} from './roadplay.js';
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const lerp=(a,b,t)=>a+(b-a)*t;
 export function worldPose(p,actor=false){
- return {x:center(p.z)+p.x,z:p.z,yaw:actor?(p.heading??(yaw(p.z)+(p.dir>0?Math.PI:0))):yaw(p.z)+(p.yaw||0),w:actor?(p.w??.6):(p.width??1.3),l:actor?(p.l??.6):(p.length??2.6)};
+ return {x:center(p.z)+p.x,z:p.z,y:surfaceHeight130(p),h:p.h??(actor?p.type==='ped'?1.9:p.kind==='bus'||p.kind==='truck'?4.3:2.4:2.6),yaw:actor?(p.heading??(yaw(p.z)+(p.dir>0?Math.PI:0))):yaw(p.z)+(p.yaw||0),w:actor?(p.w??.6):(p.width??1.3),l:actor?(p.l??.6):(p.length??2.6)};
 }
 const axes=h=>[{x:Math.cos(h),z:-Math.sin(h)},{x:Math.sin(h),z:Math.cos(h)}];
 const dot=(a,b)=>a.x*b.x+a.z*b.z;
 export function overlap(a,b){
+ if((a.y??0)+(a.h??2.6)<=(b.y??0)||(b.y??0)+(b.h??2.6)<=(a.y??0))return false;
  const aa=axes(a.yaw),bb=axes(b.yaw),d={x:a.x-b.x,z:a.z-b.z};
  for(const n of [...aa,...bb]){
   const ra=Math.abs(dot(n,aa[0]))*a.w/2+Math.abs(dot(n,aa[1]))*a.l/2;
@@ -14,7 +16,7 @@ export function overlap(a,b){
   if(Math.abs(dot(n,d))>=ra+rb)return false;
  }return true;
 }
-function mixPose(a,b,t){const turn=Math.atan2(Math.sin(b.yaw-a.yaw),Math.cos(b.yaw-a.yaw));return {...b,x:lerp(a.x,b.x,t),z:lerp(a.z,b.z,t),yaw:a.yaw+turn*t};}
+function mixPose(a,b,t){const turn=Math.atan2(Math.sin(b.yaw-a.yaw),Math.cos(b.yaw-a.yaw));return {...b,x:lerp(a.x,b.x,t),z:lerp(a.z,b.z,t),y:lerp(a.y??0,b.y??0,t),yaw:a.yaw+turn*t};}
 // Sweeps both moving bodies in world coordinates, including the actor's orientation.
 export function sweptImpact(p0,p1,a0,a1){
  const distance=Math.hypot(p1.x-p0.x,p1.z-p0.z)+Math.hypot(a1.x-a0.x,a1.z-a0.z);

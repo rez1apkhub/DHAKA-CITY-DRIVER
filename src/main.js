@@ -1,5 +1,5 @@
-import {isPortrait129,requestLandscape129} from './core/landscape129.js';
-import {MobileClarity120,mobileResolution120} from './core/clarity120.js';
+import {normalizeOrientation134,viewportOrientation134,orientationBlocked134,applyOrientation134,showroomScene134} from './core/orientation134.js';
+import {MobileBudget134,mobileResolution134} from './core/performance134.js';
 import {antialias112,shadowDelay112} from './core/performance112.js';
 import {createInstall108} from './core/install108.js';
 import {resolution101,frameSeconds101} from './core/mobile101.js';
@@ -33,17 +33,23 @@ const canvas = $('gl'), uiEl = $('ui'), hudEl = $('hud');
 const syncInstall108=()=>{const b=$('install108');if(b){b.hidden=!install108.visible();b.disabled=install108.isBusy();}};
 const install108=createInstall108(window,syncInstall108);
 /* ---------- renderer / loop ---------- */
-const desktop75=matchMedia("(pointer: fine)").matches && !matchMedia("(pointer: coarse)").matches;
+const desktop75=navigator.userAgentData?.mobile!==true&&matchMedia("(pointer: fine)").matches && !matchMedia("(pointer: coarse)").matches;
 const mobileLandscape129=!desktop75||navigator.userAgentData?.mobile===true;
 const landscapePanel129=$('landscape129');
-let landscapeBlocked129=false;
+let landscapeBlocked129=false,viewportWide134=innerWidth>innerHeight;
 function syncLandscape129(){
- const blocked=isPortrait129({mobile:mobileLandscape129,width:innerWidth,height:innerHeight,type:globalThis.screen?.orientation?.type});
+ const mode=normalizeOrientation134(data.settings.orientation134);
+ const blocked=orientationBlocked134({mobile:mobileLandscape129,width:innerWidth,height:innerHeight,type:globalThis.screen?.orientation?.type,preference:mode});
+ if(blocked){
+  const wide=mode==='landscape';landscapePanel129.dataset.mode=mode;
+  $('landscape129-title').textContent=wide?'Landscape Mode':'Portrait Mode';
+  $('orientation134-bn').textContent=wide?'ফোনটি আড়াআড়ি করে ধরুন':'ফোনটি সোজা করে ধরুন';
+  $('orientation134-en').textContent=wide?'Turn your phone sideways to continue.':'Hold your phone upright to continue.';
+ }
  if(blocked===landscapeBlocked129)return blocked;
  landscapeBlocked129=blocked;
  releaseAll();
  if(blocked){
-  // Reuse the existing pause screen. Require an explicit Resume after a rotation.
   if(app.game&&app.screen==='game')app.pause();
   landscapePanel129.hidden=false;$('app').inert=true;landscapePanel129.focus({preventScroll:true});
  }else{
@@ -51,17 +57,31 @@ function syncLandscape129(){
  }
  return blocked;
 }
-function lockLandscape129(){
+function lockOrientation134(){
  const installed=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true||!!document.fullscreenElement;
- return requestLandscape129({mobile:mobileLandscape129,installed,orientation:globalThis.screen?.orientation});
+ return applyOrientation134({mobile:mobileLandscape129,installed,orientation:globalThis.screen?.orientation,native:window.DcdDisplay134,preference:data.settings.orientation134});
+}
+function setOrientation134(mode){
+ data.settings.orientation134=normalizeOrientation134(mode);releaseAll();store.save();
+ const select=uiEl.querySelector('[data-change="setOrientation134"]');if(select)select.value=data.settings.orientation134;
+ lockOrientation134().finally(()=>resize());resize();
+}
+let nativeFullscreen134=false;
+async function toggleFullscreen134(){
+ try{
+  if(typeof window.DcdDisplay134?.setFullscreen==='function'){nativeFullscreen134=!nativeFullscreen134;window.DcdDisplay134.setFullscreen(nativeFullscreen134);return;}
+  if(document.fullscreenElement){await document.exitFullscreen();return;}
+  if(typeof document.documentElement.requestFullscreen==='function'){await document.documentElement.requestFullscreen();return;}
+  app.toast('Fullscreen is not supported in this browser. Install the game for a larger view.');
+ }catch(_){app.toast('Fullscreen is unavailable on this device.');}
 }
 let renderer = null;
 try { renderer = new THREE.WebGLRenderer({ canvas, antialias: antialias112(desktop75,data.settings.quality), powerPreference: 'high-performance' }); }
 catch (e) { $('boot').innerHTML = '<p>Sorry — WebGL is not available on this device/browser, so the 3D game cannot start.</p>'; throw e; }
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.04; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-const governor=desktop75?new AdaptiveBudget93():new MobileClarity120(data.settings.quality), meter75=new FrameMeter75();
+const governor=desktop75?new AdaptiveBudget93():new MobileBudget134(data.settings.quality,innerWidth>innerHeight), meter75=new FrameMeter75();
 setTextureFiltering74(renderer.capabilities.getMaxAnisotropy(),desktop75,!desktop75);
-const pr=()=>{const opts={width:innerWidth,height:innerHeight,dpr:devicePixelRatio||1,quality:data.settings.quality,maxTexture:renderer.capabilities.maxTextureSize};return desktop75?resolution101({...opts,desktop:true,scale:governor.scale}):mobileResolution120({...opts,pixelScale:governor.pixelScale});};
+const pr=()=>{const opts={width:innerWidth,height:innerHeight,dpr:devicePixelRatio||1,quality:data.settings.quality,maxTexture:renderer.capabilities.maxTextureSize};return desktop75?resolution101({...opts,desktop:true,scale:governor.scale}):mobileResolution134({...opts,pixelScale:governor.pixelScale,landscape:innerWidth>innerHeight});};
 let currentRatio=0,currentWidth=0,currentHeight=0;
 function sizeRenderer75(){
  const ratio=pr();if(Math.abs(currentRatio-ratio)<.005&&currentWidth===innerWidth&&currentHeight===innerHeight)return;
@@ -69,12 +89,16 @@ function sizeRenderer75(){
  // setDrawingBufferSize updates both dimensions and DPR in one operation.
  renderer.setDrawingBufferSize(currentWidth,currentHeight,currentRatio);
 }
+let lastRenderStats134='';
 const fpsBadge=document.createElement('output');fpsBadge.className='fps75';fpsBadge.hidden=true;document.body.appendChild(fpsBadge);
 function resize() {
+  const wide=innerWidth>innerHeight;
+  if(mobileLandscape129&&viewportWide134!==wide){viewportWide134=wide;releaseAll();if(app.game&&app.screen==='game')app.pause();}
   if(syncLandscape129())return;
+  if(!desktop75&&governor.landscape!==(innerWidth>innerHeight)){governor.reset(data.settings.quality,innerWidth>innerHeight);currentRatio=0;wasInactive=true;}
   renderer.shadowMap.enabled=!!graphicsProfile(data.settings.quality).shadow&&(desktop75||data.settings.quality==='ultra'); sizeRenderer75();
   const a = engine.active; if (!a) return;
-  if (a.fit) a.fit(innerWidth / innerHeight); else { a.camera.aspect = innerWidth / innerHeight; a.camera.updateProjectionMatrix(); a.updateCamera?.(0,true); }
+  if (a.fit) a.fit(innerWidth / innerHeight,app.screen); else { a.camera.aspect = innerWidth / innerHeight; a.camera.updateProjectionMatrix(); a.updateCamera?.(0,true); }
 }
 const engine = { active: null, idle: false };
 let updateAt=performance.now(), wasInactive=true, wasPaused=false;
@@ -113,11 +137,11 @@ function loop(now) {
   if(a!==app.garage&&!a.paused&&hadFrame&&governor.sample(frameMs,performance.now()-workStart,meter75.budget(interval)))pendingResize98=true;
   const updated=meter75.frame(now);
   fpsBadge.hidden=!data.settings.showFps75||a.paused;
-  if(updated){const status=meter75.fps+' FPS · '+canvas.width+'×'+canvas.height+(!desktop75?' · Detail '+Math.round(governor.scale*100)+'%':'');const ri=renderer.info;fpsBadge.textContent=status+' · '+ri.render.calls+' draws · '+Math.round(ri.render.triangles/1000)+'k tris';const settings=document.getElementById('render-status75');if(settings)settings.textContent=status+' · '+ri.render.calls+' draws · '+Math.round(ri.render.triangles/1000)+'k tris · '+ri.memory.geometries+' geometries · '+ri.memory.textures+' textures (current scene)';}
+  if(updated){const status=meter75.fps+' FPS · '+canvas.width+'×'+canvas.height+(!desktop75?' · Detail '+Math.round(governor.scale*100)+'%':'');const ri=renderer.info;fpsBadge.textContent=status+' · '+ri.render.calls+' draws · '+Math.round(ri.render.triangles/1000)+'k tris';if(a!==app.garage&&!a.paused)lastRenderStats134=status+' · '+ri.render.calls+' draws · '+Math.round(ri.render.triangles/1000)+'k tris';const settings=document.getElementById('render-status75');if(settings)settings.textContent=lastRenderStats134;}
 }
 addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 150));
 globalThis.screen?.orientation?.addEventListener?.('change',resize);
-document.addEventListener('fullscreenchange',()=>{lockLandscape129();resize();});
+document.addEventListener('fullscreenchange',()=>{lockOrientation134();resize();});
 
 /* ---------- app controller ---------- */
 const backStack116=[];let restoring116=false;
@@ -128,13 +152,13 @@ const app = {
     if (!Object.hasOwn(screens, name)) name = 'menu';
     if(!restoring116&&name!==this.screen){if(name==='menu')backStack116.length=0;else if(!this.game&&!['game','pause'].includes(this.screen))backStack116.push({name:this.screen,params:this.params});}
     unmountMap(); this.screen = name; this.params = params;
-    if (name === 'map') engine.idle = true; else engine.idle = false;
-    if (!this.game) { engine.active = this.garage; this.garage.refresh(data); resize(); }
+    engine.idle=name==='map'||(!this.game&&!showroomScene134(name));
+    if (!this.game) { engine.active = this.garage; if(showroomScene134(name))this.garage.refresh(data); resize(); }
     this.render(); if (name === 'map') mountMap(this);
   },
   render() {
     const f = screens[this.screen]; uiEl.classList.remove('hidden');
-    uiEl.innerHTML = f({ d: data, p: this.params, app: this }); syncInstall108(); const s = uiEl.querySelector('.scroll, .gpanel .scroll'); if (s) s.scrollTop = 0;
+    uiEl.innerHTML = f({ d: data, p: this.params, app: this }); syncInstall108(); const perf=$('render-status75');if(perf&&lastRenderStats134)perf.textContent='Last driving render: '+lastRenderStats134; const s = uiEl.querySelector('.scroll, .gpanel .scroll'); if (s) s.scrollTop = 0;
   },
   toast(msg, kind = '') {
     const t = document.createElement('div'); t.className = 'toast ' + kind; t.textContent = msg; $('toasts').appendChild(t);
@@ -249,6 +273,7 @@ const A = {
   quit: () => app.quit(),
   again: () => { const c = app.lastCfg; if (c.kind === 'challenge') app.go('missions', { tab: 'challenges' }); else if (c.id) app.go('missions', { tab: 'career' }); else app.go('setup', { mode: 'ride' }); },
   retry: () => { const c = app.lastCfg; if (c.kind === 'ride') app.openNegotiation(c, c.id ? MISSIONS.find((m) => m.id === c.id) : null); else app.launch(c); },
+  fullscreen134:()=>toggleFullscreen134(),
   resetAll: () => { if (confirm('Delete all progress?')) { store.reset(); location.reload(); } },
 };
 const C = {
@@ -264,6 +289,7 @@ const C = {
   setControlSize: el=>{data.settings.controlSize=el.value;applyControls();store.save();},
   setSteeringMode82: el=>{releaseAll();data.settings.steeringMode='arrows';applyControls();store.save();},
   setControlLayout: el=>{data.settings.controlLayout=el.value;applyControls();store.save();},
+  setOrientation134:el=>setOrientation134(el.value),
   setFrameLimit: el=>{data.settings.frameLimit=String(frameRate75(el.value));governor.reset(data.settings.quality);sizeRenderer75();store.save();},
   setVibration116: el=>{data.settings.vibration116=el.checked;applyControls();store.save();},
   setShowFps75: el=>{data.settings.showFps75=el.checked;store.save();},
@@ -298,7 +324,9 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){if(app.mod
 addEventListener('pagehide',()=>{releaseAll();if(app.game){data.battery=app.game.battery;data.condition=app.game.condition;data.driverEnergy=app.game.driverEnergy;}store.save();});
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();releaseAll();if(app.game && app.screen==='game')app.pause();app.toast('Graphics context lost. Reload if the display does not recover.','bad');});
 canvas.addEventListener('webglcontextrestored',()=>resize());
-app.go('menu'); resize(); lockLandscape129(); requestAnimationFrame(loop);
+$('orientation134-use').addEventListener('click',()=>setOrientation134(viewportOrientation134(innerWidth,innerHeight)));
+$('orientation134-auto').addEventListener('click',()=>setOrientation134('auto'));
+app.go('menu'); resize(); lockOrientation134(); requestAnimationFrame(loop);
 // Keep browser back within the app until the user confirms exit.
 if(history.pushState){
  history.replaceState({dcdBase116:true},'');history.pushState({dcdGuard116:true},'');
