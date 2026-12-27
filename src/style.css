@@ -597,3 +597,33 @@ input[type=checkbox]{width:24px;height:24px}
  #hud.mobile101 .indicator-row button{height:24px}
  #hud.mobile101 .ctl-right>.ctl .control-icon92{height:16px;width:16px}
 }
+
+/* V127: compact, color-matched signal countdown under the route map.
+   Stable tabular numerals and CSS-only styling avoid layout shimmer. */
+#hud .signal89{--signal127:#dce8e9;display:flex;gap:5px;align-items:center;justify-content:center;border-color:#72888b}
+#hud .signal89[data-phase=red]{--signal127:#ff6262}
+#hud .signal89[data-phase=amber]{--signal127:#ffcb38}
+#hud .signal89[data-phase=green]{--signal127:#57f396}
+#hud .signal89[hidden]{display:none}
+#hud .sig127-lamps{display:flex;flex-shrink:0;align-items:center;gap:3px}
+#hud .signal89 .sig127-lamps i{display:block;box-sizing:border-box;flex-shrink:0;width:9px;height:9px}
+#hud .sig127-count{color:var(--signal127);font-family:ui-monospace,'Courier New',monospace;font-size:18px;line-height:1;font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:-.4px}
+#hud .sig127-info{display:flex;gap:4px;align-items:center;justify-content:center;white-space:nowrap;min-width:0}
+#hud .sig127-info b{font-size:10px;font-weight:750}
+#hud .sig127-info small{font-size:10px;color:#d5dfe1;font-variant-numeric:tabular-nums}
+@media(orientation:portrait){
+ #hud.mobile101 .signal89{display:grid;grid-template-columns:auto auto;column-gap:5px;row-gap:2px;padding:3px;justify-content:center}
+ #hud.mobile101 .signal89[hidden]{display:none}
+ #hud.mobile101 .sig127-count{font-size:18px}
+ #hud.mobile101 .sig127-info{grid-column:1/-1}
+}
+@media(orientation:landscape) and (max-height:600px){
+ #hud.mobile101 .signal89{display:grid;grid-template-columns:auto auto;column-gap:3px;row-gap:1px;padding:2px;justify-content:center}
+ #hud.mobile101 .signal89[hidden]{display:none}
+ #hud.mobile101 .sig127-count{font-size:14px;letter-spacing:-1px}
+ #hud.mobile101 .sig127-lamps{gap:1px}
+ #hud.mobile101 .signal89 .sig127-lamps i{width:7px;height:7px}
+ #hud.mobile101 .sig127-info{grid-column:1/-1}
+ #hud.mobile101 .sig127-info b{display:none}
+ #hud.mobile101 .sig127-info small{font-size:9px;line-height:1}
+}

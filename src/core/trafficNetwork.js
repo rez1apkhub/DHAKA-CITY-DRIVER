@@ -1,10 +1,19 @@
 import {isShortcutConnector} from './urban46.js';
 import {localX65,localJunction65} from './roadplay.js';
 import {junctionAt} from './junctions.js';
-export function coordinatedPhase(seconds,z,axis='main') {
- const t=((seconds+Math.round(z/180)*7)%44+44)%44;
- if(axis==='main') return t<18?'green':t<21?'amber':'red';
- return t>=23&&t<39?'green':t>=39&&t<42?'amber':'red';
+// Keep AI, violation checks, lamps and countdown on the same 44-second cycle.
+const cycleTime127=(seconds,z)=>((seconds+Math.round(z/180)*7)%44+44)%44;
+const phaseAt127=(t,axis)=>axis==='main'?(t<18?'green':t<21?'amber':'red'):(t>=23&&t<39?'green':t>=39&&t<42?'amber':'red');
+export function coordinatedPhase(seconds,z,axis='main'){
+ return phaseAt127(cycleTime127(seconds,z),axis);
+}
+export function coordinatedSignal127(seconds,z,axis='main'){
+ const t=cycleTime127(seconds,z),phase=phaseAt127(t,axis);
+ // The cross-axis red phase spans the cycle boundary; show time until its
+ // actual green phase, not an incorrect reset at the end of the cycle.
+ const end=axis==='main'?(phase==='green'?18:phase==='amber'?21:44):(phase==='green'?39:phase==='amber'?42:t<23?23:67);
+ const remaining=end-t;
+ return {phase,remaining,countdown:Math.max(1,Math.ceil(remaining-1e-9))};
 }
 export function turnPlan(e,j){const bypass=e.x<-18;return {z:j,from:e.x,to:bypass?(e.dir<0?-4.5:4.5):(e.dir<0?-30.5:-27.5),dir:e.dir,progress:0};}
 export function advanceTurn(t,meters){const length=Math.abs(t.to-t.from);t.progress=Math.min(1,t.progress+meters/length);const u=t.progress;const x=t.from+(t.to-t.from)*(u*u*(3-2*u));const z=t.z+t.dir*3*Math.sin(2*Math.PI*u);return {x,z,done:u>=1};}
@@ -90,5 +99,5 @@ export function localTurn66(e,j){
 export function signalHUD89(p,clock){
  if(Math.abs(p.x)>10||Math.abs(Math.cos(p.yaw))<.65)return null;
  const dir=-Math.sign(Math.cos(p.yaw))*(p.speed<-.1?-1:1),j=nextJunction(p.z-dir*6,dir),distance=(j-p.z)*dir;
- return distance>=-6&&distance<=90?{junction:j,distance:Math.max(0,distance),phase:coordinatedPhase(clock,j)}:null;
+ return distance>=-6&&distance<=90?{junction:j,distance:Math.max(0,distance),...coordinatedSignal127(clock,j)}:null;
 }
