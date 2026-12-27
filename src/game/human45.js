@@ -1,3 +1,5 @@
+import {bakeProxyJoint126} from './optimization126.js';
+import {crowdLimit126} from '../core/performance126.js';
 import {share125} from './optimization125.js';
 import {accessory98} from '../core/pedestrian98.js';
 // Original procedural local character archetypes and distance-aware gait.
@@ -147,13 +149,13 @@ export function characterDetail(person,distance,quality='medium'){
 
 // Crowd-only LOD. The detailed articulated person is retained off-scene, not rebuilt.
 // Crossing logic, identity, collision dimensions, and world movement are unchanged.
-export function crowdDetail61(person,distance,quality='medium'){
+export function crowdDetail61(person,distance,quality='medium',compact=false){
  characterDetail(person,distance,quality);
  const p=person.userData.walkParts;if(!p?.legs?.length)return;
- const limit={low:28,medium:44,high:66,ultra:95}[quality]??44;
+ const limit=crowdLimit126(quality,compact);
  let c=person.userData.crowd61;
  const far=distance>limit+(c?.far?-6:6);
- if(far===!!c?.far)return;
+ if(far===!!c?.far)return false;
  if(!c){
   const id=person.userData.identity,group=new THREE.Group(),legs=[];
   group.name='crowd-proxy61';
@@ -166,11 +168,13 @@ export function crowdDetail61(person,distance,quality='medium'){
    add(leg,farSphere99,0x252620,0,-.424,-.035,.057,.025,.082);
    add(group,farCyl99,id.shirt,side*.19,.66,0,.047,.30,.048);
   }
+  // Three draw submissions instead of nine; leg pivots still animate independently.
+  bakeProxyJoint126(group);for(const leg of legs)bakeProxyJoint126(leg);
   c=person.userData.crowd61={group,legs,full:person.children.slice(),far:false};
  }
  if(far){person.remove(...c.full);person.add(c.group);}
  else{person.remove(c.group);person.add(...c.full);}
- c.far=far;
+ c.far=far;return true;
 }
 
 // Traffic-only seated riding pose; does not alter player grip anchors or collision.

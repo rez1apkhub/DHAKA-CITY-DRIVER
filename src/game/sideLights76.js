@@ -36,7 +36,7 @@ export class SideLights76{
   // Only two local real lights; every other lamp uses an inexpensive instanced light pool.
   const wx=center(z)+x;let a=null,b=null,da=1024,db=1024;
   if(level>.025)for(const s of this.sites){const d=(s.tw-wx)**2+(s.tz-z)**2;if(d<da){b=a;db=da;a=s;da=d;}else if(d<db){b=s;db=d;}}
-  this.points.forEach((light,i)=>{const s=i?b:a,d=Math.sqrt(i?db:da);light.intensity=s?level*90*Math.min(1,(32-d)/10):0;if(s)light.position.set(s.tw,5.05,s.tz);});
+  this.points.forEach((light,i)=>{const s=i?b:a,d=Math.sqrt(i?db:da);light.visible=level>.025;light.intensity=s?level*90*Math.min(1,(32-d)/10):0;if(s)light.position.set(s.tw,5.05,s.tz);});
  }
  dispose(){const materials=new Set();for(const b of [this.poles,this.arms,this.heads,this.pools]){b.geometry.dispose();materials.add(b.material);b.dispose();}for(const m of materials)m.dispose();this.root.removeFromParent();}
 }

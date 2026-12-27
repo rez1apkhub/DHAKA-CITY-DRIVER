@@ -1,3 +1,4 @@
+import {MetroBatch126} from './optimization126.js';
 import {freezeBranch125} from './optimization125.js';
 import {batchStaticChildren} from './batching50.js';
 import {reflectiveGlass} from './visual44.js';
@@ -52,7 +53,8 @@ export class City3D {
       for(const side of [-1,1]){this.box(car,side*.93,9.7,z-5.85,.25,.17,.055,0xffe6b5);for(const dz of [-3.5,3.1]){this.box(car,side*1.43,10.4,dz,.035,1.65,.08,0x8d9da1);this.box(car,side*1.43,10.4,dz+.85,.035,1.65,.06,0x8d9da1);}}
       for(const dz of [-3.5,3.5])this.box(car,0,9.17,dz,2.25,.25,1.2,0x323b40);
     }
-    for(const g of [...this.sections,...this.supports,...this.stations,...this.cars]){batchStaticChildren(g);freezeBranch125(g);}
+    this.metroBatch126=new MetroBatch126(this.root,[...this.sections,...this.supports],this.geo);
+    for(const g of [...this.stations,...this.cars]){batchStaticChildren(g);freezeBranch125(g);}
     this.puddles=[];
     const count=quality==='low'?8:18;
     const pg=new THREE.CircleGeometry(1,20); const pm=new THREE.MeshStandardMaterial({color:0x627d8c,roughness:.19,metalness:.25,transparent:true,opacity:.55,depthWrite:false});
@@ -61,7 +63,7 @@ export class City3D {
   box(g,x,y,z,w,h,d,color){if(!this.mats.has(color))this.mats.set(color,new THREE.MeshStandardMaterial({color,roughness:.78}));const m=new THREE.Mesh(this.geo,this.mats.get(color));m.position.set(x,y,z);m.scale.set(w,h,d);g.add(m);return m;}
   update(z,dt,rain,district=null){
     this.time+=dt;const snap=Math.round(z/12)*12;
-    if(this.sectionSnap!==snap||this.lastDistrict!==district){this.sectionSnap=snap;this.lastDistrict=district;this.sections.forEach((g,i)=>{const p=snap+84-i*12;const pose=trackPose(this.center,p,12);g.position.set(pose.x,1.4,p);g.rotation.y=pose.yaw;g.scale.z=pose.length/12+.025;g.visible=true;g.updateMatrix();const support=this.supports[i];support.position.set(pose.x,0,p);support.rotation.y=pose.yaw;support.visible=metroSupportAllowed56(p,district);support.updateMatrix();});}
+    if(this.sectionSnap!==snap||this.lastDistrict!==district){this.sectionSnap=snap;this.lastDistrict=district;this.sections.forEach((g,i)=>{const p=snap+84-i*12;const pose=trackPose(this.center,p,12);g.position.set(pose.x,1.4,p);g.rotation.y=pose.yaw;g.scale.z=pose.length/12+.025;g.visible=true;g.updateMatrix();const support=this.supports[i];support.position.set(pose.x,0,p);support.rotation.y=pose.yaw;support.visible=metroSupportAllowed56(p,district);support.updateMatrix();});this.metroBatch126.sync();}
     // Absolute world motion; recycle only outside the visible corridor.
     if(this.trainZ===undefined)this.trainZ=z+105;
     this.trainZ-=dt*13;
@@ -75,5 +77,5 @@ export class City3D {
     this.puddlesWet61=true;
     this.puddles.forEach((m,i)=>{const n=base+((i-base%this.puddles.length+this.puddles.length)%this.puddles.length),p=n*9;const v=((n%6)+6)%6;m.position.set(this.center(p)+(n%2===0?1:-1)*(7.2+(v%3)*.25),.035,p);m.visible=wet>.12&&Math.abs(p-junctionAt(p).z)>10;m.material.opacity=wet*.48;});
   }
-  dispose(){const geometries=new Set(),materials=new Set();this.root.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.geometry)geometries.add(o.geometry);if(o.material)materials.add(o.material);});geometries.forEach(g=>g.dispose());materials.forEach(m=>{if(m!==reflectiveGlass()&&!m.map)m.dispose();});this.stationTexture121.dispose();this.stationMaterial121.dispose();this.root.removeFromParent();}
+  dispose(){const geometries=new Set(),materials=new Set();this.root.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.geometry)geometries.add(o.geometry);if(o.material)materials.add(o.material);});geometries.forEach(g=>g.dispose());for(const m of this.mats.values())materials.add(m);materials.forEach(m=>{if(m!==reflectiveGlass()&&!m.map)m.dispose();});this.stationTexture121.dispose();this.stationMaterial121.dispose();this.root.removeFromParent();}
 }

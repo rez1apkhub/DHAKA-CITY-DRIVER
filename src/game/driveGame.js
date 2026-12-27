@@ -1,9 +1,11 @@
+import {simulationSteps126} from '../core/performance126.js';
+import {crowdDetail61} from './human45.js';
 import {disposeTrees125} from './optimization125.js';
 import {cockpitPose120} from '../core/clarity120.js';
 import {steeringResponse118} from '../core/stability118.js';
 import {pickMap114} from '../core/map114.js';
 import {hudInterval112} from '../core/performance112.js';
-import {simulationSteps101,cockpitFit101,rotate101} from '../core/mobile101.js';
+import {cockpitFit101,rotate101} from '../core/mobile101.js';
 import {roundLimit97,roundSpeed97,steerScale97,pedestrianContact97,contactStillNear97} from '../core/roadContact97.js';
 import {disposeFountain96} from './fountain96.js';
 import {icon92} from '../ui/controlIcons92.js';
@@ -89,7 +91,7 @@ export class DriveGame {
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.1, 500);
     this.cockpit = buildCockpit51(this.tier.id,!!cfg.mobile96); this.cockpit.visible = false; this.camera.add(this.cockpit); this.scene.add(this.camera); this.cockpit.position.set(0,0,0); this.cockpit.traverse(o=>{if(o.isMesh){o.material.depthTest=true;o.material.depthWrite=!o.material.transparent;}});
-    this.world = new World(this.scene,{quality:data.settings.quality}); this.city3d = new City3D(this.scene, roadCenterX, data.settings.quality); this.city3d.update(0,0,false); this.nightOn = null;
+    this.world = new World(this.scene,{quality:data.settings.quality,mobile:!!cfg.mobile96}); this.city3d = new City3D(this.scene, roadCenterX, data.settings.quality); this.city3d.update(0,0,false); this.nightOn = null;
     if(["cng","car"].includes(this.tier.id)){const group=makeVehicle(this.tier.id),w=group.userData.wheels.map(v=>v.axle),driver=new THREE.Group(),passenger=this.tier.id==="cng"?makePerson(0xb23a5a,false):new THREE.Group(),pivot=new THREE.Group();group.add(driver,passenger,pivot);this.model={group,driver,passenger,pivot,wheels:{front:w[0],rl:w[1],rr:w[2]||w[0]},setLights:()=>{}};}else{this.model=buildRickshaw();this.model.apply(data);playerRickshawFinish51(this.model);} this.scene.add(this.model.group);this.model.group.traverse(o=>{if(o.isMesh&&!o.material.transparent){o.castShadow=true;o.receiveShadow=true;}});
     // Preserve the actual seat anchor (pelvis is ~0.43 model units above the seated model origin).
     if(this.tier.id==='cng'){this.model.passenger.scale.setScalar(.68);this.model.passenger.position.set(0,.84-.43*.68,.57);}
@@ -164,7 +166,7 @@ export class DriveGame {
   stepFrame(seconds){
     if(this.disposed||this.done)return;
     if(this.paused){if(this.lastCameraMode57!==this.data.settings.cam||this.lastCameraAspect57!==this.camera.aspect)this.updateCamera(0,true);return;}
-    const {total,n,dt}=simulationSteps101(seconds,!!this.cfg.mobile96);
+    const {total,n,dt}=simulationSteps126(seconds,!!this.cfg.mobile96,this.data.settings.quality);
     if(total<=0)return;
     const startSpeed=this.p.speed;
     for(let i=0;i<n&&!this.done&&!this.disposed;i++)this.update(dt,false);
@@ -277,7 +279,7 @@ export class DriveGame {
     });
     if(!this.signalOfficer59){this.signalOfficer59=makePerson(0x28467d,true,{style:"uniform"});this.signalOfficer59.scale.setScalar(1.25);this.scene.add(this.signalOfficer59);}
     const nearest=poles.reduce((a,b)=>Math.abs(a.z-p.z)<Math.abs(b.z-p.z)?a:b);this.signalOfficer59.position.set(roadCenterX(nearest.z)+nearest.side*11.1,.13,nearest.z);this.signalOfficer59.rotation.y=nearest.side*Math.PI/2;const officerPhase=coordinatedPhase(this.traffic.signalClock||0,nearest.junction);const arms=this.signalOfficer59.userData.walkParts.arms;arms[0].rotation.z=officerPhase==="red"?1.4:.5;arms[1].rotation.x=officerPhase==="green"?Math.sin(this.elapsed*4)*.8:0;
-    this.updateStations(); if (this.free && !this.paused && (this.clockVisual57===undefined||this.elapsed-this.clockVisual57>=.16)){this.clockVisual57=this.elapsed;this.world.setTime(this.tod); } this.traffic.renderScale93=this.world.renderScale81??1;this.world.update(p.z, this.paused ? 0 : dt, this.weather,p.x,p); this.city3d.update(p.z, this.paused ? 0 : dt, this.world.atmosphere52.state.wet,this.world.shyamoli.layout);
+    this.updateStations(); if (this.free && !this.paused && (this.clockVisual57===undefined||this.elapsed-this.clockVisual57>=(this.cfg.mobile96?.40:.16))){this.clockVisual57=this.elapsed;this.world.setTime(this.tod); } this.traffic.renderScale93=this.world.renderScale81??1;this.world.update(p.z, this.paused ? 0 : dt, this.weather,p.x,p); this.city3d.update(p.z, this.paused ? 0 : dt, this.world.atmosphere52.state.wet,this.world.shyamoli.layout);
     this.world.sun.target.position.set(roadCenterX(p.z),0,p.z-15);
     this.world.sun.position.copy(this.world.sun.target.position).addScaledVector(this.world.skyU.sunDir.value,65);
     this.world.sun.castShadow=!!graphicsProfile(this.data.settings.quality).shadow&&this.world.night<.75;
@@ -321,7 +323,7 @@ export class DriveGame {
     const nearest=selectPickup70(candidates,this.p,previous,this.reverseHeading);
     if (!nearest) {if(this.pickupGlow)this.pickupGlow.visible=false;return;}
     const wz=nearest.worldZ, wx=roadCenterX(wz)+nearest.bayX;
-    nearest.ref.mesh.rotation.y=faceToward(nearest.chunk.group.position.x+nearest.ref.mesh.position.x,wz,playerX,this.p.z);
+    crowdDetail61(nearest.ref.mesh,0,this.data.settings.quality);nearest.ref.mesh.rotation.y=faceToward(nearest.chunk.group.position.x+nearest.ref.mesh.position.x,wz,playerX,this.p.z);
     if(!this.pickupGlow){const g=new THREE.Group();for(const [w,l,o] of [[3.0,8.4,.12],[2.7,7.6,.24],[2.5,7,.35]]){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,l),new THREE.MeshBasicMaterial({color:0x39ff79,transparent:true,opacity:o,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4}));m.rotation.x=-Math.PI/2;g.add(m);}this.scene.add(g);this.pickupGlow=g;}
     this.pickupGlow.visible=true;this.pickupGlow.position.set(wx,.065,wz);this.pickupGlow.rotation.y=roadYaw(wz);this.pickupGlow.children[0].material.opacity=.12+.07*Math.sin(this.elapsed*5);
     if (canCall({distance:nearest.distance,occupied:this.model.passenger.visible,visible:nearest.ref.mesh.visible,used:nearest.ref.used,last:nearest.ref.lastCall??-Infinity,now:this.elapsed}) && this.elapsed-(this.lastStreetCall??-Infinity)>5) {

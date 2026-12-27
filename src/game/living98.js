@@ -1,3 +1,5 @@
+import {compactCrowd126} from '../core/performance126.js';
+import {disposeTrees125} from './optimization125.js';
 import * as THREE from 'three';
 import {makePerson} from './rickshawModel.js';
 import {poseWalk,crowdDetail61} from './human45.js';
@@ -36,18 +38,18 @@ export class LivingActors98{
   this.diners=Array.from({length:2},(_,i)=>{const a=makePerson(i?0xa65c41:0x6a8b68,false,{seed:125+i,accessory:'none'});a.scale.setScalar(1.25);a.visible=false;this.root.add(a);return a;});
   this.ball=new THREE.Mesh(new THREE.SphereGeometry(.12,12,8),new THREE.MeshStandardMaterial({color:0xffe6b5}));this.ball.visible=false;this.root.add(this.ball);
  }
- update(lots,types,pz,dt,scale=1){this.clock+=dt;this.assignT99=(this.assignT99??1)+dt;
+ update(lots,types,pz,dt,scale=1,mobile=false){this.clock+=dt;this.assignT99=(this.assignT99??1)+dt;
   if(this.assignT99>=.25||!this.near99){this.assignT99=0;this.near99=lots.filter(l=>l.slot.visible&&Math.abs(l.slot.position.z-pz)<65&&!l.local).sort((a,b)=>Math.abs(a.slot.position.z-pz)-Math.abs(b.slot.position.z-pz));assignActivities99(this.pool,this.near99,types,pz); }
   const near=this.near99.filter(l=>l.slot.visible&&Math.abs(l.slot.position.z-pz)<65),play=near.filter(l=>streetRole98(types[l.variant]?.kind)==='play');
   for(const [i,o] of this.pool.entries()){const lot=o.lot99;o.a.visible=!!lot&&lot.slot.visible&&o.key99===lot.slot.position.z+':'+lot.s+':'+lot.variant;if(!o.a.visible)continue;const role=streetRole98(types[lot.variant].kind),s=lot.s,phase=this.clock*(o.kid?3.5:1.8)+i*2.1;let x=lot.slot.position.x-s*3.2,z=lot.slot.position.z+(i%2?1.5:-1.5),walk=0;
    if(o.kid){x=lot.slot.position.x+Math.sin(phase*.45)*(.60+(i%3)*.13);z=lot.slot.position.z+Math.cos(phase*.45)*(1.0+(i%3)*.28);walk=1;o.a.rotation.y=Math.atan2(-Math.cos(phase*.45),Math.sin(phase*.45));}
    else if(role==='student'||role==='office'){z+=Math.sin(phase*.25)*.8;walk=Math.abs(Math.cos(phase*.25));o.a.rotation.y=Math.cos(phase*.25)>0?Math.PI:0;}
    else{o.a.rotation.y=s<0?Math.PI/2:-Math.PI/2;}
-   o.a.position.set(x,.16,z);o.a.userData.activity98=role;const distance=Math.abs(z-pz);if(poseDue93(o,dt,distance,scale)){crowdDetail61(o.a,distance,effectiveQuality93(this.quality,scale));poseWalk(o.a,phase,walk);if(!walk){const arms=o.a.userData.walkParts.arms;arms[1].rotation.x=-.7+Math.sin(phase)*.16;}}
+   o.a.position.set(x,.16,z);o.a.userData.activity98=role;const distance=Math.abs(z-pz);if(poseDue93(o,dt,distance,scale)){crowdDetail61(o.a,distance,effectiveQuality93(this.quality,scale),compactCrowd126(mobile,this.quality,scale));poseWalk(o.a,phase,walk);if(!walk){const arms=o.a.userData.walkParts.arms;arms[1].rotation.x=-.7+Math.sin(phase)*.16;}}
   }
   const food=near.filter(l=>['hotel','restaurant'].includes(types[l.variant]?.kind)&&l.near);
   this.diners.forEach((a,i)=>{const l=food[i];a.visible=!!l;if(!l)return;a.position.set(l.slot.position.x+l.s*1.35,.29,l.slot.position.z-l.s*2.1);a.rotation.y=l.s<0?-Math.PI/2:Math.PI/2;a.userData.activity98='eating';const p=a.userData.walkParts;p.arms[1].rotation.x=-.75;p.elbows[1].rotation.x=-.8+Math.sin(this.clock*2)*.25;});
   this.ball.visible=!!play[0];if(play[0])this.ball.position.set(play[0].slot.position.x+Math.sin(this.clock*1.4)*.7,.24,play[0].slot.position.z+Math.cos(this.clock*1.4)*1.2);
  }
- dispose(){this.ball.geometry.dispose();this.ball.material.dispose();this.root.removeFromParent();}
+ dispose(){disposeTrees125([this.root]);this.root.removeFromParent();}
 }

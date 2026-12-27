@@ -86,11 +86,11 @@ function loop(now) {
   // Keep shadows cached between updates; mirror passes never redraw the shadow atlas.
   renderer.shadowMap.autoUpdate=false;
   if(renderer.shadowMap.enabled&&now-shadowT>=shadowDelay112(shadowInterval93(governor.scale,desktop75),!desktop75,governor.scale)){renderer.shadowMap.needsUpdate=true;shadowT=now;}
-  renderer.render(a.scene,a.camera);
+  if(a.world?.withMobileRender126)a.world.withMobileRender126(a.p.z,()=>renderer.render(a.scene,a.camera));else renderer.render(a.scene,a.camera);
   if(a!==app.garage&&!a.paused&&hadFrame&&governor.sample(frameMs,performance.now()-workStart,meter75.budget(interval)))pendingResize98=true;
   const updated=meter75.frame(now);
   fpsBadge.hidden=!data.settings.showFps75||a.paused;
-  if(updated){const status=meter75.fps+' FPS · '+canvas.width+'×'+canvas.height+(!desktop75?' · Detail '+Math.round(governor.scale*100)+'%':'');const ri=renderer.info;fpsBadge.textContent=status+' · '+ri.render.calls+' draws';const settings=document.getElementById('render-status75');if(settings)settings.textContent=status+' · '+ri.render.calls+' draws · '+ri.memory.geometries+' geometries · '+ri.memory.textures+' textures (current scene)';}
+  if(updated){const status=meter75.fps+' FPS · '+canvas.width+'×'+canvas.height+(!desktop75?' · Detail '+Math.round(governor.scale*100)+'%':'');const ri=renderer.info;fpsBadge.textContent=status+' · '+ri.render.calls+' draws · '+Math.round(ri.render.triangles/1000)+'k tris';const settings=document.getElementById('render-status75');if(settings)settings.textContent=status+' · '+ri.render.calls+' draws · '+Math.round(ri.render.triangles/1000)+'k tris · '+ri.memory.geometries+' geometries · '+ri.memory.textures+' textures (current scene)';}
 }
 addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 150));
 

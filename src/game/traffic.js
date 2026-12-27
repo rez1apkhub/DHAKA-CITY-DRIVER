@@ -1,3 +1,4 @@
+import {compactCrowd126} from '../core/performance126.js';
 import {share125,disposeTrees125} from './optimization125.js';
 import {trafficTarget96,trafficDraw96} from '../core/performance96.js';
 import {drawTread94} from './visual94.js';
@@ -385,7 +386,7 @@ export class Traffic {
         }
         const heard=horn&&hornAhead(p,e);const waiting=Math.abs(e.x)>=9.3&&e.x*e.vx<0&&!e.entered86&&!crossingEntry86(this.signalClock,junctionAt(e.z).z,e.vx);const v=waiting?0:pedestrianPath(e,this.list,p,dt,heard);const walking=Math.abs(v)>0; if(walking){if(heard&&Math.abs(e.x)<9.3&&!e.heard){this.hornResponse++;e.heard=true;} e.x+=v*dt;if(Math.abs(e.x)<9.3)e.entered86=true; e.t+=dt*6*(heard?1.5:1);e.mesh.rotation.y=v>0?-Math.PI/2:Math.PI/2;e.vx=Math.sign(v)*(Math.abs(e.vx)||1.1);e.wait=0;}else if(!heard)e.heard=false; e.mesh.position.x = roadCenterX(e.z) + e.x; e.mesh.position.y = .055 + (walking?Math.abs(Math.sin(e.t))*.023:0);
         const pd=Math.abs(e.z-p.z);
-        if(poseDue93(e,dt,pd,this.renderScale93)){crowdDetail61(e.mesh,pd,effectiveQuality93(this.quality,this.renderScale93??1));poseWalk(e.mesh,e.t,walking?1:0);}
+        if(poseDue93(e,dt,pd,this.renderScale93)){crowdDetail61(e.mesh,pd,effectiveQuality93(this.quality,this.renderScale93??1),compactCrowd126(this.mobile96,this.quality,this.renderScale93));poseWalk(e.mesh,e.t,walking?1:0);}
         if(Math.abs(e.x)>11.6&&e.x*e.vx>0){e.x=Math.sign(e.x)*11.6;e.crossed86=true;e.walkDir86=Math.sign(e.z-junctionAt(e.z).z)||1;e.vx=0;}
         else if(Math.abs(e.z-p.z)>185)this.remove(i);
       } else if (e.z - p.z > 40 || p.z-e.z>300) this.remove(i);

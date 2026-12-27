@@ -42,14 +42,14 @@ export function sidewalkGeometry76(snap,span=600){
  return {surface:geom(top,ix,uv),curb:geom(edge,ei)};
 }
 export class Sidewalk76{
- constructor(scene){
-  this.root=new THREE.Group();this.root.name='connected-sidewalk76';scene.add(this.root);
+ constructor(scene,mobile=false){
+  this.span126=mobile?480:600;this.root=new THREE.Group();this.root.name='connected-sidewalk76';scene.add(this.root);
   const map=brickFootpathTexture();map.repeat.set(1,1);
   this.surface=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshStandardMaterial({map,bumpMap:map,bumpScale:.014,roughness:.94,side:THREE.DoubleSide}));
   this.curb=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshStandardMaterial({color:0xc3b8a3,roughness:.9,side:THREE.DoubleSide}));
   this.surface.receiveShadow=this.curb.receiveShadow=true;this.root.add(this.surface,this.curb);
  }
- update(z){const snap=Math.round(z/48)*48;if(this.snap===snap)return;this.snap=snap;const g=sidewalkGeometry76(snap);this.root.position.set(center(snap),0,snap);
+ update(z){const snap=Math.round(z/48)*48;if(this.snap===snap)return;this.snap=snap;const g=sidewalkGeometry76(snap,this.span126);this.root.position.set(center(snap),0,snap);
   for(const [mesh,geo] of [[this.surface,g.surface],[this.curb,g.curb]]){mesh.geometry.dispose();mesh.geometry=geo;}
  }
  dispose(){this.surface.material.map.dispose();for(const m of [this.surface,this.curb]){m.geometry.dispose();m.material.dispose();}this.root.removeFromParent();}

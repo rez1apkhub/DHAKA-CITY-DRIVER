@@ -1,3 +1,4 @@
+import {batchColored126} from './optimization126.js';
 import {drawStorefront,drawUpper,makeFacadeTexture,storefrontProfile} from './storefront42.js';
 import {makePerson} from './rickshawModel.js';
 import * as THREE from 'three';
@@ -9,7 +10,7 @@ export class Shyamoli3D {
  constructor(scene,quality='medium'){
   this.root=new THREE.Group();this.root.name='Shyamoli district';scene.add(this.root);
   this.quality=quality;this.boxGeo=new THREE.BoxGeometry(1,1,1);this.treeGeo=new THREE.IcosahedronGeometry(1,1);
-  this.mats=new Map();this.panels=new Map();this.extraMats=new Set();this.extraGeos=new Set();this.signs=[];this.items=[];this.layout=null;this.night=0;this.planeGeo=new THREE.PlaneGeometry(1,1);
+  this.mats=new Map();this.colorBatches126=new Map();this.panels=new Map();this.extraMats=new Set();this.extraGeos=new Set();this.signs=[];this.items=[];this.layout=null;this.night=0;this.planeGeo=new THREE.PlaneGeometry(1,1);
  }
  mat(color,metalness=0,roughness=.85){
   const key=[color,metalness,roughness].join('/');
@@ -303,8 +304,9 @@ export class Shyamoli3D {
  compact(g){
   // Batch static repeated boxes by material. This preserves every facade detail
   // while reducing the number of draw calls on phones.
+  if(this.mobile96)batchColored126(g,new Set(this.mats.values()),this.colorBatches126);
   const batches=new Map();
-  for(const m of g.children)if((m.geometry===this.boxGeo||m.geometry===this.treeGeo)&&!m.material.transparent){
+  for(const m of g.children)if(!m.isInstancedMesh&&(m.geometry===this.boxGeo||m.geometry===this.treeGeo)&&!m.material.transparent){
    const key=m.geometry.uuid+':'+m.material.uuid;
    if(!batches.has(key))batches.set(key,[]);
    batches.get(key).push(m);
@@ -344,10 +346,10 @@ export class Shyamoli3D {
   const distance=this.quality==='low'?138:220;
   if(this.layout?.stream57){
    const pending=this.items.filter(({g,p})=>!g&&Math.abs(p.z-z)<distance+55+p.length/2).sort((a,b)=>Math.abs(a.p.z-z)-Math.abs(b.p.z-z));
-   for(const item of pending.slice(0,2))this.buildItem57(item);
+   for(const item of pending.slice(0,this.mobile96?1:2))this.buildItem57(item);
   }
   for(const {g,p} of this.items)if(g)g.visible=Math.abs(p.z-z)<distance+p.length/2;
  }
  setNight(n){this.night=n;for(const {mat,nightLit} of this.panels.values())mat.emissiveIntensity=nightLit?n*.65:0;}
- dispose(){this.clear();for(const {tx,mat} of this.panels.values()){tx.dispose();mat.dispose();}this.panels.clear();this.planeGeo.dispose();this.boxGeo.dispose();this.treeGeo.dispose();for(const m of this.mats.values())m.dispose();this.root.removeFromParent();}
+ dispose(){this.clear();for(const {tx,mat} of this.panels.values()){tx.dispose();mat.dispose();}this.panels.clear();this.planeGeo.dispose();this.boxGeo.dispose();this.treeGeo.dispose();for(const m of this.mats.values())m.dispose();for(const m of this.colorBatches126.values())m.dispose();this.root.removeFromParent();}
 }
