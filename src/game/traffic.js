@@ -49,6 +49,7 @@ export const KINDS = {
 };
 const geoC = {}, matC = {};
 const bx = (w, h, d) => (geoC[`${w},${h},${d}`] ??= new THREE.BoxGeometry(w, h, d));
+const plane120=(w,h)=>(geoC['p'+w+','+h]??=new THREE.PlaneGeometry(w,h));
 const cy = (r, h) => (geoC[`c${r},${h}`] ??= new THREE.CylinderGeometry(r, r, h, 20));
 const mat = (c, o = {}) => (matC[c + JSON.stringify(o)] ??= new THREE.MeshStandardMaterial({ color: c, roughness: 0.6, ...o }));
 const CAR_COLS = [0xd8d8d8, 0x222831, 0x9b1c1c, 0x1c4e9b, 0xf0f0f0, 0x6b6b6b, 0xe0b020,0x316d54,0x71333f,0xc7b08c,0x9ba8b6];
@@ -60,7 +61,7 @@ const tailM = mat(0xff2020, { emissive: 0xff0000, emissiveIntensity: 0.5 });
 const headM = mat(0xfff4c8, { emissive: 0xffe9a0, emissiveIntensity: 0.5 });
 
 const busLabels94=new WeakMap();
-function busLabel94(tex){if(!busLabels94.has(tex))busLabels94.set(tex,new THREE.MeshBasicMaterial({map:tex}));return busLabels94.get(tex);}
+function busLabel94(tex){if(!busLabels94.has(tex))busLabels94.set(tex,new THREE.MeshBasicMaterial({map:tex,toneMapped:false}));return busLabels94.get(tex);}
 function wheel(g,x,y,z,r=.34,w=.22) {
   const axle=new THREE.Group(); axle.position.set(x,y,z); g.add(axle);
   const t=new THREE.Mesh(cy(r,w),tireMaterial94()); t.rotation.z=Math.PI/2; axle.add(t);
@@ -116,7 +117,7 @@ export function makeVehicle(kind) {
     const medicine=Math.random()<.35;g.userData.paint62=medicine?0xf5f5ef:pick([0x2d6a4f, 0xb5651d, 0x335c99]);
     put(g, new THREE.Mesh(roundedBody45(2.3,1.8,2,.16), mat(g.userData.paint62)), 0, 1.3, -2.7);
     put(g, new THREE.Mesh(bx(2.4, 2.4, 5.2), mat(medicine?0xf5f5ef:pick([0xcdbf9a, 0x8a8f98, 0xb8504a]))), 0, 1.7, 1.2);
-    if(medicine){const tex=canvasTex('medicine117',1024,256,(c,w,h)=>{c.fillStyle='#f5f5ef';c.fillRect(0,0,w,h);c.fillStyle='#176849';c.fillRect(0,h-20,w,20);c.textAlign='center';c.fillStyle='#174b78';c.font='bold 76px sans-serif';c.fillText('INCEPTA',w/2,105);c.font='bold 45px sans-serif';c.fillText('PHARMACEUTICALS',w/2,172);});const m=busLabel94(tex);for(const side of [-1,1])put(g,new THREE.Mesh(new THREE.PlaneGeometry(4.6,1.15),m),side*1.225,1.85,1.2).rotation.y=side*Math.PI/2;put(g,new THREE.Mesh(new THREE.PlaneGeometry(2.1,.65),m),0,1.85,3.83);g.userData.medicine117=true;}
+    if(medicine){const tex=canvasTex('medicine117',1024,256,(c,w,h)=>{c.fillStyle='#f5f5ef';c.fillRect(0,0,w,h);c.fillStyle='#176849';c.fillRect(0,h-20,w,20);c.textAlign='center';c.fillStyle='#174b78';c.font='bold 76px sans-serif';c.fillText('INCEPTA',w/2,105);c.font='bold 45px sans-serif';c.fillText('PHARMACEUTICALS',w/2,172);});const m=busLabel94(tex);for(const side of [-1,1])put(g,new THREE.Mesh(plane120(4.6,1.15),m),side*1.225,1.85,1.2).rotation.y=side*Math.PI/2;put(g,new THREE.Mesh(plane120(2.1,.65),m),0,1.85,3.83);g.userData.medicine117=true;}
     for (const s of [-1, 1]) for (const z of [-2.7, 2.2, 3.4]) wheel(g, s * 1.1, 0.45, z, 0.45, 0.3);
     for (const s of [-1, 1]) { put(g, new THREE.Mesh(bx(0.3, 0.2, 0.05), headM), s * 0.8, 0.9, -3.72); put(g, new THREE.Mesh(bx(0.3, 0.2, 0.05), tailM), s * 0.8, 0.9, 3.82); }
   } else if (kind === 'rickshaw'||kind==='erickshaw') {rickshaw49(g,wheel,makePerson,kind==='erickshaw');
@@ -147,7 +148,7 @@ export function makeVehicle(kind) {
       ctx.fillStyle='#'+labelColor.toString(16).padStart(6,'0');ctx.fillRect(0,0,w,12);ctx.fillRect(0,h-12,w,12);
       ctx.fillStyle='#193037';ctx.font='bold 112px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(labelName,w/2,h/2,w-40);
     });
-    const lm=busLabel94(tex);for(const side of [-1,1]){const sign=put(g,new THREE.Mesh(new THREE.PlaneGeometry(4.8,.65),lm),side*1.34,1.65,0);sign.rotation.y=side*Math.PI/2;}put(g,new THREE.Mesh(new THREE.PlaneGeometry(1.9,.35),lm),0,2.79,-5.16).rotation.y=Math.PI;put(g,new THREE.Mesh(new THREE.PlaneGeometry(1.9,.35),lm),0,2.79,5.16);
+    const lm=busLabel94(tex);for(const side of [-1,1]){const sign=put(g,new THREE.Mesh(plane120(4.8,.65),lm),side*1.34,1.65,0);sign.rotation.y=side*Math.PI/2;}put(g,new THREE.Mesh(plane120(1.9,.35),lm),0,2.79,-5.16).rotation.y=Math.PI;put(g,new THREE.Mesh(plane120(1.9,.35),lm),0,2.79,5.16);
     for(const side of [-1,1]) {
       put(g,new THREE.Mesh(bx(.035,.22,9.5),mat(g.userData.busStyle[2])),side*1.27,1.36,0);
       put(g,new THREE.Mesh(bx(.04,.15,9.5),mat(0xf1f1e9)),side*1.28,1.08,0);
@@ -190,7 +191,7 @@ function makeObstacle(kind) {
   const g = new THREE.Group();
   if (kind === 'cone') { put(g, new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.7, 10), mat(0xff6a00)), 0, 0.35, 0); put(g, new THREE.Mesh(bx(0.5, 0.05, 0.5), mat(0x222222)), 0, 0.03, 0); }
   else if (kind === 'cart') { put(g, new THREE.Mesh(bx(1.1, 0.25, 1.9), mat(0x6b4a2b)), 0, 0.55, 0); put(g, new THREE.Mesh(bx(0.9, 0.7, 1.4), mat(pick([0xd9822b, 0x4fa36b, 0xcf4b4b]))), 0, 1.0, 0); wheel(g, -0.6, 0.3, 0.5, 0.3, 0.08); wheel(g, 0.6, 0.3, 0.5, 0.3, 0.08); }
-  else { const m = new THREE.Mesh(new THREE.CircleGeometry(0.8, 14), mat(0x15161a, { roughness: 1 })); m.rotation.x = -Math.PI / 2; m.position.y = 0.04; g.add(m); }
+  else { const m = new THREE.Mesh((geoC.pothole120??=new THREE.CircleGeometry(0.8, 14)), mat(0x15161a, { roughness: 1 })); m.rotation.x = -Math.PI / 2; m.position.y = 0.04; g.add(m); }
   return g;
 }
 
@@ -203,7 +204,7 @@ export class Traffic {
   get target() { return trafficTarget96(Math.round(this.diff.vehicles * this.qm * 2.20),this.mobile96); }
   /** Fill the road with traffic ahead before the trip starts. */
   prime(pz) { for (let i = 0; i < this.target * 2.1; i++) if (this.list.length < this.target) this.spawnVehicle(pz, false, true); for (let i = 0; i < 2; i++) this.spawnObstacle(pz, -4.5); }
-  releaseMesh50(mesh){if(mesh.userData.far50)updateTrafficLOD50(mesh,mesh.userData.kind61,0,this.quality);disposeVehicleDetail45(mesh);mesh.userData.proxy50?.traverse(o=>{if(o.isInstancedMesh)o.dispose();});mesh.traverse(o=>{if(o.isInstancedMesh)o.dispose();});}
+  releaseMesh50(mesh){if(mesh.userData.far50)updateTrafficLOD50(mesh,mesh.userData.kind61,0,this.quality);disposeVehicleDetail45(mesh);for(const light of mesh.userData.beacons??[])light.material.dispose();mesh.userData.proxy50?.traverse(o=>{if(o.isInstancedMesh)o.dispose();});mesh.traverse(o=>{if(o.isInstancedMesh)o.dispose();});}
   clear() { for (const e of this.list) {this.releaseMesh50(e.mesh);this.scene.remove(e.mesh);} this.list.length = 0; for(const bucket of this.pool50.values())for(const m of bucket)this.releaseMesh50(m);this.pool50.clear(); }
   lanePicked(dir, z, w, l) {
     const lanes = dir < 0 ? LANES_SAME : LANES_ONC;

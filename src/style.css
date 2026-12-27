@@ -555,3 +555,45 @@ input[type=checkbox]{width:24px;height:24px}
 #hud[data-steering=arrows] .ctl-left .ctl[data-ctl=left],#hud[data-steering=arrows] .ctl-left .ctl[data-ctl=right]{width:var(--steer116);height:var(--steer116)}
 @media(orientation:portrait){#hud.mobile101 .hud-msg{top:calc(var(--maptop113) + var(--map113) + 42px);width:var(--map113)}}
 @media(orientation:landscape) and (max-height:520px){#hud.mobile101 .hud-msg{top:calc(88px + 84px + 35px + env(safe-area-inset-top))}}
+
+/* V120: containing grid, including large/compact and mirrored layouts.
+   Legacy per-button size rules must never overflow the column. */
+#hud.mobile101[data-size] .ctl-right{
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--gap92);
+ width:calc(3 * var(--key92) + 2 * var(--gap92));max-width:calc(57vw - 12px);
+}
+#hud.mobile101[data-size] .ctl-right>.ctl[data-ctl]{
+ width:100%;min-width:0;max-width:100%;height:var(--key92);padding:3px;
+}
+#hud.mobile101[data-size] .utility92{grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--gap92)}
+#hud.mobile101[data-size] .utility92>.hud-btn,#hud.mobile101[data-size] .utility92>.ctl[data-ctl=turbo]{
+ width:100%;min-width:0;max-width:100%;height:var(--utility92);
+}
+#hud.mobile101[data-layout=mirrored] .ctl-left{left:auto;right:max(8px,env(safe-area-inset-right))}
+#hud.mobile101[data-layout=mirrored] .ctl-right{right:auto;left:max(8px,env(safe-area-inset-left))}
+#hud.mobile101 .service-controls span:empty{display:none}
+#hud.mobile101 .ctl-right,#hud.mobile101 .ctl-left{z-index:9;bottom:calc(10px + env(safe-area-inset-bottom))}
+@media(orientation:landscape) and (max-height:600px){
+ #hud.mobile101[data-size]{--key92:clamp(43px,12vh,62px);--utility92:clamp(32px,8.5vh,40px);--gap92:5px;--map120:clamp(66px,22vh,102px);--mapTop120:calc(75px + env(safe-area-inset-top))}
+ #hud.mobile101[data-size=compact]{--key92:clamp(39px,11vh,54px)}
+ #hud.mobile101[data-size=large]{--key92:clamp(45px,13vh,68px)}
+ #hud.mobile101[data-size] .ctl-right>.ctl[data-ctl]{height:var(--key92)}
+ #hud.mobile101 .hud-actions83 #h-pause{width:38px;height:38px}
+ #hud.mobile101 .hud-top{top:calc(5px + env(safe-area-inset-top))}
+ #hud.mobile101 .finder110{width:var(--map120);top:var(--mapTop120);gap:1px}
+ #hud.mobile101 .road-nav{width:var(--map120);height:var(--map120);top:var(--mapTop120)}
+ #hud.mobile101 .signal89{width:var(--map120);top:calc(var(--mapTop120) + var(--map120) + 3px);min-height:18px;padding:2px}
+ #hud.mobile101 .hud-msg{top:auto;bottom:calc(var(--key92) + var(--utility92) + 23px + env(safe-area-inset-bottom));left:27%;right:27%;width:auto;max-height:40px;padding:3px 6px}
+ #hud.mobile101 .service-controls{left:50%;right:auto;transform:translateX(-50%);width:min(31vw,210px);bottom:calc(10px + env(safe-area-inset-bottom));align-items:center;max-height:35vh;overflow:auto}
+ #hud.mobile101 .service-controls span{max-width:100%;text-align:center}
+ #hud.mobile101 .hud-column83{width:104px}
+ #hud.mobile101 .hud-mid{max-width:43vw}
+}
+@media(orientation:landscape) and (max-height:320px){
+ #hud.mobile101[data-size]{--key92:40px;--utility92:29px;--map120:62px;--mapTop120:calc(66px + env(safe-area-inset-top))}
+ #hud.mobile101[data-size=large]{--key92:43px}
+ #hud.mobile101[data-size=compact]{--key92:37px}
+ #hud.mobile101 .hud-actions83 .hud-btn,#hud.mobile101 .hud-actions83 #h-pause{height:32px;width:32px}
+ #hud.mobile101 .indicator-row button{height:24px}
+ #hud.mobile101 .ctl-right>.ctl .control-icon92{height:16px;width:16px}
+}

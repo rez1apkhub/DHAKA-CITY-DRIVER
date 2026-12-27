@@ -1,11 +1,11 @@
 import * as THREE from 'three';
 import {roundedBody45} from './vehicle45.js';
 // Camera-mounted instruments, inspired by the supplied 26537 reference.
-export function buildCockpit41(){
+export function buildCockpit41(mobile=false){
  const g=new THREE.Group(), mat=(color,metalness=.2,roughness=.55)=>new THREE.MeshStandardMaterial({color,metalness,roughness});
  const add=(parent,geo,m,x,y,z,order=1000)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.renderOrder=order;parent.add(o);return o;};
  const black=mat(0x181c1e),chrome=mat(0x9ca4a5,.8,.24),rubber=mat(0x111212,0,.9),skin=mat(0xa97651,0,.76);
- const cv=document.createElement('canvas');cv.width=2048;cv.height=720;
+ const cv=document.createElement('canvas');cv.width=mobile?1024:2048;cv.height=mobile?360:720;
  const tx=new THREE.CanvasTexture(cv);tx.colorSpace=THREE.SRGBColorSpace;tx.generateMipmaps=false;tx.minFilter=THREE.LinearFilter;tx.magFilter=THREE.LinearFilter;
  add(g,new THREE.PlaneGeometry(.98,.345),new THREE.MeshBasicMaterial({map:tx,toneMapped:false,transparent:true,depthTest:false,depthWrite:false}),0,-.48,-1.02,1010);
  const bezel=add(g,roundedBody45(1.015,.36,.095,.048),black,0,-.48,-1.074,1009);bezel.name='dashboard physical housing';

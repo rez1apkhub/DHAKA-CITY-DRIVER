@@ -103,8 +103,8 @@ function roadsideBoard(label, sub='') {
   for(const x of [-1.15,1.15]){const pole=new THREE.Mesh(new THREE.CylinderGeometry(.055,.07,3.3,8),poleMat);pole.position.set(x,1.65,0);g.add(pole);}
   const board=new THREE.Mesh(new THREE.BoxGeometry(2.9,1.05,.13),new THREE.MeshStandardMaterial({color:0x075b37,roughness:.65}));board.position.set(0,2.95,0);g.add(board);
   const c=document.createElement('canvas');c.width=768;c.height=260;const ctx=c.getContext('2d');ctx.fillStyle='#075b37';ctx.fillRect(0,0,768,260);ctx.strokeStyle='#f5e9b8';ctx.lineWidth=12;ctx.strokeRect(9,9,750,242);
-  ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 72px Arial';ctx.fillText(label.toUpperCase(),384,105);if(sub){ctx.font='bold 34px Arial';ctx.fillStyle='#ffe39a';ctx.fillText(sub,384,190);}
-  const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;const face=new THREE.Mesh(new THREE.PlaneGeometry(2.8,.95),new THREE.MeshBasicMaterial({map:tex,side:THREE.FrontSide}));face.position.set(0,2.95,.075);g.add(face);const back=face.clone();back.position.z=-.075;back.rotation.y=Math.PI;g.add(back);return g;
+  ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 72px Arial';ctx.fillText(label.toUpperCase(),384,sub?105:130,710);if(sub){ctx.font='bold 34px Arial';ctx.fillStyle='#ffe39a';ctx.fillText(sub,384,190,710);}
+  const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;tex.userData.ownedMarker120=true;const face=new THREE.Mesh(new THREE.PlaneGeometry(2.8,.95),new THREE.MeshBasicMaterial({map:tex,side:THREE.FrontSide}));face.position.set(0,2.95,.075);g.add(face);const back=face.clone();back.position.z=-.075;back.rotation.y=Math.PI;g.add(back);return g;
 }
 
 
@@ -493,6 +493,15 @@ export class World {
   /** Gantry across the left lanes with a banner, used for pickup and drop-off. */
   addGantry(z, title, sub, color, zoneOn = true) {
     const g = new THREE.Group();
+    // Location banners should be roadside furniture, not a screen-filling gantry.
+    // The curb-side board is outside the driveable lanes and faces both directions.
+    if(!zoneOn){
+      const board=roadsideBoard(sub,title);
+      board.scale.setScalar(.84);board.position.x=-10.65;
+      g.add(board);g.position.set(roadCenterX(z),0,z);g.rotation.y=roadYaw(z);
+      board.traverse(o=>{if(o.material?.map)o.material.map.userData.ownedMarker120=true;});
+      this.scene.add(g);this.markers.push(g);return g;
+    }
     const m = new THREE.MeshStandardMaterial({ color: 0xdddddd });
     for (const x of [-9.4, 0]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 6.5, 8), m); p.position.set(x, 3.25, 0); g.add(p); }
     const banner = new THREE.Mesh(new THREE.PlaneGeometry(9, 2.25), new THREE.MeshBasicMaterial({ map: bannerTex(title, sub, color), side: THREE.DoubleSide }));
@@ -518,7 +527,7 @@ export class World {
     this.scene.add(g);this.markers.push(g);return g;
   }
   removeDestinationBeacon(g) {
-    this.scene.remove(g);this.markers=this.markers.filter(m=>m!==g);g.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){for(const m of [].concat(o.material))m.dispose();}});
+    this.scene.remove(g);this.markers=this.markers.filter(m=>m!==g);const geometries=new Set(),materials=new Set(),textures=new Set();g.traverse(o=>{if(o.geometry)geometries.add(o.geometry);if(o.material)for(const m of [].concat(o.material)){materials.add(m);if(m.map?.userData.ownedMarker120)textures.add(m.map);}});for(const geo of geometries)geo.dispose();for(const m of materials)m.dispose();for(const t of textures)t.dispose();
   }
   addZebra(z) { /* Junction crossing paint is streamed by RoadDetail50. */ }
 }

@@ -20,9 +20,10 @@ let glassMat;
 export function reflectiveGlass(){return glassMat??=new THREE.MeshStandardMaterial({map:glassSurface(),color:0xc0d5e5,roughness:.26,metalness:.18});}
 // Contact shadow independent of the camera and shadow-map quality.
 let shadowMat;
+const shadowGeos120=new Map();
 export function contactShadow(w,l){const tx=canvasTex('contact-shadow44',64,64,(c,W,H)=>{const gr=c.createRadialGradient(W/2,H/2,2,W/2,H/2,W*.49);gr.addColorStop(0,'rgba(15,17,16,.62)');gr.addColorStop(.5,'rgba(15,17,16,.42)');gr.addColorStop(1,'rgba(15,17,16,0)');c.fillStyle=gr;c.fillRect(0,0,W,H);});
  shadowMat??=new THREE.MeshBasicMaterial({map:tx,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1});
- const m=new THREE.Mesh(new THREE.PlaneGeometry(w*1.55,l*1.20),shadowMat);m.rotation.x=-Math.PI/2;m.position.y=.026;m.name='soft-contact-shadow';return m;}
+ const key=w+':'+l;if(!shadowGeos120.has(key))shadowGeos120.set(key,new THREE.PlaneGeometry(w*1.55,l*1.20));const m=new THREE.Mesh(shadowGeos120.get(key),shadowMat);m.rotation.x=-Math.PI/2;m.position.y=.026;m.name='soft-contact-shadow';return m;}
 const leafGeo=new THREE.PlaneGeometry(1,1);
 let bark94;
 export function barkMaterial94(){return bark94??=new THREE.MeshStandardMaterial({map:canvasTex('bark94',128,256,drawBark94,{repeat:true}),roughness:.97});}

@@ -12,7 +12,7 @@ function mesh(g,geo,m,x,y,z,w=1,h=1,d=1){const a=new THREE.Mesh(geo,m);a.positio
 const b=(g,m,x,y,z,w,h,d)=>mesh(g,box,m,x,y,z,w,h,d);
 const round=(g,m,x,y,z,w,h,d,r=.12)=>mesh(g,roundedBody45(w,h,d,r),m,x,y,z);
 function tube(g,m,a,end,r){const v=new THREE.Vector3(...end).sub(new THREE.Vector3(...a));const o=mesh(g,cylinder,m,(a[0]+end[0])/2,(a[1]+end[1])/2,(a[2]+end[2])/2,r,v.length(),r);o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),v.normalize());return o;}
-let ambulanceSign;
+let ambulanceSign,roofMaterial120;const ambulancePlane120=new THREE.PlaneGeometry(1.62,.405);
 export function ambulance49(g,wheel){
  round(g,white,0,.92,0,1.88,1.05,4.65,.17);
  round(g,white,0,1.63,.57,1.87,1.62,3.47,.17);
@@ -29,7 +29,7 @@ export function ambulance49(g,wheel){
   b(g,white,s*.65,.96,-2.39,.39,.24,.06);
   b(g,red,s*.81,1.17,2.36,.16,.46,.06);
   b(g,glass(),s*.43,1.82,2.345,.67,.62,.045);b(g,chrome,s*.43,1.18,2.38,.17,.055,.04);
-  const sign=mesh(g,new THREE.PlaneGeometry(1.62,.405),ambulanceSign,s*.954,1.33,.55);sign.rotation.y=s*Math.PI/2;
+  const sign=mesh(g,ambulancePlane120,ambulanceSign,s*.954,1.33,.55);sign.rotation.y=s*Math.PI/2;
  }
  b(g,black,0,1.63,2.37,.035,1.53,.025);b(g,red,0,1.01,2.38,1.65,.15,.045);
  g.userData.beacons=[-1,1].map(s=>round(g,new THREE.MeshBasicMaterial({color:0x182035}),s*.42,2.53,-.85,.73,.18,.38,.06));
@@ -60,7 +60,7 @@ export function bike49(g,wheel,person,variant){
 }
 export function rickshaw49(g,wheel,person,electric=false){
  const paint=mat([0x0d8158,0x2578ad,0xad233c,0xd5a331][Math.floor(Math.random()*4)],.42,.3);
- const roof=new THREE.MeshStandardMaterial({map:carpetTex(),roughness:.75});
+ const roof=roofMaterial120??=new THREE.MeshStandardMaterial({map:carpetTex(),roughness:.75});
  round(g,paint,0,.54,.25,1.04,.18,1.83,.08);round(g,black,0,.77,.62,.91,.18,.81,.07);
  wheel(g,-.55,.36,.73,.36,.095);wheel(g,.55,.36,.73,.36,.095);wheel(g,0,.36,-.98,.36,.095);
  for(const s of [-1,1]){

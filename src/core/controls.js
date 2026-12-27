@@ -27,7 +27,7 @@ export function bindWheel82(root){
  resetWheel82=reset;reset();
  return ()=>{if(resetWheel82===reset){reset();resetWheel82=null;}for(const [type,fn] of Object.entries(handlers))ring.removeEventListener(type,fn);};
 }
-export function haptic117(root,ms=18){if(root.dataset?.vibration==='off')return;try{globalThis.navigator?.vibrate?.(ms);}catch(_){}}
+export function haptic117(root,ms=18){if(root.dataset?.vibration==='off')return false;try{return globalThis.navigator?.vibrate?.(ms)===true;}catch(_){return false;}}
 let bound=false;
 export function bindKeyboard(onPause){
  if(bound)return;bound=true;
@@ -41,8 +41,16 @@ export function bindKeyboard(onPause){
 }
 export function releaseAll(){resetWheel82?.();wheelAngle82=0;for(const k in input){held[k].clear();input[k]=0;}globalThis.document?.querySelectorAll('[data-ctl].on').forEach(b=>b.classList.remove('on'));}
 export function bindTouch(root){
- // Delegate release feedback for touch: Android browsers may require pointerup activation.
- if(root.addEventListener&&!root.__haptic119){root.__haptic119=true;root.addEventListener('pointerup',e=>{const b=e.target?.closest?.('button,[role="button"]');if(b&&!b.disabled&&!b.hidden&&e.pointerType!=='mouse')haptic117(root,['brake','horn','turbo'].includes(b.dataset?.ctl)?28:18);},true);root.addEventListener('click',e=>{const b=e.target?.closest?.('button,[role="button"]');if(b&&!b.disabled&&!b.hidden&&e.detail===0)haptic117(root);},true);}
+ // Delegate haptics for dynamically inserted HUD buttons. First attempt on
+ // press, then fall back on pointerup when Android grants activation only then.
+ if(root.addEventListener&&!root.__haptic119){
+  root.__haptic119=true;const pressed=new Set();
+  const pulse=e=>{const b=e.target?.closest?.('button,[role="button"]');return b&&!b.disabled&&!b.hidden&&haptic117(root,['brake','horn','turbo'].includes(b.dataset?.ctl)?28:18);};
+  root.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'&&pulse(e))pressed.add(e.pointerId);},true);
+  root.addEventListener('pointerup',e=>{const done=pressed.delete(e.pointerId);if(e.pointerType!=='mouse'&&!done)pulse(e);},true);
+  root.addEventListener('pointercancel',e=>pressed.delete(e.pointerId),true);
+  root.addEventListener('click',e=>{if(e.detail===0)pulse(e);},true);
+ }
 
  root.querySelectorAll('[data-ctl]').forEach(btn=>{
   const k=btn.dataset.ctl, fingers=new Set();

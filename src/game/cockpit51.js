@@ -9,8 +9,8 @@ function part(g,geometry,material,x,y,z,name,order=1003){
 function panel(g,m,x,y,z,w,h,d,name,order=1003){
  return part(g,roundedBody45(w,h,d,Math.min(w,h,d)*.3),m,x,y,z,name,order);
 }
-export function buildCockpit51(tier='rickshaw'){
- const g=buildCockpit41();g.userData.tier=tier;
+export function buildCockpit51(tier='rickshaw',mobile=false){
+ const g=buildCockpit41(mobile);g.userData.tier=tier;
  if(tier==='rickshaw'||tier==='premium'){
   const frame=standard(0x24383a,.55,.25);
   // Camera-local steering head and front apron extend beyond the lower viewport.

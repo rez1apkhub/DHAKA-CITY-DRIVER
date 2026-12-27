@@ -61,11 +61,26 @@ export const fringeTex = () => canvasTex('fringe', 256, 64, (g, w, h) => {
   for (let x = 2; x < w; x += 5) { g.fillRect(x, 8, 3, rnd(30, 56)); }
 });
 
-export const carpetTex = () => canvasTex('carpet', 128, 128, (g, w, h) => {
-  g.fillStyle = '#e83a6b'; g.fillRect(0, 0, w, h);
-  const cols = ['#ffd23f', '#2bb673', '#1b6fd1', '#ff7b2e', '#7a2ea8'];
-  for (let i = 0; i < 40; i++) { g.fillStyle = cols[i % cols.length]; g.beginPath(); g.arc(rnd(0, w), rnd(0, h), rnd(6, 16), 0, 7); g.fill(); }
-  g.strokeStyle = '#ffe9a8'; g.lineWidth = 6; g.strokeRect(3, 3, w - 6, h - 6);
+// Original Bangladeshi-inspired textile canopy artwork: painted flowers and vines,
+ // baked into one reusable texture (no extra draw calls).
+export const carpetTex = () => canvasTex('carpet', 384, 384, (g,w,h)=>{
+  const r=seeded94(120);g.fillStyle='#124c49';g.fillRect(0,0,w,h);
+  g.fillStyle='#9e2744';g.fillRect(13,13,w-26,h-26);
+  g.fillStyle='#195b4e';g.fillRect(35,35,w-70,h-70);
+  for(let i=0;i<2200;i++){g.fillStyle=i%2?'#f8dda013':'#141e281c';g.fillRect(r()*w,r()*h,1+r()*2,1+r()*3);}
+  for(const [inset,color,width] of [[7,'#e9bd63',3],[23,'#ffd68d',3],[31,'#246b5b',4],[42,'#e9bd63',2],[48,'#922d43',5]]){
+    g.strokeStyle=color;g.lineWidth=width;g.strokeRect(inset,inset,w-2*inset,h-2*inset);
+  }
+  const flower=(x,y,radius,petals,color)=>{
+    g.save();g.translate(x,y);
+    for(let k=0;k<petals;k++){g.rotate(2*Math.PI/petals);g.fillStyle=color;g.beginPath();g.ellipse(radius*.58,0,radius*.48,radius*.20,0,0,Math.PI*2);g.fill();g.strokeStyle='#ffcd74';g.lineWidth=1.4;g.stroke();}
+    g.fillStyle='#f8ca58';g.beginPath();g.arc(0,0,radius*.27,0,Math.PI*2);g.fill();
+    g.fillStyle='#752b32';g.beginPath();g.arc(0,0,radius*.12,0,Math.PI*2);g.fill();g.restore();
+  };
+  g.strokeStyle='#b6cf75';g.lineWidth=4;g.beginPath();g.moveTo(79,305);g.bezierCurveTo(270,290,111,95,306,79);g.moveTo(79,79);g.bezierCurveTo(270,95,111,290,306,305);g.stroke();
+  for(const [x,y] of [[90,90],[294,90],[90,294],[294,294]])flower(x,y,31,8,'#d74855');
+  flower(w/2,h/2,74,12,'#eb7453');flower(w/2,h/2,39,8,'#77ba77');
+  for(let t=60;t<=324;t+=33){for(const [x,y] of [[t,24],[t,360],[24,t],[360,t]])flower(x,y,9,5,'#ebad57');}
 });
 
 export const flagTex = () => canvasTex('flag', 128, 80, (g, w, h) => {
