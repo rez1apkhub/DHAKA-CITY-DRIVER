@@ -231,7 +231,7 @@ export class Traffic {
     if(!turn)x=kind!=='ambulance'&&kind!=='police'&&Math.random()<.32 ? (dir<0?-30.5:-27.5) : this.lanePicked(dir,z,K.w,K.l);
     const local65=!turn&&!forcedKind&&['bike','bicycle','rickshaw','erickshaw','cng','car'].includes(kind)&&Math.random()<.17;if(local65)x=localX65(z)+dir*1.7;
     if (!local65 && x < -18 && bypassNear(z)) return; if (x === null || this.list.some(e=>Math.abs(e.x-x)<2.5&&Math.abs(e.z-z)<K.l+12)) return;
-    const bucket=this.pool50.get(kind),mesh=bucket?.pop()||makeVehicle(kind);mesh.userData.kind61=kind;updateTrafficLOD50(mesh,kind,Math.abs(z-pz),this.quality);mesh.rotation.set(0,0,0);mesh.rotation.y = roadYaw(z) + (onc ? Math.PI : 0);
+    const bucket=this.pool50.get(kind),mesh=bucket?.pop()||makeVehicle(kind);mesh.userData.kind61=kind;updateTrafficLOD50(mesh,kind,Math.abs(z-pz),this.quality,this.mobile96&&this.quality!=='ultra');mesh.rotation.set(0,0,0);mesh.rotation.y = roadYaw(z) + (onc ? Math.PI : 0);
     if(turn){const n=sampleTurn55(turn,turn.distance+.25);mesh.rotation.y=Math.atan2(-(roadCenterX(n.z)+n.x-roadCenterX(z)-x),-(n.z-z));}
     mesh.position.set(roadCenterX(z) + x, 0, z); this.scene.add(mesh);
     const cruise = rand(K.v[0], K.v[1]) * this.diff.speedMul;
@@ -277,7 +277,7 @@ export class Traffic {
       const e = this.list[i];
       if (e.type === 'veh') {
         e.mesh.visible=trafficDraw96(Math.abs(e.z-p.z),this.mobile96,this.renderScale93);
-        if((e.lodT57=(e.lodT57??1)+dt)>.16){e.lodT57=0;updateTrafficLOD50(e.mesh,e.kind,Math.abs(e.z-p.z),effectiveQuality93(this.quality,this.renderScale93??1));}
+        if((e.lodT57=(e.lodT57??1)+dt)>.16){e.lodT57=0;updateTrafficLOD50(e.mesh,e.kind,Math.abs(e.z-p.z),effectiveQuality93(this.quality,this.renderScale93??1),this.mobile96&&this.quality!=='ultra');}
         if(e.kind==='ambulance')e.mesh.userData.beacons.forEach((b,i)=>b.material.color.setHex(Math.floor(this.signalClock*5)%2===i?(i?0x3388ff:0xff2222):0x182035));
         if(e.kind==='police')e.mesh.userData.beacons?.forEach((b,i)=>b.material.color.setHex(Math.floor(this.signalClock*3)%2===i?0x326cff:0x182035));
         if(e.kind==='ambulance'){

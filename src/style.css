@@ -395,7 +395,6 @@ input[type=checkbox]{width:24px;height:24px}
 #hud.mobile101 .hud-actions83{gap:3px}
 #hud.mobile101 .hud-actions83 .hud-btn{width:34px;height:36px;border-radius:9px}
 #hud.mobile101 .hud-actions83 #h-pause{width:43px;height:43px}
-#hud.mobile101 #h-rotate101 small{font-size:6px;font-weight:900}
 #hud.mobile101 .hud-column83 .driver-energy58{display:grid;grid-template-columns:auto 1fr;gap:2px 3px;align-items:center;padding:4px;font-size:12px;white-space:normal}
 #hud.mobile101 .hud-column83 .driver-energy58 b{font-size:17px;white-space:nowrap}
 #hud.mobile101 .hud-column83 .driver-energy58 span{grid-column:1/-1;font-size:10px;line-height:1.1;text-align:center}
@@ -627,3 +626,11 @@ input[type=checkbox]{width:24px;height:24px}
  #hud.mobile101 .sig127-info b{display:none}
  #hud.mobile101 .sig127-info small{font-size:9px;line-height:1}
 }
+
+/* V129: mobile landscape-only fallback for browsers that cannot lock orientation. */
+#landscape129[hidden]{display:none}
+#landscape129{position:fixed;inset:0;z-index:1000;background:#08271d;color:#f6fff8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:calc(12px + env(safe-area-inset-top)) calc(18px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) calc(18px + env(safe-area-inset-left));outline:none;touch-action:none}
+#landscape129 h2{margin:2px 0;font-size:clamp(20px,5vh,28px)}
+#landscape129 p{margin:0;color:#ddf5e8;font-size:clamp(13px,4vh,18px)}
+#landscape129 .landscape129-phone{position:relative;width:78px;height:46px;border:3px solid #95ecc5;border-radius:9px;flex:none}
+#landscape129 .landscape129-phone::after{content:'';position:absolute;right:4px;top:50%;transform:translateY(-50%);width:3px;height:15px;border-radius:3px;background:#95ecc5}

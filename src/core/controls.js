@@ -29,9 +29,10 @@ export function bindWheel82(root){
 }
 export function haptic117(root,ms=18){if(root.dataset?.vibration==='off')return false;try{return globalThis.navigator?.vibrate?.(ms)===true;}catch(_){return false;}}
 let bound=false;
-export function bindKeyboard(onPause){
+export function bindKeyboard(onPause,canControl=()=>true){
  if(bound)return;bound=true;
  addEventListener('keydown',e=>{
+  if(!canControl())return;
   if(e.code==='Escape'||e.code==='KeyP'){if(!e.repeat)onPause?.();return;}
   const k=KEYS[e.code];if(k==='cam'){if(!e.repeat)document.getElementById('h-cam')?.click();return;}
   if(k){if(!e.repeat)setControl(k,'key:'+e.code,true);if(e.code.startsWith('Arrow')||e.code==='Space')e.preventDefault();}

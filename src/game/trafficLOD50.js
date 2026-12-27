@@ -1,15 +1,16 @@
+import {mergeProxyPaint129} from './optimization129.js';
 import {share125} from './optimization125.js';
 import * as THREE from 'three';
 import {batchStaticChildren} from './batching50.js';
 import {freezeStatic100} from './static100.js';
 const box=share125(new THREE.BoxGeometry(1,1,1)),tyre=share125(new THREE.CylinderGeometry(.5,.5,1,10));
 const dark=share125(new THREE.MeshStandardMaterial({color:0x222a2d,roughness:.88})),glass=share125(new THREE.MeshStandardMaterial({color:0x394f5a,roughness:.4})),rubber=share125(new THREE.MeshStandardMaterial({color:0x111315,roughness:1}));
-const palette=new Map();
+const palette=new Map(),paintMats129=new Set();
 const labels122=new WeakMap(),labelPlane122=share125(new THREE.PlaneGeometry(1,1));
 export function registerVehicleLabel122(g,mat){labels122.set(g,mat);}
-function paint(c){if(!palette.has(c))palette.set(c,share125(new THREE.MeshStandardMaterial({color:c,roughness:.65})));return palette.get(c);}
+function paint(c){if(!palette.has(c)){const m=share125(new THREE.MeshStandardMaterial({color:c,roughness:.65}));palette.set(c,m);paintMats129.add(m);}return palette.get(c);}
 function part(g,m,x,y,z,w,h,l,geo=box){const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.scale.set(w,h,l);g.add(o);return o;}
-export function simpleVehicle50(g,kind){
+export function simpleVehicle50(g,kind,compact=false){
  const simple=new THREE.Group();simple.name='traffic-proxy50';const {w=1.3,l=2.6}=g.userData;
  const big=kind==='bus'||kind==='truck',car=kind==='car',cng=kind==='cng',rick=kind==='rickshaw'||kind==='erickshaw',bike=kind==='bike'||kind==='bicycle';
  const main=g.userData.paint62??(kind==='cng'?0x148447:g.userData.busStyle?.[1]??(rick?0xb84d50:0x697e8b));
@@ -41,16 +42,17 @@ export function simpleVehicle50(g,kind){
  const radius=big?.43:.30;
  for(const z of [-l*.32,l*.31])for(const x of (bike?[0]:cng&&z<0?[0]:[-w*.45,w*.45])){const q=part(simple,rubber,x,radius,z,radius*2,.18,radius*2,tyre);q.rotation.z=Math.PI/2;}
  // Preserve first painted body for existing color metadata/tests; batch other repeated pieces.
+ if(compact)mergeProxyPaint129(simple,m=>paintMats129.has(m));
  batchStaticChildren(simple,new Set([simple.children[0]]));freezeStatic100(simple);
  return simple;
 }
-export function updateTrafficLOD50(g,kind,distance,quality='medium'){
+export function updateTrafficLOD50(g,kind,distance,quality='medium',compact=false){
  if(kind==='ambulance'||kind==='police')return;
  const threshold={low:39,medium:62,high:88,ultra:115}[quality]??62;
  const far=distance>threshold+(g.userData.far50?-8:8);
  if(far===!!g.userData.far50)return;
  if(far){
-  if(!g.userData.proxy50){g.userData.full50=g.children.slice();g.userData.proxy50=simpleVehicle50(g,kind);}
+  if(!g.userData.proxy50){g.userData.full50=g.children.slice();g.userData.proxy50=simpleVehicle50(g,kind,compact);}
   // Detach expensive subtrees: Three still visits invisible children during world-matrix updates.
   g.remove(...g.userData.full50);g.add(g.userData.proxy50);g.userData.proxy50.visible=true;
  }else if(g.userData.proxy50){g.remove(g.userData.proxy50);g.userData.proxy50.visible=false;if(g.userData.full50.length)g.add(...g.userData.full50);}

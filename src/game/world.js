@@ -1,3 +1,4 @@
+import {ActorCull129} from './optimization129.js';
 import {mergePropMeshes126,batchColored126} from './optimization126.js';
 import {compactCrowd126,streamPositions126,walkStep126} from '../core/performance126.js';
 import {installSceneMatrices125,freezeBranch125,PropCache125,disposeTrees125,normalizePropBoxes125} from './optimization125.js';
@@ -485,6 +486,25 @@ export class World {
       for(const w of c.waiters)hide(w.mesh,Math.abs(c.z+w.mesh.position.z-z));
     }
     try{return render();}finally{for(const o of hidden)o.visible=true;hidden.length=0;}
+  }
+  withMobileRender129(z,camera,traffic,render){
+    return this.withMobileRender126(z,()=>{
+      // Non-Ultra mobile has no shadow pass. Rendering visibility is temporary;
+      // pedestrian reservations, collisions, vehicle movement, and pickup
+      // remain on the original full scene between frames.
+      if(!this.mobile96||this.quality==='ultra')return render();
+      const cull=this.cameraCull129??=new ActorCull129();cull.begin(camera);
+      try{
+        for(const c of this.chunks){
+          for(const p of c.pedestrians)cull.hide(p.mesh);
+          for(const w of c.waiters)cull.hide(w.mesh);
+        }
+        for(const c of this.street46.chunks)for(const p of c.people)cull.hide(p.a);
+        for(const b of this.street46.branchWalks55)if(b.g.visible)for(const p of b.people)cull.hide(p.a);
+        for(const e of traffic?.list??[])if(e.type==='veh'||e.type==='ped')cull.hide(e.mesh);
+        return render();
+      }finally{cull.restore();}
+    });
   }
   disposeRemaining125(){
     if(this.remainingDisposed125)return;this.remainingDisposed125=true;

@@ -5,7 +5,7 @@ import {brickFootpathTexture} from './footpath43.js';
 const HEIGHT=.11, EDGE=.14;
 // Single continuous mesh per material. Absolute coordinates keep paving consistent
 // during streaming, and vertices follow the exact same centerline as the asphalt.
-export function sidewalkGeometry76(snap,span=600){
+export function sidewalkGeometry76(snap,span=600,capStart=false){
  const top=[],uv=[],ix=[],edge=[],ei=[];
  function vertex(x,z,y){return [center(z)+x-center(snap),y,z-snap];}
  function quad(points,curb=false){
@@ -33,7 +33,7 @@ export function sidewalkGeometry76(snap,span=600){
  const cuts=sidewalkCuts76(snap-span/2,snap+span/2);
  for(let i=0;i<cuts.length-1;i++)slice(cuts[i],cuts[i+1]);
  // Close the exposed fascia at transverse openings; never put a curb across a road.
- for(const z of cuts.slice(1,-1)){
+ for(const z of cuts.slice(capStart?0:1,-1)){
   const before=sidewalkBands76(z-.000001),after=sidewalkBands76(z+.000001);
   for(const [l,r] of [...subtractIntervals76(before,after),...subtractIntervals76(after,before)])if(r-l>.025)
    quad([[l,z,.028],[r,z,.028],[r,z,HEIGHT],[l,z,HEIGHT]],true);
@@ -41,16 +41,43 @@ export function sidewalkGeometry76(snap,span=600){
  const geom=(p,indices,tex)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));if(tex)g.setAttribute('uv',new THREE.Float32BufferAttribute(tex,2));g.setIndex(indices);g.computeVertexNormals();g.computeBoundingSphere();return g;};
  return {surface:geom(top,ix,uv),curb:geom(edge,ei)};
 }
+// Reuse fixed 48 m tiles instead of regenerating a complete 480 m corridor
+// each time the player crosses a streaming boundary. UVs remain absolute and
+// each seam has exactly one start-side fascia.
 export class Sidewalk76{
  constructor(scene,mobile=false){
-  this.span126=mobile?480:600;this.root=new THREE.Group();this.root.name='connected-sidewalk76';scene.add(this.root);
+  this.mobile=mobile;this.span126=mobile?480:600;this.root=new THREE.Group();this.root.name='connected-sidewalk76';scene.add(this.root);
   const map=brickFootpathTexture();map.repeat.set(1,1);
-  this.surface=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshStandardMaterial({map,bumpMap:map,bumpScale:.014,roughness:.94,side:THREE.DoubleSide}));
-  this.curb=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshStandardMaterial({color:0xc3b8a3,roughness:.9,side:THREE.DoubleSide}));
-  this.surface.receiveShadow=this.curb.receiveShadow=true;this.root.add(this.surface,this.curb);
+  this.surfaceMaterial=new THREE.MeshStandardMaterial({map,bumpMap:map,bumpScale:.014,roughness:.94,side:THREE.DoubleSide});
+  this.curbMaterial=new THREE.MeshStandardMaterial({color:0xc3b8a3,roughness:.9,side:THREE.DoubleSide});
+  this.tiles=new Map();
+  if(!mobile){this.surface=new THREE.Mesh(new THREE.BufferGeometry(),this.surfaceMaterial);this.curb=new THREE.Mesh(new THREE.BufferGeometry(),this.curbMaterial);this.surface.receiveShadow=this.curb.receiveShadow=true;this.root.add(this.surface,this.curb);}
  }
- update(z){const snap=Math.round(z/48)*48;if(this.snap===snap)return;this.snap=snap;const g=sidewalkGeometry76(snap,this.span126);this.root.position.set(center(snap),0,snap);
+ makeTile129(index){
+  const z=(index+.5)*48,g=sidewalkGeometry76(z,48,true),root=new THREE.Group();
+  root.name='sidewalk-tile129';root.position.set(center(z),0,z);
+  const surface=new THREE.Mesh(g.surface,this.surfaceMaterial),curb=new THREE.Mesh(g.curb,this.curbMaterial);
+  surface.receiveShadow=curb.receiveShadow=true;root.add(surface,curb);this.root.add(root);
+  // All geometry is immutable for the lifetime of this tile.
+  root.updateMatrix();root.matrixAutoUpdate=false;
+  for(const mesh of root.children){mesh.updateMatrix();mesh.matrixAutoUpdate=false;}
+  return {root,surface,curb};
+ }
+ dropTile129(tile){tile.root.removeFromParent();tile.surface.geometry.dispose();tile.curb.geometry.dispose();}
+ update(z){
+  const snap=Math.round(z/48)*48;if(this.snap===snap)return;this.snap=snap;
+  if(this.mobile){
+   const index=Math.round(snap/48),lo=index-5,hi=index+5;
+   for(const [j,tile] of this.tiles)if(j<lo||j>=hi){this.dropTile129(tile);this.tiles.delete(j);}
+   for(let j=lo;j<hi;j++)if(!this.tiles.has(j))this.tiles.set(j,this.makeTile129(j));
+   const mid=this.tiles.get(index);this.surface=mid.surface;this.curb=mid.curb;return;
+  }
+  const g=sidewalkGeometry76(snap,this.span126);this.root.position.set(center(snap),0,snap);
   for(const [mesh,geo] of [[this.surface,g.surface],[this.curb,g.curb]]){mesh.geometry.dispose();mesh.geometry=geo;}
  }
- dispose(){this.surface.material.map.dispose();for(const m of [this.surface,this.curb]){m.geometry.dispose();m.material.dispose();}this.root.removeFromParent();}
+ dispose(){
+  if(this.mobile){for(const tile of this.tiles.values())this.dropTile129(tile);this.tiles.clear();}
+  else for(const m of [this.surface,this.curb])m.geometry.dispose();
+  this.surfaceMaterial.map.dispose();this.surfaceMaterial.dispose();this.curbMaterial.dispose();this.root.removeFromParent();
+ }
 }
