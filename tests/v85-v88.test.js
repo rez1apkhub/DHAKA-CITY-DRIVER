@@ -116,10 +116,10 @@ test('V97 DCD name and PWA identity stay compatible with existing installs',()=>
  assert.equal(manifest.name,'DHAKA CITY DRIVER');
  assert.equal(manifest.short_name,'DHAKA CITY DRIVER');
  for(const k of ['id','scope','start_url'])assert.equal(manifest[k],'./');
- assert.match(read('index.html'),/<title>DHAKA CITY DRIVER — V134<\/title>/);
+ assert.match(read('index.html'),/<title>DHAKA CITY DRIVER — V135<\/title>/);
  assert.match(read('src/ui/screens.js'),/DHAKA CITY DRIVER/);
  assert.match(read('src/core/state.js'),/dhaka-traffic-save-v1/);
- assert.match(read('public/sw.js'),/prefix\+'v134'/);
+ assert.match(read('public/sw.js'),/prefix\+'v135'/);
  assert.match(read('public/sw.js'),/dhaka-traffic:/);
 });
 test('V97 approved squircle artwork and web icon dimensions',async()=>{
