@@ -10,7 +10,7 @@ import {deodarTree} from '../src/game/footpath43.js';
 const grad={addColorStop(){}},ctx=new Proxy({createLinearGradient:()=>grad,createRadialGradient:()=>grad,measureText:t=>({width:String(t).length*10}),getImageData:()=>({data:new Uint8ClampedArray(4)})},{get:(t,k)=>t[k]??(()=>{})});
 globalThis.document={createElement:()=>({getContext:()=>ctx})};
 test('twelve storefront designs, safe lots outside both roads and reserved landmarks / branches',()=>{
- assert.equal(STREET_TYPES52.length,23);const layout=makeShyamoliLayout(0);
+ assert.equal(STREET_TYPES52.length,30);const layout=makeShyamoliLayout(0);
  for(let z=-500;z<=500;z+=7.5)for(const s of [-1,1]){
   const lot=lotPose52(z,s);
   for(const dz of [-4,0,4])for(const x of [lot.x-2.5,lot.x+2.5]){
@@ -79,7 +79,7 @@ test('V62 distant commercial upper detail stays bounded to two additional planes
  const city=new Streetscape52(new THREE.Scene(),'low');
  for(let i=0;i<city.farTemplates.length;i++){
   const g=city.farTemplates[i],upper=g.children.filter(o=>o.name==='distant-upper62');
-  assert.equal(upper.length,STREET_TYPES52[i].height>=6.7?2:0);
+  assert.equal(upper.length,STREET_TYPES52[i].height>=6.7&&!STREET_TYPES52[i].residential?2:0);
   for(const m of upper){assert.ok(m.position.y>3.8&&m.material.map);assert.ok(Math.abs(m.rotation.y)===Math.PI/2);}
  }
  city.dispose();

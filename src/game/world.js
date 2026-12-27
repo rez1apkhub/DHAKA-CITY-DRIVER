@@ -1,3 +1,4 @@
+import {WalkOverlay140} from '../core/performance140.js';
 import {addObstacle136,walkerMotion136} from '../core/walk136.js';
 import {worldPose} from '../core/physics50.js';
 import {Flyovers136} from './flyover130.js';
@@ -423,7 +424,7 @@ export class World {
     // No implicit rain cycle even when a scene caller omits weather.
     this.atmosphere52.update(this,pz,dt,weather||{name:'Clear',rain:0,visibility:240});
     this.sideLights76.update(pz,playerX,this.streetLight76);
-    const walkKey125=[this.stripSnap,this.sideLights76.snap,this.street46.parliamentZ,this.streetscape52.snap,...this.chunks.map(c=>c.z),...this.street46.chunks.map(c=>c.z),...this.street46.bridges.map(b=>b.visible?b.position.z:'hidden')].join('|');
+    const walkKey125=[this.stripSnap,this.sideLights76.snap,this.street46.parliamentZ,this.streetscape52.snap,range124,...this.chunks.map(c=>c.z),...this.street46.chunks.map(c=>c.z),...this.street46.bridges.map(b=>b.visible?b.position.z:'hidden')].join('|');
     if(!this.walkStatic136||this.walkKey125!==walkKey125||this.walkLayout125!==this.shyamoli.layout){this.walkKey125=walkKey125;this.walkLayout125=this.shyamoli.layout;const grid=new Map(),add=(wx,z,hx,hz)=>addObstacle136(grid,wx,z,hx,hz);
       const box=new THREE.Box3(),bounds=root=>{if(!root?.visible)return;root.updateWorldMatrix(true,true);box.setFromObject(root);if(box.isEmpty())return;
        const a=box.min,b=box.max;if(a.y>2.1||b.y<.18)return;
@@ -433,7 +434,7 @@ export class World {
       for(const c of this.chunks)for(const prop of c.props)bounds(prop);
       for(const c of this.street46.chunks)for(const item of c.items)bounds(item.a);
       for(const b of this.busStops)bounds(b);
-      for(const l of this.streetscape52.lots)if(l.slot.visible&&Math.abs(l.slot.position.z-pz)<range124+30)add(l.slot.position.x,l.slot.position.z,2.45,4.25);
+      for(const l of this.streetscape52.lots)if(l.slot.visible&&Math.abs(l.slot.position.z-pz)<range124+48)add(l.slot.position.x,l.slot.position.z,2.45,4.25);
       if(this.flyoverEnabled130)for(let z=Math.floor((pz-range124-24)/12)*12;z<pz+range124+24;z+=12)if(flyoverRange130(z,2)&&!flyoverApproach136(z,4))for(const side of [-1,1])add(roadCenterX(z)+side*12.1,z,.38,.55);
       for(const l of this.sideLights76.sites)add(l.wx,l.z,.25,.25);
       for(const p of this.shyamoli.layout?.places??[])if(p.side)add(p.x,p.z,p.depth/2+.15,p.length/2+.15);
@@ -441,10 +442,10 @@ export class World {
       this.walkStatic136=grid;
     }
     // Copy only occupied dynamic buckets; no pairwise world scan.
-    this.walkGrid98=new Map(this.walkStatic136);const copied=new Set();
+    this.walkGrid98??=new WalkOverlay140();this.walkGrid98.reset(this.walkStatic136);
     for(const e of traffic)if(e.type==='veh'&&Math.abs(e.z-pz)<range124+12&&(!e.flyover130||worldPose(e,true).y<2.2)){
       const q=worldPose({...e,heading:e.mesh?.rotation.y},true),c=Math.abs(Math.cos(q.yaw)),s=Math.abs(Math.sin(q.yaw)),hx=c*q.w/2+s*q.l/2,hz=s*q.w/2+c*q.l/2;
-      for(let k=Math.floor((q.z-hz-1)/5);k<=Math.floor((q.z+hz+1)/5);k++){if(!copied.has(k)){this.walkGrid98.set(k,[...(this.walkGrid98.get(k)??[])]);copied.add(k);}this.walkGrid98.get(k).push({wx:q.x,z:q.z,hx,hz});}
+      this.walkGrid98.add({wx:q.x,z:q.z,hx,hz});
     }
     this.street46.update(pz,dt,this.shyamoli.layout,this.walkGrid98,this.walkCache99,player,crowd124);
     this.streetscape52.tickActors98(pz,dt,crowd124,this.walkStatic136);

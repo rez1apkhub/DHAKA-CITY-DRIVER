@@ -1,4 +1,4 @@
-import {surfaceHeight130,elevated130} from './flyover130.js';
+import {groundLanes138,surfaceHeight130,elevated130} from './flyover130.js';
 import {isShortcutConnector} from './urban46.js';
 import {localX65,localJunction65} from './roadplay.js';
 import {junctionAt} from './junctions.js';
@@ -31,7 +31,7 @@ function curve55(out,a,b,c,d){
 }
 export function makeTurn55(e,j,mode='connector',customTo=null){
  const dir=e.dir,from=e.x,side=mode==='spur'&&junctionAt(j).four&&from>-8&&from<8,alley=mode==='alley';
- const to=customTo??(side?from:from<-18?(dir<0?-4.5:4.5):(dir<0?-30.5:-27.5));
+ const to=customTo??(side?from:from<-18?(e.flyoverEnabled130?groundLanes138(dir)[0]:dir<0?-4.5:4.5):(dir<0?-30.5:-27.5));
  const offset=alley?2.4:5.7,start=point55(from,j-dir*offset),end=point55(to,j+dir*offset),out=[start];
  const p=(x,dz)=>point55(x,j+dz);
  let holdIndex=-1;

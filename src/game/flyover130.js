@@ -40,7 +40,7 @@ export function flyoverGeometry130(F=FLYOVER130){
     structure.quad([v(outer,a,0),v(outer,b,0),v(outer,b,.23),v(outer,a,.23)]);
    }
   }
-  if((a-F.lo<5||F.hi-b<5)&&Math.floor(a-F.lo)%2===0)for(const side of [-1,1])top(white,a,b,side>0?2.65:-2.85,side>0?2.85:-2.65,.023);
+  if((a-F.lo<5||F.hi-b<5)&&Math.floor(a-F.lo)%2===0)for(const side of [-1,1])top(white,a,b,side>0?F.half-.4:-F.half+.2,side>0?F.half-.2:-F.half+.4,.023);
   if(a>=F.lo+F.flat&&b<=F.hi-F.flat){
    for(const side of [-1,1]){
     const x=side*F.half,inner=x-side*.20;

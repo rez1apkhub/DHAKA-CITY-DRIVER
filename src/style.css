@@ -680,3 +680,6 @@ input[type=checkbox]{width:24px;height:24px}
 #hud .hud-mid .near{align-self:center;width:max-content;max-width:min(100%,440px);background:#0c2636a8;color:#ecf9fc;border:1px solid #b9e3dd45;border-radius:10px;line-height:1.25;padding:4px 10px;overflow-wrap:anywhere}
 #hud:not(.mobile101) .hud-msg{left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:min(48vw,520px);top:25%;background:#102b38b8;border-radius:8px;font-size:15px;padding:4px 10px;text-shadow:none}
 #hud:not(.mobile101) .hud-msg:not(.show){visibility:hidden}
+
+/* V140: translucent map base is drawn in the canvas; keep its route/pins opaque. */
+#hud .road-nav,#hud .drive-stats59~.road-nav,#hud.external48 .drive-stats59~.road-nav{opacity:1;background:transparent;border-color:#9abfb480;box-shadow:none}

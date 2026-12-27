@@ -1,6 +1,6 @@
 // Three synthetic two-way flyovers centered on the main avenue. All coordinates
 // are game coordinates, not surveyed Dhaka road geometry.
-const make=(id,name,lo)=>Object.freeze({id,name,lo,hi:lo+180,x:0,half:3.05,height:7,flat:6,ramp:48,ease:6,depth:.52});
+const make=(id,name,lo)=>Object.freeze({id,name,lo,hi:lo+180,x:0,half:3.7,height:7,flat:6,ramp:48,ease:6,depth:.52});
 export const FLYOVER130=make('city-link','City Link Flyover',-300);
 export const FLYOVERS136=Object.freeze([make('south-link','South Link Flyover',-840),FLYOVER130,make('north-link','North Link Flyover',240)]);
 export const flyoverAt136=(z,margin=0)=>FLYOVERS136.find(f=>z>=f.lo-margin&&z<=f.hi+margin)??null;
@@ -10,7 +10,8 @@ export const portalDistance130=(z,f=flyoverAt136(z,8))=>f?Math.min(Math.abs(z-f.
 export const portal130=z=>portalDistance130(z)<=6+1e-6;
 // The deck is now on the existing asphalt. No need to reserve entire shop rows.
 export const flyoverReserve130=()=>false;
-export const flyoverLane130=(dir,f=FLYOVER130)=>f.x+Math.sign(dir||-1)*1.45;
+export const flyoverLane130=(dir,f=FLYOVER130)=>f.x+Math.sign(dir||-1)*1.8;
+export const groundLanes138=dir=>[Math.sign(dir||-1)*5.25,Math.sign(dir||-1)*8];
 export const flyoverPortal130=(dir,f=FLYOVER130)=>dir<0?f.hi:f.lo;
 export const flyoverExit130=(dir,f=FLYOVER130)=>dir<0?f.lo:f.hi;
 export function nextPortal136(z,dir){

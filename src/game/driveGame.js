@@ -1,3 +1,4 @@
+import {mapInk140} from '../core/performance140.js';
 import {drivingFov134} from '../core/performance134.js';
 import {steerResponse136,rickshawYaw136,turnPace136} from '../core/driving136.js';
 import {surfaceHeight130,flyoverHeight130,flyoverGrade130,flyoverCorridor130,FLYOVER130,FLYOVERS136,flyoverExit130,flyoverPortal130,flyoverAt136,nextPortal136} from '../core/flyover130.js';
@@ -570,10 +571,10 @@ export class DriveGame {
     this.remaining68=routeProgress?.distance??null;
     const frame=navigationFrame(p,target,targetX,this.routeCache?.world,this.localMap68),project=frame.project;
     const span=85/frame.scale,step=Math.max(2,span/(this.cfg.mobile96&&this.world.renderScale81<.84?65:110));
-    g.clearRect(0,0,150,150);g.fillStyle='#e7ebdf';g.fillRect(0,0,150,150);
+    g.clearRect(0,0,150,150);g.fillStyle=mapInk140.background;g.fillRect(0,0,150,150);
     // Offline map uses actual simulated geometry, not GPS tiles or fake routes.
     const stroke=(points,width,color)=>{if(!points.length)return;g.beginPath();points.forEach((v,i)=>{const q=project(v.x,v.z);i?g.lineTo(q.x,q.y):g.moveTo(q.x,q.y);});g.lineCap='round';g.lineJoin='round';g.strokeStyle=color;g.lineWidth=width;g.stroke();};
-    const road=(points,width)=>{stroke(points,width+1.5,'#bec7c3');stroke(points,width,'#ffffff');};
+    const road=(points,width)=>{stroke(points,width+1.5,mapInk140.roadBorder);stroke(points,width,mapInk140.road);};
     for(const [offset,width] of [[()=>0,20],[()=>-29,8],[localX65,localHalf65*2]]){
       const pts=[];for(let z=p.z-span;z<=p.z+span;z+=step)pts.push({x:roadCenterX(z)+offset(z),z});
       road(pts,Math.max(2,width*frame.scale));
@@ -584,7 +585,7 @@ export class DriveGame {
     for(let z=roundZ(p.z-span);z<p.z+span;z+=180){const pts=[];for(let i=0;i<=24;i++){const a=i*Math.PI/12,zz=z+6*Math.sin(a);pts.push({x:roadCenterX(zz)-29+6*Math.cos(a),z:zz});}road(pts,Math.max(1.5,4.5*frame.scale));const q=project(roadCenterX(z)-29,z);g.fillStyle='#9fbf99';g.beginPath();g.arc(q.x,q.y,Math.max(1,3.2*frame.scale),0,Math.PI*2);g.fill();}
     for(const FLYOVER130 of FLYOVERS136)if(p.z+span>=FLYOVER130.lo&&p.z-span<=FLYOVER130.hi){
       const pts=[];for(let z=FLYOVER130.lo;z<=FLYOVER130.hi;z+=3)pts.push({x:roadCenterX(z)+FLYOVER130.x,z});
-      stroke(pts,Math.max(4,7.1*frame.scale),'#fff');stroke(pts,Math.max(2.5,5.8*frame.scale),'#3165b4');
+      stroke(pts,Math.max(4,(FLYOVER130.half*2+1.3)*frame.scale),'#fff');stroke(pts,Math.max(2.5,FLYOVER130.half*2*frame.scale),'#3165b4');
       for(const z of [FLYOVER130.lo,FLYOVER130.hi]){const q=project(roadCenterX(z)+FLYOVER130.x,z);if(q.y>12&&q.y<138&&q.x>7&&q.x<143){g.fillStyle='#3165b4';g.strokeStyle='#fff';g.lineWidth=1.4;g.beginPath();g.arc(q.x,q.y,5.1,0,Math.PI*2);g.fill();g.stroke();g.fillStyle='#fff';g.font='bold 8px sans-serif';g.textAlign='center';g.fillText('F',q.x,q.y+2.8);g.textAlign='start';}}
     }
     if(target!==null){
@@ -593,9 +594,9 @@ export class DriveGame {
       stroke(remaining,5.6,'#fff');stroke(remaining,3.8,low?'#b88600':foodRoute?'#c66212':'#18954b');
       const q=project(roadCenterX(target)+targetX,target),pin=edgePin68(q.x,q.y),x=pin.x,y=pin.y;
       g.fillStyle=pinColor;g.strokeStyle='#fff';g.lineWidth=1.3;g.beginPath();g.moveTo(x,y+5);g.bezierCurveTo(x-4,y-1,x-7,y-3,x-7,y-8);g.arc(x,y-8,7,Math.PI,0);g.bezierCurveTo(x+7,y-3,x+4,y-1,x,y+5);g.fill();g.stroke();g.fillStyle='#fff';g.beginPath();g.arc(x,y-8,2.5,0,7);g.fill();
-      const guide=guidance71(route.path,p,routeProgress,route.distance),eta=routeEta87(routeProgress.distance,Math.max(routeProgress.distance,route.cost-(route.distance-routeProgress.distance)));g.fillStyle='#213d36';g.font='bold 10px sans-serif';
-      if(guide)g.fillText((guide.side==='Left'?'←':guide.side==='Right'?'→':'STOP')+' '+Math.round(guide.distance)+'m',5,25);
-      g.fillText(Math.round(routeProgress.distance)+'m · '+(eta===null?'—':eta<60?eta+'s':Math.ceil(eta/60)+'m'),5,144);if(pin.off){g.save();g.translate(x,y+3);g.rotate(pin.angle);g.fillStyle=pinColor;g.beginPath();g.moveTo(0,-7);g.lineTo(-4,5);g.lineTo(4,5);g.closePath();g.fill();g.restore();}
+      const guide=guidance71(route.path,p,routeProgress,route.distance),eta=routeEta87(routeProgress.distance,Math.max(routeProgress.distance,route.cost-(route.distance-routeProgress.distance)));g.fillStyle='#213d36';g.font='bold 10px sans-serif';g.strokeStyle='rgba(255,255,255,.9)';g.lineWidth=2.2;
+      if(guide){const label=(guide.side==='Left'?'←':guide.side==='Right'?'→':'STOP')+' '+Math.round(guide.distance)+'m';g.strokeText?.(label,5,25);g.fillText(label,5,25);}
+      const label=Math.round(routeProgress.distance)+'m · '+(eta===null?'—':eta<60?eta+'s':Math.ceil(eta/60)+'m');g.strokeText?.(label,5,144);g.fillText(label,5,144);if(pin.off){g.save();g.translate(x,y+3);g.rotate(pin.angle);g.fillStyle=pinColor;g.beginPath();g.moveTo(0,-7);g.lineTo(-4,5);g.lineTo(4,5);g.closePath();g.fill();g.restore();}
     }
     const servicePin=(z,x,color,label)=>{const q=project(roadCenterX(z)+x,z),pin=edgePin68(q.x,q.y);g.fillStyle=color;g.strokeStyle='#fff';g.lineWidth=1.5;g.beginPath();g.arc(pin.x,pin.y,7,0,Math.PI*2);g.fill();g.stroke();g.fillStyle='#fff';g.font='bold 10px sans-serif';g.fillText(label,pin.x-4,pin.y+3);};
     for(const [id,active] of [['h-food110',this.finder110==='food'||foodRoute],['h-pass110',this.finder110==='passenger'||pickupRoute]])this.$(id)?.setAttribute?.('aria-pressed',String(active));

@@ -20,7 +20,7 @@ test('V136 all three decks align to main road; central supports cannot enter sid
   const meshes=flyoverGeometry130(f),a=meshes.surface.attributes.position;
   for(let i=0;i<a.count;i++){assert.ok(Math.abs(a.getX(i)-center(a.getZ(i)))<=f.half+.002);close(a.getY(i),flyoverHeight130(a.getZ(i))+.035);}
   for(const q of flyoverPiers130(f)){assert.equal(q.x,0);assert(flyoverGroundBlocked136(q.z,q.x));}
-  for(let z=f.lo+7;z<f.hi-7;z+=2){assert(flyoverGroundBlocked136(z,0));assert(!flyoverGroundBlocked136(z,4.5,.9));assert(!flyoverGroundBlocked136(z,-4.5,.9));}
+  for(let z=f.lo+7;z<f.hi-7;z+=2){assert(flyoverGroundBlocked136(z,0));assert(!flyoverGroundBlocked136(z,5.25,1.43));assert(!flyoverGroundBlocked136(z,-5.25,1.43));}
   assert(!flyoverGroundBlocked136(f.lo,0));assert(flyoverApproach136(f.lo));assert.equal(nextPortal136(f.hi+1,-1),f);
   for(const g of Object.values(meshes))g.dispose();
  }
@@ -47,7 +47,7 @@ test('V136 both new flyovers carry actual traffic AI through entry/exit',()=>{
  for(const f of FLYOVERS136.filter(v=>v.id!=='city-link'))for(const dir of [-1,1]){
   const traffic=new Traffic(new THREE.Scene(),{vehicles:0,obstacles:0,ped:0,speedMul:1},'low');traffic.flyoverEnabled130=true;
   traffic.spawnVehicle=()=>{};traffic.spawnObstacle=()=>{};traffic.spawnPed=()=>{};
-  const t=makeTurn55({x:dir*4.5,dir},flyoverPortal130(dir,f),'flyover-entry',flyoverLane130(dir,f)),q=sampleTurn55(t,0),mesh=new THREE.Group(),e={...q,type:'veh',kind:'cng',dir,l:2.7,w:1.35,mesh,cruise:6,speed:3,turn:t};traffic.list.push(e);
+  const t=makeTurn55({x:dir*5.25,dir},flyoverPortal130(dir,f),'flyover-entry',flyoverLane130(dir,f)),q=sampleTurn55(t,0),mesh=new THREE.Group(),e={...q,type:'veh',kind:'cng',dir,l:2.7,w:1.35,mesh,cruise:6,speed:3,turn:t};traffic.list.push(e);
   let climbed=false,exited=false;const p={z:(f.lo+f.hi)/2,x:7,speed:0,yaw:0,width:1.3,length:2.6};
   for(let i=0;i<4300;i++){traffic.update(.04,p);if(e.flyover130){assert(flyoverCorridor130(e.z,e.x));close(mesh.position.y,flyoverHeight130(e.z));climbed||=mesh.position.y>6.9;}else if(climbed&&!e.turn){exited=true;break;}}
   assert(climbed&&exited,`${f.id} dir ${dir} at ${e.z}`);traffic.clear();
