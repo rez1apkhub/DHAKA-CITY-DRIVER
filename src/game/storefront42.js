@@ -98,6 +98,10 @@ export function drawUpper(c,style){
  for(let i=0;i<bays;i++){const x=i*W/bays+12,w=W/bays-24,y=style==='glass'?22:45,h=style==='glass'?H-44:246;rect(c,'#292b2880',x-7,y-7,w+14,h+17);
  rect(c,'#272f34',x-4,y-4,w+8,h+8);rect(c,gradient(c,x,y,x+w,y+h,'#a6c7d2',palette[2]),x,y,w,h);
  rect(c,'#f1e9d244',x-5,y+h+5,w+10,3);
+ // Baked pane reflections, depth at the reveals and window sills.
+ rect(c,'#11263166',x+2,y+2,w-4,6);rect(c,'#f5f8ec38',x+3,y+9,3,h-15);
+ c.fillStyle='#d7eef31b';c.beginPath();c.moveTo(x+w*.12,y+2);c.lineTo(x+w*.34,y+2);c.lineTo(x+w*.82,y+h-2);c.lineTo(x+w*.62,y+h-2);c.closePath();c.fill();
+
  rect(c,'#f1f7ed3a',x+w*.13,y+8,w*.12,h-16);rect(c,'#c3d1d3',x+w*.49,y,3,h);rect(c,'#c3d1d3',x,y+h*.64,w,3);
  if(style!=='glass'&&i%2===1){
   rect(c,'#d7c6ad80',x+5,y+5,w*.19,h-10);rect(c,'#d7c6ad80',x+w*.76,y+5,w*.19,h-10);

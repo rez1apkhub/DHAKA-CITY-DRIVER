@@ -67,7 +67,7 @@ function loop(now) {
   if(contextLost100){wasInactive=true;updateAt=now;return;}
   if(!a||engine.idle||document.hidden){wasInactive=true;updateAt=now;fpsBadge.hidden=true;return;}
   // Match expensive scene updates to the selected rendering cadence.
-  const interval=a.paused?200:1000/(a===app.garage?Math.min(60,frameRate75(data.settings.frameLimit)):mobileFrame96(frameRate75(data.settings.frameLimit),!desktop75,governor.scale,data.settings.quality));
+  const interval=a.paused?200:1000/(a===app.garage?Math.min(desktop75?60:30,frameRate75(data.settings.frameLimit)):mobileFrame96(frameRate75(data.settings.frameLimit),!desktop75,governor.scale,data.settings.quality));
   if(wasInactive||wasPaused!==!!a.paused||renderActive!==a){updateAt=now;nextRender=now;wasInactive=false;wasPaused=!!a.paused;meter75.reset();lastRender=0;governor.stalls=0;governor.resetWindow?.();}
 
   if(renderActive!==a||renderInterval!==interval){if(renderActive!==a){governor.reset(data.settings.quality);pendingResize98=true;}renderActive=a;renderInterval=interval;nextRender=now;lastRender=0;shadowT=-Infinity;}

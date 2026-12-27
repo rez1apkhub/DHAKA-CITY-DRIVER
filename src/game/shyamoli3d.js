@@ -22,11 +22,11 @@ export class Shyamoli3D {
  label(g,p,x,y,z,w,h,rotation){
   const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=256;const c=canvas.getContext('2d');
   const grad=c.createLinearGradient(0,0,0,256);grad.addColorStop(0,p.color);grad.addColorStop(1,'#15191e');c.fillStyle=grad;c.fillRect(0,0,1024,256);c.fillStyle=p.color;c.fillRect(0,0,1024,18);c.strokeStyle='#e5d8bd';c.lineWidth=4;c.strokeRect(10,10,1004,236);c.fillStyle='#ffffff19';c.fillRect(14,14,994,32);
-  c.fillStyle='#fff';c.textAlign='center';c.textBaseline='middle';
+  c.fillStyle='#12212b66';c.fillRect(18,52,988,178);c.fillStyle='#fff';c.textAlign='center';c.textBaseline='middle';
   const line=(text,yy,sz)=>{do{c.font=`700 ${sz}px "Noto Sans Bengali", "Nirmala UI", Arial, sans-serif`;sz-=2;}while(c.measureText(text).width>950&&sz>16);c.fillText(text,512,yy);};
   line(p.bn,83,78);line(p.en,184,54);
   const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=4;
-  const geom=new THREE.PlaneGeometry(w,h),mat=new THREE.MeshBasicMaterial({map:tex});
+  const geom=new THREE.PlaneGeometry(w,h),mat=new THREE.MeshBasicMaterial({map:tex,toneMapped:false});
   const m=new THREE.Mesh(geom,mat);m.position.set(x,y,z);m.rotation.y=rotation;g.add(m);
   this.signs.push({tex,geom,mat});return m;
  }

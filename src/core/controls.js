@@ -38,6 +38,8 @@ export function bindKeyboard(onPause){
  });
  addEventListener('keyup',e=>setControl(KEYS[e.code],'key:'+e.code,false));
  addEventListener('blur',releaseAll);
+ addEventListener('pagehide',releaseAll);
+ globalThis.document?.addEventListener?.('visibilitychange',()=>{if(document.hidden)releaseAll();});
 }
 export function releaseAll(){resetWheel82?.();wheelAngle82=0;for(const k in input){held[k].clear();input[k]=0;}globalThis.document?.querySelectorAll('[data-ctl].on').forEach(b=>b.classList.remove('on'));}
 export function bindTouch(root){

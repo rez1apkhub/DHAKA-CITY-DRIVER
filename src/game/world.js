@@ -1,6 +1,6 @@
-import {crowdGrid118} from '../core/stability118.js';
+import {CrowdFlow124,crowdWalk124} from '../core/crowd124.js';
 import {skylineGeometry102,detailBatch102,syncDetail102,skylineDetailVisible102,roundNeedsUpdate102} from './optimization102.js';
-import {WalkCache99,walkStep99} from '../core/walk99.js';
+import {WalkCache99} from '../core/walk99.js';
 import {makeFountain96,updateFountain96} from './fountain96.js';
 import {crowdRange96} from '../core/performance96.js';
 import {asphaltUV94} from './visual94.js';
@@ -80,7 +80,7 @@ const CHUNK = 60, NCHUNK = 8;
 const KEYS = [
   { t: 0.0, top: 0x050a1c, bot: 0x16224a, sun: 0x6a7fc0, si: 0.15, hemi: 0.65 },
   { t: 0.25, top: 0x5d7fd0, bot: 0xffb27a, sun: 0xffc48a, si: 0.9, hemi: 0.88 },
-  { t: 0.5, top: 0x438fe9, bot: 0xd7edff, sun: 0xfff8e8, si: 2.4, hemi: 1.25 },
+  { t: 0.5, top: 0x5298d9, bot: 0xe3eff5, sun: 0xfff4df, si: 2.2, hemi: 1.16 },
   { t: 0.75, top: 0x3b4f9a, bot: 0xff8a55, sun: 0xff9a60, si: 0.9, hemi: 1.02 },
   { t: 1.0, top: 0x050a1c, bot: 0x16224a, sun: 0x6a7fc0, si: 0.15, hemi: 0.65 },
 ];
@@ -117,22 +117,23 @@ export class World {
     if(profile.shadow){this.sun.shadow.mapSize.set(profile.shadow,profile.shadow);Object.assign(this.sun.shadow.camera,{left:-27,right:27,top:32,bottom:-32,near:2,far:115});this.sun.shadow.normalBias=.075;this.sun.shadow.bias=-.00035;this.sun.shadow.camera.updateProjectionMatrix();}
     scene.fog = new THREE.Fog(0x9fc8ff, 60, 240);
     // sky dome with vertical gradient
-    this.skyU = {top:{value:new THREE.Color()},bot:{value:new THREE.Color()},day:{value:1},cloud:{value:.35},clock:{value:0},sunDir:{value:new THREE.Vector3(.4,.7,.3).normalize()}};
+    this.skyU = {top:{value:new THREE.Color()},bot:{value:new THREE.Color()},day:{value:1},cloud:{value:.35},economy:{value:0},clock:{value:0},sunDir:{value:new THREE.Vector3(.4,.7,.3).normalize()}};
     this.sky = new THREE.Mesh(new THREE.SphereGeometry(400, 16, 12), new THREE.ShaderMaterial({
       side: THREE.BackSide, depthWrite: false, fog: false, uniforms: this.skyU,
       vertexShader: 'varying float h; varying vec3 vDir; void main(){vDir=normalize(position); h = vDir.y; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
-      fragmentShader: `uniform vec3 top;uniform vec3 bot;uniform float day;uniform float cloud;uniform float clock;uniform vec3 sunDir;varying float h;varying vec3 vDir;
+      fragmentShader: `uniform vec3 top;uniform vec3 bot;uniform float day;uniform float cloud;uniform float economy;uniform float clock;uniform vec3 sunDir;varying float h;varying vec3 vDir;
       float hash44(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
       float noise44(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash44(i),hash44(i+vec2(1.,0.)),f.x),mix(hash44(i+vec2(0.,1.)),hash44(i+vec2(1.,1.)),f.x),f.y);}
       void main(){vec3 d=normalize(vDir);vec3 col=mix(bot,top,smoothstep(-.05,.65,d.y));
-      vec2 uv=d.xz/(max(.18,d.y)+.2)*3.+vec2(clock*.009,clock*.004);float n=noise44(uv)*.55+noise44(uv*2.03)*.28+noise44(uv*4.11)*.17;
+      vec2 uv=d.xz/(max(.18,d.y)+.2)*3.+vec2(clock*.009,clock*.004);float n=noise44(uv)*.55+noise44(uv*2.03)*.28; if(economy<.5)n+=noise44(uv*4.11)*.17;else n+=.085;
       float c=smoothstep(.64-cloud*.28,.79-cloud*.22,n)*smoothstep(.02,.36,d.y)*day;
       col=mix(col,mix(bot,vec3(.95,.96,.94),day*.66),c*.8); col=mix(col,mix(bot,vec3(.56,.62,.65),day*.65),smoothstep(.55,.95,cloud)*.36);
       float sd=max(0.,dot(d,normalize(sunDir)));col+=vec3(1.,.74,.4)*(pow(sd,65.)*.13+smoothstep(.9983,.9992,sd)*.95)*day;
       gl_FragColor=vec4(col,1.);}`,
 
     }));
-    this.sky.renderOrder = -1; scene.add(this.sky);
+    // Render after opaque scenery so depth testing skips covered sky fragments.
+    this.sky.renderOrder = 100; scene.add(this.sky);
 
     const rt = roadTex(false); rt.repeat.set(1,1);
     const bump=roadBump();bump.repeat.set(4,4);
@@ -371,7 +372,7 @@ export class World {
   }
   reset(pz) {
     this.chunks.forEach((c, i) => this.fillChunk(c, pz + CHUNK - i * CHUNK));
-    for(const c of this.chunks)for(const ped of c.pedestrians){ped.walkZ=c.z+ped.baseZ;ped.dir=ped.side<0?-1:1;ped.mesh.position.set(roadCenterX(ped.walkZ)+ped.baseX,.16,ped.walkZ);}
+    for(const c of this.chunks)for(const ped of c.pedestrians){ped.walkZ=c.z+ped.baseZ;ped.dir=ped.side<0?-1:1;ped.dir99=ped.dir;ped.x99=null;ped.wait99=0;ped.mesh.position.set(roadCenterX(ped.walkZ)+ped.baseX,.16,ped.walkZ);}
     this.follow(pz);
   }
   follow(pz) {
@@ -392,9 +393,16 @@ export class World {
   }
   update(pz, dt, weather, playerX=0,player=null) {
     this.streetscape52.renderScale96=this.renderScale81??1;
+    this.skyU.economy.value=this.mobile96&&(this.quality==='low'||(this.renderScale81??1)<.88)?1:0;
     this.follow(pz);
     for(const g of this.roundabouts)updateFountain96(g.userData.fountain96,dt,Math.abs(g.position.z-pz),this.night??0,this.mobile96);
-    this.shyamoli.update(pz);this.street46.renderScale93=this.renderScale81??1;this.street46.mobile96=this.mobile96;this.streetscape52.renderScale96=this.renderScale81??1;this.walkCache99??=new WalkCache99();this.street46.update(pz,dt,this.shyamoli.layout,this.walkGrid98,this.walkCache99,player);
+    this.shyamoli.update(pz);this.street46.renderScale93=this.renderScale81??1;this.street46.mobile96=this.mobile96;this.streetscape52.renderScale96=this.renderScale81??1;this.walkCache99??=new WalkCache99();
+    const crowd124=new CrowdFlow124(),range124=crowdRange96(this.mobile96,this.renderScale81);
+    const seed124=(actor,mesh,x,z)=>{if(mesh.visible&&Number.isFinite(x)&&Number.isFinite(z)&&Math.abs(z-pz)<range124+8)crowd124.reserve(actor,x,z);};
+    for(const c of this.chunks)for(const o of c.pedestrians)if(Number.isFinite(o.x99))seed124(o,o.mesh,o.mesh.position.x,o.mesh.position.z);
+    for(const c of this.street46.chunks)for(const o of c.people)if(Number.isFinite(o.x99))seed124(o,o.a,o.a.position.x,o.a.position.z);
+    for(const b of this.street46.branchWalks55)if(b.g.visible)for(const o of b.people)if(Number.isFinite(o.junction100))seed124(o,o.a,b.g.position.x+o.a.position.x,b.g.position.z+o.a.position.z);
+    this.street46.update(pz,dt,this.shyamoli.layout,this.walkGrid98,this.walkCache99,player,crowd124);
     if(this.busSnap57!==this.stripSnap||this.busLayout57!==this.shyamoli.layout){this.busSnap57=this.stripSnap;this.busLayout57=this.shyamoli.layout;for(const b of this.busStops){const side=Math.sign(b.position.x-roadCenterX(b.position.z));b.visible=!districtOccupies(this.shyamoli.layout,b.position.z,side,3);}}
     // No implicit rain cycle even when a scene caller omits weather.
     this.atmosphere52.update(this,pz,dt,weather||{name:'Clear',rain:0,visibility:240});
@@ -409,24 +417,21 @@ export class World {
       for(const b of this.street46.bridges)if(b.visible)for(const side of [-1,1])for(let j=0;j<19;j++){const z=b.position.z+1.2+j*.46;add(roadCenterX(z)+side*12,z,1,.35);}
       this.walkGrid98=grid;
     }
-    const crowd118=crowdGrid118();
-    for(const c of this.street46.chunks)for(const o of c.people)if(o.a.visible&&!crowd118.claim(o.a.position.x,o.a.position.z))o.a.visible=false;
     // Independent absolute world paths: chunk recycling never moves a nearby walker.
     for (const chunk of this.chunks) for (const ped of chunk.pedestrians || []) {
       if(Math.abs(ped.walkZ-pz)>crowdRange96(this.mobile96,this.renderScale81)+8){ped.walkZ+=ped.dir*dt*ped.pace;const d=ped.walkZ-pz;if(d>260)ped.walkZ-=520*Math.ceil((d-260)/520);if(d<-260)ped.walkZ+=520*Math.ceil((-260-d)/520);ped.mesh.visible=false;continue;}
       ped.dir99??=ped.dir;
-      const before=ped.walkZ,valid=walkStep99(ped,dt,ped.pace,()=>ped.baseX,this.walkGrid98,this.walkCache99,player);ped.dir=ped.dir99;
+      const before=ped.walkZ,beforeX=ped.x99,valid=crowdWalk124(ped,dt,ped.pace,()=>ped.baseX,this.walkGrid98,this.walkCache99,player,crowd124);ped.dir=ped.dir99;
       const here=valid?ped.x99:null;
       const delta=ped.walkZ-pz;
       if(delta>260)ped.walkZ-=520*Math.ceil((delta-260)/520);
       if(delta< -260)ped.walkZ+=520*Math.ceil((-260-delta)/520);
-      const d=Math.abs(ped.walkZ-pz);ped.phase+=dt*5.2*ped.pace;
+      const d=Math.abs(ped.walkZ-pz),moving=valid&&(Math.abs(ped.walkZ-before)>1e-5||Math.abs(ped.x99-beforeX)>1e-5);if(moving)ped.phase+=dt*5.2*ped.pace;
       ped.mesh.visible=here!==null&&d<crowdRange96(this.mobile96,this.renderScale81);
       if(!ped.mesh.visible)continue;
-      if(!crowd118.claim(roadCenterX(ped.walkZ)+here,ped.walkZ)){ped.walkZ=before;ped.mesh.visible=false;continue;}
-      ped.mesh.position.set(roadCenterX(ped.walkZ)+here,.16+Math.abs(Math.sin(ped.phase))*.025,ped.walkZ);
+      ped.mesh.position.set(roadCenterX(ped.walkZ)+here,.16+(moving?Math.abs(Math.sin(ped.phase))*.025:0),ped.walkZ);
       ped.mesh.rotation.y=roadYaw(ped.walkZ)+(ped.dir<0?0:Math.PI);
-      if(poseDue93(ped,dt,d,this.renderScale81)){crowdDetail61(ped.mesh,d,effectiveQuality93(this.quality,this.renderScale81??1));poseWalk(ped.mesh,ped.phase,Math.abs(ped.walkZ-before)>1e-5?1:0,0);}
+      if(poseDue93(ped,dt,d,this.renderScale81)){crowdDetail61(ped.mesh,d,effectiveQuality93(this.quality,this.renderScale81??1));poseWalk(ped.mesh,ped.phase,moving?1:0,0);}
     }
     for (const chunk of this.chunks) for (const w of (chunk.waiters || [])) {
       if (w.used) continue;

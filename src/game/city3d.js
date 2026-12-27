@@ -22,6 +22,10 @@ export class City3D {
       for(const x of [-2.1,2.1]) this.box(g,x,9.1,0,.22,.65,12,0x777e80);
       for(const x of [-.85,.85]) this.box(g,x,9,0,.09,.1,12,0x353d42);
     }
+    // All station faces share one texture, plane and material.
+    const label=document.createElement('canvas');label.width=384;label.height=80;const c=label.getContext('2d');c.fillStyle='#145b50';c.fillRect(0,0,384,80);c.fillStyle='#fff';c.font='bold 27px sans-serif';c.textAlign='center';c.fillText('ঢাকা মেট্রো · STATION',192,50);
+    this.stationTexture121=new THREE.CanvasTexture(label);this.stationTexture121.colorSpace=THREE.SRGBColorSpace;
+    this.stationMaterial121=new THREE.MeshBasicMaterial({map:this.stationTexture121,toneMapped:false});this.stationPlane121=new THREE.PlaneGeometry(4.8,.8);
     this.stations=[];
     for(let i=0;i<3;i++){
       const station=new THREE.Group();this.root.add(station);this.stations.push(station);station.name='metro-station44';
@@ -33,7 +37,7 @@ export class City3D {
         this.box(station,side*2.65,12.35,0,.25,.18,23.5,0x5c696c);
       }
       const roof=this.box(station,0,12.55,0,6.6,.36,23.7,0x87989e);roof.castShadow=true;
-      for(const z of [-11.8,11.8]){const label=document.createElement('canvas');label.width=384;label.height=80;const c=label.getContext('2d');c.fillStyle='#145b50';c.fillRect(0,0,384,80);c.fillStyle='#fff';c.font='bold 27px sans-serif';c.textAlign='center';c.fillText('ঢাকা মেট্রো · STATION',192,50);const tx=new THREE.CanvasTexture(label);tx.colorSpace=THREE.SRGBColorSpace;const s=new THREE.Mesh(new THREE.PlaneGeometry(4.8,.8),new THREE.MeshBasicMaterial({map:tx}));s.position.set(0,11.7,z);s.rotation.y=z<0?Math.PI:0;station.add(s);}
+      for(const z of [-11.8,11.8]){const s=new THREE.Mesh(this.stationPlane121,this.stationMaterial121);s.position.set(0,11.7,z);s.rotation.y=z<0?Math.PI:0;station.add(s);}
     }
     this.cars=[]; this.train = new THREE.Group(); this.root.add(this.train);
     for(let i=0;i<3;i++) {
@@ -47,7 +51,7 @@ export class City3D {
       for(const side of [-1,1]){this.box(car,side*.93,9.7,z-5.85,.25,.17,.055,0xffe6b5);for(const dz of [-3.5,3.1]){this.box(car,side*1.43,10.4,dz,.035,1.65,.08,0x8d9da1);this.box(car,side*1.43,10.4,dz+.85,.035,1.65,.06,0x8d9da1);}}
       for(const dz of [-3.5,3.5])this.box(car,0,9.17,dz,2.25,.25,1.2,0x323b40);
     }
-    for(const g of [...this.sections,...this.supports,...this.stations,...this.cars])batchStaticChildren(g);
+    for(const g of [...this.sections,...this.supports,...this.stations,...this.cars]){batchStaticChildren(g);for(const child of g.children){child.updateMatrix();child.matrixAutoUpdate=false;}}
     this.puddles=[];
     const count=quality==='low'?8:18;
     const pg=new THREE.CircleGeometry(1,20); const pm=new THREE.MeshStandardMaterial({color:0x627d8c,roughness:.19,metalness:.25,transparent:true,opacity:.55,depthWrite:false});
@@ -70,5 +74,5 @@ export class City3D {
     this.puddlesWet61=true;
     this.puddles.forEach((m,i)=>{const n=base+((i-base%this.puddles.length+this.puddles.length)%this.puddles.length),p=n*9;const v=((n%6)+6)%6;m.position.set(this.center(p)+(n%2===0?1:-1)*(7.2+(v%3)*.25),.035,p);m.visible=wet>.12&&Math.abs(p-junctionAt(p).z)>10;m.material.opacity=wet*.48;});
   }
-  dispose(){const geometries=new Set(),materials=new Set();this.root.traverse(o=>{if(o.geometry)geometries.add(o.geometry);if(o.material)materials.add(o.material);});geometries.forEach(g=>g.dispose());materials.forEach(m=>{if(!m.map)m.dispose();});this.root.removeFromParent();}
+  dispose(){const geometries=new Set(),materials=new Set();this.root.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.geometry)geometries.add(o.geometry);if(o.material)materials.add(o.material);});geometries.forEach(g=>g.dispose());materials.forEach(m=>{if(m!==reflectiveGlass()&&!m.map)m.dispose();});this.stationTexture121.dispose();this.stationMaterial121.dispose();this.root.removeFromParent();}
 }

@@ -27,7 +27,7 @@ test('streamed streetscape anchored to fixed world lots, quality LOD, no allocat
  for(let z=0;z>-5000;z-=113)city.update(z,null,null);
  assert.equal(city.root.children.length,72);assert.ok(city.lots.every(l=>l.slot.children.length<=1));
  city.setNight(1);assert.ok([...city.panels.values()].some(m=>m.emissiveIntensity>.5));
- city.setNight(0);assert.ok([...city.panels.values()].every(m=>m.emissiveIntensity===0));
+ city.setNight(0);assert.ok([...city.panels.values()].every(m=>m.isMeshBasicMaterial?m.color.r===1:m.emissiveIntensity===0));
  city.dispose();assert.equal(scene.children.length,0);
 });
 test('smooth weather transitions preserve wetness after rain and directional sun changes',()=>{

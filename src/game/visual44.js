@@ -31,9 +31,10 @@ export function barkMaterial94(){return bark94??=new THREE.MeshStandardMaterial(
 function leafTexture(flower=false){return canvasTex('leaf44'+flower,256,256,(c,w,h)=>{
  c.clearRect(0,0,w,h);let s=193;const r=()=>((s=Math.imul(s,1664525)+1013904223|0)>>>0)/4294967296;
  for(let i=0;i<330;i++){const a=r()*Math.PI*2,d=Math.sqrt(r())*110,x=128+Math.cos(a)*d,y=128+Math.sin(a)*d;
- c.fillStyle=flower&&i%6===0?['#de642d','#e9953d','#c34e27'][i%3]:['#304f29','#406c33','#637b39','#80924b','#284d31'][i%5];
- c.save();c.translate(x,y);c.rotate(r()*Math.PI);c.beginPath();c.ellipse(0,0,4+r()*10,2+r()*4,0,0,Math.PI*2);c.fill();
- if(i%4===0){c.strokeStyle='#cee0a650';c.lineWidth=.6;c.beginPath();c.moveTo(-5,0);c.lineTo(5,0);c.stroke();}
+ c.fillStyle=flower&&i%6===0?['#de642d','#e9953d','#c34e27'][i%3]:['#294d31','#426e36','#5e843e','#84994d','#2c5934'][i%5];
+ c.save();c.translate(x,y);c.rotate(r()*Math.PI);c.beginPath();const lw=4+r()*10,lh=2+r()*4;c.ellipse(0,0,lw,lh,0,0,Math.PI*2);c.fill();
+ if(i%3===0){c.strokeStyle='#a5bd6c66';c.lineWidth=.55;c.beginPath();c.ellipse(0,0,lw*.90,lh*.8,0,Math.PI,Math.PI*1.8);c.stroke();}
+ if(i%4===0){c.strokeStyle='#cee0a650';c.lineWidth=.6;c.beginPath();c.moveTo(-lw*.78,0);c.lineTo(lw*.78,0);c.stroke();}
  c.restore();}
  });}
 // Feather-shaped palm crown with leaflets, rather than stretched banyan cards.

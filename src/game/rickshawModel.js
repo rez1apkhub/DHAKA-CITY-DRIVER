@@ -1,3 +1,5 @@
+import {roundedBody45} from './vehicle45.js';
+import {drawTread94} from './visual94.js';
 import {buildPerson45} from './human45.js';
 import {contactShadow} from './visual44.js';
 import * as THREE from 'three';
@@ -38,7 +40,7 @@ export function buildRickshaw() {
   // chassis + floor
   add(root, part(box(1.1, 0.1, 1.75), m.body), 0, 0.42, 0.35);
   add(root, part(box(0.7, 0.08, 0.7), m.body), 0, 0.38, -0.75);
-  add(root, part(box(0.62, 0.5, 0.1), m.body), 0, 0.68, -1.05);
+  add(root, part(roundedBody45(.62,.50,.10,.04), m.body), 0, 0.68, -1.05);
   add(root, part(cyl(0.05, 0.02, 12), std(0xe8c14a, { metalness: 0.8 })), 0, 0.72, -1.11).rotation.x = Math.PI / 2;
   for (const s of [-1, 1]) {
     add(root, part(box(0.05, 0.05, 1.9), m.body), s * 0.55, 0.58, 0.3);
@@ -63,21 +65,21 @@ export function buildRickshaw() {
   // rear wall rails
   add(root, part(box(1.1, 0.05, 0.05), m.body), 0, 1.0, 1.12); add(root, part(box(1.1, 0.05, 0.05), m.body), 0, 1.45, 1.12);
   // roof (layered) + fringe + flowers + carpet
-  add(root, part(box(1.32, 0.05, 2.15), m.body), 0, 1.9, 0.12);
-  add(root, part(box(1.2, 0.07, 2.0), m.roofTop), 0, 1.95, 0.12);
-  const canopy=add(root,part(box(1.18,.025,1.96),std(0xffffff,{map:carpetTex(),roughness:.8})),0,2.0,.12);
+  add(root, part(roundedBody45(1.32,.05,2.15,.023), m.body), 0, 1.9, 0.12);
+  add(root, part(roundedBody45(1.2,.07,2,.034), m.roofTop), 0, 1.95, 0.12);
+  const canopy=add(root,part(roundedBody45(1.18,.025,1.96,.012),std(0xffffff,{map:carpetTex(),roughness:.8})),0,2.0,.12);canopy.name="rounded embroidered canopy";
   for(const side of [-1,1]){const f=add(root,new THREE.Mesh(new THREE.PlaneGeometry(2.0,.16),m.fringe),side*.65,1.85,.12);f.rotation.y=Math.PI/2;}
   const rearFringe=add(root,new THREE.Mesh(new THREE.PlaneGeometry(1.27,.16),m.fringe),0,1.85,1.19);
   // bench
-  add(root, part(box(1.0, 0.14, 0.55), m.seat), 0, 0.64, 0.58);
-  add(root, part(box(1.0, 0.55, 0.1), m.seat), 0, 0.98, 0.88);
+  add(root, part(roundedBody45(1,.14,.55,.065), m.seat), 0, 0.64, 0.58);
+  add(root, part(roundedBody45(1,.55,.1,.046), m.seat), 0, 0.98, 0.88);
   for (const s of [-1, 1]) add(root, part(box(0.04, 0.4, 0.5), m.body), s * 0.52, 0.85, 0.62);
   // front: windshield, grab rail, driver seat
   const ws = add(root, part(box(1.02, 0.78, 0.015), m.glass), 0, 1.38, -0.9); ws.rotation.x = 0.3; ws.renderOrder = 2;
   add(root, part(cyl(0.018, 1.4, 8), m.chrome), 0.05, 1.1, -0.1);
-  const driverSeat=add(root,part(box(.48,.12,.42),m.black),0,.56,-.38);driverSeat.name='driver seat cushion';
+  const driverSeat=add(root,part(roundedBody45(.48,.12,.42,.055),m.black),0,.56,-.38);driverSeat.name='driver seat cushion';
   add(root,part(box(.24,.13,.24),m.body),0,.475,-.38).name='driver seat pedestal';
-  add(root,part(box(.46,.29,.09),m.black),0,.73,-.13).name='driver seat back';
+  add(root,part(roundedBody45(.46,.29,.09,.042),m.black),0,.73,-.13).name='driver seat back';
   const driver = makePerson(0x3b4b6b, false,{style:"shirt",driver72:true}); driver.position.set(0, 0.26, -0.36); driver.scale.setScalar(0.95); driver.name="seated driver"; root.add(driver);
   const passenger = makePerson(0xb23a5a, false); passenger.position.set(0, 0.35, 0.55); passenger.scale.setScalar(0.95); passenger.visible = false; root.add(passenger);
   // side mirror, tail lights
@@ -87,9 +89,10 @@ export function buildRickshaw() {
 
   // steering assembly (rotates around Y at the front)
   const pivot = new THREE.Group(); pivot.position.set(0, 0, -1.1); root.add(pivot);
+  const tread=std(0xffffff,{map:canvasTex("tread94",256,128,drawTread94),roughness:.94});
   const mkWheel = (r, w) => {
     const g = new THREE.Group();
-    const tire = part(cyl(r, w, 18), std(0x121212, { roughness: 0.95 })); tire.rotation.z = Math.PI / 2; g.add(tire);
+    const tire = part(cyl(r, w, 18), tread); tire.name="treaded rubber tire";tire.rotation.z = Math.PI / 2; g.add(tire);
     const hub = part(cyl(r * 0.62, w + 0.01, 14), m.chrome); hub.rotation.z = Math.PI / 2; g.add(hub);
     const cap = part(cyl(r * 0.2, w + 0.04, 8), m.black); cap.rotation.z = Math.PI / 2; g.add(cap);
     for (let i = 0; i < 6; i++) { const sp = part(box(w + 0.015, r * 1.0, 0.02), m.chrome); sp.rotation.x = (i * Math.PI) / 6; g.add(sp); }

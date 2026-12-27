@@ -19,7 +19,7 @@ export function buildCockpit41(mobile=false){
   const grip=add(bar,new THREE.CylinderGeometry(.056,.056,.22,16),rubber,s*.59,0,0,1020);grip.rotation.z=Math.PI/2;
   for(let i=0;i<7;i++){const ring=add(bar,new THREE.TorusGeometry(.056,.005,6,16),black,s*(.49+i*.029),0,0,1021);ring.rotation.y=Math.PI/2;}
   const hand=new THREE.Group();hand.name=s<0?'left-human-hand':'right-human-hand';hand.position.set(s*.58,0,0);bar.add(hand);
-  const palm=add(hand,new THREE.SphereGeometry(.08,24,16),skin,0,.014,.067,1030);palm.scale.set(1.12,.72,.82);palm.name="palm facing driver";
+  const palm=add(hand,new THREE.SphereGeometry(.08,24,16),skin,0,.014,.067,1030);palm.scale.set(1.10,.59,.78);palm.name="palm facing driver";
   // Continuous tapered forearm from the palm to a sleeve extending below the camera.
   const sleeve=mat(0x344658,0,.95);
   const segment=(from,to,r1,r2,m,name)=>{const a=new THREE.Vector3(...from),b=new THREE.Vector3(...to),d=b.clone().sub(a),mid=a.clone().add(b).multiplyScalar(.5);const mesh=add(hand,new THREE.CylinderGeometry(r2,r1,d.length(),20),m,mid.x,mid.y,mid.z,1027);mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());mesh.name=name;return mesh;};
@@ -27,6 +27,7 @@ export function buildCockpit41(mobile=false){
   segment(wrist,elbow,.045,.069,skin,'continuous forearm');
   const joint=add(hand,new THREE.SphereGeometry(.046,18,12),skin,...wrist,1028);joint.scale.set(1,.8,1);
   segment(elbow,base,.073,.105,sleeve,'sleeve to driver');
+  const cuffEnd=elbow.map((v,i)=>v+(base[i]-v)*.075);segment(elbow,cuffEnd,.074,.077,black,'tailored sleeve cuff');
   const seam=add(hand,new THREE.SphereGeometry(.073,18,12),sleeve,...elbow,1027);seam.scale.set(1,.85,1);
   const fingers=[];const nail=mat(0xc49a83,0,.54);
   for(let i=0;i<4;i++){
@@ -50,9 +51,10 @@ export function drawDashboard41(g,speed,batt,signal,blink,mode='D'){
  const c=d.cv.getContext('2d');c.setTransform(d.cv.width/1024,0,0,d.cv.height/360,0,0);c.clearRect(0,0,1024,360);
  const shape=()=>{c.beginPath();c.moveTo(32,330);c.quadraticCurveTo(0,310,20,190);c.quadraticCurveTo(38,15,160,16);c.lineTo(864,16);c.quadraticCurveTo(984,15,1004,190);c.quadraticCurveTo(1024,310,992,330);c.closePath();};
  shape();let v=c.createLinearGradient(0,0,0,360);v.addColorStop(0,'#636969');v.addColorStop(.15,'#24292b');v.addColorStop(.85,'#101416');v.addColorStop(1,'#424849');c.fillStyle=v;c.fill();c.strokeStyle='#101212';c.lineWidth=12;c.stroke();
- c.fillStyle='#070f15';c.fillRect(105,75,814,205);c.strokeStyle='#56636a';c.lineWidth=6;c.strokeRect(105,75,814,205);
+ const display=c.createLinearGradient(0,75,0,280);display.addColorStop(0,'#13242e');display.addColorStop(1,'#050d11');c.fillStyle=display;c.fillRect(105,75,814,205);c.strokeStyle='#56636a';c.lineWidth=6;c.strokeRect(105,75,814,205);
  // Segmented live speed band above the digital readout.
- for(let i=0;i<20;i++){c.fillStyle=i<Math.ceil(Math.min(115,speed)/115*20)?(i<14?'#39e1ac':i<17?'#e9c848':'#ff7556'):'#1b303a';c.fillRect(344+i*16.8,90,13,8);}
+ const dialMax={car:115,cng:95}[g.userData.tier]??35;
+ for(let i=0;i<20;i++){c.fillStyle=i<Math.ceil(Math.min(dialMax,speed)/dialMax*20)?(i<14?'#39e1ac':i<17?'#e9c848':'#ff7556'):'#1b303a';c.fillRect(344+i*16.8,90,13,8);}
  c.textAlign='center';c.fillStyle='#53dfff';c.font='bold 118px monospace';c.fillText(String(speed).padStart(2,'0'),512,220);c.font='bold 43px sans-serif';c.fillText('km/h',512,263);
  c.strokeStyle=batt<=10?'#ff6250':'#70ef62';c.lineWidth=7;c.strokeRect(156,111,107,51);c.fillStyle=c.strokeStyle;c.fillRect(266,126,10,21);c.fillRect(164,119,91*Math.max(0,batt)/100,35);c.font='bold 54px sans-serif';c.fillText(Math.round(batt)+'%',213,218);
  c.fillStyle='#56dcff';c.font='bold 60px sans-serif';c.fillText(mode,816,180);

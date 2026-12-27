@@ -17,6 +17,8 @@ function tileFill(c,w,h,x,y,ww,hh){
 }
 export function drawAsphalt94(c,w,h){
  const r=seeded94(331);c.fillStyle='#626563';c.fillRect(0,0,w,h);
+ // Low-frequency weathering is tile-safe and baked once, rather than extra decals.
+ for(let i=0;i<38;i++){const x=r()*w,y=r()*h,ww=35+r()*75,hh=18+r()*38;const v=83+Math.floor(r()*35);c.fillStyle='rgba('+v+','+(v-2)+','+(v-5)+',.07)';tileFill(c,w,h,x,y,ww,hh);}
  // Subtle aggregate, sand and bitumen at three scales, without painted holes.
  for(let i=0;i<15000;i++){
   const x=r()*w,y=r()*h,sz=.6+r()*2.4;

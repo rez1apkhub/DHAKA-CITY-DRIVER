@@ -1,4 +1,4 @@
-import {selectLot100,disposeLot100} from './static100.js';
+import {selectLot100,disposeLot100,hideLot121} from './static100.js';
 import {NEW_LOTS98,specialLot98,buildLivingLot98,LivingActors98} from './living98.js';
 import {facadeRange96} from '../core/performance96.js';
 // Original streetscape: modular Dhaka-inspired mixed-use buildings, not real-world replicas.
@@ -55,7 +55,11 @@ export class Streetscape52 {
  mat(color){if(!this.mats.has(color))this.mats.set(color,new THREE.MeshStandardMaterial({color,roughness:.83}));return this.mats.get(color);}
  box(g,x,y,z,w,h,d,color){const m=new THREE.Mesh(this.geo,this.mat(color));m.position.set(x,y,z);m.scale.set(w,h,d);g.add(m);return m;}
  panel(g,key,tx,x,y,z,w,h,lit=false){
-  if(!this.panels.has(key))this.panels.set(key,new THREE.MeshStandardMaterial({map:tx,roughness:.68,emissive:0xffffff,emissiveMap:tx,emissiveIntensity:0}));
+  if(!this.panels.has(key)){
+   // Printed signs retain their designed contrast without overly bright sunlight or tone mapping.
+   const isSign=/^(label52-|lot98-|food-menu78-|ad58-)/.test(key);
+   this.panels.set(key,isSign?new THREE.MeshBasicMaterial({map:tx,toneMapped:false}):new THREE.MeshStandardMaterial({map:tx,roughness:.68,emissive:0xffffff,emissiveMap:tx,emissiveIntensity:0}));
+  }
   const mat=this.panels.get(key);mat.userData.lit=lit;
   const m=new THREE.Mesh(this.plane,mat);m.position.set(x,y,z);m.rotation.y=Math.PI/2;m.scale.set(w,h,1);g.add(m);return m;
  }
@@ -114,7 +118,7 @@ export class Streetscape52 {
   for(const z of [-.11,.11])if(!open)box(f+.13,1.18,z,.09,.35,.035,0xd7cfc0);
   const sign=canvasTex('shop52-label-'+i,768,148,(c,w,h)=>{
    c.fillStyle='#18262a';c.fillRect(0,0,w,h);c.fillStyle='#'+t.trim.toString(16).padStart(6,'0');c.fillRect(5,5,w-10,h-10);
-   c.fillStyle='#fff3d4';c.textAlign='center';c.font='bold 52px sans-serif';c.fillText(t.bn,w/2,60,w-25);c.font='bold 27px sans-serif';c.fillText(t.en,w/2,113,w-25);
+   c.fillStyle='#101d24aa';c.fillRect(12,11,w-24,h-22);c.fillStyle='#fff8e5';c.textAlign='center';c.font='bold 56px "Noto Sans Bengali", "Nirmala UI", sans-serif';c.fillText(t.bn,w/2,61,w-35);c.font='bold 30px sans-serif';c.fillText(t.en,w/2,119,w-35);
   });
   box(f+.045,3.30,0,.12,.76,l-.15,t.trim);this.panel(g,'label52-'+i,sign,f+.111,3.30,0,l-.35,.69,true);const rearSign=this.panel(g,'label52-'+i,sign,-f-.111,3.30,0,l-.35,.69,true);rearSign.rotation.y=-Math.PI/2;box(-f-.045,3.3,0,.12,.76,l-.15,t.trim);
   // Original architectural forms: awning canopies, entrance frames and facade fins.
@@ -176,7 +180,7 @@ export class Streetscape52 {
    const n=lot.local?localBegin+((lot.i-localBegin%12+12)%12):begin+((lot.i-begin%30+30)%30),p=lot.local?n*30+15:n*15+7.5,s=lot.s;
    const count=15,workshop=lot.local?((n%12+12)%12===10):(s<0&&(n%24+24)%24===20),special=!lot.local&&s>0&&((n%3+3)%3===0),variant=workshop?STREET_TYPES52.length-1:special?15+((Math.floor(n/3)%7+7)%7):lot.local?[8,9,10,2,6,0,7,3,12,14][(n%10+10)%10]:(((n+(s>0?2:0))%5+5)%5===0)?8:(((n+(s>0?2:0))%5+5)%5===2)?9:(((n+(s>0?2:0))%5+5)%5===4)?10:(((n+(s>0?2:0))%5+5)%5===1)?2:((n*7+(s>0?3:0))%count+count)%count;
    lot.slot.visible=Math.abs(p-z)<(lot.local?190:265)&&(lot.local?Math.abs(p-shortcutZ(p))>12&&Math.abs(p-(Math.round((p+120)/360)*360-120))>14:lotVisible52(p,s,layout,parliamentZ));
-   if(!lot.slot.visible)continue;
+   if(!lot.slot.visible){hideLot121(lot);continue;}
    const near=Math.abs(p-z)<detail96+(lot.near?8:-8);
    selectLot100(lot,variant,near,this.templates,this.farTemplates);
    const pose=lot.local?{x:center(p)+localX65(p)-10.6}:lotPose52(p,s);lot.slot.position.set(pose.x,0,p);lot.slot.rotation.y=s>0?Math.PI:0;lot.slot.userData={z:p,side:s,variant};
@@ -184,7 +188,7 @@ export class Streetscape52 {
  }
  restLots58(){return this.lots.filter(l=>l.slot.visible&&['tea','hotel','paan','restaurant'].includes(STREET_TYPES52[l.variant]?.kind)).map(l=>({z:l.slot.position.z,side:l.s,kind:STREET_TYPES52[l.variant].kind,name:STREET_TYPES52[l.variant].bn,bayX:l.local?localX65(l.slot.position.z)-localHalf65+.8:l.s*7.75,doorX:l.slot.position.x-l.s*1.65,doorZ:l.slot.position.z-l.s*(-1.8)}));}
  workshopLots80(){return this.lots.filter(l=>l.slot.visible&&STREET_TYPES52[l.variant]?.kind==='workshop').map(l=>({z:l.slot.position.z,side:l.s,kind:'workshop',name:STREET_TYPES52[l.variant].bn,bayX:l.local?localX65(l.slot.position.z)-localHalf65+.8:l.s*7.75,doorX:l.slot.position.x-l.s*1.65}));}
- setNight(n){for(const m of this.panels.values())m.emissiveIntensity=m.userData.lit?n*.58:0;}
+ setNight(n){for(const m of this.panels.values()){if(m.isMeshStandardMaterial)m.emissiveIntensity=m.userData.lit?n*.58:0;else if(m.isMeshBasicMaterial)m.color.setScalar(1-n*.28);}}
  tickActors98(z,dt){this.actors98.update(this.lots,STREET_TYPES52,z,dt,this.renderScale96??1);}
  dispose(){this.actors98.dispose();for(const l of this.lots)disposeLot100(l);for(const g of [...this.templates,...this.farTemplates])g.traverse(o=>{if(o.isInstancedMesh)o.dispose();});for(const m of this.mats.values())m.dispose();for(const m of this.panels.values())m.dispose();this.geo.dispose();this.plane.dispose();this.root.removeFromParent();}
 }

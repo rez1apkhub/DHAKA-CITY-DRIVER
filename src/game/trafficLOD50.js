@@ -4,6 +4,8 @@ import {freezeStatic100} from './static100.js';
 const box=new THREE.BoxGeometry(1,1,1),tyre=new THREE.CylinderGeometry(.5,.5,1,10);
 const dark=new THREE.MeshStandardMaterial({color:0x222a2d,roughness:.88}),glass=new THREE.MeshStandardMaterial({color:0x394f5a,roughness:.4}),rubber=new THREE.MeshStandardMaterial({color:0x111315,roughness:1});
 const palette=new Map();
+const labels122=new WeakMap(),labelPlane122=new THREE.PlaneGeometry(1,1);
+export function registerVehicleLabel122(g,mat){labels122.set(g,mat);}
 function paint(c){if(!palette.has(c))palette.set(c,new THREE.MeshStandardMaterial({color:c,roughness:.65}));return palette.get(c);}
 function part(g,m,x,y,z,w,h,l,geo=box){const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.scale.set(w,h,l);g.add(o);return o;}
 export function simpleVehicle50(g,kind){
@@ -28,6 +30,13 @@ export function simpleVehicle50(g,kind){
  }
  else {part(simple,c,0,.77,0,w,.69,l);part(simple,glass,0,1.23,-l*.02,w*.80,.43,l*.49);part(simple,c,0,1.47,-l*.025,w*.78,.09,l*.43);part(simple,dark,0,.48,0,w*.92,.13,l*1.01);}
  if(!bike&&!rick){for(const side of [-1,1]){part(simple,pale,side*w*.34,.79,-l*.502,w*.19,.11,.035);part(simple,red,side*w*.34,.79,l*.502,w*.19,.11,.035);}}
+ const label=labels122.get(g);
+ if(label&&(kind==='bus'||kind==='truck')){
+  const bus=kind==='bus',y=bus?1.65:1.48;
+  for(const side of [-1,1]){const sign=part(simple,label,side*(w*.505+.012),y,bus?0:l*.13,bus?l*.48:l*.54,bus?.64:.78,1,labelPlane122);sign.rotation.y=side*Math.PI/2;sign.name='retained side name122';}
+  const rear=part(simple,label,0,bus?2.7:1.5,l*(bus?.505:.466)+.035,w*.79,bus?.35:.58,1,labelPlane122);rear.name='retained rear name122';
+  if(bus){const front=part(simple,label,0,2.72,-l*.505-.035,w*.79,.35,1,labelPlane122);front.rotation.y=Math.PI;}
+ }
  const radius=big?.43:.30;
  for(const z of [-l*.32,l*.31])for(const x of (bike?[0]:cng&&z<0?[0]:[-w*.45,w*.45])){const q=part(simple,rubber,x,radius,z,radius*2,.18,radius*2,tyre);q.rotation.z=Math.PI/2;}
  // Preserve first painted body for existing color metadata/tests; batch other repeated pieces.
