@@ -1,3 +1,4 @@
+import {share125,disposeTrees125} from './optimization125.js';
 import {trafficTarget96,trafficDraw96} from '../core/performance96.js';
 import {drawTread94} from './visual94.js';
 import {canvasTex} from './textures.js';
@@ -15,7 +16,7 @@ import {hornAhead,hornLane,pedestrianPath,spawnTraffic86,crossingEntry86,traffic
 import {emergencyPlan,emergencyYield,shortcutZ} from '../core/urban46.js';
 import {policeDetails46} from './street46.js';
 import {poseWalk,characterDetail,crowdDetail61} from './human45.js';
-import {vehicleDetail45,roundedBody45,signalTraffic45,disposeVehicleDetail45} from './vehicle45.js';
+import {vehicleDetail45,roundedBody45,signalTraffic45} from './vehicle45.js';
 import {reflectiveGlass,contactShadow} from './visual44.js';
 import {yieldLane} from '../core/emergency.js';
 import {localX65,localJunction65} from '../core/roadplay.js';
@@ -48,20 +49,20 @@ export const KINDS = {
   cng: { w: 1.35, l: 2.7, v: [3.5, 6] },
 };
 const geoC = {}, matC = {};
-const bx = (w, h, d) => (geoC[`${w},${h},${d}`] ??= new THREE.BoxGeometry(w, h, d));
-const plane120=(w,h)=>(geoC['p'+w+','+h]??=new THREE.PlaneGeometry(w,h));
-const cy = (r, h) => (geoC[`c${r},${h}`] ??= new THREE.CylinderGeometry(r, r, h, 20));
-const mat = (c, o = {}) => (matC[c + JSON.stringify(o)] ??= new THREE.MeshStandardMaterial({ color: c, roughness: 0.6, ...o }));
+const bx = (w, h, d) => (geoC[`${w},${h},${d}`] ??= share125(new THREE.BoxGeometry(w, h, d)));
+const plane120=(w,h)=>(geoC['p'+w+','+h]??=share125(new THREE.PlaneGeometry(w,h)));
+const cy = (r, h) => (geoC[`c${r},${h}`] ??= share125(new THREE.CylinderGeometry(r, r, h, 20)));
+const mat = (c, o = {}) => (matC[c + JSON.stringify(o)] ??= share125(new THREE.MeshStandardMaterial({ color: c, roughness: 0.6, ...o })));
 const CAR_COLS = [0xd8d8d8, 0x222831, 0x9b1c1c, 0x1c4e9b, 0xf0f0f0, 0x6b6b6b, 0xe0b020,0x316d54,0x71333f,0xc7b08c,0x9ba8b6];
 const BUS_COLS = [0xe8c020, 0xc83030, 0x2e8b57, 0x2f6fd0];
 const dark = mat(0x151a22, { roughness: 0.2, metalness: 0.4 });
 let tireM;
-const tireMaterial94=()=>tireM??=new THREE.MeshStandardMaterial({map:canvasTex("tread94",256,128,drawTread94),roughness:.94});
+const tireMaterial94=()=>tireM??=share125(new THREE.MeshStandardMaterial({map:canvasTex("tread94",256,128,drawTread94),roughness:.94}));
 const tailM = mat(0xff2020, { emissive: 0xff0000, emissiveIntensity: 0.5 });
 const headM = mat(0xfff4c8, { emissive: 0xffe9a0, emissiveIntensity: 0.5 });
 
 const busLabels94=new WeakMap();
-function busLabel94(tex){if(!busLabels94.has(tex))busLabels94.set(tex,new THREE.MeshBasicMaterial({map:tex,toneMapped:false}));return busLabels94.get(tex);}
+function busLabel94(tex){if(!busLabels94.has(tex))busLabels94.set(tex,share125(new THREE.MeshBasicMaterial({map:tex,toneMapped:false})));return busLabels94.get(tex);}
 function wheel(g,x,y,z,r=.34,w=.22) {
   const axle=new THREE.Group(); axle.position.set(x,y,z); g.add(axle);
   const t=new THREE.Mesh(cy(r,w),tireMaterial94()); t.rotation.z=Math.PI/2; axle.add(t);
@@ -83,7 +84,7 @@ function carShell(width,suv=false,cabin=false){
  const p=new THREE.Shape();
  if(cabin){p.moveTo(-1.2,.83);p.lineTo(-.62,suv?1.72:1.48);p.quadraticCurveTo(-.45,suv?1.8:1.55,-.2,suv?1.8:1.55);p.lineTo(.82,suv?1.8:1.55);p.quadraticCurveTo(1.16,suv?1.75:1.44,1.54,.86);p.closePath();}
  else {p.moveTo(-2.04,.4);p.quadraticCurveTo(-2.13,.54,-2.08,.71);p.lineTo(-1.68,.93);p.lineTo(1.48,.96);p.quadraticCurveTo(2.05,.92,2.08,.67);p.lineTo(2.04,.42);p.closePath();}
- const g=new THREE.ExtrudeGeometry(p,{depth:width-.13,bevelEnabled:true,bevelSize:.065,bevelThickness:.065,bevelSegments:2,steps:1,curveSegments:6});g.translate(0,0,-(width-.13)/2);g.rotateY(-Math.PI/2);geoC[key]=g;return g;
+ const g=new THREE.ExtrudeGeometry(p,{depth:width-.13,bevelEnabled:true,bevelSize:.065,bevelThickness:.065,bevelSegments:2,steps:1,curveSegments:6});g.translate(0,0,-(width-.13)/2);g.rotateY(-Math.PI/2);geoC[key]=share125(g);return g;
 }
 export function makeVehicle(kind) {
   const g = new THREE.Group(), K = KINDS[kind];
@@ -191,7 +192,7 @@ function makeObstacle(kind) {
   const g = new THREE.Group();
   if (kind === 'cone') { put(g, new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.7, 10), mat(0xff6a00)), 0, 0.35, 0); put(g, new THREE.Mesh(bx(0.5, 0.05, 0.5), mat(0x222222)), 0, 0.03, 0); }
   else if (kind === 'cart') { put(g, new THREE.Mesh(bx(1.1, 0.25, 1.9), mat(0x6b4a2b)), 0, 0.55, 0); put(g, new THREE.Mesh(bx(0.9, 0.7, 1.4), mat(pick([0xd9822b, 0x4fa36b, 0xcf4b4b]))), 0, 1.0, 0); wheel(g, -0.6, 0.3, 0.5, 0.3, 0.08); wheel(g, 0.6, 0.3, 0.5, 0.3, 0.08); }
-  else { const m = new THREE.Mesh((geoC.pothole120??=new THREE.CircleGeometry(0.8, 14)), mat(0x15161a, { roughness: 1 })); m.rotation.x = -Math.PI / 2; m.position.y = 0.04; g.add(m); }
+  else { const m = new THREE.Mesh((geoC.pothole120??=share125(new THREE.CircleGeometry(0.8, 14))), mat(0x15161a, { roughness: 1 })); m.rotation.x = -Math.PI / 2; m.position.y = 0.04; g.add(m); }
   return g;
 }
 
@@ -204,7 +205,7 @@ export class Traffic {
   get target() { return trafficTarget96(Math.round(this.diff.vehicles * this.qm * 2.20),this.mobile96); }
   /** Fill the road with traffic ahead before the trip starts. */
   prime(pz) { for (let i = 0; i < this.target * 2.1; i++) if (this.list.length < this.target) this.spawnVehicle(pz, false, true); for (let i = 0; i < 2; i++) this.spawnObstacle(pz, -4.5); }
-  releaseMesh50(mesh){if(mesh.userData.far50)updateTrafficLOD50(mesh,mesh.userData.kind61,0,this.quality);disposeVehicleDetail45(mesh);for(const light of mesh.userData.beacons??[])light.material.dispose();mesh.userData.proxy50?.traverse(o=>{if(o.isInstancedMesh)o.dispose();});mesh.traverse(o=>{if(o.isInstancedMesh)o.dispose();});}
+  releaseMesh50(mesh){if(mesh.userData.far50)updateTrafficLOD50(mesh,mesh.userData.kind61,0,this.quality);disposeTrees125([mesh]);}
   clear() { for (const e of this.list) {this.releaseMesh50(e.mesh);this.scene.remove(e.mesh);} this.list.length = 0; for(const bucket of this.pool50.values())for(const m of bucket)this.releaseMesh50(m);this.pool50.clear(); }
   lanePicked(dir, z, w, l) {
     const lanes = dir < 0 ? LANES_SAME : LANES_ONC;

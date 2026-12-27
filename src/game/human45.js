@@ -1,10 +1,11 @@
+import {share125} from './optimization125.js';
 import {accessory98} from '../core/pedestrian98.js';
 // Original procedural local character archetypes and distance-aware gait.
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 const geoCache=new Map(), materials=new Map();
-const geo=(key,build)=>{if(!geoCache.has(key))geoCache.set(key,build());return geoCache.get(key);};
-const mat=(color)=>{if(!materials.has(color))materials.set(color,new THREE.MeshStandardMaterial({color,roughness:.86}));return materials.get(color);};
+const geo=(key,build)=>{if(!geoCache.has(key))geoCache.set(key,share125(build()));return geoCache.get(key);};
+const mat=(color)=>{if(!materials.has(color))materials.set(color,share125(new THREE.MeshStandardMaterial({color,roughness:.86})));return materials.get(color);};
 const sphere=geo('sphere',()=>new THREE.SphereGeometry(1,18,12));
 const box=geo('box',()=>new THREE.BoxGeometry(1,1,1));
 const cyl=geo('cylinder',()=>new THREE.CylinderGeometry(1,1,1,12));

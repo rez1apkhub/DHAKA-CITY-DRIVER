@@ -90,7 +90,7 @@ function loop(now) {
   if(a!==app.garage&&!a.paused&&hadFrame&&governor.sample(frameMs,performance.now()-workStart,meter75.budget(interval)))pendingResize98=true;
   const updated=meter75.frame(now);
   fpsBadge.hidden=!data.settings.showFps75||a.paused;
-  if(updated){const status=meter75.fps+' FPS · '+canvas.width+'×'+canvas.height+(!desktop75?' · Detail '+Math.round(governor.scale*100)+'%':'');fpsBadge.textContent=status;const settings=document.getElementById('render-status75');if(settings)settings.textContent=status+' (current scene)';}
+  if(updated){const status=meter75.fps+' FPS · '+canvas.width+'×'+canvas.height+(!desktop75?' · Detail '+Math.round(governor.scale*100)+'%':'');const ri=renderer.info;fpsBadge.textContent=status+' · '+ri.render.calls+' draws';const settings=document.getElementById('render-status75');if(settings)settings.textContent=status+' · '+ri.render.calls+' draws · '+ri.memory.geometries+' geometries · '+ri.memory.textures+' textures (current scene)';}
 }
 addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 150));
 

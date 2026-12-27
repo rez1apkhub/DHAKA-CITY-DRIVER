@@ -1,3 +1,4 @@
+import {freezeBranch125} from './optimization125.js';
 import {batchStaticChildren} from './batching50.js';
 import {reflectiveGlass} from './visual44.js';
 import {junctionAt} from '../core/junctions.js';
@@ -6,7 +7,7 @@ import * as THREE from 'three';
 // Original procedural scenery; no external models or network requests.
 export class City3D {
   constructor(scene, center, quality) {
-    this.center = center; this.root = new THREE.Group(); scene.add(this.root);
+    this.center = center; this.root = new THREE.Group(); scene.add(this.root);this.root.updateMatrix();this.root.matrixAutoUpdate=false;
     this.geo = new THREE.BoxGeometry(1,1,1); this.mats = new Map();
     this.sections = []; this.supports=[]; this.time = 0;
     for(let i=0;i<22;i++) {
@@ -51,7 +52,7 @@ export class City3D {
       for(const side of [-1,1]){this.box(car,side*.93,9.7,z-5.85,.25,.17,.055,0xffe6b5);for(const dz of [-3.5,3.1]){this.box(car,side*1.43,10.4,dz,.035,1.65,.08,0x8d9da1);this.box(car,side*1.43,10.4,dz+.85,.035,1.65,.06,0x8d9da1);}}
       for(const dz of [-3.5,3.5])this.box(car,0,9.17,dz,2.25,.25,1.2,0x323b40);
     }
-    for(const g of [...this.sections,...this.supports,...this.stations,...this.cars]){batchStaticChildren(g);for(const child of g.children){child.updateMatrix();child.matrixAutoUpdate=false;}}
+    for(const g of [...this.sections,...this.supports,...this.stations,...this.cars]){batchStaticChildren(g);freezeBranch125(g);}
     this.puddles=[];
     const count=quality==='low'?8:18;
     const pg=new THREE.CircleGeometry(1,20); const pm=new THREE.MeshStandardMaterial({color:0x627d8c,roughness:.19,metalness:.25,transparent:true,opacity:.55,depthWrite:false});
@@ -60,15 +61,15 @@ export class City3D {
   box(g,x,y,z,w,h,d,color){if(!this.mats.has(color))this.mats.set(color,new THREE.MeshStandardMaterial({color,roughness:.78}));const m=new THREE.Mesh(this.geo,this.mats.get(color));m.position.set(x,y,z);m.scale.set(w,h,d);g.add(m);return m;}
   update(z,dt,rain,district=null){
     this.time+=dt;const snap=Math.round(z/12)*12;
-    if(this.sectionSnap!==snap||this.lastDistrict!==district){this.sectionSnap=snap;this.lastDistrict=district;this.sections.forEach((g,i)=>{const p=snap+84-i*12;const pose=trackPose(this.center,p,12);g.position.set(pose.x,1.4,p);g.rotation.y=pose.yaw;g.scale.z=pose.length/12+.025;g.visible=true;const support=this.supports[i];support.position.set(pose.x,0,p);support.rotation.y=pose.yaw;support.visible=metroSupportAllowed56(p,district);});}
+    if(this.sectionSnap!==snap||this.lastDistrict!==district){this.sectionSnap=snap;this.lastDistrict=district;this.sections.forEach((g,i)=>{const p=snap+84-i*12;const pose=trackPose(this.center,p,12);g.position.set(pose.x,1.4,p);g.rotation.y=pose.yaw;g.scale.z=pose.length/12+.025;g.visible=true;g.updateMatrix();const support=this.supports[i];support.position.set(pose.x,0,p);support.rotation.y=pose.yaw;support.visible=metroSupportAllowed56(p,district);support.updateMatrix();});}
     // Absolute world motion; recycle only outside the visible corridor.
     if(this.trainZ===undefined)this.trainZ=z+105;
     this.trainZ-=dt*13;
     if(this.trainZ<z-240)this.trainZ=z+105;
     if(this.trainZ>z+250)this.trainZ=z+105;
     this.train.visible=this.trainZ>snap-150&&this.trainZ+24<snap+78;
-    if(this.train.visible)this.cars.forEach((car,i)=>{const p=this.trainZ+i*12;const pose=trackPose(this.center,p,12);car.position.set(pose.x,1.4,p);car.rotation.y=pose.yaw;});
-    this.stations.forEach((g,i)=>{const p=Math.round((z+30)/240)*240-30+(i-1)*240;if(g.userData.stationZ93!==p){g.userData.stationZ93=p;const pose=trackPose(this.center,p,24);g.position.set(pose.x,1.4,p);g.rotation.y=pose.yaw;}g.visible=Math.abs(p-z)<145&&!(district?.places??[]).some(q=>q.type==='bridge'&&Math.abs(p-q.z)<25)&&Math.abs(p-junctionAt(p).z)>25;});
+    if(this.train.visible)this.cars.forEach((car,i)=>{const p=this.trainZ+i*12;const pose=trackPose(this.center,p,12);car.position.set(pose.x,1.4,p);car.rotation.y=pose.yaw;car.updateMatrix();});
+    this.stations.forEach((g,i)=>{const p=Math.round((z+30)/240)*240-30+(i-1)*240;if(g.userData.stationZ93!==p){g.userData.stationZ93=p;const pose=trackPose(this.center,p,24);g.position.set(pose.x,1.4,p);g.rotation.y=pose.yaw;g.updateMatrix();}g.visible=Math.abs(p-z)<145&&!(district?.places??[]).some(q=>q.type==='bridge'&&Math.abs(p-q.z)<25)&&Math.abs(p-junctionAt(p).z)>25;});
     const wet=Number(rain)||0,base=Math.floor(z/9)-Math.floor(this.puddles.length*.7);
     if(wet<=.12){if(this.puddlesWet61!==false)for(const m of this.puddles)m.visible=false;this.puddlesWet61=false;return;}
     this.puddlesWet61=true;

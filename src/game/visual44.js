@@ -1,9 +1,10 @@
+import {share125} from './optimization125.js';
 import {drawBark94} from './visual94.js';
 import * as THREE from 'three';
 import {canvasTex} from './textures.js';
 import {branchOpen} from '../core/junctions.js';
-const boxGeo=new THREE.BoxGeometry(1,1,1), mats=new Map();
-const mat=(color,roughness=.85)=>{const k=color+':'+roughness;if(!mats.has(k))mats.set(k,new THREE.MeshStandardMaterial({color,roughness}));return mats.get(k);};
+const boxGeo=share125(new THREE.BoxGeometry(1,1,1)), mats=new Map();
+const mat=(color,roughness=.85)=>{const k=color+':'+roughness;if(!mats.has(k))mats.set(k,share125(new THREE.MeshStandardMaterial({color,roughness})));return mats.get(k);};
 const box=(g,x,y,z,w,h,d,m)=>{const a=new THREE.Mesh(boxGeo,m);a.position.set(x,y,z);a.scale.set(w,h,d);g.add(a);return a;};
 export function roadBump(){return canvasTex('asphalt-relief44',512,512,(c,w,h)=>{
  c.fillStyle='#888';c.fillRect(0,0,w,h);let seed=44;const r=()=>((seed=Math.imul(seed,1664525)+1013904223|0)>>>0)/4294967296;
@@ -17,16 +18,16 @@ export function glassSurface(){return canvasTex('glass44',256,128,(c,w,h)=>{
  c.fillStyle='#dce7dd14';c.fillRect(0,h*.22,w,2);c.fillStyle='#b3becb28';c.beginPath();c.moveTo(20,0);c.lineTo(92,0);c.lineTo(180,h);c.lineTo(108,h);c.closePath();c.fill();
 });}
 let glassMat;
-export function reflectiveGlass(){return glassMat??=new THREE.MeshStandardMaterial({map:glassSurface(),color:0xc0d5e5,roughness:.26,metalness:.18});}
+export function reflectiveGlass(){return glassMat??=share125(new THREE.MeshStandardMaterial({map:glassSurface(),color:0xc0d5e5,roughness:.26,metalness:.18}));}
 // Contact shadow independent of the camera and shadow-map quality.
 let shadowMat;
 const shadowGeos120=new Map();
 export function contactShadow(w,l){const tx=canvasTex('contact-shadow44',64,64,(c,W,H)=>{const gr=c.createRadialGradient(W/2,H/2,2,W/2,H/2,W*.49);gr.addColorStop(0,'rgba(15,17,16,.62)');gr.addColorStop(.5,'rgba(15,17,16,.42)');gr.addColorStop(1,'rgba(15,17,16,0)');c.fillStyle=gr;c.fillRect(0,0,W,H);});
- shadowMat??=new THREE.MeshBasicMaterial({map:tx,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1});
- const key=w+':'+l;if(!shadowGeos120.has(key))shadowGeos120.set(key,new THREE.PlaneGeometry(w*1.55,l*1.20));const m=new THREE.Mesh(shadowGeos120.get(key),shadowMat);m.rotation.x=-Math.PI/2;m.position.y=.026;m.name='soft-contact-shadow';return m;}
-const leafGeo=new THREE.PlaneGeometry(1,1);
+ shadowMat??=share125(new THREE.MeshBasicMaterial({map:tx,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1}));
+ const key=w+':'+l;if(!shadowGeos120.has(key))shadowGeos120.set(key,share125(new THREE.PlaneGeometry(w*1.55,l*1.20)));const m=new THREE.Mesh(shadowGeos120.get(key),shadowMat);m.rotation.x=-Math.PI/2;m.position.y=.026;m.name='soft-contact-shadow';return m;}
+const leafGeo=share125(new THREE.PlaneGeometry(1,1));
 let bark94;
-export function barkMaterial94(){return bark94??=new THREE.MeshStandardMaterial({map:canvasTex('bark94',128,256,drawBark94,{repeat:true}),roughness:.97});}
+export function barkMaterial94(){return bark94??=share125(new THREE.MeshStandardMaterial({map:canvasTex('bark94',128,256,drawBark94,{repeat:true}),roughness:.97}));}
 
 function leafTexture(flower=false){return canvasTex('leaf44'+flower,256,256,(c,w,h)=>{
  c.clearRect(0,0,w,h);let s=193;const r=()=>((s=Math.imul(s,1664525)+1013904223|0)>>>0)/4294967296;

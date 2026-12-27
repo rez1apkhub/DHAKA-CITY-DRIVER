@@ -1,10 +1,11 @@
+import {share125} from './optimization125.js';
 import * as THREE from 'three';
 import {roundedBody45} from './vehicle45.js';
 import {reflectiveGlass} from './visual44.js';
 import {canvasTex} from './textures.js';
-const cube=new THREE.BoxGeometry(1,1,1),torus=new THREE.TorusGeometry(1,.09,6,24,Math.PI);
+const cube=share125(new THREE.BoxGeometry(1,1,1)),torus=share125(new THREE.TorusGeometry(1,.09,6,24,Math.PI));
 const mats=new Map();
-function mat(c,r=.65,m=0){const k=[c,r,m].join();if(!mats.has(k))mats.set(k,new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m}));return mats.get(k);}
+function mat(c,r=.65,m=0){const k=[c,r,m].join();if(!mats.has(k))mats.set(k,share125(new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m})));return mats.get(k);}
 const black=mat(0x22272a,.85),chrome=mat(0xa9b5ba,.27,.65),rubber=mat(0x202025,.94),light=mat(0xe1e9eb,.25,.2);
 function mesh(g,geo,m,x,y,z,w=1,h=1,d=1,name=''){const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.scale.set(w,h,d);o.name=name;g.add(o);return o;}
 const b=(g,m,x,y,z,w,h,d,name)=>mesh(g,cube,m,x,y,z,w,h,d,name);
@@ -63,7 +64,7 @@ export function vehicleFinish51(g,kind){
  if(kind==='rickshaw'||kind==='erickshaw'){
   const art=canvasTex('rickshaw51-folk',384,192,(c,w,h)=>{c.fillStyle='#16634f';c.fillRect(0,0,w,h);c.strokeStyle='#f5bf49';c.lineWidth=9;c.strokeRect(9,9,w-18,h-18);for(let j=0;j<3;j++){const x=65+j*126;for(let k=0;k<8;k++){const a=k*Math.PI/4;c.fillStyle=k%2?'#ffae4e':'#e85565';c.beginPath();c.ellipse(x+Math.cos(a)*23,83+Math.sin(a)*23,21,10,a,0,Math.PI*2);c.fill();}c.fillStyle='#ffde7a';c.beginPath();c.arc(x,83,10,0,Math.PI*2);c.fill();}c.fillStyle='#fff0bd';c.font='bold 27px sans-serif';c.textAlign='center';c.fillText('ঢাকা সিটি রাইড',w/2,158);});
   // Independent cached artwork material, not a shared plain white material.
-  if(!mats.has('folk51'))mats.set('folk51',new THREE.MeshStandardMaterial({map:art,roughness:.7}));
+  if(!mats.has('folk51'))mats.set('folk51',share125(new THREE.MeshStandardMaterial({map:art,roughness:.7})));
   mesh(g,cube,mats.get('folk51'),0,1.30,1.147,1.02,.55,.018,'painted folk panel');
   g.userData.premium51='painted rickshaw';
  }

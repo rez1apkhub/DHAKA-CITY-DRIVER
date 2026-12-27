@@ -1,3 +1,4 @@
+import {freezeBranch125} from './optimization125.js';
 import {selectLot100,disposeLot100,hideLot121} from './static100.js';
 import {NEW_LOTS98,specialLot98,buildLivingLot98,LivingActors98} from './living98.js';
 import {facadeRange96} from '../core/performance96.js';
@@ -44,11 +45,11 @@ export function lotPose52(z,side){
 }
 export class Streetscape52 {
  constructor(scene,quality='medium'){
-  this.root=new THREE.Group();this.root.name='streetscape52';scene.add(this.root);
+  this.root=new THREE.Group();this.root.name='streetscape52';scene.add(this.root);this.root.updateMatrix();this.root.matrixAutoUpdate=false;
   this.quality=quality;this.actors98=new LivingActors98(scene,quality);this.geo=new THREE.BoxGeometry(1,1,1);this.plane=new THREE.PlaneGeometry(1,1);
   this.mats=new Map();this.panels=new Map();this.lots=[];this.snap=null;
-  for(let i=0;i<30;i++)for(const s of [-1,1]){const slot=new THREE.Group();this.root.add(slot);this.lots.push({slot,s,i,variant:-1,building:null});}
-  for(let i=0;i<12;i++){const slot=new THREE.Group();this.root.add(slot);this.lots.push({slot,s:-1,i,local:true,variant:-1,building:null});}
+  for(let i=0;i<30;i++)for(const s of [-1,1]){const slot=freezeBranch125(new THREE.Group());this.root.add(slot);this.lots.push({slot,s,i,variant:-1,building:null});}
+  for(let i=0;i<12;i++){const slot=freezeBranch125(new THREE.Group());this.root.add(slot);this.lots.push({slot,s:-1,i,local:true,variant:-1,building:null});}
   // Reusable models per side; cloned meshes are allocated only when the lot enters a new variant.
   this.farTemplates=[];this.templates=STREET_TYPES52.map((t,i)=>this.build(t,i));
  }
@@ -183,7 +184,7 @@ export class Streetscape52 {
    if(!lot.slot.visible){hideLot121(lot);continue;}
    const near=Math.abs(p-z)<detail96+(lot.near?8:-8);
    selectLot100(lot,variant,near,this.templates,this.farTemplates);
-   const pose=lot.local?{x:center(p)+localX65(p)-10.6}:lotPose52(p,s);lot.slot.position.set(pose.x,0,p);lot.slot.rotation.y=s>0?Math.PI:0;lot.slot.userData={z:p,side:s,variant};
+   const pose=lot.local?{x:center(p)+localX65(p)-10.6}:lotPose52(p,s);lot.slot.position.set(pose.x,0,p);lot.slot.rotation.y=s>0?Math.PI:0;lot.slot.updateMatrix();lot.slot.userData={z:p,side:s,variant};
   }
  }
  restLots58(){return this.lots.filter(l=>l.slot.visible&&['tea','hotel','paan','restaurant'].includes(STREET_TYPES52[l.variant]?.kind)).map(l=>({z:l.slot.position.z,side:l.s,kind:STREET_TYPES52[l.variant].kind,name:STREET_TYPES52[l.variant].bn,bayX:l.local?localX65(l.slot.position.z)-localHalf65+.8:l.s*7.75,doorX:l.slot.position.x-l.s*1.65,doorZ:l.slot.position.z-l.s*(-1.8)}));}

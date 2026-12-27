@@ -1,12 +1,13 @@
+import {share125} from './optimization125.js';
 import * as THREE from 'three';
 import {batchStaticChildren} from './batching50.js';
 import {freezeStatic100} from './static100.js';
-const box=new THREE.BoxGeometry(1,1,1),tyre=new THREE.CylinderGeometry(.5,.5,1,10);
-const dark=new THREE.MeshStandardMaterial({color:0x222a2d,roughness:.88}),glass=new THREE.MeshStandardMaterial({color:0x394f5a,roughness:.4}),rubber=new THREE.MeshStandardMaterial({color:0x111315,roughness:1});
+const box=share125(new THREE.BoxGeometry(1,1,1)),tyre=share125(new THREE.CylinderGeometry(.5,.5,1,10));
+const dark=share125(new THREE.MeshStandardMaterial({color:0x222a2d,roughness:.88})),glass=share125(new THREE.MeshStandardMaterial({color:0x394f5a,roughness:.4})),rubber=share125(new THREE.MeshStandardMaterial({color:0x111315,roughness:1}));
 const palette=new Map();
-const labels122=new WeakMap(),labelPlane122=new THREE.PlaneGeometry(1,1);
+const labels122=new WeakMap(),labelPlane122=share125(new THREE.PlaneGeometry(1,1));
 export function registerVehicleLabel122(g,mat){labels122.set(g,mat);}
-function paint(c){if(!palette.has(c))palette.set(c,new THREE.MeshStandardMaterial({color:c,roughness:.65}));return palette.get(c);}
+function paint(c){if(!palette.has(c))palette.set(c,share125(new THREE.MeshStandardMaterial({color:c,roughness:.65})));return palette.get(c);}
 function part(g,m,x,y,z,w,h,l,geo=box){const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.scale.set(w,h,l);g.add(o);return o;}
 export function simpleVehicle50(g,kind){
  const simple=new THREE.Group();simple.name='traffic-proxy50';const {w=1.3,l=2.6}=g.userData;

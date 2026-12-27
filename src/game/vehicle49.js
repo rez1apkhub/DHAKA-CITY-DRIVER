@@ -1,18 +1,19 @@
+import {share125} from './optimization125.js';
 import {seatTrafficRider94} from './human45.js';
 import * as THREE from 'three';
 import {roundedBody45} from './vehicle45.js';
 import {reflectiveGlass} from './visual44.js';
 import {canvasTex,carpetTex} from './textures.js';
-const box=new THREE.BoxGeometry(1,1,1),sphere=new THREE.SphereGeometry(1,12,8),cylinder=new THREE.CylinderGeometry(1,1,1,12);
+const box=share125(new THREE.BoxGeometry(1,1,1)),sphere=share125(new THREE.SphereGeometry(1,12,8)),cylinder=share125(new THREE.CylinderGeometry(1,1,1,12));
 const mats=new Map();
-const mat=(color,roughness=.65,metalness=0)=>{const key=[color,roughness,metalness].join();if(!mats.has(key))mats.set(key,new THREE.MeshStandardMaterial({color,roughness,metalness}));return mats.get(key);};
+const mat=(color,roughness=.65,metalness=0)=>{const key=[color,roughness,metalness].join();if(!mats.has(key))mats.set(key,share125(new THREE.MeshStandardMaterial({color,roughness,metalness})));return mats.get(key);};
 const black=mat(0x1f2629),rubber=mat(0x121517,.95),chrome=mat(0xb2bdc3,.32,.7),white=mat(0xf9f7ee,.33,.12),red=mat(0xc51d2c);
 const glass=()=>reflectiveGlass();
 function mesh(g,geo,m,x,y,z,w=1,h=1,d=1){const a=new THREE.Mesh(geo,m);a.position.set(x,y,z);a.scale.set(w,h,d);g.add(a);return a;}
 const b=(g,m,x,y,z,w,h,d)=>mesh(g,box,m,x,y,z,w,h,d);
 const round=(g,m,x,y,z,w,h,d,r=.12)=>mesh(g,roundedBody45(w,h,d,r),m,x,y,z);
 function tube(g,m,a,end,r){const v=new THREE.Vector3(...end).sub(new THREE.Vector3(...a));const o=mesh(g,cylinder,m,(a[0]+end[0])/2,(a[1]+end[1])/2,(a[2]+end[2])/2,r,v.length(),r);o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),v.normalize());return o;}
-let ambulanceSign,roofMaterial120;const ambulancePlane120=new THREE.PlaneGeometry(1.62,.405);
+let ambulanceSign,roofMaterial120;const ambulancePlane120=share125(new THREE.PlaneGeometry(1.62,.405));
 export function ambulance49(g,wheel){
  round(g,white,0,.92,0,1.88,1.05,4.65,.17);
  round(g,white,0,1.63,.57,1.87,1.62,3.47,.17);
@@ -20,7 +21,7 @@ export function ambulance49(g,wheel){
  const windshield=b(g,glass(),0,1.56,-1.28,1.63,.88,.055);windshield.rotation.x=-.31;
  b(g,black,0,.72,-2.38,1.48,.30,.06);for(let i=0;i<3;i++)b(g,chrome,0,.63+i*.085,-2.42,1.42,.035,.02);
  b(g,black,0,.43,-2.36,1.77,.17,.13);b(g,black,0,.45,2.37,1.77,.15,.11);
- if(!ambulanceSign){const t=canvasTex('ambulance49-sign',512,128,(c,w,h)=>{c.fillStyle='#f5f3e9';c.fillRect(0,0,w,h);c.fillStyle='#bd1024';c.font='bold 34px sans-serif';c.textAlign='center';c.fillText('AMBULANCE',w/2,43);c.font='bold 38px sans-serif';c.fillText('অ্যাম্বুলেন্স',w/2,93);});ambulanceSign=new THREE.MeshBasicMaterial({map:t});}
+ if(!ambulanceSign){const t=canvasTex('ambulance49-sign',512,128,(c,w,h)=>{c.fillStyle='#f5f3e9';c.fillRect(0,0,w,h);c.fillStyle='#bd1024';c.font='bold 34px sans-serif';c.textAlign='center';c.fillText('AMBULANCE',w/2,43);c.font='bold 38px sans-serif';c.fillText('অ্যাম্বুলেন্স',w/2,93);});ambulanceSign=share125(new THREE.MeshBasicMaterial({map:t}));}
  for(const s of [-1,1]){
   wheel(g,s*.94,.36,-1.5);wheel(g,s*.94,.36,1.49);
   round(g,glass(),s*.94,1.62,-.83,.045,.64,.90,.02);round(g,glass(),s*.943,1.72,.65,.045,.65,1.30,.02);
@@ -60,7 +61,7 @@ export function bike49(g,wheel,person,variant){
 }
 export function rickshaw49(g,wheel,person,electric=false){
  const paint=mat([0x0d8158,0x2578ad,0xad233c,0xd5a331][Math.floor(Math.random()*4)],.42,.3);
- const roof=roofMaterial120??=new THREE.MeshStandardMaterial({map:carpetTex(),roughness:.75});
+ const roof=roofMaterial120??=share125(new THREE.MeshStandardMaterial({map:carpetTex(),roughness:.75}));
  round(g,paint,0,.54,.25,1.04,.18,1.83,.08);round(g,black,0,.77,.62,.91,.18,.81,.07);
  wheel(g,-.55,.36,.73,.36,.095);wheel(g,.55,.36,.73,.36,.095);wheel(g,0,.36,-.98,.36,.095);
  for(const s of [-1,1]){

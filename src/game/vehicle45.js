@@ -1,12 +1,13 @@
+import {share125} from './optimization125.js';
 // Original vehicle details; dimensions use the existing collision bounds.
 import * as THREE from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {reflectiveGlass} from './visual44.js';
 import {canvasTex} from './textures.js';
 const geos=new Map(),mats=new Map();
-const material=(color,roughness=.65,metalness=0)=>{const k=[color,roughness,metalness].join(':');if(!mats.has(k))mats.set(k,new THREE.MeshStandardMaterial({color,roughness,metalness}));return mats.get(k);};
-const plateGeo=new THREE.PlaneGeometry(1,1),boxGeo=new THREE.BoxGeometry(1,1,1),sphere=new THREE.SphereGeometry(1,12,8);
-export function roundedBody45(w,h,l,r){const k=[w,h,l,r].join(':');if(!geos.has(k))geos.set(k,new RoundedBoxGeometry(w,h,l,2,r));return geos.get(k);}
+const material=(color,roughness=.65,metalness=0)=>{const k=[color,roughness,metalness].join(':');if(!mats.has(k))mats.set(k,share125(new THREE.MeshStandardMaterial({color,roughness,metalness})));return mats.get(k);};
+const plateGeo=share125(new THREE.PlaneGeometry(1,1)),boxGeo=share125(new THREE.BoxGeometry(1,1,1)),sphere=share125(new THREE.SphereGeometry(1,12,8));
+export function roundedBody45(w,h,l,r){const k=[w,h,l,r].join(':');if(!geos.has(k))geos.set(k,share125(new RoundedBoxGeometry(w,h,l,2,r)));return geos.get(k);}
 const part=(g,geo,m,x,y,z,sx=1,sy=1,sz=1)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);g.add(o);return o;};
 const box=(g,m,x,y,z,w,h,l)=>part(g,boxGeo,m,x,y,z,w,h,l);
 const metal=material(0x9aa1a4,.42,.6),black=material(0x262a2c,.83),rubber=material(0x343536,.95);
@@ -15,7 +16,7 @@ let plates=[];
 function plate(g,z,y,width,front=false){
  const n=g.userData.plateVariant??=Math.floor(Math.random()*8);if(!plates[n]){
   const texture=canvasTex('vehicle-plate45-'+n,256,96,(c,w,h)=>{c.fillStyle='#dce5db';c.fillRect(0,0,w,h);c.strokeStyle='#284c3b';c.lineWidth=4;c.strokeRect(4,4,w-8,h-8);c.fillStyle='#204a3a';c.textAlign='center';c.font='bold 30px sans-serif';c.fillText('ঢাকা মেট্রো',128,34);c.font='bold 36px sans-serif';c.fillText('গ '+(11+n)+'–'+(3270+n*91),128,76);});
-  plates[n]=new THREE.MeshStandardMaterial({map:texture,roughness:.9});
+  plates[n]=share125(new THREE.MeshStandardMaterial({map:texture,roughness:.9}));
  }
  const p=part(g,plateGeo,plates[n],0,y,z,width,width*.36,1);if(front)p.rotation.y=Math.PI;
 }

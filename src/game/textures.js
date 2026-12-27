@@ -1,3 +1,4 @@
+import {share125} from './optimization125.js';
 import {drawAsphalt94,seeded94} from './visual94.js';
 import * as THREE from 'three';
 // Procedural canvas textures (cached) - keeps the project free of binary asset dependencies.
@@ -21,7 +22,7 @@ export function canvasTex(key, w, h, draw, opts = {}) {
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = anisotropy74; t.minFilter=THREE.LinearMipmapLinearFilter; t.magFilter=THREE.LinearFilter;
   if (opts.repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; }
-  cache[key] = t; return t;
+  cache[key] = share125(t); return t;
 }
 const rnd = (a, b) => a + Math.random() * (b - a);
 

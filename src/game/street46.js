@@ -1,3 +1,4 @@
+import {share125} from './optimization125.js';
 import {walkerMayMove100} from '../core/contact100.js';
 import {chooseWalk99} from '../core/walk99.js';
 import {crowdWalk124} from '../core/crowd124.js';
@@ -18,8 +19,8 @@ import {batchStaticChildren} from './batching50.js';
 import {shortcutSurface59} from './road50.js';
 import {roadTex} from './textures.js';
 import {shortcutZ} from '../core/urban46.js';
-const geo=new THREE.BoxGeometry(1,1,1), mats=new Map();
-function mat(c){if(!mats.has(c))mats.set(c,new THREE.MeshStandardMaterial({color:c,roughness:.76}));return mats.get(c);}
+const geo=share125(new THREE.BoxGeometry(1,1,1)), mats=new Map();
+function mat(c){if(!mats.has(c))mats.set(c,share125(new THREE.MeshStandardMaterial({color:c,roughness:.76})));return mats.get(c);}
 function box(g,x,y,z,w,h,d,c){const m=new THREE.Mesh(geo,typeof c==='number'?mat(c):c);m.position.set(x,y,z);m.scale.set(w,h,d);g.add(m);return m;}
 function label(g,t,color,x,y,z,w,h,rot=0){const tx=canvasTex('v46-'+t+color,768,192,(c,W,H)=>{c.fillStyle=color;c.fillRect(0,0,W,H);c.fillStyle='#f9f4e8';c.font='bold 86px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(t,W/2,H/2,W-20);});const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:tx}));m.position.set(x,y,z);m.rotation.y=rot;g.add(m);return m;}
 export function bikeVariant46(g,i){const c=[0xa71c29,0x236995,0x262a2f,0xe6b925][i];g.userData.bikeVariant=['sport','scooter','commuter','delivery'][i];const tank=new THREE.Mesh(new THREE.SphereGeometry(1,12,8),mat(c));tank.scale.set(.29,.24,.46);tank.position.set(0,.75,-.13);g.add(tank);if(i===0){box(g,0,.66,-.54,.48,.43,.48,c);box(g,0,1.12,-.67,.3,.22,.045,0x557582);}if(i===1){box(g,0,.44,.13,.47,.27,.87,c);box(g,0,.78,-.6,.44,.58,.22,c);}if(i===2){box(g,0,.85,-.57,.32,.23,.09,0xcfd5d3);}if(i===3){box(g,0,1.09,.66,.54,.48,.52,c);label(g,'DELIVERY','#243039',0,1.1,.925,.48,.15);}}

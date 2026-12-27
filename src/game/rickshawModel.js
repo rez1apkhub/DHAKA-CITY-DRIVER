@@ -1,3 +1,4 @@
+import {share125} from './optimization125.js';
 import {roundedBody45} from './vehicle45.js';
 import {drawTread94} from './visual94.js';
 import {buildPerson45} from './human45.js';
@@ -10,7 +11,7 @@ import { seatTex, fringeTex, carpetTex, flagTex, canvasTex } from './textures.js
 // supplied reference: blue frame, floral/fringed roof, orange quilted bench, windshield, headlight,
 // yellow suspension springs, silver-wrapped bumper guards. Front of the vehicle points to -Z.
 const geoCache = {};
-const geo = (k, f) => (geoCache[k] ??= f());
+const geo = (k, f) => (geoCache[k] ??= share125(f()));
 const box = (w, h, d) => geo(`b${w}_${h}_${d}`, () => new THREE.BoxGeometry(w, h, d));
 const cyl = (r, h, s = 12) => geo(`c${r}_${h}_${s}`, () => new THREE.CylinderGeometry(r, r, h, s));
 const sph = (r) => geo(`s${r}`, () => new THREE.SphereGeometry(r, 12, 8));

@@ -8,20 +8,23 @@ export class CrowdFlow124 {
  constructor(gap=.72){this.gap=gap;this.cell=gap;this.cells=new Map();this.actors=new Map();}
  key(x,z){return Math.floor(x/this.cell)+':'+Math.floor(z/this.cell);}
  get(id){return this.actors.get(id);}
+ reset(){this.cells.clear();this.actors.clear();}
  clear(id,x,z,fromX=x,fromZ=z){
   if(![x,z,fromX,fromZ].every(Number.isFinite))return false;
   const gap=this.gap,cell=this.cell,dx=x-fromX,dz=z-fromZ,d2=dx*dx+dz*dz;
   for(let i=Math.floor((Math.min(x,fromX)-gap)/cell);i<=Math.floor((Math.max(x,fromX)+gap)/cell);i++)
    for(let j=Math.floor((Math.min(z,fromZ)-gap)/cell);j<=Math.floor((Math.max(z,fromZ)+gap)/cell);j++)
-    for(const q of this.cells.get(i+':'+j)??[]){
+    {const bucket=this.cells.get(i+':'+j);if(!bucket)continue;for(const q of bucket){
      if(q.id===id)continue;const t=d2?Math.max(0,Math.min(1,((q.x-fromX)*dx+(q.z-fromZ)*dz)/d2)):0;
      if((q.x-fromX-dx*t)**2+(q.z-fromZ-dz*t)**2<gap*gap-1e-10)return false;
-    }
+    }}
   return true;
  }
  release(id){const q=this.actors.get(id);if(!q)return;const k=this.key(q.x,q.z),bucket=this.cells.get(k);bucket.delete(q);if(!bucket.size)this.cells.delete(k);this.actors.delete(id);}
- reserve(id,x,z){if(!this.clear(id,x,z))return false;this.release(id);const q={id,x,z},k=this.key(x,z);if(!this.cells.has(k))this.cells.set(k,new Set());this.cells.get(k).add(q);this.actors.set(id,q);return true;}
- move(id,x,z){const old=this.get(id);return this.clear(id,x,z,old?.x??x,old?.z??z)&&this.reserve(id,x,z);}
+ place125(id,x,z){const old=this.get(id),key=this.key(x,z);if(old&&this.key(old.x,old.z)===key){old.x=x;old.z=z;return true;}this.release(id);const q={id,x,z};if(!this.cells.has(key))this.cells.set(key,new Set());this.cells.get(key).add(q);this.actors.set(id,q);return true;}
+ reserve(id,x,z){return this.clear(id,x,z)&&this.place125(id,x,z);}
+ // The swept check includes the endpoint, so there is no second neighbor scan.
+ move(id,x,z){const old=this.get(id);return this.clear(id,x,z,old?.x??x,old?.z??z)&&this.place125(id,x,z);}
 }
 
 // Preserve the established pavement and car collision checks. If a pedestrian
