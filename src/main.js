@@ -1,3 +1,4 @@
+import {startRenderer135} from './core/startRenderer135.js';
 import {normalizeOrientation134,viewportOrientation134,orientationBlocked134,applyOrientation134,showroomScene134} from './core/orientation134.js';
 import {MobileBudget134,mobileResolution134} from './core/performance134.js';
 import {antialias112,shadowDelay112} from './core/performance112.js';
@@ -28,7 +29,7 @@ import { round5, fmtMoney } from './core/util.js';
 
 const $ = (id) => document.getElementById(id);
 const data = store.data;
-const canvas = $('gl'), uiEl = $('ui'), hudEl = $('hud');
+let canvas = $('gl'); const uiEl = $('ui'), hudEl = $('hud');
 
 const syncInstall108=()=>{const b=$('install108');if(b){b.hidden=!install108.visible();b.disabled=install108.isBusy();}};
 const install108=createInstall108(window,syncInstall108);
@@ -76,8 +77,17 @@ async function toggleFullscreen134(){
  }catch(_){app.toast('Fullscreen is unavailable on this device.');}
 }
 let renderer = null;
-try { renderer = new THREE.WebGLRenderer({ canvas, antialias: antialias112(desktop75,data.settings.quality), powerPreference: 'high-performance' }); }
-catch (e) { $('boot').innerHTML = '<p>Sorry — WebGL is not available on this device/browser, so the 3D game cannot start.</p>'; throw e; }
+try {
+ const result=startRenderer135(canvas,THREE.WebGLRenderer,antialias112(desktop75,data.settings.quality));
+ renderer=result.renderer;canvas=result.canvas;
+} catch(e) {
+ console.error('DCD V135 renderer startup failed',e);
+ const boot=$('boot');boot.replaceChildren();
+ const message=document.createElement('p');message.textContent='Graphics startup failed. WebGL may be enabled but renderer creation failed.';boot.append(message);
+ const detail=document.createElement('p');detail.style.cssText='max-width:85vw;overflow-wrap:anywhere;font-size:12px';detail.textContent=e.message;boot.append(detail);
+ const retry=document.createElement('button');retry.className='btn';retry.textContent='Retry graphics startup';retry.onclick=()=>location.reload();boot.append(retry);
+ throw e;
+}
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.04; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const governor=desktop75?new AdaptiveBudget93():new MobileBudget134(data.settings.quality,innerWidth>innerHeight), meter75=new FrameMeter75();
 setTextureFiltering74(renderer.capabilities.getMaxAnisotropy(),desktop75,!desktop75);
