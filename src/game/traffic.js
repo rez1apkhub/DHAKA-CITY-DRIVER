@@ -1,3 +1,5 @@
+import {busDesign153,routeBus153,routeTruck153,takeFleetMesh153} from '../core/fleet153.js';
+import {applyBusPaint153} from './busLivery153.js';
 import {preferredLane149,busTarget149} from '../core/traffic149.js';
 import {portalStop141,exitClear141,bridgeVehicleCandidate141} from '../core/flyover141.js';
 import {TrafficGrid137,trafficBudget137} from '../core/traffic137.js';
@@ -92,7 +94,7 @@ function carShell(width,suv=false,cabin=false){
  else {p.moveTo(-2.04,.4);p.quadraticCurveTo(-2.13,.54,-2.08,.71);p.lineTo(-1.68,.93);p.lineTo(1.48,.96);p.quadraticCurveTo(2.05,.92,2.08,.67);p.lineTo(2.04,.42);p.closePath();}
  const g=new THREE.ExtrudeGeometry(p,{depth:width-.13,bevelEnabled:true,bevelSize:.065,bevelThickness:.065,bevelSegments:2,steps:1,curveSegments:6});g.translate(0,0,-(width-.13)/2);g.rotateY(-Math.PI/2);geoC[key]=share125(g);return g;
 }
-export function makeVehicle(kind) {
+export function makeVehicle(kind,variant=null) {
   const g = new THREE.Group(), K = KINDS[kind];
   if(kind==='ambulance'){ambulance49(g,wheel);
   } else if(kind==='police'){
@@ -114,17 +116,30 @@ export function makeVehicle(kind) {
     }
     for (const s of [-1, 1]) { wheel(g, s * 0.9, 0.34, -1.3); wheel(g, s * 0.9, 0.34, 1.3); put(g, new THREE.Mesh(bx(0.3, 0.12, 0.05), headM), s * 0.6, 0.7, -2.1); put(g, new THREE.Mesh(bx(0.3, 0.12, 0.05), tailM), s * 0.6, 0.7, 2.1); }
   } else if (kind === 'bus') {
-    const style=pick(BUS_STYLES), c=style[1];g.userData.busStyle=style;g.userData.paint62=c;
-    put(g, new THREE.Mesh(roundedBody45(2.5,2.6,10,.17), mat(c)), 0, 1.7, 0);
+    const style=variant?busDesign153(variant).style:pick(BUS_STYLES), c=style[1],design=busDesign153(style);g.userData.busStyle=style;g.userData.paint62=c;g.userData.fleetDesign153=true;
+    put(g, new THREE.Mesh(roundedBody45(2.5,2.6,10,design.modern?.22:design.double?.10:.13), mat(c)), 0, 1.7, 0);
     put(g, new THREE.Mesh(bx(2.52, 0.9, 8.8), dark), 0, 2.1, 0.2);
-    put(g, new THREE.Mesh(bx(2.3, 0.2, 9.8), mat(0xeeeeee)), 0, 3.05, 0);
+    put(g, new THREE.Mesh(bx(2.3, 0.2, 9.8), mat(design.roof)), 0, 3.05, 0);
+    if(design.modern)put(g,new THREE.Mesh(roundedBody45(1.65,.19,2.3,.07),mat(design.roof)),0,3.22,.5);
     for (const s of [-1, 1]) for (const z of [-3.4, 3.2]) wheel(g, s * 1.2, 0.5, z, 0.5, 0.3);
     for (const s of [-1, 1]) { put(g, new THREE.Mesh(bx(0.4, 0.2, 0.05), headM), s * 0.9, 0.9, -5.02); put(g, new THREE.Mesh(bx(0.4, 0.2, 0.05), tailM), s * 0.9, 0.9, 5.02); }
   } else if (kind === 'truck') {
-    const medicine=Math.random()<.35;g.userData.paint62=medicine?0xf5f5ef:pick([0x2d6a4f, 0xb5651d, 0x335c99]);
+    const truckStyle=variant??routeTruck153(null),vaccine=truckStyle==='vaccine',medicine=truckStyle!=='cargo';
+    g.userData.truckStyle153=truckStyle;g.userData.paint62=medicine?0xf5f5ef:pick([0x2d6a4f, 0xb5651d, 0x335c99]);
+    const cargoColor=vaccine?0x173c83:medicine?0xf5f5ef:pick([0xcdbf9a, 0x8a8f98, 0xb8504a]);g.userData.cargoPaint153=cargoColor;
     put(g, new THREE.Mesh(roundedBody45(2.3,1.8,2,.16), mat(g.userData.paint62)), 0, 1.3, -2.7);
-    put(g, new THREE.Mesh(bx(2.4, 2.4, 5.2), mat(medicine?0xf5f5ef:pick([0xcdbf9a, 0x8a8f98, 0xb8504a]))), 0, 1.7, 1.2);
-    if(medicine){const tex=canvasTex('medicine117',1024,256,(c,w,h)=>{c.fillStyle='#f5f5ef';c.fillRect(0,0,w,h);c.fillStyle='#176849';c.fillRect(0,h-20,w,20);c.textAlign='center';c.fillStyle='#174b78';c.font='bold 76px sans-serif';c.fillText('INCEPTA',w/2,105);c.font='bold 45px sans-serif';c.fillText('PHARMACEUTICALS',w/2,172);});const m=busLabel94(tex);registerVehicleLabel122(g,m);for(const side of [-1,1])put(g,new THREE.Mesh(plane120(4.6,1.15),m),side*1.225,1.85,1.2).rotation.y=side*Math.PI/2;put(g,new THREE.Mesh(plane120(2.1,.65),m),0,1.85,3.83);g.userData.medicine117=true;}
+    put(g, new THREE.Mesh(bx(2.4, 2.4, 5.2), mat(cargoColor)), 0, 1.7, 1.2);
+    if(vaccine){
+      const cooling=put(g,new THREE.Mesh(roundedBody45(1.76,.53,.42,.10),mat(0xf3f4ef)),0,2.82,-1.62);cooling.name='vaccine refrigeration unit153';
+      for(let i=0;i<4;i++)put(g,new THREE.Mesh(bx(1.31,.055,.035),dark),0,2.66+i*.075,-1.85);
+      put(g,new THREE.Mesh(bx(2.38,.11,5.18),mat(0xe8eee9)),0,2.94,1.2);
+    }
+    if(medicine){const tex=canvasTex(vaccine?'vaccine153':'medicine117',1024,256,(c,w,h)=>{
+      c.fillStyle=vaccine?'#173c83':'#f5f5ef';c.fillRect(0,0,w,h);c.fillStyle=vaccine?'#55a6c8':'#176849';c.fillRect(0,h-20,w,20);
+      c.textAlign='center';c.fillStyle=vaccine?'#fff7cf':'#174b78';c.font='bold 76px sans-serif';c.fillText('INCEPTA',w/2,105);
+      c.font='bold 45px sans-serif';c.fillText(vaccine?'VACCINE LTD.':'PHARMACEUTICALS',w/2,172);
+      if(vaccine){c.fillStyle='#dfefff';c.font='bold 22px sans-serif';c.fillText('VACCINE COLD CHAIN',w/2,216);}
+    });const m=busLabel94(tex);registerVehicleLabel122(g,m);for(const side of [-1,1])put(g,new THREE.Mesh(plane120(4.6,1.15),m),side*1.225,1.85,1.2).rotation.y=side*Math.PI/2;put(g,new THREE.Mesh(plane120(2.1,.65),m),0,1.85,3.83);g.userData.medicine117=true;}
     for (const s of [-1, 1]) for (const z of [-2.7, 2.2, 3.4]) wheel(g, s * 1.1, 0.45, z, 0.45, 0.3);
     for (const s of [-1, 1]) { put(g, new THREE.Mesh(bx(0.3, 0.2, 0.05), headM), s * 0.8, 0.9, -3.72); put(g, new THREE.Mesh(bx(0.3, 0.2, 0.05), tailM), s * 0.8, 0.9, 3.82); }
   } else if (kind === 'rickshaw'||kind==='erickshaw') {rickshaw49(g,wheel,makePerson,kind==='erickshaw');
@@ -143,27 +158,25 @@ export function makeVehicle(kind) {
     put(g,new THREE.Mesh(bx(.42,.13,.055),mat(0xe4e8d9)),0,.48,front-.035);
     for(const side of [-1,1]) {
       put(g,new THREE.Mesh(bx(.12,.08,.3),mat(0x343c40)),side*(width/2+.08),kind==='bus'?2.2:1.3,front+.55);
-      if(kind==='bus') for(let i=0;i<6;i++) put(g,new THREE.Mesh(bx(.035,.92,.075),mat(0xb4b9b6)),side*1.27,2.1,-3.8+i*1.45);
+      if(kind==='bus') for(let i=0;i<6;i++) put(g,new THREE.Mesh(bx(.035,.92,.075),mat(0xb4b9b6)),side*1.30,2.1,-3.8+i*1.45);
     }
     if(kind==='bus') {put(g,new THREE.Mesh(bx(1.9,.26,.05),mat(0x183d30,{emissive:0x135c32,emissiveIntensity:.6})),0,2.76,front);}
   }
 
   if(kind==='bus') {
-    const labelName=g.userData.busStyle[0],labelColor=g.userData.busStyle[2];
-    const tex=canvasTex('bus94-'+labelName,1024,192,(ctx,w,h)=>{
-      ctx.fillStyle='#f4ecd9';ctx.fillRect(0,0,w,h);
-      ctx.fillStyle='#'+labelColor.toString(16).padStart(6,'0');ctx.fillRect(0,0,w,12);ctx.fillRect(0,h-12,w,12);
-      ctx.fillStyle='#193037';ctx.font='bold 112px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(labelName,w/2,h/2,w-40);
+    const design=busDesign153(g.userData.busStyle),labelName=design.style[0],labelColor=design.style[2];
+    const tex=canvasTex('bus153-label-'+labelName,1024,192,(ctx,w,h)=>{
+      ctx.fillStyle=design.pattern==='savar'?'#a92532':design.pattern==='dip'?'#263e78':'#173035';ctx.fillRect(0,0,w,h);
+      ctx.fillStyle='#'+labelColor.toString(16).padStart(6,'0');ctx.fillRect(0,0,w,9);ctx.fillRect(0,h-9,w,9);
+      ctx.fillStyle='#fff8e6';ctx.font='bold 112px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(design.label,w/2,h*.42,w-32);
+      ctx.font='bold 37px sans-serif';ctx.fillText(design.board,w/2,h*.80,w-36);
     });
-    const lm=busLabel94(tex);registerVehicleLabel122(g,lm);for(const side of [-1,1]){const sign=put(g,new THREE.Mesh(plane120(4.8,.65),lm),side*1.34,1.65,0);sign.rotation.y=side*Math.PI/2;}put(g,new THREE.Mesh(plane120(1.9,.35),lm),0,2.79,-5.16).rotation.y=Math.PI;put(g,new THREE.Mesh(plane120(1.9,.35),lm),0,2.79,5.16);
-    for(const side of [-1,1]) {
-      put(g,new THREE.Mesh(bx(.035,.22,9.5),mat(g.userData.busStyle[2])),side*1.27,1.36,0);
-      put(g,new THREE.Mesh(bx(.04,.15,9.5),mat(0xf1f1e9)),side*1.28,1.08,0);
-    }
+    const lm=busLabel94(tex);registerVehicleLabel122(g,lm);for(const side of [-1,1]){const sign=put(g,new THREE.Mesh(plane120(4.8,.49),lm),side*1.31,1.38,.12);sign.rotation.y=side*Math.PI/2;}put(g,new THREE.Mesh(plane120(1.9,.35),lm),0,2.79,-5.16).rotation.y=Math.PI;put(g,new THREE.Mesh(plane120(1.9,.35),lm),0,2.79,5.16);
+    applyBusPaint153(g,design.style);
     if(g.userData.busStyle[0]==='BRTC DOUBLE DECKER'){put(g,new THREE.Mesh(bx(2.46,1.35,9.8),mat(g.userData.busStyle[1])),0,3.73,0);put(g,new THREE.Mesh(bx(2.48,.75,8.8),dark),0,3.87,.1);for(const side of [-1,1])for(let k=0;k<6;k++)put(g,new THREE.Mesh(bx(.035,.8,.08),mat(0xc3c5c4)),side*1.25,3.87,-3.7+k*1.45);put(g,new THREE.Mesh(bx(2.15,.75,.06),dark),0,3.85,-4.93);}
     put(g,new THREE.Mesh(bx(2.12,.88,.06),reflectiveGlass()),0,2.12,-5.05);
     put(g,new THREE.Mesh(bx(2.12,.68,.06),reflectiveGlass()),0,2.12,5.06);
-    for(const side of [-1,1]){put(g,new THREE.Mesh(bx(.045,.95,8.8),reflectiveGlass()),side*1.27,2.1,.2);put(g,new THREE.Mesh(bx(.06,1.62,.91),mat(0x41525a)),side*1.27,1.46,-3.4);for(let k=0;k<4;k++)put(g,new THREE.Mesh(bx(.05,.04,.72),mat(0x8d9696)),side*1.31,1.0+k*.15,-3.4);}
+    for(const side of [-1,1]){put(g,new THREE.Mesh(bx(.045,.95,8.8),reflectiveGlass()),side*1.27,2.1,.2);put(g,new THREE.Mesh(bx(.06,1.62,.91),mat(0x41525a)),side*1.30,1.46,-3.4);for(let k=0;k<4;k++)put(g,new THREE.Mesh(bx(.05,.04,.72),mat(0x8d9696)),side*1.34,1.0+k*.15,-3.4);}
     put(g,new THREE.Mesh(bx(.06,.88,.07),mat(0xb5b9b6)),0,2.12,-5.09);
     put(g,new THREE.Mesh(bx(2.3,.2,.13),mat(0x343c40)),0,.52,-5.09);
   }
@@ -178,7 +191,7 @@ export function makeVehicle(kind) {
     const my=kind==='bus'?2.35:1.68,mz=-K.l/2+.48;
     for(const side of [-1,1]){
       put(g,new THREE.Mesh(bx(.23,.045,.075),mat(0x24282c)),side*(K.w/2+.08),my,mz);
-      put(g,new THREE.Mesh(bx(.12,.28,.18),mat(0x263138)),side*(K.w/2+.19),my,mz);
+      put(g,new THREE.Mesh(bx(.12,.28,.18),mat(kind==='bus'&&busDesign153(g.userData.busStyle).modern?g.userData.paint62:0x263138)),side*(K.w/2+.19),my,mz);
       put(g,new THREE.Mesh(bx(.09,.22,.025),reflectiveGlass()),side*(K.w/2+.19),my,mz+.10);
     }
   }
@@ -252,7 +265,7 @@ export class Traffic {
     if(!turn)x=kind!=='ambulance'&&kind!=='police'&&Math.random()<.32 ? (dir<0?-30.5:-27.5) : this.lanePicked(dir,z,K.w,K.l);
     const local65=!turn&&!forcedKind&&['bike','bicycle','rickshaw','erickshaw','cng','car'].includes(kind)&&Math.random()<.17;if(local65)x=localX65(z)+dir*1.7;
     if (!local65 && x < -18 && bypassNear(z)) return; if (x === null || this.list.some(e=>Math.abs(e.x-x)<2.5&&Math.abs(e.z-z)<K.l+12)) return;
-    const bucket=this.pool50.get(kind),mesh=bucket?.pop()||makeVehicle(kind);mesh.userData.kind61=kind;updateTrafficLOD50(mesh,kind,Math.abs(z-pz),this.quality,this.mobile96&&this.quality!=='ultra');mesh.rotation.set(0,0,0);mesh.rotation.y = roadYaw(z) + (onc ? Math.PI : 0);
+    const bucket=this.pool50.get(kind),variant=kind==='bus'?routeBus153(this.routeArea153,Math.random,bucket):kind==='truck'?routeTruck153(this.routeArea153):null,mesh=takeFleetMesh153(bucket,kind,variant)||makeVehicle(kind,variant);mesh.userData.kind61=kind;updateTrafficLOD50(mesh,kind,Math.abs(z-pz),this.quality,this.mobile96&&this.quality!=='ultra');mesh.rotation.set(0,0,0);mesh.rotation.y = roadYaw(z) + (onc ? Math.PI : 0);
     if(turn){const n=sampleTurn55(turn,turn.distance+.25);mesh.rotation.y=Math.atan2(-(roadCenterX(n.z)+n.x-roadCenterX(z)-x),-(n.z-z));}
     mesh.position.set(roadCenterX(z) + x, 0, z); this.scene.add(mesh);
     const cruise = rand(K.v[0], K.v[1]) * this.diff.speedMul;

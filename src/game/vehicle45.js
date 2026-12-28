@@ -41,14 +41,15 @@ export function vehicleDetail45(g,kind,k){
    box(g,reflectiveGlass(),s*1.166,1.72,-2.72,.036,.62,1.12);
    box(g,metal,s*1.25,1.80,-3.15,.24,.08,.08);
    box(g,black,s*1.4,1.81,-3.15,.09,.3,.18);
-   for(let i=0;i<7;i++)box(g,material(0x96958a),s*1.214,1.6,-.89+i*.69,.045,2.27,.055);
+   if(!g.userData.medicine117)for(let i=0;i<7;i++)box(g,material(0x96958a),s*1.214,1.6,-.89+i*.69,.045,2.27,.055);
+   else for(const z of [-1.34,3.73])box(g,metal,s*1.215,1.6,z,.04,2.27,.055);
    box(g,black,s*1.10,.58,1.0,.16,.14,3.9);
    box(g,rubber,s*.98,.28,3.45,.38,.42,.055);
   }
   box(g,black,0,.73,-3.74,1.56,.34,.055);
   for(let i=0;i<4;i++)box(g,metal,0,.62+i*.07,-3.78,1.48,.026,.02);
-  box(g,metal,0,1.67,3.82,.07,2.17,.04);
-  for(const s of [-1,1]){box(g,metal,s*.55,1.68,3.84,.065,2.18,.045);box(g,black,s*.39,1.08,3.86,.24,.06,.04);}
+  if(!g.userData.medicine117)box(g,metal,0,1.67,3.82,.07,2.17,.04);
+  for(const s of [-1,1]){box(g,metal,s*(g.userData.medicine117?1.06:.55),1.68,3.84,.065,2.18,.045);box(g,black,s*.39,1.08,3.86,.24,.06,.04);}
  }
  if(kind==='bus'){
   for(const s of [-1,1]){
