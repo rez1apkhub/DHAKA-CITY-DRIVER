@@ -18,13 +18,13 @@ test('district only selected on Shyamoli routes or projected intermediate stops'
  assert.equal(districtSelection(b,{id:'mirpur-10'},0,450),null);
  assert.deepEqual(districtSelection(b,{id:'mirpur-10'},0,1000,[{l:a,t:.4}]),{anchor:-400,direction:-1});
 });
-test('stable layout, all names exactly once, travel interval within 400 m for both directions',()=>{
+test('stable layout, all names exactly once, travel interval within 425 m for both directions',()=>{
  for(const anchor of [0,6,-50,-120,-450,-1500,-2999,180]){
   for(const dir of [-1,1]){
    const l=makeShyamoliLayout(anchor,dir);
    assert.deepEqual(l,makeShyamoliLayout(anchor,dir));
    assert.equal(new Set(l.places.map(p=>p.id)).size,38);
-   assert.ok(l.max-l.min<400);
+   assert.ok(l.max-l.min<425);
    assert.ok(l.places.every(p=>districtContains(l,p.z)));
    assert.ok(l.places.every(p=>(p.z-anchor)*dir>0));
   }

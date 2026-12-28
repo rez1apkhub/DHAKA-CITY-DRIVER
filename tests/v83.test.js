@@ -12,8 +12,8 @@ test('V83 opens Bengali rules by default and preserves English switch',()=>{
  assert.match(readFileSync(new URL('../src/ui/screens.js',import.meta.url),'utf8'),/p.lang\?\?'bn'/);
 });
 test('V83 widened road has matching legal shoulder and sidewalk',()=>{
- assert.equal(ROAD_LIMIT,9.05);assert.ok(roadAllowed(0,8.8));assert.ok(!roadAllowed(0,10.2));
- assert.ok(sidewalkBands76(0).some(([a,b])=>a===10&&b===13));
+ assert.equal(ROAD_LIMIT,10.05);assert.ok(roadAllowed(0,9.8));assert.ok(!roadAllowed(0,11.2));
+ assert.ok(sidewalkBands76(0).some(([a,b])=>a===11&&b===14));
 });
 test('V83 traffic spawns only local road potholes, HUD sound and energy are grouped',()=>{
  const traffic=readFileSync(new URL('../src/game/traffic.js',import.meta.url),'utf8');

@@ -37,9 +37,9 @@ test('mobile dashboard and hands project to bottom half in both orientations',()
 });
 test('release checks stay aligned and roadside location boards replace sightline gantries',()=>{
  const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
- assert.match(read('index.html'),/V160/);assert.match(read('scripts/verify-build.mjs'),/V160/);
- assert.match(read('public/sw.js'),/v160/);assert.match(read('android/app/build.gradle'),/versionCode 160/);
- assert.match(read('src/game/world.js'),/if\(!zoneOn\)/);assert.match(read('src/game/world.js'),/board.position.x=-10.65/);
+ assert.match(read('index.html'),/V163/);assert.match(read('scripts/verify-build.mjs'),/V163/);
+ assert.match(read('public/sw.js'),/v163/);assert.match(read('android/app/build.gradle'),/versionCode 163/);
+ assert.match(read('src/game/world.js'),/if\(!zoneOn\)/);assert.match(read('src/game/world.js'),/board.position.x=roadOffset\?\?-12.65/);
  assert.match(read('src/main.js'),/new MobileBudget134/);assert.match(read('src/game/driveGame.js'),/cockpitPose120\(this.camera.aspect/);
 });
 test('haptics try press then release fallback without double feedback',async()=>{

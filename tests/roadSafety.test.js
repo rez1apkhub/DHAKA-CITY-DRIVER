@@ -35,5 +35,5 @@ test('V65 manual turn into a connecting road and reverse without snapping',()=>{
  const start={x:-6.5,z:-120,yaw:Math.PI/2-yaw(-120),speed:12};
  const q=advanceRoad(start,2);assert(!q.hit);assert(q.x<-29);assert(Math.abs(q.z+120)<1e-8);
  const back=advanceRoad({...start,...q,speed:-12},2);assert(!back.hit);assert(Math.abs(back.x-start.x)<1e-8);
- const edge=advanceRoad({x:localX65(-160),z:-160,yaw:Math.PI/2-yaw(-160),speed:20},1);assert(edge.hit);assert(Math.abs(edge.x-localX65(-160))<4);
+ const edge=advanceRoad({x:localX65(-160),z:-160,yaw:Math.PI/2-yaw(-160),speed:20},1);assert(edge.hit);assert(Math.abs(edge.x-localX65(-160))<5.2);
 });

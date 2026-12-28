@@ -94,7 +94,7 @@ export class Flyover130{
    glow.push([wx-side*.57,h+3.87,z,.38,.105,.24,0xffedca]);
   }
   // Sign support posts share the pole batch, keeping the full bridge at ten draws.
-  for(const [z,dir] of [[F.hi+11,-1],[F.lo-11,1]])fixtures.push([center(z)+dir*13.7,1.825,z,.12,3.65,.12,0x9ca3a0]);
+  for(const [z,dir] of [[F.hi+11,-1],[F.lo-11,1]])fixtures.push([center(z)+dir*14.7,1.825,z,.12,3.65,.12,0x9ca3a0]);
   const fixtureMat=new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:false,roughness:.72,metalness:.17});
   const glowMat=new THREE.MeshBasicMaterial({color:0xffffff,toneMapped:false});this.materials.add(fixtureMat);this.materials.add(glowMat);
   const createBatch=(list,material,name)=>{
@@ -114,7 +114,7 @@ export class Flyover130{
     g.font='bold 35px sans-serif';g.fillText(F.name.replace(' Flyover','').toUpperCase(),w/2,117);g.font='bold 24px sans-serif';g.fillText('FLYOVER ENTRANCE',w/2,155);
    });
    const mat=new THREE.MeshBasicMaterial({map:texture,side:THREE.FrontSide,toneMapped:false});this.materials.add(mat);
-   const group=new THREE.Group();group.name='flyover-entry-sign133';group.position.set(center(z)+dir*13.7,0,z);group.rotation.y=dir<0?0:Math.PI;this.root.add(group);
+   const group=new THREE.Group();group.name='flyover-entry-sign133';group.position.set(center(z)+dir*14.7,0,z);group.rotation.y=dir<0?0:Math.PI;this.root.add(group);
    const face=new THREE.Mesh(signGeo,mat);face.position.set(0,3.55,.075);group.add(face);
   }
   freezeBranch125(this.root);

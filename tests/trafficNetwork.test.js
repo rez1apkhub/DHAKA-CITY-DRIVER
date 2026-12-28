@@ -33,7 +33,7 @@ test('V55 turn entry and conflict exclude occupied junctions; queue stops for cl
  assert.equal(queueSpeed55(.9,0,10,5),0);assert.ok(queueSpeed55(12,0,10,5)>queueSpeed55(3,0,10,5));
 });
 test('V55 junction road mesh matches curved road-local corridor',()=>{
- for(const four of [true,false]){const j=four?-120:60,g=junctionSurface55(j,four);const p=g.attributes.position;assert.ok(p.count>50);for(let i=0;i<50;i++){const z=j+p.getZ(i),x=p.getX(i)+center(j)-center(z);assert.ok(Math.abs(x-(i%2?(four?29:0):four?localX65(z)-localHalf65:-33))<.0001);}g.dispose();}
+ for(const four of [true,false]){const j=four?-120:60,g=junctionSurface55(j,four);const p=g.attributes.position;assert.ok(p.count>50);for(let i=0;i<50;i++){const z=j+p.getZ(i),x=p.getX(i)+center(j)-center(z);assert.ok(Math.abs(x-(i%2?(four?29:0):four?localX65(z)-localHalf65:-34.2))<.0001);}g.dispose();}
 });
 import {Traffic} from '../src/game/traffic.js';
 import {Scene,Group} from 'three';

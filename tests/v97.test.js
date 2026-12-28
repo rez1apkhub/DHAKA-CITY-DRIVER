@@ -9,7 +9,7 @@ import {World} from '../src/game/world.js';
 import {Traffic} from '../src/game/traffic.js';
 import {fairFare} from '../src/game/negotiate.js';
 test('roundabout approach slows, wider arc stays driveable, island remains blocked',()=>{
- assert.equal(ROUND_R,9.5);assert.equal(roundLimit97({x:-35,z:-30}),4);assert.equal(roundLimit97({x:-4.5,z:-30}),Infinity);
+ assert.equal(ROUND_R,12.5);assert.equal(roundLimit97({x:-35,z:-30}),5);assert.equal(roundLimit97({x:-4.5,z:-30}),Infinity);
  assert.ok(roundSpeed97(12,{x:-35,z:-30},.1)<12);assert.equal(roundSpeed97(-2,{x:-35,z:-30},.1),-2);assert.equal(steerScale97({speed:3}),1);assert.ok(steerScale97({speed:12})<1);
  for(let a=0;a<Math.PI*2;a+=.1){const z=-30+8.75*Math.sin(a),x=-29+8.75*Math.cos(a);assert.ok(roadAllowed(z,x));}
  assert.ok(!roadAllowed(-30,-29));assert.ok(advanceRoad({x:-29,z:-35,yaw:Math.PI,speed:4},1).hit);

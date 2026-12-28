@@ -311,7 +311,7 @@ export class Traffic {
     if(this.flyoverEnabled130&&flyoverApproach136(z,2))return;
     if(this.list.some(e=>e.type==='ped'&&!e.crossed86&&Math.abs(e.z-z)<1&&Math.sign(e.x)===(left?-1:1)))return;
     const mesh = makePerson(pick([0x2a6f4e, 0xb23a5a, 0x335c99, 0xd0a020, 0x6b4a8a])); mesh.scale.setScalar(1.33);
-    const x0 = left ? -11.2 : 11.2;if(!clearSegment136(this.worldWalk136?.walkStatic136,z,x0,z,x0)||this.worldWalk136?.crowd125&&!this.worldWalk136.crowd125.clear(null,roadCenterX(z)+x0,z)){this.releaseMesh50(mesh);return;} mesh.position.set(roadCenterX(z) + x0, 0.2, z); mesh.rotation.y = left ? -Math.PI / 2 : Math.PI / 2; this.scene.add(mesh);
+    const x0 = left ? -12.2 : 12.2;if(!clearSegment136(this.worldWalk136?.walkStatic136,z,x0,z,x0)||this.worldWalk136?.crowd125&&!this.worldWalk136.crowd125.clear(null,roadCenterX(z)+x0,z)){this.releaseMesh50(mesh);return;} mesh.position.set(roadCenterX(z) + x0, 0.2, z); mesh.rotation.y = left ? -Math.PI / 2 : Math.PI / 2; this.scene.add(mesh);
     this.list.push({ type: 'ped', kind: 'ped', mesh, x: x0, z, w: 0.6, l: 0.6, vx: (left ? 1 : -1) * rand(1.0, 1.75), speed: 0, dir: 0, t: Math.random() * 6 });
   }
   /** Advance AI. player = {x,z,speed,yaw}. */
@@ -445,7 +445,7 @@ export class Traffic {
         if(e.wantTurn===undefined)e.wantTurn=e.kind!=='bus'&&e.kind!=='truck'&&Math.random()<.42;
         const alley=shortcutZ(e.z),four=junctionAt(cross).four;
         const useAlley=!e.bridgeIntent155&&e.x<8&&e.dir<0&&!['bus','truck','ambulance','police'].includes(e.kind)&&Math.random()<.65&&e.lastTurn!==alley&&(alley-e.dir*2.4-e.z)*e.dir>=0&&(nextZ-(alley-e.dir*2.4))*e.dir>=0;
-        const candidate=nextPortal136(e.z,e.dir);const pilotEntry=this.flyoverEnabled130&&!useAlley&&candidate&&Math.abs(e.x)<=8.05&&cross===flyoverPortal130(e.dir,candidate)&&['car','cng','rickshaw','erickshaw','bike','bicycle'].includes(e.kind);
+        const candidate=nextPortal136(e.z,e.dir);const pilotEntry=this.flyoverEnabled130&&!useAlley&&candidate&&Math.abs(e.x)<=9.1&&cross===flyoverPortal130(e.dir,candidate)&&['car','cng','rickshaw','erickshaw','bike','bicycle'].includes(e.kind);
         if(e.bridgeIntent155&&(!candidate||candidate.id!==e.bridgeIntent155))e.bridgeIntent155=null;
         const mode=pilotEntry?'flyover-entry':useAlley?(e.x<-18&&Math.random()<.55?'local66':'alley'):e.x<-18&&localJunction65(cross)&&!['bus','truck','ambulance','police'].includes(e.kind)&&Math.random()<.55?'local66':four&&Math.abs(e.x)<8&&Math.random()<.45?'spur':'connector';
         const turnZ=useAlley?alley:cross,entry=turnZ-e.dir*(useAlley?2.4:5.7);

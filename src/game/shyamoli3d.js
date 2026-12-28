@@ -278,23 +278,23 @@ export class Shyamoli3D {
  bridge(g,p){
   // 5.3 m clear height over the full carriageway; stairs and support posts outside the lanes.
   const h=5.55, deck=0xb4b8b1, steel=0x52646c, z0=p.z, at=z=>center(z0+z)-center(z0);
-  this.box(g,0,h,0,28.4,.48,2.9,deck);
+  this.box(g,0,h,0,30.4,.48,2.9,deck);
   for(const z of [-1.38,1.38]){
-   this.box(g,0,h+1.18,z,28.4,.11,.13,steel);
-   this.box(g,0,h+.66,z,28.4,.07,.09,steel);
-   for(let x=-13.8;x<=14;x+=1.2)this.box(g,x,h+.7,z,.09,1.35,.09,steel);
+   this.box(g,0,h+1.18,z,30.4,.11,.13,steel);
+   this.box(g,0,h+.66,z,30.4,.07,.09,steel);
+   for(let x=-14.8;x<=15;x+=1.2)this.box(g,x,h+.7,z,.09,1.35,.09,steel);
   }
   // Roof, translucent looking sheets, structural truss and drain fascia.
-  this.box(g,0,h+2.65,0,28.6,.17,3.30,0x728f96);
+  this.box(g,0,h+2.65,0,30.6,.17,3.30,0x728f96);
   for(const z of [-1.45,1.45]){
-   this.box(g,0,h+2.47,z,28.5,.16,.13,steel);
-   for(let x=-13.8;x<14;x+=2.4){this.box(g,x,h+1.38,z,.11,2.27,.11,steel);const beam=this.box(g,x+1.12,h+1.85,z,.10,1.56,.10,steel);beam.rotation.z=-.70;}
+   this.box(g,0,h+2.47,z,30.5,.16,.13,steel);
+   for(let x=-14.8;x<15;x+=2.4){this.box(g,x,h+1.38,z,.11,2.27,.11,steel);const beam=this.box(g,x+1.12,h+1.85,z,.10,1.56,.10,steel);beam.rotation.z=-.70;}
   }
   for(const side of [-1,1]){
-   this.box(g,side*12,2.62,0,.56,5.24,.56,deck);
+   this.box(g,side*13,2.62,0,.56,5.24,.56,deck);
    const dir=side;const steps=22;
    for(let i=0;i<steps;i++){
-    const z=dir*(1.65+i*.48),y=h+.22-(i+1)*(h+.22)/steps,x=at(z)+side*12;
+    const z=dir*(1.65+i*.48),y=h+.22-(i+1)*(h+.22)/steps,x=at(z)+side*13;
     this.box(g,x,y-.11,z,1.65,.22,.56,deck);
     for(const dx of [-.84,.84]){this.box(g,x+dx,y+.44,z,.075,.88,.075,steel);this.box(g,x+dx,y+.88,z,.095,.10,.57,steel);}
    }

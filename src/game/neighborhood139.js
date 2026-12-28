@@ -11,7 +11,7 @@ export const NEIGHBORHOODS139=[
  {kind:'produce',bn:'ফল ও সবজি বাজার',en:'FRUIT · VEGETABLES',wall:0xb8a68b,trim:0x517c38,height:3.3,market139:true}
 ];
 const mod=(n,m)=>(n%m+m)%m;
-export function lotVariant139(n,s,local,types){
+export function lotVariant139(n,s,local,types,profile=null){
  const idx=k=>types.findIndex(t=>t.kind===k);
  const workshop=local?mod(n,12)===10:s<0&&mod(n,24)===20;
  if(workshop)return idx('workshop');
@@ -20,6 +20,10 @@ export function lotVariant139(n,s,local,types){
  // have different patterns; four consecutive homes never hide every service.
  const zone=mod(Math.floor(n/7)+(s>0?1:0),3),slot=mod(n+(s>0?3:0),14);
  const homes=['home-terrace','home-brick','home-courtyard','home-apartment'];
+ // Preserve service cadence; change the mix of the remaining reusable lots.
+ const variants={residential:[...homes,'school','mudi','pharmacy','playground'],modern:['office','home-apartment','bank','supermarket','mall','fashion','home-terrace'],commercial:['office','bank','mall','fashion','retail','electronics','home-apartment'],market:['market','produce','fruit','mudi','paan','foodcart','retail','sweets'],transit:['hotel','restaurant','retail','mudi','office','market','pharmacy'],civic:['school','university','hospital','playground','home-courtyard','flower'],heritage:['home-brick','home-courtyard','market','paan','fruit','mudi','sweets']};
+ const theme=variants[profile];if(theme&&slot%4!==1&&slot%4!==3){const v=idx(theme[mod(n*3+(s>0?5:0),theme.length)]);if(v>=0)return v;}
+
  if(local?mod(n,6)<2:(zone===0?slot%2===0:zone===1?(slot+1)%4===0:(slot+2)%3===0))return idx(homes[mod(n+(s>0?2:0),4)]);
  // Preserve the four food categories at predictable intervals.
  const mix=['tea','mudi','hotel','market','paan','fruit','restaurant','foodcart','produce','pharmacy','school','flower','playground','supermarket'];

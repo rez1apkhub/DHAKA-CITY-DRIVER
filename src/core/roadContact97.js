@@ -1,3 +1,4 @@
+import {BYPASS_HALF} from './roadDimensions161.js';
 import {center} from './roadplay.js';
 import {worldPose, sweptImpact, overlap} from './physics50.js';
 import {roundDistance,ROUND_R,ROUND_X,roundZ} from './roundabout.js';
@@ -6,9 +7,9 @@ import {roundDistance,ROUND_R,ROUND_X,roundZ} from './roundabout.js';
 export function roundLimit97(p){
  if(p.flyover130)return Infinity;
  const r=roundDistance(p.z,p.x);
- if(r<=ROUND_R+1)return 4.0;
- if(Math.abs(p.x-ROUND_X)<7&&Math.abs(p.z-roundZ(p.z))<ROUND_R+12)
-   return Math.min(8,4+(r-ROUND_R-1)*.4);
+ if(r<=ROUND_R+1)return 5.0;
+ if(Math.abs(p.x-ROUND_X)<BYPASS_HALF+2&&Math.abs(p.z-roundZ(p.z))<ROUND_R+12)
+   return Math.min(9,5+(r-ROUND_R-1)*.4);
  return Infinity;
 }
 export function roundSpeed97(speed,p,dt){

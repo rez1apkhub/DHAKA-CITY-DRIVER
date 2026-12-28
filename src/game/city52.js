@@ -1,3 +1,4 @@
+import {districtAt163} from '../core/district163.js';
 import {CIVIC_LOTS148} from '../core/street148.js';
 import {NEIGHBORHOODS139,lotVariant139,drawResidence139} from './neighborhood139.js';
 import {flyoverReserve130} from '../core/flyover130.js';
@@ -224,7 +225,7 @@ export class Streetscape52 {
   for(const lot of this.lots){
    const localBegin=Math.floor(z/30)-8;
    const n=lot.local?localBegin+((lot.i-localBegin%12+12)%12):begin+((lot.i-begin%30+30)%30),p=lot.local?n*30+15:n*15+7.5,s=lot.s;
-   const variant=lotVariant139(n,s,lot.local,STREET_TYPES52);
+   const variant=lotVariant139(n,s,lot.local,STREET_TYPES52,districtAt163(p).profile);
    lot.slot.visible=Math.abs(p-z)<(lot.local?190:265)&&(lot.local?Math.abs(p-shortcutZ(p))>12&&Math.abs(p-(Math.round((p+120)/360)*360-120))>14:lotVisible52(p,s,layout,parliamentZ)&&!(this.flyover130&&flyoverReserve130(p,s,7)));
    if(!lot.slot.visible){hideLot121(lot);continue;}
    const near=Math.abs(p-z)<detail96+(lot.near?8:-8);

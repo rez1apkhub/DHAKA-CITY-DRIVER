@@ -98,7 +98,7 @@ export function localTurn66(e,j){
 }
 
 export function signalHUD89(p,clock){
- if(p.flyover130||Math.abs(p.x)>10||Math.abs(Math.cos(p.yaw))<.65)return null;
+ if(p.flyover130||Math.abs(p.x)>11||Math.abs(Math.cos(p.yaw))<.65)return null;
  const dir=-Math.sign(Math.cos(p.yaw))*(p.speed<-.1?-1:1),j=nextJunction(p.z-dir*6,dir),distance=(j-p.z)*dir;
  return distance>=-6&&distance<=90?{junction:j,distance:Math.max(0,distance),...coordinatedSignal127(clock,j)}:null;
 }

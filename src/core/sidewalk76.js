@@ -1,3 +1,4 @@
+import {MAIN_HALF,BYPASS_LEFT,BYPASS_RIGHT,JUNCTION_HALF,SHORTCUT_HALF} from './roadDimensions161.js';
 import {flyoverRange130} from './flyover130.js';
 import {diagonalAt79} from './diagonal79.js';
 import {activeAprons77,JUNCTION_FLARE77,SHORTCUT_FLARE77} from './corners77.js';
@@ -16,11 +17,11 @@ export function subtractIntervals76(a,b){
  const out=[];for(const [l,r] of mergeIntervals76(a)){let p=l;for(const [x,y] of mergeIntervals76(b)){if(y<=p)continue;if(x>=r)break;if(x>p)out.push([p,Math.min(x,r)]);p=Math.max(p,y);if(p>=r)break;}if(p<r)out.push([p,r]);}return out.filter(([l,r])=>r-l>E);
 }
 export function roadBands76(z,padding=false){
- const local=localX65(z),a=[[-10,10],[-33,-25],[local-localHalf65,local+localHalf65]];
- const outer=[[-13,13],[-35,-23],[local-localHalf65-2,local+localHalf65+2]];
- const j=junctionAt(z),jd=Math.abs(z-j.z),left=localJunction65(j.z)?local-localHalf65:-33,right=j.four?29:0;
- if(jd<6)a.push([left,right]);if(jd<8)outer.push([left,right]);
- const sd=Math.abs(z-shortcutZ(z));if(sd<3.1)a.push([local-localHalf65,-8]);if(sd<5.1)outer.push([local-localHalf65,-8]);
+ const local=localX65(z),a=[[-MAIN_HALF,MAIN_HALF],[BYPASS_LEFT,BYPASS_RIGHT],[local-localHalf65,local+localHalf65]];
+ const outer=[[-MAIN_HALF-3,MAIN_HALF+3],[BYPASS_LEFT-2,BYPASS_RIGHT+2],[local-localHalf65-2,local+localHalf65+2]];
+ const j=junctionAt(z),jd=Math.abs(z-j.z),left=localJunction65(j.z)?local-localHalf65:BYPASS_LEFT,right=j.four?29:0;
+ if(jd<JUNCTION_HALF)a.push([left,right]);if(jd<JUNCTION_HALF+2)outer.push([left,right]);
+ const sd=Math.abs(z-shortcutZ(z));if(sd<SHORTCUT_HALF)a.push([local-localHalf65,-8]);if(sd<SHORTCUT_HALF+2)outer.push([local-localHalf65,-8]);
  const d=Math.abs(z-roundZ(z));for(const [radius,target] of [[ROUND_R,a],[ROUND_R+2,outer]])if(d<radius){const half=Math.sqrt(radius*radius-d*d);target.push([ROUND_X-half,ROUND_X+half]);}
  const diagonal=diagonalAt79(z);if(diagonal){a.push([diagonal.x-diagonal.half,diagonal.x+diagonal.half]);outer.push([diagonal.x-diagonal.half-1.25,diagonal.x+diagonal.half+1.25]);}
  const aprons=activeAprons77(z);a.push(...aprons);outer.push(...aprons.map(([l,r])=>[l-1.1,r+1.1]));
@@ -34,8 +35,8 @@ export function sidewalkCuts76(lo,hi){
  for(let k=Math.ceil(lo);k<hi;k++)add(k);
  for(let j=junctionAt(lo).z-180;j<=hi+180;j+=180){
   for(const d of [110,112,117.94,139.06,145,147])add(j+d);
-  for(const d of [-6-JUNCTION_FLARE77,-8,-6,6,8,6+JUNCTION_FLARE77])add(j+d);
-  for(const d of [-3.1-SHORTCUT_FLARE77,-5.1,-3.1,3.1,5.1,3.1+SHORTCUT_FLARE77])add(j+45+d);
+  for(const d of [-JUNCTION_HALF-JUNCTION_FLARE77,-JUNCTION_HALF-2,-JUNCTION_HALF,JUNCTION_HALF,JUNCTION_HALF+2,JUNCTION_HALF+JUNCTION_FLARE77])add(j+d);
+  for(const d of [-SHORTCUT_HALF-SHORTCUT_FLARE77,-SHORTCUT_HALF-2,-SHORTCUT_HALF,SHORTCUT_HALF,SHORTCUT_HALF+2,SHORTCUT_HALF+SHORTCUT_FLARE77])add(j+45+d);
   for(const r of [ROUND_R,ROUND_R+2])for(const h of [0,4,6]){const dz=Math.sqrt(r*r-h*h);add(j+90-dz);add(j+90+dz);}
  }
  return [...new Set(cuts.map(x=>Math.round(x*1e8)/1e8))].sort((a,b)=>a-b);
@@ -43,7 +44,7 @@ export function sidewalkCuts76(lo,hi){
 
 export function bridgeClear89(z){
  for(let dz=-13;dz<=13;dz+=.25)for(const side of [-1,1]){
-  const x=side*12;
+  const x=side*(MAIN_HALF+2);
   if(roadBands76(z+dz).some(([l,r])=>l<x+1.1&&r>x-1.1))return false;
  }
  return true;

@@ -1,3 +1,4 @@
+import {BYPASS_HALF,JUNCTION_HALF,SHORTCUT_HALF,ROUND_RADIUS,ROUND_LANE} from './roadDimensions161.js';
 import {center,localX65,localHalf65,localJunction65} from './roadplay.js';
 import {junctionAt} from './junctions.js';
 import {shortcutZ} from './urban46.js';
@@ -16,15 +17,15 @@ export function sideLampSites76(snap,span=600){
  }
  for(let z=Math.ceil(lo/22)*22;z<=hi;z+=22)for(const side of [-1,1]){
   const p=z+(side===1?11:0),l=localX65(p);
-  add(p,-29+side*5,p,-29+side*2.7);
+  add(p,-29+side*(BYPASS_HALF+1),p,-29+side*3.1);
   add(p,l+side*(localHalf65+1),p,l+side*(localHalf65-1.1));
  }
  for(let j=junctionAt(lo).z;j<hi+9;j+=180){
   const xs=[-19,-12];if(localJunction65(j))xs.push(-43,-38);
   if(junctionAt(j).four)xs.push(16,25);
-  for(const x of xs)for(const side of [-1,1])add(j+side*7,x,j+side*4.7,x);
-  for(const x of [-44,-38,-19,-13])for(const side of [-1,1])add(j+45+side*4.1,x,j+45+side*2,x);
+  for(const x of xs)for(const side of [-1,1])add(j+side*(JUNCTION_HALF+1),x,j+side*(JUNCTION_HALF-1.3),x);
+  for(const x of [-44,-38,-19,-13])for(const side of [-1,1])add(j+45+side*(SHORTCUT_HALF+1),x,j+45+side*(SHORTCUT_HALF-1.1),x);
  }
- for(let j=roundZ(lo);j<=hi+10;j+=180)for(const side of [-1,1])add(j,-29+side*9,j,-29+side*6.8);
+ for(let j=roundZ(lo);j<=hi+10;j+=180)for(const side of [-1,1])add(j,-29+side*(ROUND_RADIUS+1),j,-29+side*ROUND_LANE);
  return sites;
 }

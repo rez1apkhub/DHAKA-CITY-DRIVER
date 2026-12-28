@@ -1,3 +1,4 @@
+import {MAIN_HALF,BYPASS_LEFT,BYPASS_RIGHT,GROUND_INNER,GROUND_OUTER,JUNCTION_HALF,SHORTCUT_HALF} from '../core/roadDimensions161.js';
 import {portalStop141} from '../core/flyover141.js';
 import {flyoverRange130,FLYOVER130,groundLanes138} from '../core/flyover130.js';
 import {diagonalSites79,diagonalAt79,diagonalClear79} from '../core/diagonal79.js';
@@ -18,26 +19,26 @@ export function paintGeometry(snap,kind='white',span=360,flyover=false){
  const lo=snap.z-span/2,hi=snap.z+span/2;
  if(kind==='white'){
   for(let z=Math.ceil(lo/3)*3;z<hi;z+=3){
-   if(Math.abs(z-junctionAt(z).z)>10){for(const x of [-9.87,9.87])if(!branchOpen(z,Math.sign(x),1))quad(x-.055,x+.055,z,z+3);}
-   if(Math.abs(z-junctionAt(z).z)>10&&!branchOpen(z,-1,2)&&Math.floor(z/3)%3===0)for(const x of (flyover?[-6.625,6.625]:[-6,-3,3,6]))quad(x-.055,x+.055,z,z+3);
+   if(Math.abs(z-junctionAt(z).z)>10){for(const x of [-MAIN_HALF+.13,MAIN_HALF-.13])if(!branchOpen(z,Math.sign(x),1))quad(x-.055,x+.055,z,z+3);}
+   if(Math.abs(z-junctionAt(z).z)>10&&!branchOpen(z,-1,2)&&Math.floor(z/3)%3===0)for(const x of (flyover?[-(GROUND_INNER+GROUND_OUTER)/2,(GROUND_INNER+GROUND_OUTER)/2]:[-6,-3,3,6]))quad(x-.055,x+.055,z,z+3);
    if(Math.abs(z-(Math.round((z+120)/360)*360-120))>8&&Math.abs(z+1.5-shortcutZ(z+1.5))>7.8){const l=localX65(z),off=localX65(z+3)-l;for(const x of [l-localHalf65+.12,l+localHalf65-.12])if(!diagonalClear79(z+1.5,x,1))quad(x-.045,x+.045,z,z+3,off,.054);if(Math.floor(z/3)%3===0)quad(l-.045,l+.045,z,z+3,off,.054);}
-   if(!branchOpen(z,-1,2)&&roundDistance(z,-29)>ROUND_R+3){for(const x of [-32.85,-25.15])if(!diagonalClear79(z+1.5,x,1))quad(x-.045,x+.045,z,z+3,0,.061);if(Math.floor(z/3)%3===0)quad(-29.055,-28.945,z,z+3,0,.061);}
+   if(!branchOpen(z,-1,2)&&roundDistance(z,-29)>ROUND_R+3){for(const x of [BYPASS_LEFT+.15,BYPASS_RIGHT-.15])if(!diagonalClear79(z+1.5,x,1))quad(x-.045,x+.045,z,z+3,0,.061);if(Math.floor(z/3)%3===0)quad(-29.055,-28.945,z,z+3,0,.061);}
   }
   for(const site of diagonalSites79(lo,hi))for(let z=site.start+7;z<site.end-7;z+=5){const a=diagonalAt79(z),b=diagonalAt79(z+2);if(a&&b)quad(a.x-.055,a.x+.055,z,z+2,b.x-a.x,.06);}
   for(const j of shortcutCenters(lo,hi))for(const [a,b] of [[localX65(j)+localHalf65+3,-36],[-22,-12]]){
-    for(const d of [-2.8,2.8])if(b>a)quad(a,b,j+d-.045,j+d+.045,0,.055);
+    for(const d of [-SHORTCUT_HALF+.3,SHORTCUT_HALF-.3])if(b>a)quad(a,b,j+d-.045,j+d+.045,0,.055);
   }
   for(let j=junctionAt(lo).z;j<=hi+10;j+=180){
    // Cross-road edge lines, broken center lane and yield lines.
-   for(const [a,b] of [[-25,-10.2],...(junctionAt(j).four?[[10.2,29]]:[])]){
-     for(const k of [-5.65,5.65])quad(a,b,j+k-.055,j+k+.055,0,.058);
+   for(const [a,b] of [[BYPASS_RIGHT,-MAIN_HALF-.2],...(junctionAt(j).four?[[MAIN_HALF+.2,29]]:[])]){
+     for(const k of [-JUNCTION_HALF+.35,JUNCTION_HALF-.35])quad(a,b,j+k-.055,j+k+.055,0,.058);
      for(let x=a+.4;x+1.6<b;x+=3.2)quad(x,x+1.6,j-.055,j+.055,0,.058);
-     const stop=a<0?-10.7:10.7;quad(stop-.15,stop+.15,j+(a<0?-5.3:.3),j+(a<0?-.3:5.3),0,.058);
+     const stop=a<0?-MAIN_HALF-.7:MAIN_HALF+.7;quad(stop-.15,stop+.15,j+(a<0?-5.3:.3),j+(a<0?-.3:5.3),0,.058);
    }
    for(const dir of [-1,1]){
-    const line=j-dir*(flyover?portalStop141(j)+.35:9.35),bridge=flyover&&flyoverRange130(line,2),inner=bridge?FLYOVER130.half+.15:.45;const left=dir<0?-9.9:inner,right=dir<0?-inner:9.9;
+    const line=j-dir*(flyover?portalStop141(j)+.35:9.35),bridge=flyover&&flyoverRange130(line,2),inner=bridge?FLYOVER130.half+.15:.45;const left=dir<0?-MAIN_HALF+.1:inner,right=dir<0?-inner:MAIN_HALF-.1;
     quad(left,right,line-.16,line+.16);
-    const cross=j-dir*6.7;
+    const cross=j-dir*(JUNCTION_HALF+.7);
     for(let x=left+.12;x<right-.25;x+=.88)if(!flyover||!flyoverRange130(cross,2)||Math.abs(x)>FLYOVER130.half+.5)quad(x,Math.min(x+.47,right-.08),cross-1.25,cross+1.25);
     for(const x of (flyover?groundLanes138(dir):dir<0?[-4.5,-1.5]:[4.5,7.5])){const z=j-dir*20;quad(x-.075,x+.075,z-1.1,z+1.1);tri([x-.42,z+dir*.65],[x+.42,z+dir*.65],[x,z+dir*1.6]);}
    }
@@ -49,7 +50,7 @@ export function paintGeometry(snap,kind='white',span=360,flyover=false){
   // Flush roadside drains and circular manholes, in the existing batched layer.
   for(let z=Math.ceil(lo/24)*24;z<hi;z+=24){
    if(Math.abs(z-junctionAt(z).z)<14||Math.abs(z-shortcutZ(z))<8)continue;
-   for(const x of [-9.55,9.55,localX65(z)-localHalf65+.35]){
+   for(const x of [-MAIN_HALF+.45,MAIN_HALF-.45,localX65(z)-localHalf65+.35]){
     if(diagonalClear79(z,x,1))continue;
     quad(x-.24,x+.24,z-.4,z+.4,0,.052);
     for(let k=0;k<4;k++)quad(x-.18,x+.18,z-.30+k*.18,z-.24+k*.18,0,.055);
@@ -72,7 +73,7 @@ export class RoadDetail50{
 // Add smooth entrance extensions to the existing cross-road geometry; each
 // strip follows the same world-space curvature as the road and sidewalks.
 function appendAprons77(pts,uv,ix,j,shortcut,y){
- const half=shortcut?3.1:6,r=shortcut?SHORTCUT_FLARE77:JUNCTION_FLARE77;
+ const half=shortcut?SHORTCUT_HALF:JUNCTION_HALF,r=shortcut?SHORTCUT_FLARE77:JUNCTION_FLARE77;
  for(const dir of [-1,1]){
   const n=24;
   for(let i=0;i<n;i++){
@@ -90,14 +91,14 @@ function appendAprons77(pts,uv,ix,j,shortcut,y){
 
 export function junctionSurface55(j,four){
  const pts=[],uv=[],ix=[],hi=four?29:0;
- for(let i=0;i<=24;i++){const z=j-6+i*.5;const x=center(z)-center(j),lo=localJunction65(j)?localX65(z)-localHalf65:-33;pts.push(x+lo,0,z-j,x+hi,0,z-j);uv.push(0,i/24,(hi-lo)/8,i/24);if(i<24){const k=i*2;ix.push(k,k+2,k+1,k+1,k+2,k+3);}}
+ for(let i=0;i<=24;i++){const z=j-JUNCTION_HALF+i*JUNCTION_HALF/12;const x=center(z)-center(j),lo=localJunction65(j)?localX65(z)-localHalf65:BYPASS_LEFT;pts.push(x+lo,0,z-j,x+hi,0,z-j);uv.push(0,i/24,(hi-lo)/8,i/24);if(i<24){const k=i*2;ix.push(k,k+2,k+1,k+1,k+2,k+3);}}
  appendAprons77(pts,uv,ix,j,false,0);
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(ix);g.computeVertexNormals();return g;
 }
 // Flush connector, same centerline as collision, no raised asphalt slab.
 export function shortcutSurface59(j){
  const pts=[],uv=[],ix=[];
- for(let i=0;i<=16;i++){const dz=-3.1+i*6.2/16,x=center(j+dz)-center(j);pts.push(x+localX65(j+dz)-localHalf65,.027,dz,x-8,.027,dz);uv.push(0,i/16,6,i/16);if(i<16){const k=i*2;ix.push(k,k+2,k+1,k+1,k+2,k+3);}}
+ for(let i=0;i<=16;i++){const dz=-SHORTCUT_HALF+i*SHORTCUT_HALF/8,x=center(j+dz)-center(j);pts.push(x+localX65(j+dz)-localHalf65,.027,dz,x-8,.027,dz);uv.push(0,i/16,6,i/16);if(i<16){const k=i*2;ix.push(k,k+2,k+1,k+1,k+2,k+3);}}
  appendAprons77(pts,uv,ix,j,true,.027);
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(ix);g.computeVertexNormals();return g;
 }

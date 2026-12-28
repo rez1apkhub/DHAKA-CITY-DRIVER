@@ -20,7 +20,7 @@ test('V136 all three decks align to main road; central supports cannot enter sid
   const meshes=flyoverGeometry130(f),a=meshes.surface.attributes.position;
   for(let i=0;i<a.count;i++){assert.ok(Math.abs(a.getX(i)-center(a.getZ(i)))<=f.half+.002);close(a.getY(i),flyoverHeight130(a.getZ(i))+.035);}
   for(const q of flyoverPiers130(f)){assert.equal(q.x,0);assert(flyoverGroundBlocked136(q.z,q.x));}
-  for(let z=f.lo+7;z<f.hi-7;z+=2){assert(flyoverGroundBlocked136(z,0));assert(!flyoverGroundBlocked136(z,5.25,1.43));assert(!flyoverGroundBlocked136(z,-5.25,1.43));}
+  for(let z=f.lo+7;z<f.hi-7;z+=2){assert(flyoverGroundBlocked136(z,0));assert(!flyoverGroundBlocked136(z,6.15,1.43));assert(!flyoverGroundBlocked136(z,-6.15,1.43));}
   assert(!flyoverGroundBlocked136(f.lo,0));assert(flyoverApproach136(f.lo));assert.equal(nextPortal136(f.hi+1,-1),f);
   for(const g of Object.values(meshes))g.dispose();
  }

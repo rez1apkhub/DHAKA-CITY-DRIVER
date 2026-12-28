@@ -1,10 +1,11 @@
+import {MAIN_HALF,ROUND_RADIUS} from './roadDimensions161.js';
 import {flyoverReserve130,flyoverRange130} from './flyover130.js';
 import { SHYAMOLI_PLACES } from '../data/shyamoli.js';
 import { branchOpen } from './junctions.js';
 import { roundZ } from './roundabout.js';
 import { center } from './roadplay.js';
 import {bridgeClear89} from './sidewalk76.js';
-const slope=23/62+9/32;
+const slope=.69;
 const civic=new Set(['park','university','hospital','cinema','mall','tower','office','stadium','museum','heritage','curzon','mosque','terminal','metro','market']);
 const special={curzon:{length:22,depth:12,height:10},mosque:{length:18,depth:15,height:12},stadium:{length:21,depth:15,height:8},heritage:{length:18,depth:12,height:8},museum:{length:14,depth:11,height:9},terminal:{length:16,depth:10,height:6},metro:{length:12,depth:8,height:7},market:{length:14,depth:8,height:5}};
 const size = p => special[p.type]??( p.type==='park'?{length:24,depth:18,height:0}:p.type==='tower'?{length:14,depth:11,height:24}:p.type==='mall'?{length:15,depth:12,height:13}:p.type==='cinema'?{length:13,depth:10,height:7}:p.type==='university'||p.type==='hospital'?{length:14,depth:10,height:18}:p.type==='office'?{length:12,depth:9,height:15}:p.type==='atm'?{length:5,depth:2.8,height:3.4}:{length:8,depth:3.1,height:4.6});
@@ -16,7 +17,7 @@ export const districtSelection=(a,b,z,meters,nearby=[],direction=-1)=>{
 };
 export function makeShyamoliLayout(anchor,direction=-1,list=SHYAMOLI_PLACES,options={}){
  const sign=direction<0?-1:1;
- const clear=(z,side,len)=>!(options.flyover130&&flyoverReserve130(z,side,len/2+5))&&!branchOpen(z,side,len/2+3)&&(side>0||Math.abs(z-roundZ(z))>len/2+11);
+ const clear=(z,side,len)=>!(options.flyover130&&flyoverReserve130(z,side,len/2+5))&&!branchOpen(z,side,len/2+3)&&(side>0||Math.abs(z-roundZ(z))>len/2+ROUND_RADIUS+2);
  const bridge=list.find(p=>p.type==='bridge');
  let bd=bridge?19:0;
  while(bridge&&(!clear(anchor+bd*sign,1,27)||branchOpen(anchor+bd*sign,-1,17)||!bridgeClear89(anchor+bd*sign)||(options.flyover130&&flyoverRange130(anchor+bd*sign,17))))bd++;
@@ -30,7 +31,7 @@ export function makeShyamoliLayout(anchor,direction=-1,list=SHYAMOLI_PLACES,opti
    const s=size(p);let d=cursors[side]+s.length/2;
    while(!clear(anchor+d*sign,side,s.length))d++;
    const z=anchor+d*sign;
-   const front=13.0+slope*s.length/2+.6;
+   const front=MAIN_HALF+3+slope*s.length/2+.6;
    places.push({...p,...s,z,side,front,x:center(z)+side*(front+s.depth/2)});
    cursors[side]=d+s.length/2+3;
  };

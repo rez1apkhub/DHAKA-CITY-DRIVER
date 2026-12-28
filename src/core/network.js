@@ -1,3 +1,4 @@
+import {MAIN_LIMIT,BYPASS_LEFT,BYPASS_RIGHT,BYPASS_HALF,JUNCTION_HALF} from './roadDimensions161.js';
 import {flyoverCorridor130,FLYOVERS136,flyoverHeight130,flyoverAt136} from './flyover130.js';
 import {diagonalAt79,diagonalAllowed79,diagonalSites79} from './diagonal79.js';
 import {apronAllows77} from './corners77.js';
@@ -7,12 +8,12 @@ import {roundDistance,roundRoad,ROUND_R,ISLAND_R,bypassLane,roundZ} from './roun
 import {center,localX65,localHalf65,localJunction65,localConnector65} from './roadplay.js';
 export const bypassOffset=-29;
 // Virtual route centerline keeps clear of the island, including graph endpoints.
-const bypass65=z=>{const d=Math.abs(z-roundZ(z));return -29-(d<10?5.7*Math.cos(d*Math.PI/20)**2:0);};
+const bypass65=z=>{const d=Math.abs(z-roundZ(z));return -29-(d<15?8.1*Math.cos(d*Math.PI/30)**2:0);};
 export function networkRoute(p,target,cost=()=>0,endX=-6.5){
  const start={x:p.x,z:p.z,...(p.flyover130?{flyover130:true}:{})}, end={x:endX,z:target};
  const lo=Math.floor((Math.min(p.z,target)+120)/180)-1, hi=Math.ceil((Math.max(p.z,target)+120)/180)+1;
- const branch=(x,z)=>roundRoad(z,x)?null:x>9.05?junctionAt(z).z:x<-33&&Math.abs(x-localX65(z))>localHalf65&&(localConnector65(z,x)||shortcutAt(z,x))?(isShortcutConnector(z)?shortcutCenters(z-4,z+4)[0]??z:Math.round((z+120)/360)*360-120):x<-9.05&&x>-25?(isShortcutConnector(z)?shortcutCenters(z-4,z+4)[0]??null:junctionAt(z).z):null;
- const onDiag=a=>a.x<-33&&Math.abs(a.x-localX65(a.z))>localHalf65&&diagonalAllowed79(a.z,a.x);
+ const branch=(x,z)=>roundRoad(z,x)?null:x>MAIN_LIMIT?junctionAt(z).z:x<BYPASS_LEFT&&Math.abs(x-localX65(z))>localHalf65&&(localConnector65(z,x)||shortcutAt(z,x))?(isShortcutConnector(z)?shortcutCenters(z-4,z+4)[0]??z:Math.round((z+120)/360)*360-120):x<-MAIN_LIMIT&&x>BYPASS_RIGHT?(isShortcutConnector(z)?shortcutCenters(z-4,z+4)[0]??null:junctionAt(z).z):null;
+ const onDiag=a=>a.x<BYPASS_LEFT&&Math.abs(a.x-localX65(a.z))>localHalf65&&diagonalAllowed79(a.z,a.x);
  const startDiag=onDiag(start)?diagonalAt79(start.z):null,endDiag=onDiag(end)?diagonalAt79(end.z):null;
  const startBranch=startDiag?null:branch(p.x,p.z),endBranch=endDiag?null:branch(endX,target);
  const diagonals=diagonalSites79(lo*180-120,hi*180-120);
@@ -32,8 +33,8 @@ export function networkRoute(p,target,cost=()=>0,endX=-6.5){
    const corner={x:a.x,z};const c=nodes.length;nodes.push(corner);edges.push([]);link(id,c);id=c;
   }
   link(id,i+lane);
-  if(branchZ!==null&&a.x<=-9.05&&a.x>=-25)link(id,i+(lane===1?0:1));
-  if(branchZ!==null&&a.x<-33&&(localConnector65(a.z,a.x)||shortcutAt(a.z,a.x))){link(id,i+1);link(id,i+2);}
+  if(branchZ!==null&&a.x<=-MAIN_LIMIT&&a.x>=BYPASS_RIGHT)link(id,i+(lane===1?0:1));
+  if(branchZ!==null&&a.x<BYPASS_LEFT&&(localConnector65(a.z,a.x)||shortcutAt(a.z,a.x))){link(id,i+1);link(id,i+2);}
  };
  let attached=false;
  if(p.flyoverEnabled130||p.flyover130)for(const F of FLYOVERS136){
@@ -49,7 +50,7 @@ export function networkRoute(p,target,cost=()=>0,endX=-6.5){
  while(seen.size<nodes.length){let u=-1;for(let i=0;i<nodes.length;i++)if(!seen.has(i)&&(u<0||d[i]<d[u]))u=i;if(u<0||!Number.isFinite(d[u])||u===t)break;seen.add(u);for(const [v,w] of edges[u])if(d[u]+w<d[v]){d[v]=d[u]+w;prev[v]=u;}}
  const path=[];for(let u=t;u!==undefined;u=prev[u]){path.unshift(nodes[u]);if(u===s)break;}return {path,distance:worldDistance65(routeWorld(path)),cost:d[t]};
 }
-export function roadAllowed(z,x,flyover=false){if(flyover)return flyoverCorridor130(z,x,.55);const j=Math.round((z+120)/180)*180-120;if(roundDistance(z,x)<ISLAND_R+.7)return false;return diagonalAllowed79(z,x)||apronAllows77(z,x)||localConnector65(z,x)||Math.abs(x-localX65(z))<=localHalf65||shortcutAt(z,x)||Math.abs(x)<=9.05||roundRoad(z,x)||Math.abs(x-bypassOffset)<=4|| (Math.abs(z-j)<=6&&x>=-33&&x<=(junctionAt(z).four?29:9.05));}
+export function roadAllowed(z,x,flyover=false){if(flyover)return flyoverCorridor130(z,x,.55);const j=Math.round((z+120)/180)*180-120;if(roundDistance(z,x)<ISLAND_R+.7)return false;return diagonalAllowed79(z,x)||apronAllows77(z,x)||localConnector65(z,x)||Math.abs(x-localX65(z))<=localHalf65||shortcutAt(z,x)||Math.abs(x)<=MAIN_LIMIT||roundRoad(z,x)||Math.abs(x-bypassOffset)<=BYPASS_HALF|| (Math.abs(z-j)<=JUNCTION_HALF&&x>=BYPASS_LEFT&&x<=(junctionAt(z).four?29:MAIN_LIMIT));}
 export function worldDistance65(points){return points.slice(1).reduce((n,p,i)=>n+Math.hypot(p.x-points[i].x,p.z-points[i].z,(p.y??0)-(points[i].y??0)),0);}
 export function routeWorld(path){return path.flatMap((a,i)=>{
  if(!i)return [{x:center(a.z)+a.x,z:a.z,...(a.flyover130?{y:flyoverHeight130(a.z),flyover130:true}:{})}];

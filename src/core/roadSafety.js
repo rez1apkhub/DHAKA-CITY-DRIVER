@@ -1,10 +1,11 @@
+import {MAIN_HALF,MAIN_LIMIT} from './roadDimensions161.js';
 import {nextFlyoverLayer130,flyoverMedianOpen136,flyoverGroundBlocked136} from './flyover130.js';
 import {medianOpen77} from './corners77.js';
 import {roadAllowed} from './network.js';
 import { sweptImpact, worldPose } from './physics50.js';
 import { junctionAt, lateralLimit } from './junctions.js';
 import { center, yaw } from './roadplay.js';
-export const ROAD_LIMIT = 9.05;
+export const ROAD_LIMIT = MAIN_LIMIT;
 export function advanceRoad(p, dt) {
   const heading = yaw(p.z) + p.yaw;
   const x = center(p.z) + p.x - Math.sin(heading)*p.speed*dt;
@@ -23,7 +24,7 @@ export function advanceRoad(p, dt) {
 }
 export function safeFront(z, depth, side, clearance=14) {
   // Derivative bound guarantees clearance even between sample points.
-  const slope=23/62+9/32;
+  const slope=.69;
   return center(z)+side*(clearance+slope*depth/2);
 }
 export function roadPreview(z, x) {
@@ -35,7 +36,7 @@ export function signalPoles59(z, radius=1) {
  const j=junctionAt(z).z, poles=[];
  for(let n=-radius;n<=radius;n++)for(const side of [-1,1]){
   const junction=j+n*180, zz=junction-side*12.4;
-  poles.push({id:junction+':'+side,junction,side,z:zz,x:side*11.85,w:.54,l:.54});
+  poles.push({id:junction+':'+side,junction,side,z:zz,x:side*(MAIN_HALF+1.85),w:.54,l:.54});
  }
  return poles;
 }

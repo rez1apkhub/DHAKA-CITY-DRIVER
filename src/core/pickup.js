@@ -1,3 +1,4 @@
+import {LOCAL_HALF,MAIN_HALF} from './roadDimensions161.js';
 export const PICKUP_X=-7.85;
 export function pickupReady(p,z){return Math.abs(p.x-PICKUP_X)<=1.55 && Math.abs(p.z-z)<=4.2;}
 export function faceToward(x,z,tx,tz){return Math.atan2(x-tx,z-tz);}
@@ -6,7 +7,7 @@ export const BUS_STYLES=[['বিআরটিসি',0xc52d35,0x247b48],['সা
 import {pickupContact} from './release53.js';
 import {localX65} from './roadplay.js';
 export function pickupBay67(z,side=-1,local=false){return local?localX65(z)+side*3.05:side*7.85;}
-export function waiterOffset67(z,side=-1,local=false){return local?localX65(z)+side*4.8:side*10.7;}
+export function waiterOffset67(z,side=-1,local=false){return local?localX65(z)+side*(LOCAL_HALF+1):side*(MAIN_HALF+.7);}
 
 
 // V70: prioritise the marker actually touched, not a closer body on another curb.

@@ -21,12 +21,12 @@ test('V137 local traffic candidate set covers all near actors across cell edges 
  assert(candidates<actors.length**2*.35);const moved=actors[19];moved.z+=5;
  assert(g.near(moved.z,1).includes(moved));g.remove(moved);assert(!g.near(moved.z,1).includes(moved));
 });
-test('V138 deck widens by 1.3m and full-size buses fit deck and outer lanes',()=>{
- for(const f of FLYOVERS136){assert.equal(f.half*2,7.4);const z=(f.lo+f.hi)/2;
+test('V138 deck widens to 9m and full-size buses fit deck and outer lanes',()=>{
+ for(const f of FLYOVERS136){assert.equal(f.half*2,9);const z=(f.lo+f.hi)/2;
   for(const dir of [-1,1]){
    assert(Math.abs(flyoverLane130(dir,f))+1.25<f.half);
    for(const x of groundLanes138(dir)){
-    assert(!flyoverGroundBlocked136(z,x,1.43));assert(Math.abs(x)+1.25<10);
+    assert(!flyoverGroundBlocked136(z,x,1.43));assert(Math.abs(x)+1.25<11);
     assert(laneClear({flyoverEnabled130:true,x,z,w:2.5,l:10,speed:5,dir},x,[],{x:30,z:999}));
    }
   }

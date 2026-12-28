@@ -97,7 +97,7 @@ test('V89 food credit at critical stamina only, no negative wallet',()=>{
  const q=s.buyRest58(m.id,m.kinds[0],12);assert.equal(q.borrowed,m.cost);assert.equal(s.data.wallet,0);assert.equal(serviceDebt89(s.data),m.cost);
 });
 test('V89 overbridge candidate sites exclude road apertures and stairs remain at least 0.9m outside lanes',()=>{
- for(let z=-1200;z<=1200;z+=37){const site=bridgeSite89(z);assert.notEqual(site,null);assert(bridgeClear89(site));for(let d=-12;d<=12;d+=.5)for(const side of [-1,1])assert(!roadBands76(site+d).some(([l,r])=>l<side*12+1.1&&r>side*12-1.1));}
+ for(let z=-1200;z<=1200;z+=37){const site=bridgeSite89(z);assert.notEqual(site,null);assert(bridgeClear89(site));for(let d=-12;d<=12;d+=.5)for(const side of [-1,1])assert(!roadBands76(site+d).some(([l,r])=>l<side*13+1.1&&r>side*13-1.1));}
 });
 test('V89 signal indicator follows coordinated phase and direction',()=>{
  for(let t=0;t<44;t++){const s=signalHUD89({x:-4,z:-50,yaw:0,speed:5},t);assert.equal(s.junction,-120);assert.equal(s.phase,coordinatedPhase(t,-120));}
@@ -116,10 +116,10 @@ test('V97 DCD name and PWA identity stay compatible with existing installs',()=>
  assert.equal(manifest.name,'DHAKA CITY DRIVER');
  assert.equal(manifest.short_name,'DHAKA CITY DRIVER');
  for(const k of ['id','scope','start_url'])assert.equal(manifest[k],'./');
- assert.match(read('index.html'),/<title>DHAKA CITY DRIVER — V160<\/title>/);
+ assert.match(read('index.html'),/<title>DHAKA CITY DRIVER — V163<\/title>/);
  assert.match(read('src/ui/screens.js'),/DHAKA CITY DRIVER/);
  assert.match(read('src/core/state.js'),/dhaka-traffic-save-v1/);
- assert.match(read('public/sw.js'),/prefix\+'v160'/);
+ assert.match(read('public/sw.js'),/prefix\+'v163'/);
  assert.match(read('public/sw.js'),/dhaka-traffic:/);
 });
 test('V97 approved squircle artwork and web icon dimensions',async()=>{
@@ -136,7 +136,7 @@ test('V97 approved squircle artwork and web icon dimensions',async()=>{
 });
 test('V97 Android label and resource references retain original package and local web origin',()=>{
  assert.match(read('android/app/build.gradle'),/applicationId 'com\.dhakatraffic\.game'/);
- assert.match(read('android/app/build.gradle'),/versionCode 160/);
+ assert.match(read('android/app/build.gradle'),/versionCode 163/);
  assert.match(read('android/app/src/main/AndroidManifest.xml'),/android:label="DHAKA CITY DRIVER"/);
  assert.match(read('android/app/src/main/AndroidManifest.xml'),/android:icon="@drawable\/dcd_squircle"/);
  assert.match(read('android/app/src/main/res/drawable-v26/dcd_launcher.xml'),/@drawable\/dcd_foreground/);

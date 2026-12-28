@@ -18,7 +18,7 @@ export class City3D {
       const support=new THREE.Group();this.root.add(support);this.supports.push(support);
       if(flyover){
         const frame=new THREE.Group();this.root.add(frame);this.portals136.push(frame);
-        for(const side of [-1,1])this.box(frame,side*12.1,7.725,0,.76,15.45,1.1,0xa5a39b).castShadow=true;
+        for(const side of [-1,1])this.box(frame,side*13.1,7.725,0,.76,15.45,1.1,0xa5a39b).castShadow=true;
         this.box(frame,0,15.72,0,25,.62,1.25,0x9da4a5).castShadow=true;
       }
       this.box(g,0,8.5,0,4.8,0.85,12,0x9a9b95);

@@ -1,4 +1,4 @@
-import {flyoverAt136,portal130,flyoverExit130,surfaceHeight130,groundLanes138} from './flyover130.js';
+import {flyoverLane130,flyoverAt136,portal130,flyoverExit130,surfaceHeight130,groundLanes138} from './flyover130.js';
 import {sampleTurn55} from './trafficNetwork.js';
 import {worldPose,overlap} from './physics50.js';
 import {center} from './roadplay.js';
@@ -30,7 +30,7 @@ export function bridgeVehicleCandidate141(bridges,actors,p,random=Math.random){
   if(actors.some(e=>e.flyover130&&e.dir===dir&&flyoverAt136(e.z)===f))continue;
   const entry=dir>0?f.lo:f.hi,z=entry+dir*(18+random()*20),distance=Math.abs(z-p.z);
   if(distance<135||distance>275)continue;
-  if(actors.some(e=>Math.abs(e.z-z)<15&&Math.abs(e.x-dir*1.8)<2.4))continue;
+  if(actors.some(e=>Math.abs(e.z-z)<15&&Math.abs(e.x-flyoverLane130(dir,f))<2.4))continue;
   candidates.push({f,dir,z,distance});
  }
  return candidates.sort((a,b)=>a.distance-b.distance)[0]??null;

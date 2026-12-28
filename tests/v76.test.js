@@ -10,12 +10,12 @@ test('pavement follows all side roads and does not fill their junctions',()=>{
   assert.ok(r>l);
   for(const [a,b] of roadBands76(z))assert.ok(Math.min(r,b)-Math.max(l,a)<1e-6);
  }
- assert.ok(onSidewalk76(-100,-34));
- assert.ok(!onSidewalk76(-120,-34));
+ assert.ok(onSidewalk76(-100,-35));
+ assert.ok(!onSidewalk76(-120,-35));
  assert.ok(!onSidewalk76(-75,-18));
- assert.ok(onSidewalk76(-71,-18));
+ assert.ok(onSidewalk76(-70,-18));
  assert.ok(!onSidewalk76(-30,-36));
- assert.ok(onSidewalk76(-30,-39.5));
+ assert.ok(onSidewalk76(-30,-42.5));
 });
 test('batched pavement triangles stay clear of actual road and use consistent UVs',()=>{
  for(const snap of [0,-900,480]){
