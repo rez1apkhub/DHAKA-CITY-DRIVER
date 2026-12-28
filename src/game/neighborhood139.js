@@ -1,3 +1,4 @@
+import {civicVariant148} from '../core/street148.js';
 // Original residential architecture and roadside market frontages. Fixed lot
 // assignment means no changing buildings or extra streamed slots during trips.
 export const NEIGHBORHOODS139=[
@@ -22,6 +23,7 @@ export function lotVariant139(n,s,local,types){
  if(local?mod(n,6)<2:(zone===0?slot%2===0:zone===1?(slot+1)%4===0:(slot+2)%3===0))return idx(homes[mod(n+(s>0?2:0),4)]);
  // Preserve the four food categories at predictable intervals.
  const mix=['tea','mudi','hotel','market','paan','fruit','restaurant','foodcart','produce','pharmacy','school','flower','playground','supermarket'];
+ const civic=civicVariant148(n,s,slot,local);if(civic&&idx(civic)>=0)return idx(civic);
  const k=mix[slot];
  if(zone===1&&[5,9,11,13].includes(slot)){const other=['bank','electronics','fashion','sweets','retail','university','office','mall'];return idx(other[mod(Math.floor(n/14)*3+slot+(s>0?5:0),other.length)]);}
  if(zone===2&&slot===11)return idx('stadium');

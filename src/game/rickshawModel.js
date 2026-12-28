@@ -86,7 +86,17 @@ export function buildRickshaw() {
   // side mirror, tail lights
   add(root, part(cyl(0.012, 0.3, 6), m.black), 0.55, 1.15, -0.85);
   add(root, part(box(0.14, 0.09, 0.02), m.chrome), 0.58, 1.3, -0.85);
-  for (const s of [-1, 1]) add(root, part(box(0.1, 0.08, 0.03), std(0xff1a1a, { emissive: 0xff0000, emissiveIntensity: 0.8 })), s * 0.5, 0.58, 1.27);
+  const tailMat147=std(0xc61f26,{emissive:0xff1c14,emissiveIntensity:.28,roughness:.22});
+  for(const s of [-1,1]){
+    add(root,part(box(.16,.11,.045),m.black),s*.48,.58,1.245);
+    add(root,part(roundedBody45(.132,.082,.033,.012),tailMat147),s*.48,.58,1.28).name='brake lens147';
+    add(root,part(box(.08,.045,.035),m.lamp),s*.34,.58,1.28);
+  }
+  // A pair of seat seams and rear bumper reflectors, no new dynamic light.
+  for(const s of [-1,1]){
+    add(root,part(box(.025,.025,.52),m.chrome),s*.485,.713,.58);
+    add(root,part(box(.10,.045,.025),std(0xd7ba54)),s*.45,.40,1.23);
+  }
 
   // steering assembly (rotates around Y at the front)
   const pivot = new THREE.Group(); pivot.position.set(0, 0, -1.1); root.add(pivot);
@@ -100,7 +110,7 @@ export function buildRickshaw() {
     return g;
   };
   const wf = mkWheel(0.3, 0.13); wf.position.set(0, 0.3, -0.05); pivot.add(wf);
-  const caliper = add(wf, part(box(0.05, 0.14, 0.1), std(0xdd1111)), 0.08, 0.18, 0);
+  const caliper = add(pivot, part(box(0.05, 0.14, 0.1), std(0xdd1111)), .08,.48,-.05);
   const fender = new THREE.Mesh(geo('fender', () => new THREE.TorusGeometry(0.35, 0.025, 6, 18, Math.PI)), m.chrome); fender.rotation.y = Math.PI / 2; add(pivot, fender, 0, 0.3, -0.05);
   const springs = [];
   for (const s of [-1, 1]) {
@@ -146,7 +156,15 @@ export function buildRickshaw() {
   acc.fairy = new THREE.Group();
   const fcols = [0xff4040, 0xffd23a, 0x40ff80, 0x40a0ff];
   for (let i = 0; i < 14; i++) add(acc.fairy, part(sph(0.025), std(0x000000, { emissive: fcols[i % 4], emissiveIntensity: 1.2 })), -0.62 + (i % 7) * 0.2, 1.7, i < 7 ? -0.98 : 1.18);
-  for (const k of ['flowers', 'flag', 'tassels', 'fairy']) { acc[k].visible = false; root.add(acc[k]); }
+  acc.piping147=new THREE.Group();acc.badges147=new THREE.Group();
+  const pipingMat=std(0xe9c75c,{metalness:.5,roughness:.38}),badgeMat=std(0xdce4e2,{metalness:.4,roughness:.38});
+  for(const s of [-1,1]){
+    add(acc.piping147,part(box(.027,.027,1.95),pipingMat),s*.61,1.925,.12);
+    add(acc.piping147,part(box(.035,.031,1.1),pipingMat),s*.57,.79,.5);
+    add(acc.badges147,part(box(.027,.16,.36),badgeMat),s*.61,.64,.41);
+    add(acc.badges147,part(box(.03,.07,.27),m.body),s*.626,.64,.41);
+  }
+  for (const k of ['flowers', 'flag', 'tassels', 'fairy','piping147','badges147']) { acc[k].visible = false; root.add(acc[k]); }
   const sideLamps = new THREE.Group();
   for (const s of [-1, 1]) add(sideLamps, part(box(0.1, 0.08, 0.06), m.lamp), s * 0.52, 0.76, -1.24);
   sideLamps.visible = false; root.add(sideLamps);
@@ -158,14 +176,14 @@ export function buildRickshaw() {
   battLED.visible = false; root.add(battLED);
 
   const model = {
-    group: root, pivot, handle72, wheels: { front: wf, rl: wl, rr: wr }, driver, passenger, windshield: ws, pivot, steeringGrips: grips, spot, headMat: head.material, mats: m, acc, sideLamps, stripes, battLED, caliper, springs, grips,
+    group: root, pivot, handle72, wheels: { front: wf, rl: wl, rr: wr }, driver, passenger, windshield: ws, pivot, steeringGrips: grips, spot, headMat: head.material, mats: m, acc, sideLamps, stripes, battLED, caliper, springs, grips, tailMat147,
     /** Apply saved upgrades + customisation to the 3D model (visible effects). */
     apply(data) {
       const c = data.custom, u = data.upgrades;
       m.body.color.setHex(CUSTOMS.body.items.find((i) => i.id === c.body).color);
       m.seat.color.setHex(CUSTOMS.seat.items.find((i) => i.id === c.seat).color);
       m.fringe.color.setHex(CUSTOMS.roof.items.find((i) => i.id === c.roof).color);
-      for (const k of ['flowers', 'flag', 'tassels', 'fairy']) acc[k].visible = c.acc.includes(k);
+      for (const k of ['flowers', 'flag', 'tassels', 'fairy','piping147','badges147']) acc[k].visible = c.acc.includes(k);
       const ch = c.acc.includes('chrome');
       m.chrome.color.setHex(ch ? 0xffffff : 0xcfd6dc); m.chrome.metalness = ch ? 1 : 0.7; m.chrome.roughness = ch ? 0.08 : 0.35;
       spot.intensity = 0; model.lightLevel = u.lighting;

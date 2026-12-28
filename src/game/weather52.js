@@ -1,3 +1,4 @@
+import {WetRoad151} from './wet151.js';
 import {visibility94} from './visual94.js';
 // Bounded visual weather effects; shared between chase, driver and mirror cameras.
 import * as THREE from 'three';
@@ -31,7 +32,7 @@ export class Atmosphere52{
    const gr=c.createRadialGradient(w/2,h/2,0,w/2,h/2,w/2);gr.addColorStop(0,'rgba(255,211,134,.65)');gr.addColorStop(.42,'rgba(255,201,115,.27)');gr.addColorStop(1,'rgba(255,201,115,0)');c.fillStyle=gr;c.fillRect(0,0,w,h);
   });
   this.pools=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:tex,transparent:true,opacity:0,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,blending:THREE.AdditiveBlending}),24);
-  this.pools.name='streetlight-pools52';this.pools.frustumCulled=false;scene.add(this.pools);this.snap=null;
+  this.wet151=new WetRoad151(scene);this.pools.name='streetlight-pools52';this.pools.frustumCulled=false;scene.add(this.pools);this.snap=null;
  }
  update(world,z,dt,weather){
   this.state=weatherVisual52(this.state,weather,dt);this.clock+=dt;
@@ -44,7 +45,7 @@ export class Atmosphere52{
   const fogBlend=Math.min(.65,(240-s.visibility)/240*.83);
   this.scene.fog.color.copy(world.skyU.bot.value).lerp(mist,fogBlend);
   const clarity=visibility94(s.visibility,night);this.scene.fog.near=clarity.near;this.scene.fog.far=clarity.far;
-  world.roadMat.roughness=.93-s.wet*.53;world.roadMat.metalness=.02+s.wet*.09;if(world.bypass){world.bypass.material.roughness=.95-s.wet*.46;world.bypass.material.metalness=.02+s.wet*.06;}
+  world.roadMat.roughness=.93-s.wet*.53;world.roadMat.color?.setRGB(1-s.wet*.19,1-s.wet*.17,1-s.wet*.14);world.roadMat.bumpScale=.018-s.wet*.008;this.wet151.update(z,s.wet,night);world.roadMat.metalness=.02+s.wet*.09;if(world.bypass){world.bypass.material.roughness=.95-s.wet*.46;world.bypass.material.metalness=.02+s.wet*.06;}
   this.rain.material.opacity=s.rain*.64;this.rain.visible=s.rain>.015;
   if(this.rain.visible){
    const cx=center(z);this.rain.position.set(cx,0,z);
@@ -63,5 +64,5 @@ export class Atmosphere52{
    }this.pools.instanceMatrix.needsUpdate=true;
   }
  }
- dispose(){this.rain.geometry.dispose();this.rain.material.dispose();this.pools.geometry.dispose();this.pools.material.dispose();this.pools.dispose();this.rain.removeFromParent();this.pools.removeFromParent();}
+ dispose(){this.wet151.dispose();this.rain.geometry.dispose();this.rain.material.dispose();this.pools.geometry.dispose();this.pools.material.dispose();this.pools.dispose();this.rain.removeFromParent();this.pools.removeFromParent();}
 }

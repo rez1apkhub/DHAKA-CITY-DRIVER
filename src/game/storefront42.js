@@ -94,6 +94,10 @@ export function drawUpper(c,style){
  const palette=palettes[style]||palettes.render;
  rect(c,gradient(c,0,0,0,H,palette[1],palette[0]),0,0,W,H);
  if(style==='brick'||style==='redbrick'){for(let y=0;y<H;y+=24){rect(c,'#d7b49c',0,y,W,2);for(let x=-40;x<W;x+=80){rect(c,'#d7b49c',x+(y%48?40:0),y,2,24);rect(c,(x+y)%3?'#753e2d22':'#edb38b25',x+(y%48?40:0)+2,y+2,77,21);}}}
+ // Baked building seams and lower-edge weathering; preserve material,
+ // resolution and draw count across all facade styles.
+ if(style!=='glass'){for(let i=0;i<7;i++)rect(c,i%2?'#3c40371a':'#f2e9d528',i*W/7+9,4,2,H-8);rect(c,'#49423b1c',0,H-18,W,18);}
+ else {rect(c,'#d4e9ed26',0,8,W,3);rect(c,'#263f5040',0,H-9,W,8);}
  const bays=style==='glass'?5:3;
  for(let i=0;i<bays;i++){const x=i*W/bays+12,w=W/bays-24,y=style==='glass'?22:45,h=style==='glass'?H-44:246;rect(c,'#292b2880',x-7,y-7,w+14,h+17);
  rect(c,'#272f34',x-4,y-4,w+8,h+8);rect(c,gradient(c,x,y,x+w,y+h,'#a6c7d2',palette[2]),x,y,w,h);

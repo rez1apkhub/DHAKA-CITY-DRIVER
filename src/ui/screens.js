@@ -48,7 +48,7 @@ export const screens = {
       <button id="install108" class="btn gold install108" type="button" hidden>⬇ ${isBn(d) ? 'গেম ইনস্টল করুন' : 'INSTALL GAME'}</button>
       <p id="install-help108" class="install-help108" role="status" hidden></p>
       <div class="grid2">
-        <button class="btn quick-job142" data-go="contracts142">💵 Quick Jobs</button><button class="btn city-event144" data-go="contracts142" data-p='{"tab":"events"}'>🌆 City Events</button>
+        <button class="btn quick-job142" data-go="contracts142">💵 Quick Jobs + Dispatch</button><button class="btn city-event144" data-go="contracts142" data-p='{"tab":"events"}'>🌆 City Events</button>
         <button class="btn alt" data-go="garage">🔧 ${isBn(d) ? 'গ্যারেজ' : 'Garage'}</button><button class="btn alt" data-go="missions">🎯 ${isBn(d) ? 'মিশন' : 'Missions'}</button>
         <button class="btn alt" data-go="map">🗺️ ${isBn(d) ? 'মানচিত্র' : 'Map'}</button><button class="btn alt" data-go="profile">👤 ${isBn(d) ? 'প্রোফাইল' : 'Profile'}</button>
         <button class="btn alt" data-go="wallet">💰 ${isBn(d) ? 'ওয়ালেট' : 'Wallet'}</button><button class="btn alt" data-go="settings">⚙️ ${isBn(d) ? 'সেটিংস' : 'Settings'}</button>
@@ -177,7 +177,7 @@ export const screens = {
   result: ({ app }) => {
     const r = app.result, rows = [];
     if (r.kind === 'ride') rows.push(['Agreed fare', fmtMoney(r.fare)], ['Tip', fmtMoney(r.tip)], ['Collision fines', '−' + fmtMoney(r.fines)]);
-    if (r.reward || (r.objectives || []).length) rows.push(['Objective reward', fmtMoney(r.reward)]);if(r.dailyBonus)rows.push(['Daily goal bonus',fmtMoney(r.dailyBonus)]);if(Number.isFinite(r.deliveryNet)&&r.deliveryNet!==r.payout)rows.push(['Cash after debt deduction',fmtMoney(r.deliveryNet)]);
+    if (r.reward || (r.objectives || []).length) rows.push(['Objective reward', fmtMoney(r.reward)]);if(r.dailyBonus)rows.push(['Daily goal bonus',fmtMoney(r.dailyBonus)]);if(r.dispatchBonus)rows.push(['Dispatch milestone bonus',fmtMoney(r.dispatchBonus)]);if(Number.isFinite(r.deliveryNet)&&r.deliveryNet!==r.payout)rows.push(['Cash after debt deduction',fmtMoney(r.deliveryNet)]);
     return `<section class="screen overlay"><div class="dialog wide"><h2>${r.kind === 'challenge' && !r.allOk ? '❌ Challenge Failed' : '🎉 Trip Complete!'}</h2><p class="sub">${esc(r.title)}</p>
       ${rows.map(([a, b]) => `<div class="kv"><span>${a}</span><b>${b}</b></div>`).join('')}<div class="kv total"><span>Earned</span><b>${fmtMoney(r.payout)}</b></div>
       <div class="kv"><span>Driving score</span><b>⭐ ${r.score || 0} pts (${r.nearMisses || 0} near-misses)</b></div><div class="kv"><span>Satisfaction</span><b>${r.sat}%</b></div><div class="kv"><span>Collisions</span><b>${r.collisions}</b></div><div class="kv"><span>Time</span><b>${fmtTime(r.elapsed)}</b></div><div class="kv"><span>Battery used</span><b>${Math.round(r.battUsed)}%</b></div>

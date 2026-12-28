@@ -1,3 +1,4 @@
+import {CIVIC_LOTS148} from '../core/street148.js';
 import {NEIGHBORHOODS139,lotVariant139,drawResidence139} from './neighborhood139.js';
 import {flyoverReserve130} from '../core/flyover130.js';
 import {batchColored126} from './optimization126.js';
@@ -35,6 +36,7 @@ export const STREET_TYPES52=[
  {kind:'mall',bn:'সিটি শপিং কমপ্লেক্স',en:'SHOPPING COMPLEX',wall:0xc6beb4,trim:0x7b5348,style:'render',height:15},
  ...NEW_LOTS98,
  ...NEIGHBORHOODS139,
+ ...CIVIC_LOTS148,
  {kind:'workshop',bn:'রিকশা সার্ভিস ও মেরামত',en:'VEHICLE REPAIR',wall:0x9ba7a1,trim:0x246a79,style:'render',height:6.7}
 ];
 export function lotVisible52(z,s,layout,parliamentZ){
@@ -115,7 +117,7 @@ export class Streetscape52 {
   if(t.style==='glass'){box(0,h+.45,0,d+.1,.18,l+.1,0x46636c);box(0,h+.70,0,d-.4,.18,l-.55,0x9ba7a8);}
 
   box(-.5,h+.60,1.8,2.4,1,2.0,t.wall);
-  const front=canvasTex('shop52-'+t.kind,768,384,c=>drawStorefront(c,t.kind==='hotel'||t.kind==='tea'?'restaurant':t.kind==='paan'?'retail':t.kind));
+  const front=canvasTex('shop52-'+t.kind,768,384,c=>drawStorefront(c,t.kind==='hotel'||t.kind==='tea'?'restaurant':t.kind==='paan'?'retail':t.kind==='bus-counter'?'bus':t.kind==='clinic'?'pharmacy':t.kind==='stationery'?'retail':t.kind));
   if(!open)this.panel(g,'shop52-'+t.kind,front,f+.013,1.48,0,l-.52,2.65,true);
   // Secondary frontage faces the parallel road on the other side of the block.
   const rear=this.panel(g,'shop52-'+t.kind,front,-f-.013,1.48,0,l-.52,2.65,true);rear.rotation.y=-Math.PI/2;
@@ -133,6 +135,10 @@ export class Streetscape52 {
    for(const z of [-1.9,1.9])box(f+.23,1.22,z,.18,2.55,.14,0xcdd6d4);
   }
 
+  // Distinct street-level civic identities within the existing frontage.
+  if(t.kind==='bus-counter'){box(f+.12,.79,0,.40,1.15,4.8,0x374d4a);box(f+.36,1.39,0,.48,.12,4.9,0xb4b5a1);for(const z of [-2.8,2.8]){box(f+.30,.73,z,.31,1.42,.10,0xaeae9f);box(f+.45,.51,z,.65,.12,.95,0x66574b);}}
+  if(t.kind==='clinic'){box(f+.20,2.05,-2.8,.08,.72,.72,0xf1eee4);box(f+.257,2.05,-2.8,.035,.52,.16,0x22867d);box(f+.257,2.05,-2.8,.035,.16,.52,0x22867d);}
+  if(t.kind==='stationery')for(const z of [-2.6,2.6]){box(f+.15,.55,z,.42,.83,1.16,0x7d5739);for(let k=0;k<5;k++)box(f+.23,1.08,z-.45+k*.22,.23,.27,.17,[0x315c8f,0xad443b,0xe2b651,0x3b826a,0xa27aab][k]);}
   // Tea stall counters, steel kettle, jars and benches, hotel tables and pan stall display.
   if(['tea','hotel','paan','restaurant'].includes(t.kind)){
    for(const side of [1]){const a=side*f;

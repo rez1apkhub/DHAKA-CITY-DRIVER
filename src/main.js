@@ -207,7 +207,7 @@ const app = {
     this.clearGame(); const c = this.lastCfg;
     if(c.quick142){
       data.battery=Math.max(0,Math.min(100,r.battery));data.stats.collisions+=r.collisions;
-      if(r.allOk&&r.payout>0){data.stats.km+=c.km;const q=store.finishContract142(r.payout,c.title);r.deliveryNet=q.net;r.dailyBonus=q.goal;audio.coin();}
+      if(r.allOk&&r.payout>0){data.stats.km+=c.km;const q=c.dispatch150?store.finishDispatch150(r.payout,c.title,c.passenger150,r.sat):store.finishContract142(r.payout,c.title);r.deliveryNet=q.net;r.dailyBonus=q.goal;r.dispatchBonus=q.dispatchBonus??0;if(c.passenger150&&!data.stats.places.includes(c.dest.id))data.stats.places.push(c.dest.id);audio.coin();}
       store.save();this.newAch=store.checkAchievements();this.result=r;this.mode='menu';this.go('result');return;
     }
     data.battery = Math.max(0, Math.min(100,r.battery)); data.stats.rides++; data.stats.collisions += r.collisions; data.stats.km += +(roadKm(c.pickup, c.dest)).toFixed(1);
@@ -288,7 +288,7 @@ const A = {
   quitRecovery84:()=>{if(app.game)app.quit();app.go('garage',{tab:'recovery'});},
   resume: () => app.resume(),
   quit: () => app.quit(),
-  again: () => { const c = app.lastCfg; if(c.quick142)app.go('contracts142',{tab:c.event144?'events':'quick'});else if (c.kind === 'challenge') app.go('missions', { tab: 'challenges' }); else if (c.id) app.go('missions', { tab: 'career' }); else app.go('setup', { mode: 'ride' }); },
+  again: () => { const c = app.lastCfg; if(c.quick142)app.go('contracts142',{tab:c.dispatch150?'dispatch':c.event144?'events':'quick'});else if (c.kind === 'challenge') app.go('missions', { tab: 'challenges' }); else if (c.id) app.go('missions', { tab: 'career' }); else app.go('setup', { mode: 'ride' }); },
   retry: () => { const c = app.lastCfg; if (c.kind === 'ride') app.openNegotiation(c, c.id ? MISSIONS.find((m) => m.id === c.id) : null); else app.launch(c); },
   fullscreen134:()=>toggleFullscreen134(),
   resetAll: () => { if (confirm('Delete all progress?')) { store.reset(); location.reload(); } },

@@ -5,16 +5,18 @@ const lerp=(a,b,t)=>a+(b-a)*t;
 export function worldPose(p,actor=false){
  return {x:center(p.z)+p.x,z:p.z,y:surfaceHeight130(p),h:p.h??(actor?p.type==='ped'?1.9:p.kind==='bus'||p.kind==='truck'?4.3:2.4:2.6),yaw:actor?(p.heading??(yaw(p.z)+(p.dir>0?Math.PI:0))):yaw(p.z)+(p.yaw||0),w:actor?(p.w??.6):(p.width??1.3),l:actor?(p.l??.6):(p.length??2.6)};
 }
-const axes=h=>[{x:Math.cos(h),z:-Math.sin(h)},{x:Math.sin(h),z:Math.cos(h)}];
-const dot=(a,b)=>a.x*b.x+a.z*b.z;
+// Scalar separating-axis test. Identical four oriented axes and vertical
+// separation, without allocating vectors, temporary arrays or object pairs.
 export function overlap(a,b){
  if((a.y??0)+(a.h??2.6)<=(b.y??0)||(b.y??0)+(b.h??2.6)<=(a.y??0))return false;
- const aa=axes(a.yaw),bb=axes(b.yaw),d={x:a.x-b.x,z:a.z-b.z};
- for(const n of [...aa,...bb]){
-  const ra=Math.abs(dot(n,aa[0]))*a.w/2+Math.abs(dot(n,aa[1]))*a.l/2;
-  const rb=Math.abs(dot(n,bb[0]))*b.w/2+Math.abs(dot(n,bb[1]))*b.l/2;
-  if(Math.abs(dot(n,d))>=ra+rb)return false;
- }return true;
+ const ac=Math.cos(a.yaw),as=Math.sin(a.yaw),bc=Math.cos(b.yaw),bs=Math.sin(b.yaw);
+ const dx=a.x-b.x,dz=a.z-b.z,c=Math.abs(ac*bc+as*bs),q=Math.abs(ac*bs-as*bc);
+ const aw=a.w/2,al=a.l/2,bw=b.w/2,bl=b.l/2;
+ if(Math.abs(dx*ac-dz*as)>=Math.abs(ac*ac+as*as)*aw+c*bw+q*bl)return false;
+ if(Math.abs(dx*as+dz*ac)>=Math.abs(ac*ac+as*as)*al+q*bw+c*bl)return false;
+ if(Math.abs(dx*bc-dz*bs)>=c*aw+q*al+Math.abs(bc*bc+bs*bs)*bw)return false;
+ if(Math.abs(dx*bs+dz*bc)>=q*aw+c*al+Math.abs(bc*bc+bs*bs)*bl)return false;
+ return true;
 }
 function mixPose(a,b,t){const turn=Math.atan2(Math.sin(b.yaw-a.yaw),Math.cos(b.yaw-a.yaw));return {...b,x:lerp(a.x,b.x,t),z:lerp(a.z,b.z,t),y:lerp(a.y??0,b.y??0,t),yaw:a.yaw+turn*t};}
 // Sweeps both moving bodies in world coordinates, including the actor's orientation.

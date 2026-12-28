@@ -1,3 +1,4 @@
+import {wheelTravel147,brakeGlow147} from '../core/vehicle147.js';
 import {mapInk140} from '../core/performance140.js';
 import {drivingFov134} from '../core/performance134.js';
 import {steerResponse136,rickshawYaw136,turnPace136} from '../core/driving136.js';
@@ -117,7 +118,7 @@ export class DriveGame {
     this.traffic = new Traffic(this.scene, this.diff, data.settings.quality);this.traffic.mobile96=!!cfg.mobile96;this.traffic.flyoverEnabled130=true;this.traffic.worldWalk136=this.world;this.world.mobile96=!!cfg.mobile96;this.world.streetscape52.mobile96=!!cfg.mobile96;
     this.p = { flyoverEnabled130:true,flyover130:false,x: -4.5, z: 0, yaw: 0, speed: 0, width:this.tier.id==="car"?1.8:1.3,length:this.tier.id==="car"?4.2:2.6 }; this.steer = 0; this.battery = data.battery; this.battStart = data.battery; this.driverEnergy=stamina58(data.driverEnergy);
     this.condition = data.condition ?? 100; this.weather = clearWeather92();if(cfg.event144&&WEATHER[cfg.weather])this.weather=WEATHER[cfg.weather]; this.elapsed = 0; this.score = 0; this.nearMisses = 0; this.sat = cfg.startSat ?? 100; this.collisions = 0; this.fines = 0; this.hitCd = 0; this.potCd = 0; this.shake = 0;
-    this.phase = this.free||cfg.cargo142 ? 'drive' : 'boarding'; this.phaseT = 0; this.stopT = 0;
+    this.phase = this.free||cfg.cargo142||cfg.passenger150 ? 'drive' : 'boarding'; this.phaseT = 0; this.stopT = 0;
     this.waiter = null; this.waiterScan = 0; this.passengerRoute = null; this.dialog = null; this.dialogOpen = false; this.freeTrips = 0; this.paused = false; this.done = false; this.hudT = 0; this.wrongSide = false;
     this.limit = timeLimitFor(cfg); this.expected = this.free ? 0 : cfg.meters / 8 + 20; this.tod = cfg.tod ?? 0.5; this.msgT = 0;
     this.world.setTime(this.tod); this.traffic.prime(0); this.traffic.spawnVehicle(0,true);
@@ -259,8 +260,8 @@ export class DriveGame {
       }
       if (!this.free && live && this.phase==='drive') {
         const prog = -p.z;
-        if(this.cfg.kind==='ride'&&arrival54(p,before,this.destination54,!!on('brake'))){this.beginDropoff(this.destination54);}
-        else if(this.cfg.kind!=='ride'&&!p.flyover130&&atDropoff(p.x,p.z,this.destination54.z)&&Math.abs(p.speed)<2.2){this.stopT+=dt;if(this.stopT>.9)return this.finish();}else this.stopT=0;
+        if((this.cfg.kind==='ride'||this.cfg.passenger150)&&arrival54(p,before,this.destination54,!!on('brake'))){this.beginDropoff(this.destination54);}
+        else if(this.cfg.kind!=='ride'&&!this.cfg.passenger150&&!p.flyover130&&atDropoff(p.x,p.z,this.destination54.z)&&Math.abs(p.speed)<2.2){this.stopT+=dt;if(this.stopT>.9)return this.finish();}else this.stopT=0;
         if (!p.flyover130&&p.z < this.destination54.z - 9 && this.msgT <= 0) this.msg('Passed the drop-off — reverse back!', 2500);
         if (this.limit && this.elapsed > this.limit) return this.fail('Time is up!');
         if (!this.cfg.cargo142&&this.sat <= 0) return this.fail('The passenger got out — satisfaction hit zero.');
@@ -304,7 +305,7 @@ export class DriveGame {
     for(const {m,side} of this.signalLamps) m.visible=(this.signal===3 || this.signal===(side<0?1:2)) && Math.floor(this.elapsed*3)%2===0;
     const g = this.model.group;const bob=this.rideBob80=surfaceRide80(p.z,p.speed,shortcutRoughness(p,this.elapsed),dt,this.rideBob80||0,st.bump*handling80(this.tier.id).bump);
     g.position.set(roadCenterX(p.z) + p.x, surfaceHeight130(p)+bob, p.z); g.rotation.y = p.yaw + roadYaw(p.z); this.suspension50=suspensionStep(this.suspension50||{},p.speed,this.previousSpeed50??p.speed,this.steer,dt,st.bump*handling80(this.tier.id).bump);g.rotation.z=this.suspension50.roll;g.rotation.x=this.suspension50.pitch+(p.flyover130?Math.atan(-flyoverGrade130(p.z)*Math.cos(p.yaw+roadYaw(p.z))):0);
-    const sp = p.speed * dt; if(g.userData.wheels){for(const w of g.userData.wheels)w.axle.rotation.x-=sp/w.r;}else{this.model.wheels.front.rotation.x-=sp/.3;this.model.wheels.rl.rotation.x-=sp/.3;this.model.wheels.rr.rotation.x-=sp/.3;}
+    const sp = p.speed * dt; if(g.userData.wheels){for(const w of g.userData.wheels)w.axle.rotation.x-=sp/w.r;}else{const w=wheelTravel147(p.speed,this.steer,dt);this.model.wheels.front.rotation.x-=w.front/.3;this.model.wheels.rl.rotation.x-=w.left/.3;this.model.wheels.rr.rotation.x-=w.right/.3;if(this.model.tailMat147)this.model.tailMat147.emissiveIntensity=brakeGlow147(this.previousSpeed50??p.speed,p.speed,!!input.brake,dt);}
     const passenger=this.model.passenger;
     const exit=this.phase==='dropoff'?exitProgress(this.phaseT):0;
     passenger.position.copy(this.passengerSeat63);

@@ -27,6 +27,12 @@ export function drawAsphalt94(c,w,h){
   tileFill(c,w,h,x,y,sz,sz*(.6+r()));
  }
  for(let i=0;i<8000;i++){const x=r()*w,y=r()*h,n=45+Math.floor(r()*105);c.fillStyle='rgba('+n+','+n+','+n+',.24)';tileFill(c,w,h,x,y,.4+r()*.9,.4+r()*.9);}
+ // Low-contrast repair seams, baked into the periodic tile. No extra decals.
+ for(let i=0;i<24;i++){
+  const x=r()*w,y=r()*h,l=16+r()*46;
+  c.fillStyle='#343a3920';tileFill(c,w,h,x,y,l,1.15);
+  c.fillStyle='#9a9b9220';tileFill(c,w,h,x,y+1.2,l,.75);
+ }
  for(let i=0;i<98;i++){
   const x=r()*w,y=r()*h,d=8+r()*32;
   c.fillStyle=i%2?'#8b847515':'#232b2b12';tileFill(c,w,h,x,y,d,d*.55);

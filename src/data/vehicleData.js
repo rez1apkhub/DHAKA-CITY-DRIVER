@@ -19,6 +19,8 @@ export const CUSTOMS = {
     { id: 'green', name: 'Bottle Green', color: 0x0b7a3e, price: 400 },
     { id: 'black', name: 'Midnight', color: 0x1b1b26, price: 600 },
     { id: 'gold', name: 'Gold', color: 0xc99a14, price: 900 },
+    { id: 'jade147', name: 'Metallic Jade', color: 0x168f80, price: 550 },
+    { id: 'indigo147', name: 'Royal Indigo', color: 0x393b91, price: 650 },
   ] },
   seat: { name: 'Seat colour', items: [
     { id: 'black', name: 'Black', color: 0x272a29, price: 0 },
@@ -39,6 +41,8 @@ export const CUSTOMS = {
     { id: 'tassels', name: 'Roof Tassels', price: 200 },
     { id: 'chrome', name: 'Chrome Bumper Wrap', price: 500 },
     { id: 'fairy', name: 'Fairy Lights', price: 350 },
+    { id: 'piping147', name: 'Gold Roof & Side Trim', price: 280 },
+    { id: 'badges147', name: 'Polished Side Badges', price: 320 },
   ] },
 };
 

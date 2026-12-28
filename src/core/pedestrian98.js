@@ -14,4 +14,4 @@ export function safeWalkX98(z,desired,obstacles=[]){
  return null;
 }
 export function accessory98(seed,style){return style==='uniform'?'none':seed%11===0?'backpack':seed%7===0?'shopping':seed%9===0&&style==='office'?'briefcase':'none';}
-export function streetRole98(kind){return ({pharmacy:'medicine',supermarket:'shopping',market:'shopping',fruit:'shopping',flower:'shopping',pitha:'food',restaurant:'eating',hotel:'eating',tea:'eating',university:'student',school:'student',office:'office',playground:'play',stadium:'play'})[kind]??'shopping';}
+export function streetRole98(kind){return ({pharmacy:'medicine',clinic:'medicine','bus-counter':'queue',stationery:'shopping',foodcart:'food',produce:'shopping',mudi:'shopping',supermarket:'shopping',market:'shopping',fruit:'shopping',flower:'shopping',pitha:'food',restaurant:'eating',hotel:'eating',tea:'eating',university:'student',school:'student',office:'office',playground:'play',stadium:'play'})[kind]??'shopping';}

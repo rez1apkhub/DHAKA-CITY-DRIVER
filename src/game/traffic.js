@@ -1,3 +1,4 @@
+import {preferredLane149,busTarget149} from '../core/traffic149.js';
 import {portalStop141,exitClear141,bridgeVehicleCandidate141} from '../core/flyover141.js';
 import {TrafficGrid137,trafficBudget137} from '../core/traffic137.js';
 import {clearSegment136} from '../core/walk136.js';
@@ -26,7 +27,7 @@ import {reflectiveGlass,contactShadow} from './visual44.js';
 import {yieldLane} from '../core/emergency.js';
 import {localX65,localJunction65} from '../core/roadplay.js';
 import {bypassLane,bypassNear} from '../core/roundabout.js';
-import {nextBusStop,busStopTarget} from '../core/cityTraffic.js';
+import {nextBusStop} from '../core/cityTraffic.js';
 import {chooseLane,laneClear,laneStep} from '../core/laneAI.js';
 import {BUS_STYLES} from '../core/pickup.js';
 import {coordinatedPhase,nextJunction,makeTurn55,sampleTurn55,nextTurnDistance55,turnConflict55,turnEntry55,queueSpeed55,localTurn66} from '../core/trafficNetwork.js';
@@ -286,15 +287,15 @@ export class Traffic {
       const spawned=this.spawnVehicle(p.z,false,true,'ambulance')===true;
       this.ambulanceNext92=ambulanceNext92(this.signalClock,spawned);
     }
-    let n=0,o=0;for(const e of this.list){if(e.type==='veh')n++;else if(e.type==='obs')o++;}
+    let n=0,o=0,ped=0,crossing=0;for(const e of this.list){if(e.type==='veh')n++;else if(e.type==='obs')o++;else if(e.type==='ped'){ped++;if(!e.crossed86)crossing++;}}
     this.bridgeClock141=(this.bridgeClock141??0)+dt;
     if(this.flyoverEnabled130&&this.bridgeClock141>=7&&this.target>0&&n<this.target){this.bridgeClock141=0;const q=bridgeVehicleCandidate141(FLYOVERS136,this.list,p);if(q&&this.spawnBridge141(q.f,q.dir,q.z))n++;}
     this.spawnCooldown146=Math.max(0,(this.spawnCooldown146??0)-dt);
-    if(n<this.target&&this.spawnCooldown146===0&&Math.random()<5.5*dt){this.spawnVehicle(p.z,Math.random()<.55);this.spawnCooldown146=this.mobile96?.28:.12;}
+    if(n<this.target&&this.spawnCooldown146===0&&Math.random()<5.5*dt){if(this.spawnVehicle(p.z,Math.random()<.55))n++;this.spawnCooldown146=this.mobile96?.28:.12;}
     if (o < Math.min(2,Math.round(this.diff.obstacles * this.qm)) && Math.random() < .30 * dt) this.spawnObstacle(p.z, p.x);
     this.rearTimer = (this.rearTimer || 0) + dt;
     if (this.rearTimer > 7) { this.rearTimer = 0; if (this.target>0&&n<this.target) this.spawnVehicle(p.z, true); }
-    this.pedTimer += dt; if (this.pedTimer > 1 / Math.max(0.01, this.diff.ped * this.qm * 3.0)) { this.pedTimer = 0; if(this.list.filter(e=>e.type==='ped'&&!e.crossed86).length<Math.round(5+4*this.qm)&&this.list.filter(e=>e.type==='ped').length<Math.round(10+8*this.qm))this.spawnPed(p.z,p.yaw); }
+    this.pedTimer += dt; if (this.pedTimer > 1 / Math.max(0.01, this.diff.ped * this.qm * 3.0)) { this.pedTimer = 0; if(crossing<Math.round(5+4*this.qm)&&ped<Math.round(10+8*this.qm))this.spawnPed(p.z,p.yaw); }
     for(const e of this.list){e.flyoverEnabled130=!!this.flyoverEnabled130;e.previous50=worldPose({...e,heading:e.mesh.rotation.y},true);}
     this.grid137.rebuild(this.list);
     const pvz = -p.speed * Math.cos(p.yaw);
@@ -381,8 +382,8 @@ export class Traffic {
         e.laneCooldown=Math.max(0,(e.laneCooldown||0)-dt);
         if(horn&&e.laneTarget==null&&!e.hornCooldown){const lane=hornLane(e,near,p,junctionDistance);if(lane!==null){e.laneOrigin=e.x;e.laneTarget=lane;e.hornYield=true;e.hornCooldown=4;this.hornResponse++;}}
         e.hornCooldown=Math.max(0,(e.hornCooldown||0)-dt);
-        if(e.laneTarget==null && !e.laneCooldown && !(e.kind==='bus' && e.x>-18 && (e.stopWait>0 || (e.lastStop!==nextBusStop(e.z,e.dir) && Math.abs(nextBusStop(e.z,e.dir)-e.z)<35)))){
-          e.laneTarget=(emergencyYield(e,near)?yieldLane(e,x=>laneClear(e,x,near,p)):null)??chooseLane(e,near,p,junctionDistance,gap,ls);
+        if(e.laneTarget==null && !e.laneCooldown && !(e.kind==='bus' && e.x>-18 && e.stopWait>0)){
+          e.laneTarget=(emergencyYield(e,near)?yieldLane(e,x=>laneClear(e,x,near,p)):null)??preferredLane149(e,near,p,junctionDistance,gap)??((e.kind==='bus'&&e.lastStop!==nextBusStop(e.z,e.dir)&&Math.abs(nextBusStop(e.z,e.dir)-e.z)<35)?null:chooseLane(e,near,p,junctionDistance,gap,ls));
           if(e.laneTarget!=null)e.laneOrigin=e.x;
         }
         if(e.laneTarget!=null){
@@ -391,7 +392,7 @@ export class Traffic {
             if(Math.abs(e.x-e.laneTarget)<.001){e.laneTarget=null;e.laneCooldown=5;e.hornYield=false;}
           }else if(laneClear(e,e.laneOrigin,near,p)){e.laneTarget=e.laneOrigin;}
         }
-        let target = Math.min(e.cruise,busStopTarget(e,dt)); if(e.x<-18&&bypassNear(e.z))target=Math.min(target,3.5);
+        let target = Math.min(e.cruise,busTarget149(e,dt)); if(e.x<-18&&bypassNear(e.z))target=Math.min(target,3.5);
         if (gap < 4 + e.speed * 2.2) target=Math.min(target,queueSpeed55(gap,ls,e.cruise,e.speed));
         if (playerAhead && !parkedAtCurb(p) && (e.impatient || gap<5) && Math.abs(p.speed)<1) target = Math.min(target,lateBrake(gap,e.speed,e.cruise));
         const j={z:nextJunction(e.z,e.dir)}, stop=j.z-e.dir*(this.flyoverEnabled130?portalStop141(j.z):9), dist=(stop-e.z)*e.dir;

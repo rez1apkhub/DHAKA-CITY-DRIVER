@@ -1,3 +1,4 @@
+import {browse148} from '../core/street148.js';
 import {center} from '../core/roadplay.js';
 import {clearSegment136} from '../core/walk136.js';
 import {compactCrowd126} from '../core/performance126.js';
@@ -46,7 +47,7 @@ export class LivingActors98{
   for(const [i,o] of this.pool.entries()){const lot=o.lot99;o.a.visible=!!lot&&lot.slot.visible&&o.key99===lot.slot.position.z+':'+lot.s+':'+lot.variant;if(!o.a.visible)continue;const role=streetRole98(types[lot.variant].kind),s=lot.s,phase=this.clock*(o.kid?3.5:1.8)+i*2.1;let x=lot.slot.position.x-s*3.2,z=lot.slot.position.z+(i%2?1.5:-1.5),walk=0;
    if(o.kid){x=lot.slot.position.x+Math.sin(phase*.45)*(.60+(i%3)*.13);z=lot.slot.position.z+Math.cos(phase*.45)*(1.0+(i%3)*.28);walk=1;o.a.rotation.y=Math.atan2(-Math.cos(phase*.45),Math.sin(phase*.45));}
    else if(role==='student'||role==='office'){z+=Math.sin(phase*.25)*.8;walk=Math.abs(Math.cos(phase*.25));o.a.rotation.y=Math.cos(phase*.25)>0?Math.PI:0;}
-   else{o.a.rotation.y=s<0?Math.PI/2:-Math.PI/2;}
+   else{const motion=browse148(role,this.clock,i);z+=motion.z;walk=motion.walk;o.gesture148=motion.gesture;o.a.rotation.y=s<0?Math.PI/2:-Math.PI/2;}
    if(flow){
     const old=flow.get(o),same=o.lastKey136===o.key99;
     if(!same)flow.release(o);
@@ -55,7 +56,7 @@ export class LivingActors98{
     }
     o.lastKey136=o.key99;
    }
-   o.a.position.set(x,.16,z);o.a.userData.activity98=role;const distance=Math.abs(z-pz);if(poseDue93(o,dt,distance,scale)){crowdDetail61(o.a,distance,effectiveQuality93(this.quality,scale),compactCrowd126(mobile,this.quality,scale));poseWalk(o.a,phase,walk);if(!walk){const arms=o.a.userData.walkParts.arms;arms[1].rotation.x=-.7+Math.sin(phase)*.16;}}
+   o.a.position.set(x,.16,z);o.a.userData.activity98=role;const distance=Math.abs(z-pz);if(poseDue93(o,dt,distance,scale)){crowdDetail61(o.a,distance,effectiveQuality93(this.quality,scale),compactCrowd126(mobile,this.quality,scale));poseWalk(o.a,phase,walk);if(!walk){const arms=o.a.userData.walkParts.arms;arms[1].rotation.x=-.26-(o.gesture148??.15)+Math.sin(phase)*.10;}}
   }
   const food=near.filter(l=>['hotel','restaurant'].includes(types[l.variant]?.kind)&&l.near);
   this.diners.forEach((a,i)=>{const l=food[i];a.visible=!!l;if(!l)return;a.position.set(l.slot.position.x+l.s*1.35,.29,l.slot.position.z-l.s*2.1);a.rotation.y=l.s<0?-Math.PI/2:Math.PI/2;a.userData.activity98='eating';const p=a.userData.walkParts;p.arms[1].rotation.x=-.75;p.elbows[1].rotation.x=-.8+Math.sin(this.clock*2)*.25;});
