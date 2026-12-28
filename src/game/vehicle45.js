@@ -70,7 +70,7 @@ export function vehicleDetail45(g,kind,k){
    box(g,metal,s*.56,.88,2.11,.35,.028,.04);
   }
  }
- if(kind==='cng'){
+ if(kind==='cng'&&!g.userData.three154){
   const w=box(g,black,-.19,1.34,-.879,.023,.40,.024);w.rotation.z=.37;w.rotation.x=.29;
   for(const s of [-1,1]){box(g,metal,s*.70,.85,.06,.035,.05,1.69);box(g,black,s*.72,1.31,-.68,.15,.14,.15);}
   box(g,material(0x20392d),0,1.37,1.085,1.03,.39,.035);

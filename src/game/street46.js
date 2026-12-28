@@ -1,3 +1,4 @@
+import {stableSlots155,slots155} from '../core/stream155.js';
 import {clearSegment136,walkerMotion136} from '../core/walk136.js';
 import {compactCrowd126,walkStep126} from '../core/performance126.js';
 import {share125} from './optimization125.js';
@@ -48,7 +49,40 @@ export class UrbanStreet46{
  this.risk=makePerson(0x51453e,true,{seed:46});this.risk.scale.setScalar(1.32);scene.add(this.risk);}
  setParliament(z){this.parliamentZ=Number.isFinite(z)?z:null;if(this.parliamentZ===null){this.parliament.visible=false;return;}this.parliament.position.set(center(z)+34,0,z);this.parliament.rotation.y=-Math.PI/2;this.parliament.visible=true;}
  riskAnchor(pz){const z=Math.round((pz+52)/360)*360-52;return {z,x:-34.1};}
- update(pz,dt,layout=null,grid=null,cache=null,player=null,flow=null){const base=Math.floor(pz/60)*60+60;this.chunks.forEach((c,i)=>{const z=base-i*60,changed=c.z!==z||c.layout57!==layout||c.parliament57!==this.parliamentZ;if(c.z!==z){c.z=z;c.g.position.set(center(z),0,z);for(const o of c.items){const zz=z+o.z;o.a.position.x=o.x+center(zz)-center(z);o.a.position.z=o.z;o.a.visible=o.main?!branchOpen(zz,1,9):!bypassNear(zz)&&!branchOpen(zz,-1,o.side?5:0)&&!diagonalClear79(zz,o.x,7);}}if(changed){c.layout57=layout;c.parliament57=this.parliamentZ;for(const o of c.items){if(o.main){const zz=z+o.z;o.a.visible=!branchOpen(zz,1,9)&&!districtOccupies(layout,zz,1,6)&&!(this.parliamentZ!==null&&Math.abs(zz-this.parliamentZ)<24);}}}for(const o of c.people){
+ prepare155(pz,layout=null){if(this.preparedZ155===pz&&this.preparedLayout155===layout&&this.preparedParliament155===this.parliamentZ&&this.preparedScale155===this.renderScale93)return;this.preparedZ155=pz;this.preparedLayout155=layout;this.preparedParliament155=this.parliamentZ;this.preparedScale155=this.renderScale93;const base=Math.floor(pz/60)*60+60;
+  const changedSlots=this.base155!==base||this.layout155!==layout||this.parliament155!==this.parliamentZ;
+  if(changedSlots){this.base155=base;this.layout155=layout;this.parliament155=this.parliamentZ;
+  for(const [c,z] of stableSlots155(this.chunks,slots155(base,this.chunks.length,60),c=>c.z)){const changed=c.z!==z||c.layout57!==layout||c.parliament57!==this.parliamentZ;if(c.z!==z){c.z=z;c.g.position.set(center(z),0,z);for(const o of c.items){const zz=z+o.z;o.a.position.x=o.x+center(zz)-center(z);o.a.position.z=o.z;o.a.visible=o.main?!branchOpen(zz,1,9):!bypassNear(zz)&&!branchOpen(zz,-1,o.side?5:0)&&!diagonalClear79(zz,o.x,7);}}if(changed){c.layout57=layout;c.parliament57=this.parliamentZ;for(const o of c.items){if(o.main){const zz=z+o.z;o.a.visible=!branchOpen(zz,1,9)&&!districtOccupies(layout,zz,1,6)&&!(this.parliamentZ!==null&&Math.abs(zz-this.parliamentZ)<24);}}}}}
+ const sh=shortcutZ(pz);
+ if(this.linkAnchor155!==sh){
+  this.linkAnchor155=sh;
+  for(const [g,z] of stableSlots155(this.links,slots155(sh+360,this.links.length,180),g=>g.userData.z59))if(g.userData.z59!==z){
+   g.userData.z59=z;g.position.set(center(z),0,z);const road=g.children[0];road.geometry.dispose();road.geometry=asphaltUV94(shortcutSurface59(z),center(z),z);
+  }
+ }
+ const br=Math.round((pz+160)/360)*360-160;
+ if(this.bridgeAnchor155!==br){
+  this.bridgeAnchor155=br;
+  for(const [g,base] of stableSlots155(this.bridges,slots155(br+720,this.bridges.length,360),g=>g.userData.base89)){
+   if(g.userData.base89===base)continue;g.userData.base89=base;const z=g.userData.site89=bridgeSite89(base,this.flyover136);
+   if(z===null||g.userData.bridgeZ89===z)continue;
+   const b=bridge(z);batchStaticChildren(b);for(const m of [...g.children]){g.remove(m);if(m.isInstancedMesh)m.dispose();}for(const m of [...b.children])g.add(m);g.userData.bridgeZ89=z;g.position.set(center(z),0,z);
+  }
+ }
+ for(const g of this.bridges){const z=g.userData.site89;g.visible=z!==null&&Number.isFinite(z)&&Math.abs(z-pz)<270&&!(layout?.places??[]).some(p=>p.type==='bridge'&&Math.abs(z-p.z)<25);}
+ const j=junctionAt(pz);
+ if(this.branchAnchor155!==j.z){
+  this.branchAnchor155=j.z;
+  for(const [b,z] of stableSlots155(this.branchWalks55,slots155(j.z+360,this.branchWalks55.length,180),b=>b.site155)){
+   if(b.site155===z)continue;b.site155=z;b.g.position.set(center(z),0,z);b.four155=junctionAt(z).four;
+   for(const p of b.people){p.junction100=null;p.a.visible=false;p.anim59=0;}
+  }
+ }
+ const range=Math.min(200,crowdRange96(this.mobile96,this.renderScale93)+8);
+ for(const b of this.branchWalks55)b.g.visible=b.four155&&Math.abs(b.site155-pz)<range;
+
+ }
+ update(pz,dt,layout=null,grid=null,cache=null,player=null,flow=null){this.prepare155(pz,layout);this.chunks.forEach(c=>{const z=c.z;for(const o of c.people){
   if(!Number.isFinite(o.walkZ))o.walkZ=z+o.z;
   o.dir98??=o.side;const range=crowdRange96(this.mobile96,this.renderScale93);if(Math.abs(o.walkZ-pz)>range+8){o.walkAccum126=0;o.walkDelay126=null;o.walkZ+=o.dir98*dt*.9;const d=o.walkZ-pz;if(d>260)o.walkZ-=520*Math.ceil((d-260)/520);if(d<-260)o.walkZ+=520*Math.ceil((-260-d)/520);o.a.visible=false;continue;}o.dir99??=o.dir98;const walkDt126=walkStep126(o,dt,Math.abs(o.walkZ-pz),compactCrowd126(this.mobile96,this.quality,this.renderScale93));if(walkDt126<=0&&o.a.visible&&flow?.get(o))continue;const before=o.walkZ,beforeX=o.x99;
   const radius=ROUND_R+1.1,desired=q=>ROUND_X+o.side*Math.max(Math.abs(o.x-ROUND_X),Math.sqrt(Math.max(0,radius*radius-Math.pow(Math.abs(q-roundZ(q)),2))));
@@ -59,8 +93,8 @@ export class UrbanStreet46{
   const moving=Math.abs(o.walkZ-before)>1e-5||Math.abs(o.x99-beforeX)>1e-5;if(moving)o.phase+=walkDt126*5;const wx=center(o.walkZ)+x,gait=walkerMotion136(o,walkDt126,Number.isFinite(beforeX)?wx-center(before)-beforeX:0,Number.isFinite(beforeX)?o.walkZ-before:0);o.a.position.set(wx,.13+gait.bob,o.walkZ);o.a.rotation.y=gait.heading??(o.dir98>0?Math.PI:0);
   if(poseDue93(o,walkDt126,d,this.renderScale93)){crowdDetail61(o.a,d,effectiveQuality93(this.quality,this.renderScale93??1),compactCrowd126(this.mobile96,this.quality,this.renderScale93));poseWalk(o.a,gait.phase,gait.gait);}
  }});
- const sh=shortcutZ(pz);this.links.forEach((g,i)=>{const z=sh+(i-2)*180;g.position.set(center(z),0,z);if(g.userData.z59!==z){g.userData.z59=z;const road=g.children[0];road.geometry.dispose();road.geometry=asphaltUV94(shortcutSurface59(z),center(z),z);}});const br=Math.round((pz+160)/360)*360-160;this.bridges.forEach((g,i)=>{const base=br+(i-2)*360;if(g.userData.base89!==base){g.userData.base89=base;g.userData.site89=bridgeSite89(base,this.flyover136);}const z=g.userData.site89;if(z===null){g.visible=false;return;}if(g.userData.bridgeZ89!==z){const b=bridge(z);batchStaticChildren(b);for(const m of [...g.children]){g.remove(m);if(m.isInstancedMesh)m.dispose();}for(const m of [...b.children])g.add(m);g.userData.bridgeZ89=z;}g.position.set(center(z),0,z);g.visible=Math.abs(z-pz)<270&&!(layout?.places??[]).some(p=>p.type==='bridge'&&Math.abs(z-p.z)<25);});
- const j=junctionAt(pz);this.branchWalks55.forEach((b,i)=>{const q=junctionAt(j.z+(i-2)*180);b.g.visible=q.four&&Math.abs(q.z-pz)<Math.min(200,crowdRange96(this.mobile96,this.renderScale93)+8);if(!b.g.visible)return;b.g.position.set(center(q.z),0,q.z);for(const p of b.people){p.phase+=dt*4.3;if(Math.abs(q.z-pz)>45&&p.junction100===q.z&&p.a.visible&&(!flow||flow.get(p))){p.anim59=(p.anim59||0)+dt;if(p.anim59<.20)continue;p.anim59=0;}const t=p.phase*.07,off=Math.asin(Math.sin(t))*3.0,v=Math.cos(t);const wz=q.z+p.side*7.05,safe=chooseWalk99(wz,p.x+off,grid?.get(Math.floor(wz/5))??[],cache);p.a.visible=safe!==null;if(safe===null)continue;const same=p.junction100===q.z,from=same?p.a.position.x+center(q.z)-center(wz):safe;if(!clearSegment136(grid,wz,from,wz,safe)||!walkerMayMove100(player,wz,from,wz,safe)){if(!same)p.a.visible=false;else{p.phase-=dt*4.3;poseWalk(p.a,p.phase,0);}continue;}if(flow){if(!same)flow.release(p);if(!flow.move(p,center(wz)+safe,wz)){p.a.visible=same&&!!flow.get(p);p.phase-=dt*4.3;if(p.a.visible)poseWalk(p.a,p.phase,0);continue;}}p.junction100=q.z;p.a.position.set(safe+center(wz)-center(q.z),.15,p.side*7.05);p.a.rotation.y=v>=0?-Math.PI/2:Math.PI/2;poseWalk(p.a,p.phase,Math.abs(v));crowdDetail61(p.a,Math.abs(q.z-pz),effectiveQuality93(this.quality,this.renderScale93??1),compactCrowd126(this.mobile96,this.quality,this.renderScale93));}});
+
+ const j=junctionAt(pz);this.branchWalks55.forEach(b=>{const q=junctionAt(b.site155);if(!b.g.visible)return;for(const p of b.people){p.phase+=dt*4.3;if(Math.abs(q.z-pz)>45&&p.junction100===q.z&&p.a.visible&&(!flow||flow.get(p))){p.anim59=(p.anim59||0)+dt;if(p.anim59<.20)continue;p.anim59=0;}const t=p.phase*.07,off=Math.asin(Math.sin(t))*3.0,v=Math.cos(t);const wz=q.z+p.side*7.05,safe=chooseWalk99(wz,p.x+off,grid?.get(Math.floor(wz/5))??[],cache);p.a.visible=safe!==null;if(safe===null)continue;const same=p.junction100===q.z,from=same?p.a.position.x+center(q.z)-center(wz):safe;if(!clearSegment136(grid,wz,from,wz,safe)||!walkerMayMove100(player,wz,from,wz,safe)){if(!same)p.a.visible=false;else{p.phase-=dt*4.3;poseWalk(p.a,p.phase,0);}continue;}if(flow){if(!same)flow.release(p);if(!flow.move(p,center(wz)+safe,wz)){p.a.visible=same&&!!flow.get(p);p.phase-=dt*4.3;if(p.a.visible)poseWalk(p.a,p.phase,0);continue;}}p.junction100=q.z;p.a.position.set(safe+center(wz)-center(q.z),.15,p.side*7.05);p.a.rotation.y=v>=0?-Math.PI/2:Math.PI/2;poseWalk(p.a,p.phase,Math.abs(v));crowdDetail61(p.a,Math.abs(q.z-pz),effectiveQuality93(this.quality,this.renderScale93??1),compactCrowd126(this.mobile96,this.quality,this.renderScale93));}});
  const a=this.riskAnchor(pz);this.risk.position.set(center(a.z)+a.x,.13,a.z);this.risk.visible=Math.abs(a.z-pz)<100&&!diagonalClear79(a.z,a.x,2);this.risk.rotation.y=Math.PI/2;
  if(this.parliamentZ!==null)this.parliament.visible=Math.abs(pz-this.parliamentZ)<245;
  }

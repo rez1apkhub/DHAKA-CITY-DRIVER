@@ -13,7 +13,8 @@ function mesh(g,geo,m,x,y,z,w=1,h=1,d=1){const a=new THREE.Mesh(geo,m);a.positio
 const b=(g,m,x,y,z,w,h,d)=>mesh(g,box,m,x,y,z,w,h,d);
 const round=(g,m,x,y,z,w,h,d,r=.12)=>mesh(g,roundedBody45(w,h,d,r),m,x,y,z);
 function tube(g,m,a,end,r){const v=new THREE.Vector3(...end).sub(new THREE.Vector3(...a));const o=mesh(g,cylinder,m,(a[0]+end[0])/2,(a[1]+end[1])/2,(a[2]+end[2])/2,r,v.length(),r);o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),v.normalize());return o;}
-let ambulanceSign,roofMaterial120;const ambulancePlane120=share125(new THREE.PlaneGeometry(1.62,.405));
+let ambulanceSign,roofMaterial120;
+export const rickshawRoof154=()=>roofMaterial120??=share125(new THREE.MeshStandardMaterial({map:carpetTex(),roughness:.75}));const ambulancePlane120=share125(new THREE.PlaneGeometry(1.62,.405));
 export function ambulance49(g,wheel){
  round(g,white,0,.92,0,1.88,1.05,4.65,.17);
  round(g,white,0,1.63,.57,1.87,1.62,3.47,.17);
@@ -38,7 +39,7 @@ export function ambulance49(g,wheel){
  g.userData.realistic49='ambulance';
 }
 export function bike49(g,wheel,person,variant){
- const colors=[0xc42932,0x286589,0x353b42,0xe6b537],paint=mat(colors[variant],.28,.35);
+ const colors=[0xc42932,0x286589,0x353b42,0xe6b537],paint=mat(colors[variant],.28,.35);g.userData.paint62=colors[variant];
  wheel(g,0,.34,-.70,.34,.115);wheel(g,0,.34,.70,.34,.135);
  tube(g,chrome,[-.10,.33,-.7],[-.10,1.00,-.46],.045);tube(g,chrome,[.10,.33,-.7],[.10,1,-.46],.045);
  tube(g,black,[0,.47,.55],[0,.84,-.28],.065);
@@ -60,8 +61,8 @@ export function bike49(g,wheel,person,variant){
  g.userData.realistic49='motorcycle';
 }
 export function rickshaw49(g,wheel,person,electric=false){
- const paint=mat([0x0d8158,0x2578ad,0xad233c,0xd5a331][Math.floor(Math.random()*4)],.42,.3);
- const roof=roofMaterial120??=share125(new THREE.MeshStandardMaterial({map:carpetTex(),roughness:.75}));
+ const color=[0x0d8158,0x2578ad,0xad233c,0xd5a331][Math.floor(Math.random()*4)];g.userData.paint62=color;const paint=mat(color,.42,.3);
+ const roof=rickshawRoof154();
  round(g,paint,0,.54,.25,1.04,.18,1.83,.08);round(g,black,0,.77,.62,.91,.18,.81,.07);
  wheel(g,-.55,.36,.73,.36,.095);wheel(g,.55,.36,.73,.36,.095);wheel(g,0,.36,-.98,.36,.095);
  for(const s of [-1,1]){

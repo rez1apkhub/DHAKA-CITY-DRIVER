@@ -1,3 +1,4 @@
+import {stableSlots155,slots155,worldTop155} from '../core/stream155.js';
 import {WalkOverlay140} from '../core/performance140.js';
 import {addObstacle136,walkerMotion136} from '../core/walk136.js';
 import {worldPose} from '../core/physics50.js';
@@ -354,7 +355,7 @@ export class World {
       b.m.scale.set(d, h, w);
       const bz = -b.i * 15 - 7.5;
       b.m.position.set(safeFront(z+bz,13,b.s,b.s<0?66:27)-roadCenterX(z)+b.s*d/2,h/2,bz);
-      b.m.scale.set(d, h, 11.5+((b.i+Math.round(z/60)+10000)%3)*.65); b.m.visible=b.s<0||!branchOpen(z+bz,b.s,10);
+      b.m.scale.set(d, h, 11.5+(((b.i+Math.round(z/60)+1)%3+3)%3)*.65); b.m.visible=b.s<0||!branchOpen(z+bz,b.s,10);
       b.details.visible=b.m.visible;b.details.position.copy(b.m.position);
       // V62 silhouette variants reuse existing geometry (no extra per-building draw calls).
       const roofHeight=v%4===0?.65:v%4===1?.18:.32,overhang=v%4===1?.10:.35;
@@ -392,7 +393,7 @@ export class World {
   }
   reset(pz) {
     this.walkKey125=null;this.walkStatic136=null;
-    this.chunks.forEach((c, i) => this.fillChunk(c, pz + CHUNK - i * CHUNK));
+    this.chunkTop155=worldTop155(pz);this.chunks.forEach((c, i) => this.fillChunk(c, this.chunkTop155 - i * CHUNK));
     for(const c of this.chunks)for(const ped of c.pedestrians){ped.walkZ=c.z+ped.baseZ;ped.dir=ped.side<0?-1:1;ped.dir99=ped.dir;ped.x99=null;ped.wait99=0;ped.walkAccum126=0;ped.walkDelay126=null;ped.mesh.position.set(roadCenterX(ped.walkZ)+ped.baseX,.16,ped.walkZ);}
     this.follow(pz);
   }
@@ -412,12 +413,19 @@ export class World {
     this.ground.position.set(roadCenterX(pz), -0.02, pz);
     this.sky.position.set(roadCenterX(pz), 0, pz);
   }
+  syncChunks155(pz){
+    const top=worldTop155(pz);if(top===this.chunkTop155)return;
+    this.chunkTop155=top;
+    for(const [c,z] of stableSlots155(this.chunks,slots155(top,this.chunks.length,CHUNK),c=>c.z))if(c.z!==z)this.fillChunk(c,z);
+    this.walkKey125=null;
+  }
   update(pz, dt, weather, playerX=0,player=null,traffic=[]) {
+    this.syncChunks155(pz);
     this.streetscape52.renderScale96=this.renderScale81??1;
     this.skyU.economy.value=this.mobile96&&(this.quality==='low'||(this.renderScale81??1)<.88)?1:0;
     this.follow(pz);this.flyover130?.update(pz);
     for(const g of this.roundabouts)updateFountain96(g.userData.fountain96,dt,Math.abs(g.position.z-pz),this.night??0,this.mobile96);
-    this.shyamoli.update(pz);this.street46.renderScale93=this.renderScale81??1;this.street46.mobile96=this.mobile96;this.streetscape52.renderScale96=this.renderScale81??1;this.walkCache99??=new WalkCache99();
+    this.shyamoli.update(pz);this.street46.renderScale93=this.renderScale81??1;this.street46.mobile96=this.mobile96;this.streetscape52.renderScale96=this.renderScale81??1;this.street46.prepare155(pz,this.shyamoli.layout);this.walkCache99??=new WalkCache99();
     const compact126=compactCrowd126(this.mobile96,this.quality,this.renderScale81),crowd124=this.crowd125??=new CrowdFlow124(.78),range124=crowdRange96(this.mobile96,this.renderScale81);crowd124.reset();
     const seed124=(actor,mesh,x,z)=>{if(mesh.visible&&Number.isFinite(x)&&Number.isFinite(z)&&Math.abs(z-pz)<range124+8&&!crowd124.reserve(actor,x,z)){mesh.visible=false;if('x99' in actor)actor.x99=null;}};
     // Real stationary passengers and road-crossing actors share reservations.
@@ -503,8 +511,6 @@ export class World {
       }
       w.mesh.position.y = .16 + Math.abs(Math.sin(w.phase)) * .009; characterDetail(w.mesh,Math.abs(chunk.z+w.mesh.position.z-pz),this.quality);
     }
-    for (const c of this.chunks) if (c.z - pz > CHUNK * 1.6) this.fillChunk(c, Math.min(...this.chunks.map(v => v.z)) - CHUNK);
-    for (const c of this.chunks) if (pz - c.z > CHUNK * 6.5) this.fillChunk(c, Math.max(...this.chunks.map(v => v.z)) + CHUNK);
     const lodKey=[Math.floor(pz/8),this.renderScale81??1,!!this.mobile96].join(':');
     if(this.skyLod102!==lodKey){this.skyLod102=lodKey;for(const c of this.chunks)for(const b of c.blds)b.details.visible=skylineDetailVisible102(b.m.visible,Math.abs(c.z+b.m.position.z-pz),this.mobile96,this.renderScale81??1,b.details.visible);}
 

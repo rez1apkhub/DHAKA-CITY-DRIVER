@@ -61,7 +61,7 @@ export function vehicleFinish51(g,kind){
   }
   g.userData.premium51='commercial trim';
  }
- if(kind==='rickshaw'||kind==='erickshaw'){
+ if(kind==='rickshaw'||kind==='erickshaw'&&!g.userData.three154){
   const art=canvasTex('rickshaw51-folk',384,192,(c,w,h)=>{c.fillStyle='#16634f';c.fillRect(0,0,w,h);c.strokeStyle='#f5bf49';c.lineWidth=9;c.strokeRect(9,9,w-18,h-18);for(let j=0;j<3;j++){const x=65+j*126;for(let k=0;k<8;k++){const a=k*Math.PI/4;c.fillStyle=k%2?'#ffae4e':'#e85565';c.beginPath();c.ellipse(x+Math.cos(a)*23,83+Math.sin(a)*23,21,10,a,0,Math.PI*2);c.fill();}c.fillStyle='#ffde7a';c.beginPath();c.arc(x,83,10,0,Math.PI*2);c.fill();}c.fillStyle='#fff0bd';c.font='bold 27px sans-serif';c.textAlign='center';c.fillText('ঢাকা সিটি রাইড',w/2,158);});
   // Independent cached artwork material, not a shared plain white material.
   if(!mats.has('folk51'))mats.set('folk51',share125(new THREE.MeshStandardMaterial({map:art,roughness:.7})));
