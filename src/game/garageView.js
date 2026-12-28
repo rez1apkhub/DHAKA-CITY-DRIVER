@@ -1,3 +1,4 @@
+import {activeCar160} from '../core/business160.js';
 import {showroomFit134} from '../core/orientation134.js';
 import {disposeTrees125} from './optimization125.js';
 import {playerRickshawFinish51} from './vehicle51.js';
@@ -26,7 +27,7 @@ export class GarageView {
     this.scene.fog.near=Math.max(9,f.distance+2);this.scene.fog.far=Math.max(22,f.distance+12);
   }
   fit(aspect,screen='menu'){this.screen134=screen;this.vw=innerWidth;this.vh=innerHeight;this.setCam();}
-  refresh(data) { const id=data.career?.active||'rickshaw';if(this.activeId!==id){disposeTrees125([...this.turn.children]);this.turn.clear();this.activeId=id;if(id==='car'||id==='cng'){const group=makeVehicle(id,id==="cng"?"cng-classic":null);this.model={group,apply:()=>{},wheels:{front:group.userData.wheels[0].axle}};}else {this.model=buildRickshaw();playerRickshawFinish51(this.model);this.model.passenger.visible=false;this.model.setLights(false);}this.turn.add(this.model.group);}this.model.apply(data); }
+  refresh(data) { const id=data.career?.active||'rickshaw';const key=id==='car'?'car:'+(activeCar160(data)?.id??0):id;if(this.activeId!==key){disposeTrees125([...this.turn.children]);this.turn.clear();this.activeId=key;if(id==='car'||id==='cng'){const group=makeVehicle(id,id==="cng"?"cng-classic":activeCar160(data));this.model={group,apply:()=>{},wheels:{front:group.userData.wheels[0].axle}};}else {this.model=buildRickshaw();playerRickshawFinish51(this.model);this.model.passenger.visible=false;this.model.setLights(false);}this.turn.add(this.model.group);}this.model.apply(data); }
   update(dt) { if (this.auto) this.rot += dt * 0.5; this.turn.rotation.y = this.rot; this.model.wheels.front.rotation.x += dt; }
   drag(dx) { this.rot += dx * 0.01; this.auto = false; clearTimeout(this.t); this.t = setTimeout(() => (this.auto = true), 3000); }
 }

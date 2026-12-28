@@ -1,3 +1,4 @@
+import {driveCredit160,activeCar160,hiredCars160,business160} from '../core/business160.js';
 import {wheelTravel147,brakeGlow147} from '../core/vehicle147.js';
 import {mapInk140} from '../core/performance140.js';
 import {drivingFov134} from '../core/performance134.js';
@@ -99,7 +100,7 @@ export class DriveGame {
     this.camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.1, 500);
     this.cockpit = buildCockpit51(this.tier.id,!!cfg.mobile96); this.cockpit.visible = false; this.camera.add(this.cockpit); this.scene.add(this.camera); this.cockpit.position.set(0,0,0); this.cockpit.traverse(o=>{if(o.isMesh){o.material.depthTest=true;o.material.depthWrite=!o.material.transparent;}});
     this.world = new World(this.scene,{quality:data.settings.quality,mobile:!!cfg.mobile96,flyover130:true}); this.city3d = new City3D(this.scene, roadCenterX, data.settings.quality,true); this.city3d.update(0,0,false); this.nightOn = null;
-    if(["cng","car"].includes(this.tier.id)){const group=makeVehicle(this.tier.id,this.tier.id==="cng"?"cng-classic":null),w=group.userData.wheels.map(v=>v.axle),driver=group.getObjectByName("seated traffic rider")??new THREE.Group(),passenger=this.tier.id==="cng"?makePerson(0xb23a5a,false):new THREE.Group(),pivot=new THREE.Group();group.add(driver,passenger,pivot);this.model={group,driver,passenger,pivot,wheels:{front:w[0],rl:w[1],rr:w[2]||w[0]},setLights:()=>{}};}else{this.model=buildRickshaw();this.model.apply(data);playerRickshawFinish51(this.model);} this.scene.add(this.model.group);this.model.group.traverse(o=>{if(o.isMesh&&!o.material.transparent){o.castShadow=true;o.receiveShadow=true;}});
+    if(["cng","car"].includes(this.tier.id)){const group=makeVehicle(this.tier.id,this.tier.id==="cng"?"cng-classic":activeCar160(data)),w=group.userData.wheels.map(v=>v.axle),driver=group.getObjectByName("seated traffic rider")??new THREE.Group(),passenger=this.tier.id==="cng"?makePerson(0xb23a5a,false):new THREE.Group(),pivot=new THREE.Group();group.add(driver,passenger,pivot);this.model={group,driver,passenger,pivot,wheels:{front:w[0],rl:w[1],rr:w[2]||w[0]},setLights:()=>{}};}else{this.model=buildRickshaw();this.model.apply(data);playerRickshawFinish51(this.model);} this.scene.add(this.model.group);this.model.group.traverse(o=>{if(o.isMesh&&!o.material.transparent){o.castShadow=true;o.receiveShadow=true;}});
     // Preserve the actual seat anchor (pelvis is ~0.43 model units above the seated model origin).
     if(this.tier.id==='cng'){this.model.passenger.scale.setScalar(.68);this.model.passenger.position.set(0,.84-.43*.68,.57);}
     this.passengerSeat63=this.model.passenger.position.clone();
@@ -115,7 +116,7 @@ export class DriveGame {
     this.headBeam = new THREE.SpotLight(0xffedc4, 65, 34, .48, .65, 1.5);
     this.headBeam.position.set(0,.85,-1.1); this.headBeam.target.position.set(0,.05,-15);
     this.model.group.add(this.headBeam, this.headBeam.target); this.headBeam.visible = false;
-    this.traffic = new Traffic(this.scene, this.diff, data.settings.quality);this.traffic.routeArea153=this.origin.id;this.traffic.mobile96=!!cfg.mobile96;this.traffic.flyoverEnabled130=true;this.traffic.worldWalk136=this.world;this.world.mobile96=!!cfg.mobile96;this.world.streetscape52.mobile96=!!cfg.mobile96;
+    this.traffic = new Traffic(this.scene, this.diff, data.settings.quality);this.traffic.routeArea153=this.origin.id;this.traffic.fleetCars160=()=>hiredCars160(data);this.traffic.mobile96=!!cfg.mobile96;this.traffic.flyoverEnabled130=true;this.traffic.worldWalk136=this.world;this.world.mobile96=!!cfg.mobile96;this.world.streetscape52.mobile96=!!cfg.mobile96;
     this.p = { flyoverEnabled130:true,flyover130:false,x: -4.5, z: 0, yaw: 0, speed: 0, width:this.tier.id==="car"?1.8:1.3,length:this.tier.id==="car"?4.2:2.6 }; this.steer = 0; this.battery = data.battery; this.battStart = data.battery; this.driverEnergy=stamina58(data.driverEnergy);
     this.condition = data.condition ?? 100; this.weather = clearWeather92();if(cfg.event144&&WEATHER[cfg.weather])this.weather=WEATHER[cfg.weather]; this.elapsed = 0; this.score = 0; this.nearMisses = 0; this.sat = cfg.startSat ?? 100; this.collisions = 0; this.fines = 0; this.hitCd = 0; this.potCd = 0; this.shake = 0;
     this.phase = this.free||cfg.cargo142||cfg.passenger150 ? 'drive' : 'boarding'; this.phaseT = 0; this.stopT = 0;
@@ -136,7 +137,7 @@ export class DriveGame {
     <div class="hud-top drive-top59">
       <div class="hud-column83"><div class="instruments48" id="h-instruments"><div class="hud-chip speed"><b id="h-speed">0</b><small>KM/H</small></div><div class="hud-chip battery48"><small>⚡ CHARGE</small><b id="h-batt">100%</b><div class="battery-track48"><i id="h-batt-fill"></i></div></div></div>
     <div class="hud-stats drive-stats59">
-      <div class="chip driver-energy58" id="h-driver-energy-chip">🍽 <b id="h-driver-energy">100%</b><span> Energy</span><i><em id="h-driver-energy-fill"></em></i></div><div class="chip score-chip" title="Driving score">⭐ <b id="h-score">0</b> pts</div>
+      <div class="chip driver-energy58" id="h-driver-energy-chip">🍽 <b id="h-driver-energy">100%</b><span> Energy</span><i><em id="h-driver-energy-fill"></em></i></div><div class="chip" title="Active Game Day"><b id="h-business160">Day 1 · 0/60m</b></div><div class="chip score-chip" title="Driving score">⭐ <b id="h-score">0</b> pts</div>
       ${this.free ? '<div class="chip">🧍 <b id="h-passengers">0</b> rides</div><div class="chip">৳ <b id="h-earned">0</b></div>' : c.cargo142 ? '<div class="chip" title="Delivery safety">📦 <b id="h-sat"></b></div><div class="chip" title="Reward">৳ <b id="h-fare"></b></div><div class="chip" title="Time">⏱ <b id="h-time"></b></div><div class="chip" title="Remaining">📍 <b id="h-rem"></b></div>' : '<div class="chip" title="Satisfaction">😊 <b id="h-sat"></b></div><div class="chip" title="Fare">৳ <b id="h-fare"></b></div><div class="chip" title="Time">⏱ <b id="h-time"></b></div><div class="chip" title="Remaining">📍 <b id="h-rem"></b></div>'}
       ${this.free ? '<div class="chip">📏 <b id="h-rem">0 m</b></div><div class="chip">🕒 <b id="h-time">0:00</b></div>' : ''}
     </div>
@@ -253,6 +254,20 @@ export class DriveGame {
         if ((this.energySaveT=(this.energySaveT??0)+dt)>=5) {this.energySaveT=0;this.cb.onEnergy?.(this.battery);this.cb.onDriverEnergy?.(this.driverEnergy);}
         if (this.battery <= 0 && Math.abs(p.speed) < 0.4 && !chargingReady(p,stationAt(p.z))) return this.fail('Battery depleted — the motor cut out.');
         if (this.battery < 12 && Math.floor(this.elapsed * 2) % 8 === 0 && this.msgT <= 0) this.msg('⚠ Battery low!');
+      }
+      // Only physical driving time counts. Count red-light waiting at the legal approach,
+      // not park/garage/dialog time. State applies a further daily 180s waiting cap.
+      if(this.cb.onActivePlay160&&live&&!this.dialogOpen&&this.phase==='drive'){
+        const distance=Math.hypot(roadCenterX(p.z)+p.x-roadCenterX(before.z)-before.x,p.z-before.z);
+        let redWait=false;
+        if(this.waitAnchor160!=null&&Math.abs(p.z-this.waitAnchor160)>20){this.waitAnchor160=null;this.waitCredit160=0;}
+        if(distance<dt*.35&&Math.abs(p.speed)<.35&&!p.flyover130&&!parkedAtCurb(p)){
+          const sig=signalHUD89(p,this.traffic.signalClock||0),dir=-Math.sign(Math.cos(p.yaw));
+          redWait=!!sig&&sig.phase==='red'&&sig.distance>=8&&sig.distance<=30&&p.x*dir>=1&&p.x*dir<=9.05;
+          if(redWait){this.waitAnchor160??=p.z;this.waitCredit160??=0;redWait=this.waitCredit160<30;if(redWait)this.waitCredit160+=dt;}
+        }
+        const credit=driveCredit160({dt,distance,phase:this.phase,paused:this.paused,dialog:this.dialogOpen,redWait});
+        if(credit)this.cb.onActivePlay160(credit);
       }
       // goals
       if (!this.free && this.phase==='dropoff') {
@@ -542,6 +557,8 @@ export class DriveGame {
     box.setAttribute?.('aria-label',label+' · '+sig.countdown+' seconds · '+distance+' meters');
   }
   updateHud() {
+    const businessDay=business160(this.data),dayLabel='Day '+businessDay.day+' · '+Math.floor(businessDay.seconds/60)+'/60m',dayEl=this.$('h-business160');
+    if(dayEl&&dayEl.textContent!==dayLabel)dayEl.textContent=dayLabel;
     this.syncSound83();
     const r = this.refs, p = this.p;
     if(this.cfg.mobile96){const moving=Math.abs(p.speed)>1.5;this.hudEl.classList.toggle("moving104",moving);if(moving&&this.hudEl.classList.contains("details-open103")){this.hudEl.classList.remove("details-open103");const b=this.$("h-details103");b.setAttribute("aria-expanded","false");b.textContent="＋ Stats";}}

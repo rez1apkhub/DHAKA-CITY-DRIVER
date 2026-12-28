@@ -40,13 +40,13 @@ test('V142 and V143 six playable deliveries, tier/upgrade-scaled fare and reward
  for(const j of [...QUICK_JOBS142,...CITY_EVENTS144]){const cfg=contractConfig142(j.id,d);assert(cfg.pickup&&cfg.dest&&cfg.cargo142);assert.equal(cfg.meters,j.meters);assert.equal(cfg.kind,'challenge');assert(evaluateObjectives(cfg.obj,{collisions:0,violations:0}).every(o=>o.ok));assert(!evaluateObjectives(cfg.obj,{collisions:0,violations:1}).every(o=>o.ok));}
  assert.equal(fairFare(1),65);assert.equal(fareMultiplier143('premium'),1.25);assert.equal(fareMultiplier143('cng'),1.6);assert.equal(fareMultiplier143('car'),2.1);
  assert(fairFare(2,'car')>fairFare(2,'cng'));assert(fairFare(2,'rickshaw',{motor:5})>fairFare(2));
- assert.equal(createPassenger(2,'cng').fair,fairFare(2,'cng'));assert(contractConfig142('q-market',{career:{active:'car'}}).reward>150);
+ assert.equal(createPassenger(2,'cng').fair,fairFare(2,'cng'));assert(contractConfig142('q-market',{career:{active:'car'}}).reward<150);
 });
 test('V144 goals award only at 2, 4, 6, reset on later day, no duplicate from clock reversal',()=>{
  const d={};let r=[];for(let i=0;i<8;i++)r.push(progressGoal144(d,'2026-12-28').reward);
  assert.deepEqual(r,[0,150,0,250,0,400,0,0]);assert.equal(progressGoal144(d,'2026-12-27').reward,0);assert.equal(goalState144(d,'2026-12-29').safe,0);
  const store=new Store();store.data.wallet=500;const q=store.finishContract142(150,'Bazaar delivery');assert.equal(q.net,150);assert.equal(store.data.wallet,650);assert.equal(store.data.contracts142.done,1);assert.equal(store.data.career.xp,45);assert.equal(store.finishContract142(0,'Failed'),false);
- const html=contractsScreen146({d:store.data,p:{tab:'quick'}});assert.match(html,/q-market/);assert.match(html,/Start delivery/);assert.match(html,/Daily safe driving goals/);assert.match(contractsScreen146({d:store.data,p:{tab:'events'}}),/Monsoon Courier/);
+ const html=contractsScreen146({d:store.data,p:{tab:'quick'}});assert.match(html,/q-market/);assert.match(html,/Complete 5 more local ride/);assert.match(html,/ACTIVE GAME DAY/);assert.match(contractsScreen146({d:store.data,p:{tab:'events'}}),/Monsoon Courier/);
 });
 test('V145 visual fixtures are instanced and outside driving lane; all bridge objects disposed',()=>{
  const old=globalThis.document,grad={addColorStop(){}},ctx=new Proxy({createLinearGradient:()=>grad,createRadialGradient:()=>grad},{get:(t,k)=>t[k]??(()=>{})});
@@ -67,9 +67,9 @@ test('V142 actual delivery scene launches, guides to red destination and settles
   const s=new Store();s.data.settings.quality='low';const cfg=contractConfig142('q-market',s.data);
   let settled=0,result=null;game=new DriveGame(s.data,cfg,{toast(){},onEnergy(){},onDriverEnergy(){},onFinish:r=>{settled++;result=r;},onFail:r=>{throw Error(r);}},el());
   assert.equal(game.phase,'drive');assert.equal(game.model.passenger.visible,false);assert(game.model.group.getObjectByName('delivery-cargo142'));
-  assert.equal(Number(game.$('h-fare').textContent),150);assert.equal(game.routeCache.target,game.destination54.z);
+  assert.equal(Number(game.$('h-fare').textContent),cfg.reward);assert.equal(game.routeCache.target,game.destination54.z);
   game.traffic.clear();game.traffic.update=()=>{};game.p.x=-7.25;game.p.z=game.destination54.z;game.p.speed=0;
   for(let i=0;i<40&&!game.done;i++)game.update(.04);
-  assert.equal(settled,1);assert.equal(result.payout,150);assert(result.allOk);game.finish();assert.equal(settled,1);
+  assert.equal(settled,1);assert.equal(result.payout,cfg.reward);assert(result.allOk);game.finish();assert.equal(settled,1);
  }finally{game?.dispose();Object.assign(globalThis,prev);}
 });

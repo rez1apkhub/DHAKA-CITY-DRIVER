@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import {RULES73,rulesPage73} from '../src/ui/rules73.js';
 import {frameRate75,resolution75,FrameMeter75} from '../src/core/render75.js';
 import {textureScale74} from '../src/game/textures.js';
-test('rules cover seven topics in both languages, with direct language switch',()=>{
- assert.equal(RULES73.length,7);for(const r of RULES73)assert.equal(r.length,4);
+test('rules cover nine topics in both languages, with direct language switch',()=>{
+ assert.equal(RULES73.length,9);for(const r of RULES73)assert.equal(r.length,4);
  assert.match(rulesPage73('bn'),/গন্তব্যে পৌঁছান/);assert.match(rulesPage73('en'),/Complete rides/);
  assert.match(rulesPage73('bn'),/data-p='{"lang":"en"}'/);
 });

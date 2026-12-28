@@ -1,3 +1,4 @@
+import {CAR_PRICE,blankBusiness160,normalizeBusiness160,syncPersonal160,buyCar160,selectCar160,hireCar160,serviceCar160,sellCar160,startExtra156,endExtra156,localRide160,tickBusiness160} from './business160.js';
 import {progressDispatch150} from './dispatch150.js';
 import {progressGoal144} from './career146.js';
 import {normalizeOrientation134} from './orientation134.js';
@@ -47,6 +48,7 @@ export const recoveryNeeded84=d=>Object.keys(RECOVERY84).some(k=>!!recoveryQuote
 
 
 const defaults = () => ({
+  business160:blankBusiness160(),
   career: {xp:0,owned:["rickshaw"],active:"rickshaw"},
   contracts142:{done:0,earned:0},dispatch150:{done:0,earned:0,claimed:0},goals144:{day:"",safe:0,claimed:0},
   name: 'Driver',
@@ -78,12 +80,12 @@ function merge(base, saved) {
 
 export class Store {
   constructor() {
-    this.data = defaults();
+    this.data = defaults();let legacy160=true;
     try {
       const raw = localStorage.getItem(KEY);
       if (raw) {
         const saved = JSON.parse(raw);
-        merge(this.data, saved);
+        merge(this.data, saved);legacy160=!saved.business160;
         // Archive the discontinued mode separately; never add its wallet to driving cash.
         if (saved.police) {
           try {
@@ -104,9 +106,19 @@ export class Store {
     const r=this.data.recovery84;
     this.data.recovery84={debt:recoveryDebt84(this.data),lastLogin:typeof r?.lastLogin==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(r.lastLogin)?r.lastLogin:'',shift:r?.shift&&Object.hasOwn(RECOVERY84,r.shift.kind)&&Number.isFinite(r.shift.readyAt)?{kind:r.shift.kind,readyAt:r.shift.readyAt}:null};
     // A reload after prepayment settles unused charging credit once, against last saved charge.
+    normalizeBusiness160(this.data,legacy160);
     if(this.data.chargeCredit63)this.finishCharge63(this.data.battery);
   }
-  save() { try { localStorage.setItem(KEY, JSON.stringify(this.data)); } catch (e) { /* private mode: progress will not persist */ } this.listeners.forEach((f) => f(this.data)); }
+  save() { syncPersonal160(this.data);this.businessSaveT160=0;try { localStorage.setItem(KEY, JSON.stringify(this.data)); } catch (e) { /* private mode: progress will not persist */ } this.listeners.forEach((f) => f(this.data)); }
+  buyCar160(){const c=buyCar160(this.data);if(c){this.logTx(-CAR_PRICE,'Purchased fleet car #'+c.id);this.save();}return c;}
+  selectCar160(id){const ok=selectCar160(this.data,id);if(ok)this.save();return ok;}
+  hireCar160(id,hired){const ok=hireCar160(this.data,id,hired);if(ok)this.save();return ok;}
+  serviceCar160(id){const cost=serviceCar160(this.data,id);if(cost){this.logTx(-cost,'Fleet car #'+id+' maintenance');this.save();}return cost;}
+  sellCar160(id){const cash=sellCar160(this.data,id);if(cash){this.logTx(cash,'Sold fleet car #'+id);this.save();}return cash;}
+  startExtra156(){const ok=startExtra156(this.data);if(ok)this.save();return ok;}
+  endExtra156(){endExtra156(this.data);this.save();}
+  localRide160(amount,safe){const bonus=localRide160(this.data,amount,safe);if(bonus)this.earn(bonus,'Game Day safe local rides bonus');else this.save();return bonus;}
+  tickBusiness160(credit){if(!credit)return null;const s=tickBusiness160(this.data,credit);if(s){if(s.net>0)this.earn(s.net,'Game Day '+s.day+' AI fleet commission');else this.save();}else if((this.businessSaveT160=(this.businessSaveT160??0)+credit.dt)>=15)this.save();return s;}
   onChange(f) { this.listeners.push(f); }
   reset() { Object.assign(this.data, defaults()); this.save(); }
   logTx(amount, reason) {
@@ -136,8 +148,8 @@ export class Store {
     if(!Number.isFinite(payout)||payout<=0)return false;
     const receipt=this.earn(payout,'Delivery: '+title);
     this.data.contracts142.done++;this.data.contracts142.earned+=receipt.gross;
-    this.data.career.xp+=45;const goal=this.safeGoal144();this.save();
-    return {...receipt,goal:goal.reward};
+    this.data.career.xp+=45;this.save();
+    return {...receipt,goal:0};
   }
   finishDispatch150(payout,title,passenger=false,sat=100){
     if(!Number.isFinite(payout)||payout<=0)return false;
@@ -145,7 +157,7 @@ export class Store {
     if(p.bonus)this.earn(p.bonus,'Commercial dispatch milestone');
     this.data.career.xp+=passenger?80:65;
     if(passenger){this.data.stats.rides++;if(sat>=90)this.data.stats.perfect++;this.data.stats.reputation=Math.min(100,this.data.stats.reputation+2);}
-    const goal=this.safeGoal144();this.save();return {...receipt,goal:goal.reward,dispatchBonus:p.bonus};
+    this.save();return {...receipt,goal:0,dispatchBonus:p.bonus};
   }
   dailyLogin84(day=dhakaDay()){
     const r=this.data.recovery84;
@@ -193,7 +205,7 @@ export class Store {
     this.data.wallet-=25;this.data.driverEnergy+=gain;this.logTx(-25,'Garage meal and rest');this.save();return gain;
   }
   accident(speed) { const a=medicalCharge(this.data,speed); dailySafety(this.data.medical,true); this.logTx(-a.paid,`Pedestrian medical compensation (${a.name})`); this.save(); return a; }
-  safeRide(collisions,violations=0,sat=100) { this.data.career.xp+=careerXP(sat,collisions,violations); const unsafe=collisions+violations; const bonus=safeTrip(this.data.medical,unsafe); const daily=dailySafety(this.data.medical,!!unsafe); if(bonus)this.earn(bonus,"Safe driving bonus"); if(daily)this.earn(daily,"Safe driver of the day"); this.save(); return bonus+daily; }
+  safeRide(collisions,violations=0,sat=100) { this.data.career.xp+=careerXP(sat,collisions,violations); const unsafe=collisions+violations; const bonus=safeTrip(this.data.medical,unsafe); dailySafety(this.data.medical,!!unsafe); if(bonus)this.earn(bonus,"Safe driving bonus"); this.save(); return bonus; }
   unsafe(){this.data.medical.streak=0;dailySafety(this.data.medical,true);this.save();}
   collisionFine(fine){const amount=Math.max(0,Math.round(fine));const paid=Math.min(this.data.wallet,amount);this.data.wallet-=paid;this.data.medical.trafficDebt+=amount-paid;this.logTx(-paid,"Collision fine");this.save();return paid;}
   redLight(){const paid=chargeSignal(this.data);this.logTx(-paid,"Red light violation");this.save();return paid;}

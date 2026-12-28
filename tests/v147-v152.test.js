@@ -69,7 +69,7 @@ test('V150 dispatch access gates, scaled payout, safe objectives and persistent 
  assert(contractConfig142('dispatch-wholesale',d));assert.equal(contractConfig142('dispatch-vip',d),null);
  const html=contractsScreen146({d,p:{tab:'dispatch'}});assert.match(html,/Wholesale Express/);assert.match(html,/VIP Business Ride/);assert.match(html,/disabled/);
  d.career.xp=500;d.career.active='cng';d.stats.reputation=80;
- for(const j of DISPATCH150){const c=contractConfig142(j.id,d);assert(c&&c.dispatch150);assert(c.reward>j.reward);assert.equal(c.cargo142,!j.passenger);assert(evaluateObjectives(c.obj,{collisions:0,violations:0,sat:100}).every(x=>x.ok));assert(!evaluateObjectives(c.obj,{collisions:1,violations:0,sat:100}).every(x=>x.ok));if(j.passenger)assert(!evaluateObjectives(c.obj,{collisions:0,violations:0,sat:80}).every(x=>x.ok));}
+ for(const j of DISPATCH150){const c=contractConfig142(j.id,d);assert(c&&c.dispatch150);assert(c.reward<j.reward);assert.equal(c.cargo142,!j.passenger);assert(evaluateObjectives(c.obj,{collisions:0,violations:0,sat:100}).every(x=>x.ok));assert(!evaluateObjectives(c.obj,{collisions:1,violations:0,sat:100}).every(x=>x.ok));if(j.passenger)assert(!evaluateObjectives(c.obj,{collisions:0,violations:0,sat:80}).every(x=>x.ok));}
  const a={};const bonuses=[];for(let i=0;i<18;i++)bonuses.push(progressDispatch150(a,100).bonus);
  assert.deepEqual(bonuses.filter(Boolean),[250,650,1300]);assert.equal(a.dispatch150.earned,1800);
  const store=new Store();store.data.wallet=500;assert.equal(store.finishDispatch150(0,'fail'),false);

@@ -57,6 +57,7 @@ export function simpleVehicle50(g,kind,compact=false){
  }
  else {part(simple,c,0,.77,0,w,.69,l);part(simple,glass,0,g.userData.suv62?1.35:1.23,-l*.02,w*.80,g.userData.suv62?.62:.43,l*.49);part(simple,c,0,g.userData.suv62?1.70:1.47,-l*.025,w*.78,.09,l*.43);part(simple,dark,0,.48,0,w*.92,.13,l*1.01);}
  if(!bike&&!rick&&!g.userData.three154){for(const side of [-1,1]){part(simple,pale,side*w*.34,.79,-l*.502,w*.19,.11,.035);part(simple,red,side*w*.34,.79,l*.502,w*.19,.11,.035);}}
+ if(car&&g.userData.fleetCar160)part(simple,paint(0x14a66e),0,.58,l*.514,.46,.15,.045);
  const label=labels122.get(g);
  if(label&&(kind==='bus'||kind==='truck')){
   const bus=kind==='bus',y=bus?1.38:1.85;

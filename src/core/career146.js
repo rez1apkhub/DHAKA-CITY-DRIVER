@@ -18,11 +18,12 @@ export const CITY_EVENTS144=Object.freeze([
  {id:'event-rain',title:'Monsoon Courier',bn:'বৃষ্টির মধ্যে ডেলিভারি',icon:'🌧️',from:'dhanmondi',to:'shahbag',meters:360,reward:575,diff:1,tod:.52,weather:2},
  {id:'event-night',title:'Night City Delivery',bn:'রাতের শহর',icon:'🌃',from:'farmgate',to:'karwan-bazar',meters:460,reward:675,diff:2,tod:.04,weather:0}
 ]);
+export const extraReward156=(reward,tier,upgrades)=>Math.max(5,round5(Math.max(0,Number(reward)||0)*.55*Math.min(1.35,fareMultiplier143(tier,upgrades))));
 export function contractConfig142(id,d){
  const q=[...QUICK_JOBS142,...CITY_EVENTS144,...DISPATCH150].find(v=>v.id===id);if(!q)return null;
  const dispatch=id.startsWith('dispatch-');if(dispatch&&dispatchLock150(q,d))return null;
  const event=id.startsWith('event-');const passenger=dispatch&&q.passenger;
- return {...q,kind:'challenge',quick142:true,event144:event,dispatch150:dispatch,passenger150:passenger,cargo142:!passenger,pickup:byId[q.from],dest:byId[q.to],km:q.meters/220,reward:scaledFare143(q.reward,d.career?.active,d.upgrades),obj:[{type:'noCollision'},{type:'noViolation'},...(passenger?[{type:'satisfaction',min:85}]:[])],fare:0};
+ return {...q,kind:'challenge',quick142:true,event144:event,dispatch150:dispatch,passenger150:passenger,cargo142:!passenger,pickup:byId[q.from],dest:byId[q.to],km:q.meters/220,reward:extraReward156(q.reward,d.career?.active,d.upgrades),obj:[{type:'noCollision'},{type:'noViolation'},...(passenger?[{type:'satisfaction',min:85}]:[])],fare:0};
 }
 export const DAILY_GOALS144=Object.freeze([{count:2,bonus:150},{count:4,bonus:250},{count:6,bonus:400}]);
 export function goalState144(d,day=dhakaDay()){

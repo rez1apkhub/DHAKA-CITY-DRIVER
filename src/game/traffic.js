@@ -106,7 +106,7 @@ export function makeVehicle(kind,variant=null) {
     if(kind==='police')policeDetails46(g);
     g.userData.beacons=[-1,1].map(side=>put(g,new THREE.Mesh(bx(.55,.15,.35),new THREE.MeshBasicMaterial({color:0x182035})),side*.4,2.2,-1.25));
   } else if (kind === 'car') {
-    const c = pick(CAR_COLS); g.userData.paint62=c; const suv=Math.random()<.35;g.userData.suv62=suv;
+    const owned=variant&&typeof variant==='object'&&Number.isInteger(variant.id)?variant:null;const c=owned?owned.paint:pick(CAR_COLS);g.userData.paint62=c;if(owned)g.userData.fleetCar160=owned.id; const suv=owned?owned.suv:Math.random()<.35;g.userData.suv62=suv;
     const paint=mat(c,{metalness:.35,roughness:.29});
     put(g,new THREE.Mesh(carShell(1.8,suv,false),paint),0,0,0);
     put(g,new THREE.Mesh(carShell(1.55,suv,true),reflectiveGlass()),0,0,0);
@@ -183,6 +183,7 @@ export function makeVehicle(kind,variant=null) {
     put(g,new THREE.Mesh(bx(2.3,.2,.13),mat(0x343c40)),0,.52,-5.09);
   }
   if(kind==='car') {
+    if(g.userData.fleetCar160){const plate=put(g,new THREE.Mesh(bx(.46,.15,.045),mat(0x14a66e)),0,.58,2.16);plate.name='owner fleet green plate160';}
     put(g,new THREE.Mesh(bx(1.65,.12,.12),mat(0x353b40)),0,.42,-2.08);
     put(g,new THREE.Mesh(bx(1.42,.11,.045),mat(0x30343a)),0,.64,2.09);
     put(g,new THREE.Mesh(bx(.40,.10,.03),mat(0xe8e8df)),0,.73,2.1);
@@ -247,6 +248,7 @@ export class Traffic {
   bridgeMesh155(kind){
     const bucket=this.pool50.get(kind),design=threeDesign154(kind,null);
     if(design){const i=bucket?.findIndex(m=>m.userData.three154===design.id)??-1;return i>=0?bucket.splice(i,1)[0]:makeVehicle(kind,design.id);}
+    if(kind==='car'){const i=bucket?.findIndex(m=>!m.userData.fleetCar160)??-1;return i>=0?bucket.splice(i,1)[0]:makeVehicle(kind);}
     return bucket?.pop()||makeVehicle(kind);
   }
   spawnBridgeFeed155(q){
@@ -281,7 +283,13 @@ export class Traffic {
     if(!turn)x=kind!=='ambulance'&&kind!=='police'&&Math.random()<.32 ? (dir<0?-30.5:-27.5) : this.lanePicked(dir,z,K.w,K.l);
     const local65=!turn&&!forcedKind&&['bike','bicycle','rickshaw','erickshaw','cng','car'].includes(kind)&&Math.random()<.17;if(local65)x=localX65(z)+dir*1.7;
     if (!local65 && x < -18 && bypassNear(z)) return; if (x === null || this.list.some(e=>Math.abs(e.x-x)<2.5&&Math.abs(e.z-z)<K.l+12)) return;
-    const bucket=this.pool50.get(kind),variant=kind==='bus'?routeBus153(this.routeArea153,Math.random,bucket):kind==='truck'?routeTruck153(this.routeArea153):null,mesh=takeFleetMesh153(bucket,kind,variant)||makeVehicle(kind,variant);mesh.userData.kind61=kind;mesh.visible=true;updateTrafficLOD50(mesh,kind,Math.abs(z-pz),this.quality,this.mobile96&&this.quality!=='ultra');mesh.rotation.set(0,0,0);mesh.rotation.y = roadYaw(z) + (onc ? Math.PI : 0);
+    const bucket=this.pool50.get(kind);let owned=null;
+    if(kind==='car'&&this.fleetCars160&&!this.list.some(e=>e.mesh.userData.fleetCar160)){
+      const available=this.fleetCars160();if(available.length&&Math.random()<.42){owned=available[(this.fleetCursor160??0)%available.length];this.fleetCursor160=(this.fleetCursor160??0)+1;}
+    }
+    const variant=owned??(kind==='bus'?routeBus153(this.routeArea153,Math.random,bucket):kind==='truck'?routeTruck153(this.routeArea153):null);
+    const idx=kind==='car'?(bucket?.findIndex(m=>owned?m.userData.fleetCar160===owned.id:!m.userData.fleetCar160)??-1):-1;
+    const mesh=(kind==='car'?(idx>=0?bucket.splice(idx,1)[0]:null):takeFleetMesh153(bucket,kind,variant))||makeVehicle(kind,variant);mesh.userData.kind61=kind;mesh.visible=true;updateTrafficLOD50(mesh,kind,Math.abs(z-pz),this.quality,this.mobile96&&this.quality!=='ultra');mesh.rotation.set(0,0,0);mesh.rotation.y = roadYaw(z) + (onc ? Math.PI : 0);
     if(turn){const n=sampleTurn55(turn,turn.distance+.25);mesh.rotation.y=Math.atan2(-(roadCenterX(n.z)+n.x-roadCenterX(z)-x),-(n.z-z));}
     mesh.position.set(roadCenterX(z) + x, 0, z); this.scene.add(mesh);
     const cruise = rand(K.v[0], K.v[1]) * this.diff.speedMul;
