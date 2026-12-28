@@ -1,3 +1,4 @@
+import {portalStop141} from '../core/flyover141.js';
 import {flyoverRange130,FLYOVER130,groundLanes138} from '../core/flyover130.js';
 import {diagonalSites79,diagonalAt79,diagonalClear79} from '../core/diagonal79.js';
 import {cornerAprons77,JUNCTION_FLARE77,SHORTCUT_FLARE77,medianOpen77} from '../core/corners77.js';
@@ -34,7 +35,7 @@ export function paintGeometry(snap,kind='white',span=360,flyover=false){
      const stop=a<0?-10.7:10.7;quad(stop-.15,stop+.15,j+(a<0?-5.3:.3),j+(a<0?-.3:5.3),0,.058);
    }
    for(const dir of [-1,1]){
-    const line=j-dir*9.35,bridge=flyover&&flyoverRange130(line,2),inner=bridge?FLYOVER130.half+.15:.45;const left=dir<0?-9.9:inner,right=dir<0?-inner:9.9;
+    const line=j-dir*(flyover?portalStop141(j)+.35:9.35),bridge=flyover&&flyoverRange130(line,2),inner=bridge?FLYOVER130.half+.15:.45;const left=dir<0?-9.9:inner,right=dir<0?-inner:9.9;
     quad(left,right,line-.16,line+.16);
     const cross=j-dir*6.7;
     for(let x=left+.12;x<right-.25;x+=.88)if(!flyover||!flyoverRange130(cross,2)||Math.abs(x)>FLYOVER130.half+.5)quad(x,Math.min(x+.47,right-.08),cross-1.25,cross+1.25);

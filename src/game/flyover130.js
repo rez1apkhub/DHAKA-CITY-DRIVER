@@ -82,9 +82,31 @@ export class Flyover130{
    o.position.set(center(z)+x,height/2,z);o.scale.set(.95,height,1.30);o.updateMatrix();batch.setMatrixAt(i*2,o.matrix);
    o.position.y=height-.18;o.scale.set(3.2,.36,1.65);o.updateMatrix();batch.setMatrixAt(i*2+1,o.matrix);
   });batch.instanceMatrix.needsUpdate=true;batch.computeBoundingSphere();batch.castShadow=true;this.root.add(batch);this.batch=batch;
+  // Two instanced batches, not dozens of separate lights/meshes. Poles sit
+  // outside the deck rail; reflectors stay above the parapet, away from wheels.
+  const fixtures=[],glow=[];
+  for(let z=F.lo+17;z<F.hi-16;z+=9){
+   const side=Math.round((z-F.lo)/9)%2===0?-1:1,h=flyoverHeight130(z)+baseY;
+   const wx=center(z)+side*(F.half+.09);
+   glow.push([center(z)-F.half+.10,h+.45,z,.08,.14,.39,0xeee6bd],[center(z)+F.half-.10,h+.45,z,.08,.14,.39,0xe3b64f]);
+   if(z<F.lo+30||z>F.hi-30||Math.round((z-F.lo-17)/9)%3!==1)continue;
+   fixtures.push([wx,h+2.05,z,.10,3.9,.10,0x687c83],[wx-side*.31,h+3.94,z,.74,.10,.13,0x687c83]);
+   glow.push([wx-side*.57,h+3.87,z,.38,.105,.24,0xffedca]);
+  }
+  // Sign support posts share the pole batch, keeping the full bridge at ten draws.
+  for(const [z,dir] of [[F.hi+11,-1],[F.lo-11,1]])fixtures.push([center(z)+dir*13.7,1.825,z,.12,3.65,.12,0x9ca3a0]);
+  const fixtureMat=new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:false,roughness:.72,metalness:.17});
+  const glowMat=new THREE.MeshBasicMaterial({color:0xffffff,toneMapped:false});this.materials.add(fixtureMat);this.materials.add(glowMat);
+  const createBatch=(list,material,name)=>{
+   const m=new THREE.InstancedMesh(geo,material,list.length);m.name=name;
+   list.forEach(([x,y,z,w,h,d,c],i)=>{o.position.set(x,y,z);o.scale.set(w,h,d);o.updateMatrix();m.setMatrixAt(i,o.matrix);m.setColorAt(i,new THREE.Color(c));});
+   m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true;m.computeBoundingSphere();this.root.add(m);return m;
+  };
+  this.fixtures145=createBatch(fixtures,fixtureMat,'flyover-slim-poles145');
+  this.reflectors145=createBatch(glow,glowMat,'flyover-reflectors145');
   // Readable original signs, two small cached textures, no dynamic lights.
-  const signGeo=new THREE.PlaneGeometry(3.8,1.35),postGeo=new THREE.BoxGeometry(.12,3.65,.12);
-  this.geometries.add(signGeo);this.geometries.add(postGeo);
+  const signGeo=new THREE.PlaneGeometry(3.8,1.35);
+  this.geometries.add(signGeo);
   for(const [z,dir,arrow] of [[F.hi+11,-1,'↑'],[F.lo-11,1,'↑']]){
    const texture=canvasTex('sign-flyover136-'+F.id+'-'+dir,512,192,(g,w,h)=>{
     g.fillStyle='#125b78';g.fillRect(0,0,w,h);g.strokeStyle='#f2f5f6';g.lineWidth=8;g.strokeRect(7,7,w-14,h-14);
@@ -93,13 +115,12 @@ export class Flyover130{
    });
    const mat=new THREE.MeshBasicMaterial({map:texture,side:THREE.FrontSide,toneMapped:false});this.materials.add(mat);
    const group=new THREE.Group();group.name='flyover-entry-sign133';group.position.set(center(z)+dir*13.7,0,z);group.rotation.y=dir<0?0:Math.PI;this.root.add(group);
-   const post=new THREE.Mesh(postGeo,concrete);post.position.y=1.825;group.add(post);
    const face=new THREE.Mesh(signGeo,mat);face.position.set(0,3.55,.075);group.add(face);
   }
   freezeBranch125(this.root);
  }
  update(z){this.root.visible=z>=this.spec.lo-165&&z<=this.spec.hi+165;}
- dispose(){this.batch.dispose();for(const g of this.geometries)g.dispose();for(const m of this.materials)m.dispose();this.root.removeFromParent();}
+ dispose(){this.batch.dispose();this.fixtures145.dispose();this.reflectors145.dispose();for(const g of this.geometries)g.dispose();for(const m of this.materials)m.dispose();this.root.removeFromParent();}
 }
 
 // Only nearby bridges enter the scene. Each object has bounded static meshes.

@@ -1,3 +1,4 @@
+import {contractConfig142} from './core/career146.js';
 import {startRenderer135} from './core/startRenderer135.js';
 import {normalizeOrientation134,viewportOrientation134,orientationBlocked134,applyOrientation134,showroomScene134} from './core/orientation134.js';
 import {MobileBudget134,mobileResolution134} from './core/performance134.js';
@@ -180,7 +181,7 @@ const app = {
     if(landscapeBlocked129)return;
     if (data.battery <= 10 && cfg.kind!=='free' || data.battery <= 0) { this.toast('Battery too low — recharge in the Garage', 'bad'); return this.go('garage', { tab: 'charge' }); }
     this.clearGame(); releaseAll(); this.lastCfg = cfg; this.mode = 'drive'; uiEl.innerHTML = ''; uiEl.classList.add('hidden'); engine.idle = false;
-    const cb = { onSound83:()=>store.save(), onRepair80:(gain,start)=>store.repair80(gain,start), onDriverEnergy:v=>{data.driverEnergy=v;store.save();}, onRestPurchase:(id,kind,energy)=>store.buyRest58(id,kind,energy), onTheft: loss=>store.spend(loss,'Roadside incident'), onCharge: (cost,start)=>store.beginCharge63(cost,start), onChargeSettled: battery=>store.finishCharge63(battery), onEnergy: (battery)=>{data.battery=battery;store.save();}, onCollisionFine: (fine)=>store.collisionFine(fine), onPedestrianHit: (speed) => store.accident(speed), onUnsafeDriving: () => store.unsafe(), onRedLight: () => store.redLight(), onDamage: (condition) => {data.condition=condition;store.save();}, toast: (m, k) => this.toast(m, k), onPause: () => this.pause(), onFinish: (r) => this.finishRide(r), onFail: (reason, part) => this.failRide(reason, part), onFarePaid: (amount, destination,sat,collisions,violations,placeId,km,payment) => { if (amount > 0) { const breakdown=store.earn(amount, `Roadside passenger: ${destination} (fare ৳${payment?.fare??amount}, tip ৳${payment?.tip??0})`); data.stats.rides++; data.stats.km+=km; if(placeId&&!data.stats.places.includes(placeId))data.stats.places.push(placeId); if(!collisions&&!violations&&sat>=90)data.stats.perfect++; store.safeRide(collisions,violations,sat); store.checkAchievements(); data.stats.reputation=reputationAfter(data.stats.reputation,sat,collisions); store.save(); audio.coin(); this.toast(`যাত্রা সম্পন্ন! +৳${breakdown.net} নগদ`, 'good'); return breakdown; } } };
+    const cb = { onSound83:()=>store.save(), onRepair80:(gain,start)=>store.repair80(gain,start), onDriverEnergy:v=>{data.driverEnergy=v;store.save();}, onRestPurchase:(id,kind,energy)=>store.buyRest58(id,kind,energy), onTheft: loss=>store.spend(loss,'Roadside incident'), onCharge: (cost,start)=>store.beginCharge63(cost,start), onChargeSettled: battery=>store.finishCharge63(battery), onEnergy: (battery)=>{data.battery=battery;store.save();}, onCollisionFine: (fine)=>store.collisionFine(fine), onPedestrianHit: (speed) => store.accident(speed), onUnsafeDriving: () => store.unsafe(), onRedLight: () => store.redLight(), onDamage: (condition) => {data.condition=condition;store.save();}, toast: (m, k) => this.toast(m, k), onPause: () => this.pause(), onFinish: (r) => this.finishRide(r), onFail: (reason, part) => this.failRide(reason, part), onFarePaid: (amount, destination,sat,collisions,violations,placeId,km,payment) => { if (amount > 0) { const breakdown=store.earn(amount, `Roadside passenger: ${destination} (fare ৳${payment?.fare??amount}, tip ৳${payment?.tip??0})`); data.stats.rides++; data.stats.km+=km; if(placeId&&!data.stats.places.includes(placeId))data.stats.places.push(placeId); if(!collisions&&!violations&&sat>=90)data.stats.perfect++; store.safeRide(collisions,violations,sat); if(!collisions&&!violations)store.safeGoal144(); store.checkAchievements(); data.stats.reputation=reputationAfter(data.stats.reputation,sat,collisions); store.save(); audio.coin(); this.toast(`যাত্রা সম্পন্ন! +৳${breakdown.net} নগদ`, 'good'); return breakdown; } } };
     try {
       const nextGame = new DriveGame(data, {...cfg,mobile96:!desktop75}, cb, hudEl);
       this.screen = "game"; this.game = nextGame; engine.active = nextGame; resize();
@@ -204,13 +205,18 @@ const app = {
   },
   finishRide(r) {
     this.clearGame(); const c = this.lastCfg;
+    if(c.quick142){
+      data.battery=Math.max(0,Math.min(100,r.battery));data.stats.collisions+=r.collisions;
+      if(r.allOk&&r.payout>0){data.stats.km+=c.km;const q=store.finishContract142(r.payout,c.title);r.deliveryNet=q.net;r.dailyBonus=q.goal;audio.coin();}
+      store.save();this.newAch=store.checkAchievements();this.result=r;this.mode='menu';this.go('result');return;
+    }
     data.battery = Math.max(0, Math.min(100,r.battery)); data.stats.rides++; data.stats.collisions += r.collisions; data.stats.km += +(roadKm(c.pickup, c.dest)).toFixed(1);
     if(c.kind==='ride') data.stats.reputation=reputationAfter(data.stats.reputation,r.sat,r.collisions);
     if (r.perfect) data.stats.perfect++; if (!data.stats.places.includes(c.dest.id)) data.stats.places.push(c.dest.id);
     if (r.allOk && c.kind === 'ride' && c.id) data.missionsDone[c.id] = true;
     if (r.allOk && c.kind === 'challenge') data.challengesDone[c.id] = true;
     if (r.payout > 0) { store.earn(r.payout, (c.kind === 'ride' ? 'Ride: ' : 'Challenge: ') + c.title); audio.coin(); }
-    if(c.kind==='ride') store.safeRide(r.collisions,r.violations,r.sat);
+    if(c.kind==='ride'){store.safeRide(r.collisions,r.violations,r.sat);if(!r.collisions&&!r.violations)store.safeGoal144();}
     this.newAch = store.checkAchievements(); store.save(); this.result = r; this.mode = 'menu'; this.go('result');
   },
   failRide(reason, part) {
@@ -224,7 +230,7 @@ const app = {
   /* --- ride setup --- */
   makeCfg(pickup, dest, extra) { const km = roadKm(pickup, dest); return { kind: 'ride', pickup, dest, meters: gameMeters(km), km, diff: this.setup.diff, tod: this.setup.tod, ...extra }; },
   openNegotiation(cfg, mission) {
-    const p = createPassenger(cfg.km); this.neg = { p, cfg, mission, line: p.line, counter: round5(p.fair) }; this.go('negotiate');
+    const p = createPassenger(cfg.km,data.career?.active,data.upgrades); this.neg = { p, cfg, mission, line: p.line, counter: round5(p.fair) }; this.go('negotiate');
   },
   startDrive(fare) {
     const { p, cfg, mission } = this.neg;
@@ -240,6 +246,7 @@ const A = {
   setDiff: (el) => { app.setup.diff = +el.dataset.v; app.render(); },
   setTod: (el) => { app.setup.tod = +el.dataset.v; app.render(); },
   openSetup: (el) => { app.setup.mode = el.dataset.v; app.go('setup', { mode: el.dataset.v }); },
+  startContract142:el=>{const cfg=contractConfig142(el.dataset.v,data);if(cfg)app.launch(cfg);},
   startFree: () => app.launch({ kind: 'free', title: 'Free Ride', pickup: byId[app.setup.pickup], diff: app.setup.diff, tod: app.setup.tod, obj: [] }),
   requestPassenger: () => { const s = app.setup; app.launch({kind:'free',title:'Roadside Passenger Career',pickup:byId[s.pickup],diff:s.diff,tod:s.tod,obj:[]}); },
   startMission: (el) => {
@@ -281,7 +288,7 @@ const A = {
   quitRecovery84:()=>{if(app.game)app.quit();app.go('garage',{tab:'recovery'});},
   resume: () => app.resume(),
   quit: () => app.quit(),
-  again: () => { const c = app.lastCfg; if (c.kind === 'challenge') app.go('missions', { tab: 'challenges' }); else if (c.id) app.go('missions', { tab: 'career' }); else app.go('setup', { mode: 'ride' }); },
+  again: () => { const c = app.lastCfg; if(c.quick142)app.go('contracts142',{tab:c.event144?'events':'quick'});else if (c.kind === 'challenge') app.go('missions', { tab: 'challenges' }); else if (c.id) app.go('missions', { tab: 'career' }); else app.go('setup', { mode: 'ride' }); },
   retry: () => { const c = app.lastCfg; if (c.kind === 'ride') app.openNegotiation(c, c.id ? MISSIONS.find((m) => m.id === c.id) : null); else app.launch(c); },
   fullscreen134:()=>toggleFullscreen134(),
   resetAll: () => { if (confirm('Delete all progress?')) { store.reset(); location.reload(); } },

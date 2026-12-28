@@ -2,10 +2,10 @@
 // candidates, not nearby contacts. Store references so reads see live poses.
 export const trafficBudget137=(base,mobile,scale=1)=>Math.min(Math.max(0,Math.round(base*2.95)),mobile?(scale<.78?27:34):52);
 export class TrafficGrid137{
- constructor(cell=24){this.cell=cell;this.bins=new Map();this.order=new Map();this.scratch=[];}
+ constructor(cell=24){this.cell=cell;this.bins=new Map();this.order=new Map();this.scratch=[];this.bucketPool146=[];}
  rebuild(actors){
-  this.bins.clear();this.order.clear();
-  for(let i=0;i<actors.length;i++){const a=actors[i],k=Math.floor(a.z/this.cell);let b=this.bins.get(k);if(!b)this.bins.set(k,b=[]);b.push(a);this.order.set(a,i);}
+  for(const b of this.bins.values()){b.length=0;this.bucketPool146.push(b);}this.bins.clear();this.order.clear();
+  for(let i=0;i<actors.length;i++){const a=actors[i],k=Math.floor(a.z/this.cell);let b=this.bins.get(k);if(!b)this.bins.set(k,b=this.bucketPool146.pop()??[]);b.push(a);this.order.set(a,i);}
  }
  remove(a){this.order.delete(a);}
  near(z,r=100){

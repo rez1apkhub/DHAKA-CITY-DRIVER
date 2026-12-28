@@ -1,3 +1,4 @@
+import {portalStop141,exitClear141,bridgeVehicleCandidate141} from '../core/flyover141.js';
 import {TrafficGrid137,trafficBudget137} from '../core/traffic137.js';
 import {clearSegment136} from '../core/walk136.js';
 import {groundLanes138,surfaceHeight130,flyoverCorridor130,nextFlyoverLayer130,flyoverLane130,flyoverHeight130,flyoverGrade130,flyoverPortal130,flyoverExit130,elevated130,FLYOVERS136,flyoverAt136,nextPortal136,flyoverApproach136,flyoverGroundBlocked136} from '../core/flyover130.js';
@@ -210,14 +211,21 @@ export class Traffic {
   /** Fill the road with traffic ahead before the trip starts. */
   prime(pz) {
     if(this.flyoverEnabled130){
-     for(const f of FLYOVERS136)for(const [z,dir,kind] of [[f.hi-38,-1,'car'],[f.lo+42,1,'rickshaw']]){
+     for(const f of FLYOVERS136)for(const [z,dir] of [[f.hi-38,-1],[f.lo+42,1]]){
       if(Math.abs(z-pz)>285||this.list.length>=this.target)continue;
-      const mesh=makeVehicle(kind),K=KINDS[kind],x=flyoverLane130(dir);mesh.userData.kind61=kind;
-      mesh.position.set(roadCenterX(z)+x,flyoverHeight130(z),z);mesh.rotation.set(Math.atan(flyoverGrade130(z)*dir),roadYaw(z)+(dir>0?Math.PI:0),0);this.scene.add(mesh);
-      this.list.push({type:'veh',kind,mesh,x,z,w:K.w,l:K.l,dir,cruise:5.8,speed:4,flyover130:true});
+      const model=pick(['car','rickshaw','erickshaw','cng','bike']);this.spawnBridge141(f,dir,z,model);
+
      }
     }
-    for (let i = 0; i < this.target * 3.2; i++) if (this.list.length < this.target) this.spawnVehicle(pz, false, true); for (let i = 0; i < 2; i++) this.spawnObstacle(pz, -4.5); }
+    const initial=this.mobile96?Math.min(this.target,18):this.target;for (let i = 0; i < initial * 3.2; i++) if (this.list.length < initial) this.spawnVehicle(pz, false, true); for (let i = 0; i < 2; i++) this.spawnObstacle(pz, -4.5); }
+  spawnBridge141(f,dir,z,kind=pick(['car','cng','rickshaw','erickshaw','bike'])){
+    const K=KINDS[kind],x=flyoverLane130(dir,f),mesh=this.pool50.get(kind)?.pop()||makeVehicle(kind);
+    mesh.userData.kind61=kind;mesh.position.set(roadCenterX(z)+x,flyoverHeight130(z),z);mesh.rotation.set(Math.atan(flyoverGrade130(z)*dir),roadYaw(z)+(dir>0?Math.PI:0),0);
+    updateTrafficLOD50(mesh,kind,Math.abs(z-(this.playerZ141??0)),this.quality,this.mobile96&&this.quality!=='ultra');this.scene.add(mesh);
+    const cruise=Math.min(7,rand(K.v[0],K.v[1])*this.diff.speedMul);
+    this.list.push({type:'veh',kind,mesh,x,z,w:K.w,l:K.l,dir,cruise,speed:Math.min(4,cruise),flyover130:true,flyoverEnabled130:true});
+    return true;
+  }
   releaseMesh50(mesh){if(mesh.userData.far50)updateTrafficLOD50(mesh,mesh.userData.kind61,0,this.quality);disposeTrees125([mesh]);}
   clear() { for (const e of this.list) {this.releaseMesh50(e.mesh);this.scene.remove(e.mesh);} this.list.length = 0; for(const bucket of this.pool50.values())for(const m of bucket)this.releaseMesh50(m);this.pool50.clear(); }
   lanePicked(dir, z, w, l) {
@@ -237,7 +245,7 @@ export class Traffic {
       let j=junctionAt(z);if(!j.four)j=junctionAt(j.z-180);
       if(Math.abs(j.z-pz)>45&&Math.abs(j.z-pz)<255&&!this.list.some(e=>e.turn&&e.turn.z===j.z)){
        turn=makeTurn55({x:this.flyoverEnabled130?groundLanes138(dir)[0]:dir<0?-4.5:4.5,dir,flyoverEnabled130:!!this.flyoverEnabled130},j.z,'spur');
-       const sample=turn.points.find(q=>q.x>=17);turn.distance=sample.s;({x,z}=sample);
+       const sample=turn.points.find(q=>q.x>=17);if(sample){turn.distance=sample.s;({x,z}=sample);}else turn=null;
       }
     }
     if(!turn)x=kind!=='ambulance'&&kind!=='police'&&Math.random()<.32 ? (dir<0?-30.5:-27.5) : this.lanePicked(dir,z,K.w,K.l);
@@ -270,7 +278,7 @@ export class Traffic {
   }
   /** Advance AI. player = {x,z,speed,yaw}. */
   update(dt, p, horn=false) {
-    this.hornResponse=0;this.playerHeading86=p.yaw??0;
+    this.hornResponse=0;this.playerHeading86=p.yaw??0;this.playerZ141=p.z;
     this.signalClock=(this.signalClock||0)+dt;
     this.serviceT=(this.serviceT||0)+dt;
     if(this.serviceT>20&&this.target>0){this.serviceT=0;if(!this.list.some(e=>e.kind==='police'))this.spawnVehicle(p.z,false,true,'police');}
@@ -279,7 +287,10 @@ export class Traffic {
       this.ambulanceNext92=ambulanceNext92(this.signalClock,spawned);
     }
     let n=0,o=0;for(const e of this.list){if(e.type==='veh')n++;else if(e.type==='obs')o++;}
-    if (n < this.target && Math.random() < 5.5 * dt) this.spawnVehicle(p.z, Math.random() < .55);
+    this.bridgeClock141=(this.bridgeClock141??0)+dt;
+    if(this.flyoverEnabled130&&this.bridgeClock141>=7&&this.target>0&&n<this.target){this.bridgeClock141=0;const q=bridgeVehicleCandidate141(FLYOVERS136,this.list,p);if(q&&this.spawnBridge141(q.f,q.dir,q.z))n++;}
+    this.spawnCooldown146=Math.max(0,(this.spawnCooldown146??0)-dt);
+    if(n<this.target&&this.spawnCooldown146===0&&Math.random()<5.5*dt){this.spawnVehicle(p.z,Math.random()<.55);this.spawnCooldown146=this.mobile96?.28:.12;}
     if (o < Math.min(2,Math.round(this.diff.obstacles * this.qm)) && Math.random() < .30 * dt) this.spawnObstacle(p.z, p.x);
     this.rearTimer = (this.rearTimer || 0) + dt;
     if (this.rearTimer > 7) { this.rearTimer = 0; if (this.target>0&&n<this.target) this.spawnVehicle(p.z, true); }
@@ -303,7 +314,7 @@ export class Traffic {
           let gap=1e5,lead=6;
           for(let k=0;k<=near.length;k++){const o=k===near.length?p:near[k];if(o===e||(!o.flyover130&&elevated130(e))||Math.abs(o.x-e.x)>1.9)continue;const d=(o.z-e.z)*e.dir;if(d>0&&d-(e.l+(o.l||o.length||2.6))/2<gap){gap=d-(e.l+(o.l||o.length||2.6))/2;lead=o.dir===e.dir?o.speed:o===p?Math.max(0,pvz*e.dir):0;}}
           const dist=Math.max(0,(entry-e.z)*e.dir),t=dist<9?(e.exitTurn130??=makeTurn55(e,leave,'flyover-exit',groundLanes138(e.dir)[0])):null;
-          const canExit=t&&coordinatedPhase(this.signalClock,leave,'cross')==='green'&&turnEntry55(e,t,near,p);
+          const canExit=t&&dist<=Math.max(.35,e.speed*dt+.1)&&coordinatedPhase(this.signalClock,leave,'cross')==='green'&&exitClear141(e,t,near,p);
           const desired=Math.min(queueSpeed55(gap,lead,Math.min(6,e.cruise),e.speed),canExit?6:Math.sqrt(2*4*dist));
           e.speed+=clamp(desired-e.speed,-10*dt,3*dt);
           e.z+=e.dir*Math.min(dist,e.speed*dt);
@@ -383,7 +394,7 @@ export class Traffic {
         let target = Math.min(e.cruise,busStopTarget(e,dt)); if(e.x<-18&&bypassNear(e.z))target=Math.min(target,3.5);
         if (gap < 4 + e.speed * 2.2) target=Math.min(target,queueSpeed55(gap,ls,e.cruise,e.speed));
         if (playerAhead && !parkedAtCurb(p) && (e.impatient || gap<5) && Math.abs(p.speed)<1) target = Math.min(target,lateBrake(gap,e.speed,e.cruise));
-        const j={z:nextJunction(e.z,e.dir)}, stop=j.z-e.dir*9, dist=(stop-e.z)*e.dir;
+        const j={z:nextJunction(e.z,e.dir)}, stop=j.z-e.dir*(this.flyoverEnabled130?portalStop141(j.z):9), dist=(stop-e.z)*e.dir;
         const mustStop=coordinatedPhase(this.signalClock,j.z)!=='green'||turnConflict55(e,near,j.z);
         if(dist>=0&&dist<25&&mustStop) target=Math.min(target,Math.sqrt(2*5*Math.max(0,dist-.5)));
         if(e.laneTarget!=null&&!laneClear(e,e.laneTarget,near,p))target=0;
@@ -401,7 +412,7 @@ export class Traffic {
         const mayStart=e.laneTarget==null&&e.wantTurn&&e.lastTurn!==turnZ&&(entry-e.z)*e.dir>=0&&(nextZ-entry)*e.dir>=0&&(useAlley||!mustStop);
         if(mayStart){
           const t=mode==='local66'?localTurn66(e,turnZ):makeTurn55(e,turnZ,mode,pilotEntry?flyoverLane130(e.dir,candidate):null);
-          if(turnEntry55(e,t,near,p)){e.turn=t;e.z=entry;e.x=t.from;e.mesh.position.set(roadCenterX(entry)+e.x,0,entry);e.speed=Math.min(e.speed,3.5);e.wantTurn=undefined;continue;}
+          if((pilotEntry?exitClear141(e,t,near,p):turnEntry55(e,t,near,p))){e.turn=t;e.z=entry;e.x=t.from;e.mesh.position.set(roadCenterX(entry)+e.x,0,entry);e.speed=Math.min(e.speed,3.5);e.wantTurn=undefined;continue;}
           e.lastTurn=turnZ;e.wantTurn=undefined;
         }
         {const oldZ=e.z,oldX=e.x;e.z=nextZ;if(e.x<-18){e.x=bypassLane(e.z,e.dir);e.roundYaw=Math.atan2(-(roadCenterX(e.z)+e.x-roadCenterX(oldZ)-oldX),-(e.z-oldZ));}}

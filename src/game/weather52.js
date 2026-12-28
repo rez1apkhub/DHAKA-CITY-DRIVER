@@ -23,6 +23,8 @@ export class Atmosphere52{
   const geo=new THREE.BufferGeometry();this.positions=new Float32Array(this.count*6);
   geo.setAttribute('position',new THREE.BufferAttribute(this.positions,3).setUsage(THREE.DynamicDrawUsage));
   this.rain=new THREE.LineSegments(geo,new THREE.LineBasicMaterial({color:0xc6deed,transparent:true,opacity:0,depthWrite:false}));
+  this.rainPhase146=new Float32Array(this.count);this.rainTick146=0;
+  for(let i=0;i<this.count;i++){const x=(hash(i*3+2)-.5)*64,z=(hash(i*3+4)-.76)*125,k=i*6;this.rainPhase146[i]=hash(i*3+3)*25;this.positions[k]=x;this.positions[k+2]=z;this.positions[k+3]=x+.11;this.positions[k+5]=z-.10;}
   this.rain.frustumCulled=false;this.rain.name='rain-streaks52';scene.add(this.rain);
   // Road and footpath light pools, one instanced draw. Not realtime reflections or point lights.
   const tex=canvasTex('lamp-pool52',128,128,(c,w,h)=>{
@@ -46,11 +48,12 @@ export class Atmosphere52{
   this.rain.material.opacity=s.rain*.64;this.rain.visible=s.rain>.015;
   if(this.rain.visible){
    const cx=center(z);this.rain.position.set(cx,0,z);
-   for(let i=0;i<this.count;i++){
-    const x=(hash(i*3+2)-.5)*64,y=((hash(i*3+3)*25-this.clock*18)%25+25)%25;
-    const dz=(hash(i*3+4)-.76)*125;
-    const k=i*6;this.positions[k]=x;this.positions[k+1]=y;this.positions[k+2]=dz;this.positions[k+3]=x+.11;this.positions[k+4]=y+.62;this.positions[k+5]=dz-.10;
-   }this.rain.geometry.attributes.position.needsUpdate=true;
+   this.rainTick146+=dt;
+   const interval=world.mobile96?1/18:1/30;
+   if(this.rainTick146>=interval||!this.rainReady146){this.rainTick146=0;this.rainReady146=true;const phase=this.clock*18;
+    for(let i=0;i<this.count;i++){const y=((this.rainPhase146[i]-phase)%25+25)%25,k=i*6;this.positions[k+1]=y;this.positions[k+4]=y+.62;}
+    this.rain.geometry.attributes.position.needsUpdate=true;
+   }
   }
   const snap=Math.floor(z/30)*30,lights=world.streetLight76??night;this.pools.material.opacity=lights*(.67+s.wet*.25);this.pools.visible=lights>.08;
   if(snap!==this.snap){

@@ -1,3 +1,4 @@
+import {progressGoal144} from './career146.js';
 import {normalizeOrientation134} from './orientation134.js';
 import {normalizeSteering82} from './controls.js';
 import {repairQuote80} from './workshop80.js';
@@ -46,6 +47,7 @@ export const recoveryNeeded84=d=>Object.keys(RECOVERY84).some(k=>!!recoveryQuote
 
 const defaults = () => ({
   career: {xp:0,owned:["rickshaw"],active:"rickshaw"},
+  contracts142:{done:0,earned:0},goals144:{day:"",safe:0,claimed:0},
   name: 'Driver',
   wallet: 500,
   medical: { debt:0,total:0,count:0,streak:0,history:[], day:"",dayTrips:0,dayUnsafe:false,dayAward:false,trafficDebt:0,redLights:0 },
@@ -123,6 +125,18 @@ export class Store {
     if(service){this.data.wallet-=service;this.data.serviceDebt89-=service;this.logTx(-service,"Charging / food debt repayment");}
     this.save();
     return {gross:n,medical:paid,traffic:trafficPaid,recovery,...(service?{service}:{}),net:n-paid-trafficPaid-recovery-service};
+  }
+  safeGoal144(){
+    const q=progressGoal144(this.data);
+    if(q.reward)this.earn(q.reward,'Daily safe delivery / ride goal');else this.save();
+    return q;
+  }
+  finishContract142(payout,title){
+    if(!Number.isFinite(payout)||payout<=0)return false;
+    const receipt=this.earn(payout,'Delivery: '+title);
+    this.data.contracts142.done++;this.data.contracts142.earned+=receipt.gross;
+    this.data.career.xp+=45;const goal=this.safeGoal144();this.save();
+    return {...receipt,goal:goal.reward};
   }
   dailyLogin84(day=dhakaDay()){
     const r=this.data.recovery84;

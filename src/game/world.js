@@ -87,11 +87,11 @@ const CHUNK = 60, NCHUNK = 8;
 
 // Time-of-day keyframes (t: 0=midnight, .25=dawn, .5=noon, .75=dusk)
 const KEYS = [
-  { t: 0.0, top: 0x050a1c, bot: 0x16224a, sun: 0x6a7fc0, si: 0.15, hemi: 0.65 },
-  { t: 0.25, top: 0x5d7fd0, bot: 0xffb27a, sun: 0xffc48a, si: 0.9, hemi: 0.88 },
-  { t: 0.5, top: 0x5298d9, bot: 0xe3eff5, sun: 0xfff4df, si: 2.2, hemi: 1.16 },
-  { t: 0.75, top: 0x3b4f9a, bot: 0xff8a55, sun: 0xff9a60, si: 0.9, hemi: 1.02 },
-  { t: 1.0, top: 0x050a1c, bot: 0x16224a, sun: 0x6a7fc0, si: 0.15, hemi: 0.65 },
+  { t: 0.0, top: 0x08152d, bot: 0x223653, sun: 0x6a7fc0, si: 0.15, hemi: 0.65 },
+  { t: 0.25, top: 0x6386b8, bot: 0xf2c6a1, sun: 0xffd3a6, si: 1.12, hemi: 1.02 },
+  { t: 0.5, top: 0x5c9ed7, bot: 0xdbe9ed, sun: 0xfff4df, si: 2.2, hemi: 1.16 },
+  { t: 0.75, top: 0x556f9f, bot: 0xe8ae93, sun: 0xffc195, si: 1.05, hemi: 1.12 },
+  { t: 1.0, top: 0x08152d, bot: 0x223653, sun: 0x6a7fc0, si: 0.15, hemi: 0.65 },
 ];
 const mix = (a, b, t) => new THREE.Color(a).lerp(new THREE.Color(b), t);
 
@@ -143,6 +143,13 @@ export class World {
     }));
     // Render after opaque scenery so depth testing skips covered sky fragments.
     this.sky.renderOrder = 100; scene.add(this.sky);
+    // Restrained night sky: one sparse points draw and one moon, no extra
+    // light or post-processing pass. Both follow the existing sky sphere.
+    const starPos=[];
+    for(let i=0;i<135;i++){const a=i*2.39996323,y=.18+((i*73)%137)/137*.80,r=350*Math.sqrt(1-y*y);starPos.push(Math.cos(a)*r,y*350,Math.sin(a)*r);}
+    const starGeo=new THREE.BufferGeometry();starGeo.setAttribute('position',new THREE.Float32BufferAttribute(starPos,3));
+    this.stars145=new THREE.Points(starGeo,new THREE.PointsMaterial({color:0xd8e8ff,size:1.22,transparent:true,opacity:0,depthWrite:false,fog:false}));this.stars145.visible=false;this.sky.add(this.stars145);
+    this.moon145=new THREE.Mesh(new THREE.SphereGeometry(4.6,12,8),new THREE.MeshBasicMaterial({color:0xe8eddd,fog:false,toneMapped:false}));this.moon145.position.set(-175,205,-175);this.moon145.visible=false;this.moon145.renderOrder=101;this.sky.add(this.moon145);
 
     const rt = roadTex(false); rt.repeat.set(1,1);
     const bump=roadBump();bump.repeat.set(4,4);
@@ -583,7 +590,7 @@ export class World {
     this.baseHemi52=lerp(a.hemi,b.hemi,f);this.hemi.intensity=this.baseHemi52;
     this.night = clamp((0.3 - Math.min(t, 1 - t) < 0 ? 0 : 1) * (1 - Math.min(1, Math.min(t, 1 - t) / 0.24)), 0, 1);
     const nt = t > 0.5 ? clamp((t - 0.7) / 0.08, 0, 1) : clamp((0.3 - t) / 0.08, 0, 1);
-    this.night = nt;this.skyU.day.value=1-nt;this.skyU.sunDir.value.copy(sunVector52(t));this.shyamoli?.setNight(nt);this.streetscape52?.setNight(nt);
+    this.night = nt;this.stars145.visible=nt>.6;this.stars145.material.opacity=Math.max(0,(nt-.6)*1.6);this.moon145.visible=nt>.78;this.skyU.day.value=1-nt;this.skyU.sunDir.value.copy(sunVector52(t));this.shyamoli?.setNight(nt);this.streetscape52?.setNight(nt);
     this.bmats.forEach((m) => (m.emissiveIntensity = nt * 0.9)); this.streetLight76=streetLightLevel76(t);this.lampMat.emissiveIntensity = this.streetLight76 * 2;
     return nt;
   }

@@ -1,0 +1,37 @@
+import {byId} from '../data/locations.js';
+import {round5} from './util.js';
+import {dhakaDay} from './safetyCareer.js';
+export const FARE_TIERS143=Object.freeze({rickshaw:1,premium:1.25,cng:1.60,car:2.10});
+export function fareMultiplier143(tier='rickshaw',upgrades={}){
+ const levels=['motor','battery','speed','brake','suspension','steering','lighting'].reduce((n,k)=>n+Math.min(5,Math.max(0,Number(upgrades?.[k])||0)),0);
+ return (FARE_TIERS143[tier]??1)*(1+Math.min(.20,levels*.0075));
+}
+export const scaledFare143=(fare,tier,upgrades)=>Math.max(20,round5(Math.max(0,Number(fare)||0)*fareMultiplier143(tier,upgrades)));
+export const QUICK_JOBS142=Object.freeze([
+ {id:'q-market',title:'Bazaar delivery',bn:'বাজারের মাল পৌঁছে দিন',icon:'🧺',from:'shyamoli',to:'mohammadpur',meters:97,reward:150,diff:0,tod:.37,weather:0},
+ {id:'q-shop',title:'Shop restock',bn:'দোকানে পণ্য পৌঁছে দিন',icon:'📦',from:'asad-gate',to:'sangsad-bhaban',meters:177,reward:225,diff:0,tod:.50,weather:0},
+ {id:'q-food',title:'Food parcel delivery',bn:'খাবার পৌঁছে দিন',icon:'🍲',from:'dhanmondi',to:'new-market',meters:240,reward:300,diff:1,tod:.62,weather:0}
+]);
+export const CITY_EVENTS144=Object.freeze([
+ {id:'event-dawn',title:'Sunrise Market Run',bn:'ভোরের বাজার',icon:'🌅',from:'shyamoli',to:'asad-gate',meters:260,reward:400,diff:0,tod:.25,weather:0},
+ {id:'event-rain',title:'Monsoon Courier',bn:'বৃষ্টির মধ্যে ডেলিভারি',icon:'🌧️',from:'dhanmondi',to:'shahbag',meters:360,reward:575,diff:1,tod:.52,weather:2},
+ {id:'event-night',title:'Night City Delivery',bn:'রাতের শহর',icon:'🌃',from:'farmgate',to:'karwan-bazar',meters:460,reward:675,diff:2,tod:.04,weather:0}
+]);
+export function contractConfig142(id,d){
+ const q=[...QUICK_JOBS142,...CITY_EVENTS144].find(v=>v.id===id);if(!q)return null;
+ const event=id.startsWith('event-');
+ return {...q,kind:'challenge',quick142:true,event144:event,cargo142:true,pickup:byId[q.from],dest:byId[q.to],km:q.meters/220,reward:scaledFare143(q.reward,d.career?.active,d.upgrades),obj:[{type:'noCollision'},{type:'noViolation'}],fare:0};
+}
+export const DAILY_GOALS144=Object.freeze([{count:2,bonus:150},{count:4,bonus:250},{count:6,bonus:400}]);
+export function goalState144(d,day=dhakaDay()){
+ const s=d.goals144;
+ // Do not roll progress back if the local clock moves backwards.
+ if(s?.day>=day&&/^\d{4}-\d{2}-\d{2}$/.test(s.day))return {day:s.day,safe:Math.min(6,Math.max(0,Math.floor(Number(s.safe)||0))),claimed:Math.min(3,Math.max(0,Math.floor(Number(s.claimed)||0)))};
+ return {day,safe:0,claimed:0};
+}
+// Called once per settled successful trip. Grants each daily milestone once.
+export function progressGoal144(d,day=dhakaDay()){
+ const s=goalState144(d,day);s.safe=Math.min(6,s.safe+1);
+ let reward=0;while(s.claimed<DAILY_GOALS144.length&&s.safe>=DAILY_GOALS144[s.claimed].count)reward+=DAILY_GOALS144[s.claimed++].bonus;
+ d.goals144=s;return {reward,...s};
+}

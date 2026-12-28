@@ -1,3 +1,5 @@
+import {contractsScreen146} from './contracts146.js';
+import {fareMultiplier143} from '../core/career146.js';
 import {garageCharge84,recoveryQuote84,recoveryDebt84,recoveryNeeded84,serviceDebt89,totalDebt89} from '../core/state.js';
 import {FPS_LIMITS75} from '../core/render75.js';
 import {rulesPage73} from './rules73.js';
@@ -46,6 +48,7 @@ export const screens = {
       <button id="install108" class="btn gold install108" type="button" hidden>⬇ ${isBn(d) ? 'গেম ইনস্টল করুন' : 'INSTALL GAME'}</button>
       <p id="install-help108" class="install-help108" role="status" hidden></p>
       <div class="grid2">
+        <button class="btn quick-job142" data-go="contracts142">💵 Quick Jobs</button><button class="btn city-event144" data-go="contracts142" data-p='{"tab":"events"}'>🌆 City Events</button>
         <button class="btn alt" data-go="garage">🔧 ${isBn(d) ? 'গ্যারেজ' : 'Garage'}</button><button class="btn alt" data-go="missions">🎯 ${isBn(d) ? 'মিশন' : 'Missions'}</button>
         <button class="btn alt" data-go="map">🗺️ ${isBn(d) ? 'মানচিত্র' : 'Map'}</button><button class="btn alt" data-go="profile">👤 ${isBn(d) ? 'প্রোফাইল' : 'Profile'}</button>
         <button class="btn alt" data-go="wallet">💰 ${isBn(d) ? 'ওয়ালেট' : 'Wallet'}</button><button class="btn alt" data-go="settings">⚙️ ${isBn(d) ? 'সেটিংস' : 'Settings'}</button>
@@ -56,6 +59,7 @@ export const screens = {
     </div>
   </section>`,
 
+  contracts142: contractsScreen146,
   rules: ({ d,p }) => `<section class="screen panel">${head('Game Rules / খেলার নিয়ম',d,'menu')}<div class="scroll">${rulesPage73(p.lang??'bn')}</div></section>`,
   modes: ({ d }) => `
   <section class="screen panel">${head(isBn(d) ? 'গেম মোড' : 'Game Modes', d, 'menu')}
@@ -71,7 +75,7 @@ export const screens = {
     let info = '';
     if (!free) {
       const a = byId[s.pickup], b = byId[s.dest], km = roadKm(a, b), m = gameMeters(km);
-      info = `<div class="card info"><div class="kv"><span>Real road distance (estimate)</span><b>${km.toFixed(1)} km</b></div><div class="kv"><span>Playable 3D trip</span><b>${m} m</b></div><div class="kv"><span>Standard fare</span><b>${fmtMoney(fairFare(km))}</b></div><div class="kv"><span>Approx. battery use</span><b>~${Math.round(m * 0.02 * vehicleStats(d.upgrades).energyFactor)}%</b></div><p class="note">Battery now: ${Math.round(d.battery)}%</p></div>`;
+      info = `<div class="card info"><div class="kv"><span>Real road distance (estimate)</span><b>${km.toFixed(1)} km</b></div><div class="kv"><span>Playable 3D trip</span><b>${m} m</b></div><div class="kv"><span>Standard fare</span><b>${fmtMoney(fairFare(km,d.career?.active,d.upgrades))}</b></div><div class="kv"><span>Approx. battery use</span><b>~${Math.round(m * 0.02 * vehicleStats(d.upgrades).energyFactor)}%</b></div><p class="note">Battery now: ${Math.round(d.battery)}%</p></div>`;
     }
     return `<section class="screen panel">${head(free ? 'Free Ride' : 'Passenger Mission', d, 'modes')}<div class="scroll">
       <label class="field">Where do you want to start?<select data-change="setPickup">${locOpts(s.pickup)}</select></label>
@@ -117,7 +121,7 @@ export const screens = {
     const tab = p.tab || 'perf', st = vehicleStats(d.upgrades);
     const tabs = `<div class="tabs">${[['perf', 'Performance'], ['custom', 'Customize'], ['charge', 'Battery'], ['repair', 'Workshop'], ['career','Vehicles'], ['recovery','Recovery']].map(([k, n]) => `<button class="${tab === k ? 'sel' : ''}" data-go="garage" data-p='{"tab":"${k}"}'>${n}</button>`).join('')}</div>`;
     let body = '';
-    if(tab==='career')body='<div class="card info"><b>Career XP: '+d.career.xp+'</b><small>Earn XP by completing passenger trips. Select your owned vehicle before driving.</small></div>'+VEHICLES.map(v=>`<div class="card up"><div class="grow"><b>${v.name}</b><small>${v.speed} km/h · ${v.xp} XP · ${fmtMoney(v.cost)}</small></div><button class="btn sm gold" data-act="buyVehicle" data-v="${v.id}" ${d.career.active===v.id||(!d.career.owned.includes(v.id)&&(d.wallet<v.cost||d.career.xp<v.xp||recoveryDebt84(d)>0))?'disabled':''}>${d.career.active===v.id?'Active':d.career.owned.includes(v.id)?'Drive':'Buy'}</button></div>`).join('');
+    if(tab==='career')body='<div class="card info"><b>Career XP: '+d.career.xp+'</b><small>Earn XP by completing passenger trips. Select your owned vehicle before driving.</small></div>'+VEHICLES.map(v=>`<div class="card up"><div class="grow"><b>${v.name}</b><small>${v.speed} km/h · ${v.xp} XP · ${fmtMoney(v.cost)}</small><small class="eff">Fare ×${fareMultiplier143(v.id,d.upgrades).toFixed(2)}</small></div><button class="btn sm gold" data-act="buyVehicle" data-v="${v.id}" ${d.career.active===v.id||(!d.career.owned.includes(v.id)&&(d.wallet<v.cost||d.career.xp<v.xp||recoveryDebt84(d)>0))?'disabled':''}>${d.career.active===v.id?'Active':d.career.owned.includes(v.id)?'Drive':'Buy'}</button></div>`).join('');
     else if (tab === 'perf') body = Object.entries(UPGRADES).map(([k, u]) => { const l = d.upgrades[k], max = l >= u.max, cost = upgradeCost(k, l); return `<div class="card up"><div class="ico">${u.icon}</div><div class="grow"><b>${u.name}</b> <span class="stars">${stars(l)}</span><small>${u.desc}</small><small class="eff">Now: ${u.effect(l)}${max ? '' : ` → ${u.effect(l + 1)}`}</small></div><button class="btn sm ${d.wallet >= cost ? 'gold' : 'alt'}" data-act="buyUp" data-v="${k}" ${max || d.medical.debt>0 || recoveryDebt84(d)>0 ? 'disabled' : ''}>${max ? 'MAX' : fmtMoney(cost)}</button></div>`; }).join('');
     else if (tab === 'custom') body = Object.entries(CUSTOMS).map(([cat, c]) => `<h4>${c.name}</h4><div class="swatches">${c.items.map((i) => { const owned = d.owned.includes(cat + ':' + i.id), eq = cat === 'acc' ? d.custom.acc.includes(i.id) : d.custom[cat] === i.id; return `<button class="sw ${eq ? 'sel' : ''}" data-act="buyCustom" data-cat="${cat}" data-v="${i.id}" ${!owned&&recoveryDebt84(d)>0?'disabled':''}>${i.color !== undefined ? `<i style="background:#${i.color.toString(16).padStart(6, '0')}"></i>` : '<i class="acc">✨</i>'}<span>${i.name}</span><small>${eq ? (cat === 'acc' ? 'ON — tap to remove' : 'Equipped') : owned ? 'Owned' : fmtMoney(i.price)}</small></button>`; }).join('')}</div>`).join('');
     else if(tab==='recovery')body=`<div class="card info"><b>জরুরি সহায়তা / Emergency Recovery</b><div class="kv"><span>Outstanding recovery debt</span><b>${fmtMoney(recoveryDebt84(d))}</b></div><small>Pay in Wallet or repay from future earnings. New credit is blocked until the previous debt is paid.</small></div>${recoveryShift84(d)}${['battery','repair','food'].map(k=>recoveryCard84(d,k)).join('')}<div class="card info"><b>🍽 Driver meal & rest</b><div class="kv"><span>Current energy</span><b>${Math.round(d.driverEnergy)}%</b></div><button class="btn green" data-act="garageMeal84" ${d.wallet<25||d.driverEnergy>=100?'disabled':''}>Meal & rest +35% (max 100%) — ৳25</button></div>`;
@@ -173,7 +177,7 @@ export const screens = {
   result: ({ app }) => {
     const r = app.result, rows = [];
     if (r.kind === 'ride') rows.push(['Agreed fare', fmtMoney(r.fare)], ['Tip', fmtMoney(r.tip)], ['Collision fines', '−' + fmtMoney(r.fines)]);
-    if (r.reward || (r.objectives || []).length) rows.push(['Objective reward', fmtMoney(r.reward)]);
+    if (r.reward || (r.objectives || []).length) rows.push(['Objective reward', fmtMoney(r.reward)]);if(r.dailyBonus)rows.push(['Daily goal bonus',fmtMoney(r.dailyBonus)]);if(Number.isFinite(r.deliveryNet)&&r.deliveryNet!==r.payout)rows.push(['Cash after debt deduction',fmtMoney(r.deliveryNet)]);
     return `<section class="screen overlay"><div class="dialog wide"><h2>${r.kind === 'challenge' && !r.allOk ? '❌ Challenge Failed' : '🎉 Trip Complete!'}</h2><p class="sub">${esc(r.title)}</p>
       ${rows.map(([a, b]) => `<div class="kv"><span>${a}</span><b>${b}</b></div>`).join('')}<div class="kv total"><span>Earned</span><b>${fmtMoney(r.payout)}</b></div>
       <div class="kv"><span>Driving score</span><b>⭐ ${r.score || 0} pts (${r.nearMisses || 0} near-misses)</b></div><div class="kv"><span>Satisfaction</span><b>${r.sat}%</b></div><div class="kv"><span>Collisions</span><b>${r.collisions}</b></div><div class="kv"><span>Time</span><b>${fmtTime(r.elapsed)}</b></div><div class="kv"><span>Battery used</span><b>${Math.round(r.battUsed)}%</b></div>

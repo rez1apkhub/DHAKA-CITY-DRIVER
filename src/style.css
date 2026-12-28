@@ -683,3 +683,15 @@ input[type=checkbox]{width:24px;height:24px}
 
 /* V140: translucent map base is drawn in the canvas; keep its route/pins opaque. */
 #hud .road-nav,#hud .drive-stats59~.road-nav,#hud.external48 .drive-stats59~.road-nav{opacity:1;background:transparent;border-color:#9abfb480;box-shadow:none}
+/* V142–144: compact job board; no extra overlay during driving. */
+.quick-job142{background:linear-gradient(170deg,#1d8c63,#0d4a3b);color:#e7ffef;border:1px solid #74dca6}
+.city-event144{background:linear-gradient(165deg,#476ba7,#213452);color:#f0f3ff;border:1px solid #86b0dc}
+.contract-tabs142{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.contract-summary142{display:grid;grid-template-columns:1.5fr 1fr .8fr;gap:8px;margin:4px 0 12px;padding:10px;border:1px solid #365f65;border-radius:15px;background:#102a39}
+.contract-summary142>div{display:flex;min-width:0;flex-direction:column;gap:4px}.contract-summary142 small{font-size:11px;color:#b2cace}.contract-summary142 b{font-size:14px;color:#d6fadd}
+.contract-card142{padding:12px;margin-bottom:10px;border:1px solid #426d71;border-radius:16px;background:linear-gradient(155deg,#17394a,#10243a);box-shadow:0 4px 10px #0003}
+.contract-card142.night144{background:linear-gradient(155deg,#232e58,#102035)}.contract-card142.rain144{background:linear-gradient(155deg,#315768,#15283e)}
+.contract-art142{display:flex;align-items:center;gap:10px}.contract-art142>span{font-size:29px}.contract-art142>div{flex:1;display:flex;flex-direction:column;gap:4px;min-width:0}.contract-art142 b{font-size:16px;color:#f1f4ea}.contract-art142 small{font-size:11px;color:#c0d1d7}.contract-art142 strong{font-size:23px;color:#f8d175;white-space:nowrap}
+.contract-meta142{display:flex;gap:10px;justify-content:space-between;font-size:11px;color:#a5c9c9;margin:10px 0}
+.contract-card142 .btn{margin:0;width:100%}.daily-goal144 .battbar{margin:8px 0}.goal-rewards144{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.goal-rewards144>div{padding:7px;border-radius:9px;text-align:center;background:#102b39;display:grid;gap:3px}.goal-rewards144 b{color:#f4d37c}.goal-rewards144 .claimed144 b{color:#7ce9b2}
+@media (orientation:landscape) and (max-height:540px){.contracts-screen142 .scroll{max-height:calc(100dvh - 64px)}.contract-card142{padding:9px;margin-bottom:7px}.contract-art142>span{font-size:23px}.contract-meta142{margin:6px 0}.contract-summary142{padding:6px}.contract-card142 .btn{min-height:33px}}
