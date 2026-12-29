@@ -1,3 +1,4 @@
+import {cloudTexture170,skyFragment170,cinematicTime170,architecture170} from './cinematic170.js';
 import {StreetLife169} from './streetLife169.js';
 import {nearestRoad169,lifeBudget169} from '../core/streetLife169.js';
 import {decorRange167} from '../core/performance167.js';
@@ -132,19 +133,12 @@ export class World {
     if(profile.shadow){this.sun.shadow.mapSize.set(profile.shadow,profile.shadow);Object.assign(this.sun.shadow.camera,{left:-27,right:27,top:32,bottom:-32,near:2,far:115});this.sun.shadow.normalBias=.075;this.sun.shadow.bias=-.00035;this.sun.shadow.camera.updateProjectionMatrix();}
     scene.fog = new THREE.Fog(0x9fc8ff, 60, 240);
     // sky dome with vertical gradient
-    this.skyU = {top:{value:new THREE.Color()},bot:{value:new THREE.Color()},day:{value:1},cloud:{value:.35},economy:{value:0},clock:{value:0},sunDir:{value:new THREE.Vector3(.4,.7,.3).normalize()}};
+    this.cloudMap170=cloudTexture170();
+    this.skyU = {cloudMap170:{value:this.cloudMap170},twilight170:{value:0},visualSun170:{value:new THREE.Vector3(.4,.7,.3).normalize()},top:{value:new THREE.Color()},bot:{value:new THREE.Color()},day:{value:1},cloud:{value:.35},economy:{value:0},clock:{value:0},sunDir:{value:new THREE.Vector3(.4,.7,.3).normalize()}};
     this.sky = new THREE.Mesh(new THREE.SphereGeometry(400, 16, 12), new THREE.ShaderMaterial({
       side: THREE.BackSide, depthWrite: false, fog: false, uniforms: this.skyU,
       vertexShader: 'varying float h; varying vec3 vDir; void main(){vDir=normalize(position); h = vDir.y; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
-      fragmentShader: `uniform vec3 top;uniform vec3 bot;uniform float day;uniform float cloud;uniform float economy;uniform float clock;uniform vec3 sunDir;varying float h;varying vec3 vDir;
-      float hash44(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
-      float noise44(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash44(i),hash44(i+vec2(1.,0.)),f.x),mix(hash44(i+vec2(0.,1.)),hash44(i+vec2(1.,1.)),f.x),f.y);}
-      void main(){vec3 d=normalize(vDir);vec3 col=mix(bot,top,smoothstep(-.05,.65,d.y));
-      vec2 uv=d.xz/(max(.18,d.y)+.2)*3.+vec2(clock*.009,clock*.004);float n=noise44(uv)*.55+noise44(uv*2.03)*.28; if(economy<.5)n+=noise44(uv*4.11)*.17;else n+=.085;
-      float c=smoothstep(.64-cloud*.28,.79-cloud*.22,n)*smoothstep(.02,.36,d.y)*day;
-      col=mix(col,mix(bot,vec3(.95,.96,.94),day*.66),c*.8); col=mix(col,mix(bot,vec3(.56,.62,.65),day*.65),smoothstep(.55,.95,cloud)*.36);
-      float sd=max(0.,dot(d,normalize(sunDir)));col+=vec3(1.,.74,.4)*(pow(sd,65.)*.13+smoothstep(.9983,.9992,sd)*.95)*day;
-      gl_FragColor=vec4(col,1.);}`,
+      fragmentShader: skyFragment170,
 
     }));
     // Render after opaque scenery so depth testing skips covered sky fragments.
@@ -355,21 +349,22 @@ export class World {
     }
     for (const b of c.blds) {
       const n=Math.round(z/CHUNK)*8+b.i*2+(b.s>0?1:0),v=((n*17)%29+29)%29;
-      const w=11.5,d=10+v%7,h=skylineHeight163(z,10.5+(v%7)*2.8,n);
-      b.m.material=this.wallFaces58[v%10];
+      const design=architecture170(z-b.i*15-7.5,n,skylineHeight163(z,10.5+(v%7)*2.8,n));
+      const w=design.width,d=design.depth,h=design.height;
+      b.m.material=this.wallFaces58[design.facade];
       b.m.scale.set(d, h, w);
       const bz = -b.i * 15 - 7.5;
       b.m.position.set(safeFront(z+bz,13,b.s,b.s<0?66:27)-roadCenterX(z)+b.s*d/2,h/2,bz);
-      b.m.scale.set(d, h, 11.5+(((b.i+Math.round(z/60)+1)%3+3)%3)*.65); b.m.visible=b.s<0||!branchOpen(z+bz,b.s,10);
+      b.m.scale.set(d, h, w); b.m.visible=b.s<0||!branchOpen(z+bz,b.s,10);
       b.details.visible=b.m.visible;b.details.position.copy(b.m.position);
       // V62 silhouette variants reuse existing geometry (no extra per-building draw calls).
-      const roofHeight=v%4===0?.65:v%4===1?.18:.32,overhang=v%4===1?.10:.35;
+      const roofHeight=design.roof==='crown'?.82:design.roof==='flat'?.18:.36,overhang=design.roof==='flat'?.10:.42;
       b.roof.scale.set(d+overhang,roofHeight,b.m.scale.z+overhang);b.roof.position.set(0,h/2+roofHeight/2,0);
-      const serviceHeight=v%4===0?2.4:1.2;
-      b.tank.visible=v%4!==2;b.tank.scale.set(v%4===0?d*.55:2.1,serviceHeight,v%4===0?w*.45:2.5);
+      const serviceHeight=design.roof==='crown'?2.6:design.roof==='terrace'?1.6:1.2;
+      b.tank.visible=design.roof!=='flat'||v%4===0;b.tank.scale.set(design.roof==='crown'?d*.64:2.1,serviceHeight,design.roof==='crown'?w*.50:2.5);
       b.tank.position.set(b.s*d*.15,h/2+roofHeight+serviceHeight/2,v%4===0?0:2);
-      b.balconies.forEach((g,k)=>{g.visible=h>14&&b.i!==2&&k<Math.floor(h/5);g.position.set(-b.s*(d/2+.48),-h/2+4+k*3.2,(k%2?3:-3));});
-      b.bands.forEach((m,k)=>{m.visible=h>12&&k<Math.floor(h/4);m.scale.set(.35,.22,11.7);m.position.set(-b.s*(d/2+.1),-h/2+(k+1)*h/6,0);});
+      b.balconies.forEach((g,k)=>{g.visible=design.balcony&&h>10&&b.i!==2&&k<Math.floor(h/4);g.position.set(-b.s*(d/2+.48),-h/2+4+k*3.2,(k%2?3:-3));});
+      b.bands.forEach((m,k)=>{m.visible=h>12&&k<Math.floor(h/4);m.scale.set(.35,.22,w+.2);m.position.set(-b.s*(d/2+.1),-h/2+(k+1)*h/6,0);});
       syncDetail102(b);
     }
     for(const prop of c.props)prop.updateMatrix();for(const b of c.blds){b.m.updateMatrix();b.details.updateMatrix();}
@@ -560,7 +555,7 @@ export class World {
     });
   }
   disposeRemaining125(){
-    if(this.remainingDisposed125)return;this.remainingDisposed125=true;this.flyover130?.dispose();this.streetLife169?.dispose();
+    if(this.remainingDisposed125)return;this.remainingDisposed125=true;this.flyover130?.dispose();this.streetLife169?.dispose();this.cloudMap170?.dispose();
     const street=this.street46;
     const roots=[this.road,this.ground,this.sky,this.median,this.bypass,this.localRoad65,this.wires,
       ...this.zebras,...this.junctionMeshes,...this.roundabouts,...this.busStops,...this.chunks.map(c=>c.group),this.crowd83,
@@ -608,7 +603,7 @@ export class World {
     this.baseHemi52=lerp(a.hemi,b.hemi,f);this.hemi.intensity=this.baseHemi52;
     this.night = clamp((0.3 - Math.min(t, 1 - t) < 0 ? 0 : 1) * (1 - Math.min(1, Math.min(t, 1 - t) / 0.24)), 0, 1);
     const nt = t > 0.5 ? clamp((t - 0.7) / 0.08, 0, 1) : clamp((0.3 - t) / 0.08, 0, 1);
-    this.night = nt;this.stars145.visible=nt>.6;this.stars145.material.opacity=Math.max(0,(nt-.6)*1.6);this.moon145.visible=nt>.78;this.skyU.day.value=1-nt;this.skyU.sunDir.value.copy(sunVector52(t));this.shyamoli?.setNight(nt);this.streetscape52?.setNight(nt);
+    this.night = nt;this.stars145.visible=nt>.6;this.stars145.material.opacity=Math.max(0,(nt-.6)*1.6);this.moon145.visible=nt>.78;this.skyU.day.value=1-nt;const skyTime170=cinematicTime170(t);this.skyU.twilight170.value=skyTime170.twilight;this.skyU.visualSun170.value.set(Math.cos((t-.25)*Math.PI*2)*.96,skyTime170.solar,.30).normalize();this.streetLife169?.setNight170(nt);this.skyU.sunDir.value.copy(sunVector52(t));this.shyamoli?.setNight(nt);this.streetscape52?.setNight(nt);
     this.bmats.forEach((m) => (m.emissiveIntensity = nt * 0.9)); this.streetLight76=streetLightLevel76(t);this.lampMat.emissiveIntensity = this.streetLight76 * 2;
     return nt;
   }

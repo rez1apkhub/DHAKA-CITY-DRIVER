@@ -704,3 +704,32 @@ input[type=checkbox]{width:24px;height:24px}
 .fleet-title160{display:flex;align-items:center;gap:10px;justify-content:space-between}.fleet-title160>div:not(.fleet-car-icon160){display:flex;flex-direction:column;gap:4px}.fleet-title160 b{font-size:1.15rem}.fleet-title160 strong{color:#80e5bd;font-size:1.2rem;font-variant-numeric:tabular-nums}.fleet-title160 small{color:#b9d5d5}
 .fleet-metrics160{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.fleet-metrics160>div{display:flex;flex-direction:column;gap:4px;background:rgba(0,0,0,.22);padding:9px 7px;border-radius:9px;min-width:0}.fleet-metrics160 small{font-size:.72rem;color:#b5c6d8}.fleet-metrics160 b{font-size:.98rem;overflow-wrap:anywhere}
 .fleet-car-icon160{font-size:1.65rem;width:50px;height:42px;display:grid;place-items:center;background:linear-gradient(135deg,var(--fleet-paint),#0d1522);border:1px solid rgba(255,255,255,.25);border-radius:12px;flex:none}.fleet-actions160{display:grid;grid-template-columns:1fr 1fr;gap:7px}.fleet-actions160 .btn{font-size:.9rem;white-space:normal}.fleet-report160 summary{font-size:1rem;font-weight:800;cursor:pointer;color:#a8e7ce}.fleet-report-row160{padding:10px 0;border-top:1px solid rgba(255,255,255,.14);margin-top:8px}.fleet-report160 small{display:block;margin-top:5px}
+
+/* V170 City Passport: original, high-contrast travel journal. No live blur filters. */
+.passport-entry170{display:flex;align-items:center;justify-content:space-between;gap:8px;background:linear-gradient(115deg,#163b53,#236c64);border:1px solid #6db5a7;color:#fff}
+.passport-entry170 small{font-size:.72em;color:#d4f3e8;text-align:right}
+.explorer170 .scroll{max-width:760px;width:100%;margin:auto;padding-bottom:24px}
+.passport-hero170{background:radial-gradient(ellipse at 85% 0%,#286b6f 0%,transparent 67%),linear-gradient(145deg,#0c3144,#101d34);border:1px solid #407e81;border-radius:18px;padding:20px;margin-bottom:14px;box-shadow:0 8px 24px #0002;color:#e7f9f5}
+.passport-hero170>small{font-size:10px;letter-spacing:.15em;color:#bde8d8;font-weight:700}
+.passport-hero170 h2{font-size:clamp(22px,5vw,32px);margin:7px 0 16px;color:#fff}
+.passport-summary170{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.passport-summary170>div{border-left:1px solid #81bea95a;padding:0 8px}
+.passport-summary170 b{display:block;color:#f7dfa2;font-size:clamp(21px,5vw,32px);font-variant-numeric:tabular-nums}
+.passport-summary170 b small{font-size:.48em;color:#c8ddd6}
+.passport-summary170 span{font-size:11px;color:#b4d5d3}
+.passport-progress170{margin:18px 0 10px;height:8px;border-radius:10px;background:#071a26;overflow:hidden}
+.passport-progress170 i{display:block;height:100%;background:linear-gradient(90deg,#5fceb1,#f2d27b);border-radius:10px}
+.passport-hero170 p{font-size:12px;line-height:1.5;color:#c9dedf;margin:0}
+.passport-tour170{margin:12px 0;padding:15px;background:#11253a;border:1px solid #365069;border-top:3px solid var(--tour-accent);border-radius:15px}
+.tour-heading170{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.tour-heading170 h3{margin:3px 0 5px;font-size:19px;color:#f3fbff}
+.tour-heading170 small{font-size:12px;color:#b3ccd9}.tour-heading170 strong{font-size:20px;color:#f7dfa2}
+.tour-path170{padding:10px 0 13px}
+.tour-path170>div{display:flex;align-items:center;min-height:31px;gap:9px;position:relative;font-size:14px;color:#b9cdd6}
+.tour-path170>div:not(:last-child):before{content:'';position:absolute;left:10px;top:22px;width:1px;height:18px;background:#587481}
+.tour-path170 i{font-style:normal;text-align:center;width:22px;height:22px;line-height:22px;flex:none;color:#91b2c5}
+.tour-path170 .passed i{border-radius:50%;background:#276d56;color:#ccffe5;font-weight:bold}
+.tour-path170 small{margin-left:auto;font-size:9px;letter-spacing:.06em;color:#a9dbc0}
+.passport-tour170 .btn{width:100%;margin:0}
+/* Rain is already rendered in 3D. Avoid an extra full-screen animated layer on mobile. */
+#hud.mobile101 .rain-overlay.active{display:none}

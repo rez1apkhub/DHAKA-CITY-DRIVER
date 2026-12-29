@@ -1,3 +1,5 @@
+import {explorerScreen170} from './explorer170.js';
+import {normalizeExplorer170} from '../core/explorer170.js';
 import {fleetScreen160,gameDayCard160} from './fleet160.js';
 import {business160,extraLock156} from '../core/business160.js';
 import {extraReward156} from '../core/career146.js';
@@ -56,6 +58,7 @@ export const screens = {
         <button class="btn alt" data-go="map">🗺️ ${isBn(d) ? 'মানচিত্র' : 'Map'}</button><button class="btn alt" data-go="profile">👤 ${isBn(d) ? 'প্রোফাইল' : 'Profile'}</button>
         <button class="btn alt" data-go="wallet">💰 ${isBn(d) ? 'ওয়ালেট' : 'Wallet'}</button><button class="btn alt" data-go="settings">⚙️ ${isBn(d) ? 'সেটিংস' : 'Settings'}</button>
       </div>
+      <button class="btn passport-entry170" data-go="explorer170"><span>◈ City Passport</span><small>${normalizeExplorer170(d.explorer170).stamps.length}/25 districts · 5 tours</small></button>
       <button class="btn gold" data-go="fleet160">🚘 My Fleet · Day ${business160(d).day} · ${Math.floor(business160(d).seconds/60)}/60m</button>
       <button class="btn alt rules-entry" data-go="rules">📖 Game Rules / খেলার নিয়ম</button>
       ${recoveryNeeded84(d)?`<button class="btn gold" data-go="garage" data-p='{"tab":"recovery"}'>⚡ জরুরি সহায়তা / Recovery</button>`:''}
@@ -63,6 +66,7 @@ export const screens = {
     </div>
   </section>`,
 
+  explorer170: explorerScreen170,
   contracts142: contractsScreen146,
   fleet160:fleetScreen160,
   rules: ({ d,p }) => `<section class="screen panel">${head('Game Rules / খেলার নিয়ম',d,'menu')}<div class="scroll">${rulesPage73(p.lang??'bn')}</div></section>`,
@@ -72,6 +76,7 @@ export const screens = {
       <button class="mode" data-go="missions" data-p='{"tab":"career"}'><span>🏆</span><div><b>${isBn(d) ? 'ক্যারিয়ার মোড' : 'Career Mode'}</b><small>${isBn(d) ? 'লক্ষ্য ও পুরস্কারসহ ১২টি গল্পভিত্তিক মিশন' : '12 story missions with objectives and rewards'}</small></div></button>
       <button class="mode" data-act="openSetup" data-v="free"><span>🛺</span><div><b>${isBn(d) ? 'মুক্ত ভ্রমণ' : 'Free Ride'}</b><small>${isBn(d) ? 'রাস্তার যাত্রী তুলুন, ভাড়া আয় করুন' : 'Find real roadside passengers • earn fares • survive traffic'}</small></div></button>
       <button class="mode" data-act="openSetup" data-v="ride"><span>🧍</span><div><b>${isBn(d) ? 'যাত্রী মিশন' : 'Passenger Mission'}</b><small>${isBn(d) ? 'ভাড়া ঠিক করে যাত্রীকে নিরাপদে পৌঁছে দিন' : 'Start in your chosen area and pick up passengers on the street'}</small></div></button>
+      <button class="mode" data-go="explorer170"><span>◈</span><div><b>City Explorer</b><small>Five scenic tours · collect 25 district stamps</small></div></button>
       <button class="mode" data-go="missions" data-p='{"tab":"challenges"}'><span>⚡</span><div><b>Challenge Mode</b><small>Timed, no-collision and efficiency challenges</small></div></button>
     </div></section>`,
 
@@ -84,7 +89,7 @@ export const screens = {
     }
     return `<section class="screen panel">${head(free ? 'Free Ride' : 'Passenger Mission', d, 'modes')}<div class="scroll">
       <label class="field">Where do you want to start?<select data-change="setPickup">${locOpts(s.pickup)}</select></label>
-      <h4>Difficulty</h4>${diffChips(d, s.diff)}<h4>Time of day</h4>${todChips(s.tod)}
+      <h4>Difficulty</h4>${diffChips(d, s.diff)}<h4>Time of day</h4>${todChips(s.tod)}<h4>Weather</h4><div class="chips">${['Clear','Cloudy','Monsoon','Fog'].map((n,i)=>`<button class="chip-btn ${(s.weather170??0)===i?'sel':''}" data-act="setWeather170" data-v="${i}">${n}</button>`).join('')}</div>
       <button class="btn big green" data-act="${free ? 'startFree' : 'requestPassenger'}" >${free ? '🛺 Start Free Ride' : '🛺 Find passengers on the road'}</button>
       </div></section>`;
   },

@@ -37,8 +37,8 @@ test('mobile dashboard and hands project to bottom half in both orientations',()
 });
 test('release checks stay aligned and roadside location boards replace sightline gantries',()=>{
  const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
- assert.match(read('index.html'),/V169/);assert.match(read('scripts/verify-build.mjs'),/V169/);
- assert.match(read('public/sw.js'),/v169/);assert.match(read('android/app/build.gradle'),/versionCode 169/);
+ assert.match(read('index.html'),/V170/);assert.match(read('scripts/verify-build.mjs'),/V170/);
+ assert.match(read('public/sw.js'),/v170/);assert.match(read('android/app/build.gradle'),/versionCode 170/);
  assert.match(read('src/game/world.js'),/if\(!zoneOn\)/);assert.match(read('src/game/world.js'),/board.position.x=roadOffset\?\?-12.65/);
  assert.match(read('src/main.js'),/new PerformanceGovernor168/);assert.match(read('src/game/driveGame.js'),/cockpitPose120\(this.camera.aspect/);
 });

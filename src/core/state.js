@@ -1,3 +1,4 @@
+import {blankExplorer170,normalizeExplorer170} from './explorer170.js';
 import {CAR_PRICE,blankBusiness160,normalizeBusiness160,syncPersonal160,buyCar160,selectCar160,hireCar160,serviceCar160,sellCar160,startExtra156,endExtra156,localRide160,tickBusiness160} from './business160.js';
 import {progressDispatch150} from './dispatch150.js';
 import {progressGoal144} from './career146.js';
@@ -49,6 +50,7 @@ export const recoveryNeeded84=d=>Object.keys(RECOVERY84).some(k=>!!recoveryQuote
 
 const defaults = () => ({
   business160:blankBusiness160(),
+  explorer170:blankExplorer170(),
   career: {xp:0,owned:["rickshaw"],active:"rickshaw"},
   contracts142:{done:0,earned:0},dispatch150:{done:0,earned:0,claimed:0},goals144:{day:"",safe:0,claimed:0},
   name: 'Driver',
@@ -106,7 +108,7 @@ export class Store {
     const r=this.data.recovery84;
     this.data.recovery84={debt:recoveryDebt84(this.data),lastLogin:typeof r?.lastLogin==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(r.lastLogin)?r.lastLogin:'',shift:r?.shift&&Object.hasOwn(RECOVERY84,r.shift.kind)&&Number.isFinite(r.shift.readyAt)?{kind:r.shift.kind,readyAt:r.shift.readyAt}:null};
     // A reload after prepayment settles unused charging credit once, against last saved charge.
-    normalizeBusiness160(this.data,legacy160);
+    normalizeBusiness160(this.data,legacy160);this.data.explorer170=normalizeExplorer170(this.data.explorer170);
     if(this.data.chargeCredit63)this.finishCharge63(this.data.battery);
   }
   save() { syncPersonal160(this.data);this.businessSaveT160=0;try { localStorage.setItem(KEY, JSON.stringify(this.data)); } catch (e) { /* private mode: progress will not persist */ } this.listeners.forEach((f) => f(this.data)); }

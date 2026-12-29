@@ -94,8 +94,8 @@ export function facadeWindows62(i){
  const cols=i%3===0?3:i%3===1?4:5,rows=i%4===0?4:5;
  const cw=512/cols,ch=512/rows,out=[];
  for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){
-  const x=col*cw+cw*.18,y=row*ch+ch*.14;
-  out.push({x,y,ww:cw*(i%3===0?.64:.60),wh:ch*(i%2?.62:.56),row,col,lit:(row*7+col*3+i)%5<2});
+  const x=col*cw+cw*(i===9?.06:.18),y=row*ch+ch*(i===9?.08:.14);
+  out.push({x,y,ww:cw*(i===9?.88:i%3===0?.64:.60),wh:ch*(i===9?.78:i%2?.62:.56),row,col,lit:(row*7+col*3+i)%5<2});
  }
  return out;
 }
@@ -104,7 +104,7 @@ export const facadeTex = (i) => canvasTex('fac' + i, 512, 512, (g, w, h) => {
   const wall = walls[i % walls.length];
   g.fillStyle = wall; g.fillRect(0, 0, w, h);
   if(i===6||i===2){for(let y=0;y<h;y+=17)for(let x=-20;x<w;x+=40){const xx=x+(y%34?20:0);g.fillStyle=(x+y)%3?'#6e2c1d20':'#f5a17a32';g.fillRect(xx+1,y+1,38,15);g.strokeStyle='#d2b5a2';g.strokeRect(xx,y,39,16);}}
-  if(i===9){g.fillStyle='#354e59';g.fillRect(0,0,w,h);}
+  if(i===9){const curtain=g.createLinearGradient(0,0,w,h);curtain.addColorStop(0,'#38566b');curtain.addColorStop(.34,'#678a93');curtain.addColorStop(.62,'#2a4657');curtain.addColorStop(1,'#56797f');g.fillStyle=curtain;g.fillRect(0,0,w,h);}
   // Weathered plaster/concrete grain and subtle vertical staining.
   const rng=seeded94(440+i);
   for (let n = 0; n < 7500; n++) {
@@ -136,11 +136,15 @@ export const facadeTex = (i) => canvasTex('fac' + i, 512, 512, (g, w, h) => {
       g.fillStyle='#c9b49c88';g.fillRect(x+ww*.08,y+3,ww*.23,wh-6);g.fillRect(x+ww*.69,y+3,ww*.22,wh-6);
       g.fillStyle='#4e514b66';for(let k=1;k<5;k++)g.fillRect(x+ww*k/5,y,1,wh);
     }
-    if(i===9){g.fillStyle='#b6c4cb38';g.fillRect(x+ww*.12,y+4,ww*.25,wh*.8);}
+    if(i===9){
+      // Broad blue-green curtain glazing, reflected sky and subtle structural mullions.
+      const glass=g.createLinearGradient(x,y,x+ww,y+wh);glass.addColorStop(0,'#a9c9cf75');glass.addColorStop(.32,'#8eb9cf30');glass.addColorStop(.52,'#20384c55');glass.addColorStop(1,'#d5dbd533');
+      g.fillStyle=glass;g.fillRect(x+2,y+2,ww-4,wh-4);g.fillStyle='#d8ebec41';g.fillRect(x+ww*.19,y+5,ww*.13,wh*.78);g.fillStyle='#182d3b80';g.fillRect(x+ww*.48,y,3,wh);g.fillStyle='#e1eee34d';g.fillRect(x,y+wh*.62,ww,2);
+    }
     // Window sill shadow and glazing highlights, without more scene objects.
     g.fillStyle='#172b344d';g.fillRect(x+ww-5,y,5,wh);
     g.fillStyle='#f5eee333';g.fillRect(x,y+1,ww,2);
-    g.fillStyle = '#b6b0a4'; g.fillRect(x - 7, y + wh + 5, ww + 14, 7);
+    g.fillStyle = i===9?'#647c85':'#b6b0a4'; g.fillRect(x - (i===9?2:7), y + wh + 5, ww + (i===9?4:14), i===9?4:7);
     // Some windows have projecting balcony slabs and metal railings.
     if (i!==9 && (row + col + i) % 3 !== 0) {
       g.fillStyle = '#a59c8e'; g.fillRect(x - 9, y + wh + 12, ww + 18, 8);
@@ -148,7 +152,7 @@ export const facadeTex = (i) => canvasTex('fac' + i, 512, 512, (g, w, h) => {
       for (let k = 0; k < 8; k++) { g.fillStyle = '#5a6262'; g.fillRect(x + k * (ww / 8), y + wh + 15, 2, 9); }
     }
     // Occasional external AC compressor units.
-    if ((row * 7 + col * 3 + i) % 5 === 0) {
+    if (i!==9 && (row * 7 + col * 3 + i) % 5 === 0) {
       g.fillStyle = '#777d7b'; g.fillRect(x + ww - 5, y + wh + 22, 25, 18);
       g.fillStyle = '#303a3e'; g.fillRect(x + ww, y + wh + 26, 13, 10);
       g.strokeStyle = '#c4c5bd'; g.lineWidth = 2; g.strokeRect(x + ww - 5, y + wh + 22, 25, 18);
