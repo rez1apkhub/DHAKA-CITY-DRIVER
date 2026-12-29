@@ -14,6 +14,7 @@ import {canvasTex} from './textures.js';
 import {makePerson} from './rickshawModel.js';
 import {poseWalk,characterDetail,crowdDetail61} from './human45.js';
 import {center} from '../core/roadplay.js';
+import {BYPASS_LEFT,BYPASS_RIGHT} from '../core/roadDimensions161.js';
 import {bridgeSite89} from '../core/sidewalk76.js';
 import {branchOpen,junctionAt} from '../core/junctions.js';
 import {bypassNear,ROUND_R,ROUND_X,roundZ} from '../core/roundabout.js';
@@ -38,7 +39,7 @@ export function buildParliament46(){const g=new THREE.Group(), concrete=0xb7b4a9
  label(g,'জাতীয় সংসদ ভবন','#33594a',0,1.3,14,9,1);return g;}
 export class UrbanStreet46{
  constructor(scene,quality,flyover=false){this.flyover136=flyover;this.scene=scene;this.quality=quality;this.chunks=[];this.parliament=buildParliament46();for(const child of this.parliament.children)if(child.isGroup)batchStaticChildren(child);batchStaticChildren(this.parliament);this.parliament.visible=false;scene.add(this.parliament);this.parliamentZ=null;
- for(let n=0;n<7;n++){const g=new THREE.Group(),items=[],people=[];scene.add(g);for(let i=0;i<3;i++){const z=-7-i*18,a=shop(n*3+i,1);batchStaticChildren(a);a.position.set(-40.6,0,z);g.add(a);items.push({a,x:-40.6,z,side:-1});}for(let i=0;i<(quality==='low'?8:12);i++){const side=i%2===0?-1:1,z=-3-i*(52/(quality==='low'?8:12)),a=makePerson([0x9b4b40,0x467757,0x384e87,0xba8b39][i%4],true,{seed:i+n*14,style:i===0?'uniform':undefined});a.scale.setScalar(1.25);g.add(a);people.push({a,x:side<0?-34.1:-23.9,z,side,phase:i});}this.chunks.push({g,items,people,z:Infinity});}
+ for(let n=0;n<7;n++){const g=new THREE.Group(),items=[],people=[];scene.add(g);for(let i=0;i<3;i++){const z=-7-i*18,a=shop(n*3+i,1);batchStaticChildren(a);a.position.set(-40.6,0,z);g.add(a);items.push({a,x:-40.6,z,side:-1});}for(let i=0;i<(quality==='low'?8:12);i++){const side=i%2===0?-1:1,z=-3-i*(52/(quality==='low'?8:12)),a=makePerson([0x9b4b40,0x467757,0x384e87,0xba8b39][i%4],true,{seed:i+n*14,style:i===0?'uniform':undefined});a.scale.setScalar(1.25);g.add(a);people.push({a,x:side<0?BYPASS_LEFT-1:BYPASS_RIGHT+1,z,side,phase:i});}this.chunks.push({g,items,people,z:Infinity});}
  this.crowd83=new THREE.Group();scene.add(this.crowd83);for(const c of this.chunks)for(const o of c.people)this.crowd83.add(o.a);
  this.links=[];this.bridges=[];for(let i=0;i<5;i++){const g=new THREE.Group();scene.add(g);const road=new THREE.Mesh(asphaltUV94(shortcutSurface59(0),center(0),0),new THREE.MeshStandardMaterial({color:0xb1b1a7,map:roadTex(false),roughness:.95}));road.receiveShadow=true;g.add(road);this.links.push(g);const b=bridge();batchStaticChildren(b);scene.add(b);this.bridges.push(b);}
  // V55: active sidewalks on the right-hand branch of four-way junctions.
@@ -84,11 +85,11 @@ export class UrbanStreet46{
  }
  update(pz,dt,layout=null,grid=null,cache=null,player=null,flow=null){this.prepare155(pz,layout);this.chunks.forEach(c=>{const z=c.z;for(const o of c.people){
   if(!Number.isFinite(o.walkZ))o.walkZ=z+o.z;
-  o.dir98??=o.side;const range=crowdRange96(this.mobile96,this.renderScale93);if(Math.abs(o.walkZ-pz)>range+8){o.walkAccum126=0;o.walkDelay126=null;o.walkZ+=o.dir98*dt*.9;const d=o.walkZ-pz;if(d>260)o.walkZ-=520*Math.ceil((d-260)/520);if(d<-260)o.walkZ+=520*Math.ceil((-260-d)/520);o.a.visible=false;continue;}o.dir99??=o.dir98;const walkDt126=walkStep126(o,dt,Math.abs(o.walkZ-pz),compactCrowd126(this.mobile96,this.quality,this.renderScale93));if(walkDt126<=0&&o.a.visible&&flow?.get(o))continue;const before=o.walkZ,beforeX=o.x99;
+  o.dir98??=o.side;const range=this.detailedRange169??crowdRange96(this.mobile96,this.renderScale93);if(Math.abs(o.walkZ-pz)>range+8){o.walkAccum126=0;o.walkDelay126=null;o.walkZ+=o.dir98*dt*.9;const d=o.walkZ-pz;if(d>260)o.walkZ-=520*Math.ceil((d-260)/520);if(d<-260)o.walkZ+=520*Math.ceil((-260-d)/520);o.a.visible=false;continue;}o.dir99??=o.dir98;const walkDt126=walkStep126(o,dt,Math.abs(o.walkZ-pz),compactCrowd126(this.mobile96,this.quality,this.renderScale93));if(walkDt126<=0&&o.a.visible&&flow?.get(o))continue;const before=o.walkZ,beforeX=o.x99;
   const radius=ROUND_R+1.1,desired=q=>ROUND_X+o.side*Math.max(Math.abs(o.x-ROUND_X),Math.sqrt(Math.max(0,radius*radius-Math.pow(Math.abs(q-roundZ(q)),2))));
   const valid=crowdWalk124(o,walkDt126,.83+(o.phase%3)*.06,desired,grid,cache,player,flow);o.dir98=o.dir99;
   const delta=o.walkZ-pz;if(delta>260)o.walkZ-=520*Math.ceil((delta-260)/520);if(delta<-260)o.walkZ+=520*Math.ceil((-260-delta)/520);
-  const d=Math.abs(o.walkZ-pz);o.a.visible=d<Math.min(242,crowdRange96(this.mobile96,this.renderScale93));if(!o.a.visible)continue;
+  const d=Math.abs(o.walkZ-pz);o.a.visible=d<Math.min(242,range);if(!o.a.visible)continue;
   const x=valid?o.x99:null;if(x===null){o.a.visible=false;continue;}
   const moving=Math.abs(o.walkZ-before)>1e-5||Math.abs(o.x99-beforeX)>1e-5;if(moving)o.phase+=walkDt126*5;const wx=center(o.walkZ)+x,gait=walkerMotion136(o,walkDt126,Number.isFinite(beforeX)?wx-center(before)-beforeX:0,Number.isFinite(beforeX)?o.walkZ-before:0);o.a.position.set(wx,.13+gait.bob,o.walkZ);o.a.rotation.y=gait.heading??(o.dir98>0?Math.PI:0);
   if(poseDue93(o,walkDt126,d,this.renderScale93)){crowdDetail61(o.a,d,effectiveQuality93(this.quality,this.renderScale93??1),compactCrowd126(this.mobile96,this.quality,this.renderScale93));poseWalk(o.a,gait.phase,gait.gait);}

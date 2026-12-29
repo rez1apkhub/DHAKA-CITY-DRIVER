@@ -74,11 +74,11 @@ test('stable per-display calibration is reusable, but obsolete, invalid and emer
  assert.equal(readCalibration168(storage,key+'new',1001),null);assert.equal(readCalibration168(storage,key,1000+8*86400000),null);
  g.emergency=true;assert(!writeCalibration168(storage,key,g,1001));
 });
-test('V168 is wired into active renderer, display changes, automatic startup and settings',()=>{
+test('V168 display-aware system remains wired into active renderer, display changes, automatic startup and settings',()=>{
  const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
  const main=read('src/main.js');assert.match(main,/new PerformanceGovernor168/);assert.match(main,/renderResolution168\(\{\.\.\.displayOptions168\(\)/);
  assert.match(main,/MAX_RENDERBUFFER_SIZE/);assert.match(main,/devicePixelRatio\|\|1/);
  assert.match(main,/writeCalibration168\(storage168,calibrationKey168\(\),governor\)/);
  assert.match(main,/displayKey!==currentDisplay168/);assert.match(main,/governor\.configure\(profile167,calibration168\(\)\)/);
- assert.match(read('index.html'),/V168/);assert.match(read('public/sw.js'),/v168/);
+ assert.match(read('index.html'),/V169/);assert.match(read('public/sw.js'),/v169/);
 });
