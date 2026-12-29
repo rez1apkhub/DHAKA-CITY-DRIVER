@@ -1,3 +1,4 @@
+import {trafficCap167,vehiclePoolLimit167} from '../core/performance167.js';
 import {BridgeFleet155,bridgeFeed155,bridgeExit155} from '../core/flyover155.js';
 import {threeDesign154} from '../core/threeFleet154.js';
 import {buildThree154} from './threeWheeler154.js';
@@ -224,7 +225,7 @@ export class Traffic {
     this.qm = { low: 0.6, medium: 0.85, high: 1, ultra: 1 }[quality] ?? 0.85;
     this.grid137=new TrafficGrid137();this.ambulanceNext92=ambulanceDelay92(); this.list = []; this.pool50=new Map();this.bridgeFleet155=new BridgeFleet155(); this.pedTimer = 0; this.stats = { passedPeds: 0 };
   }
-  get target() { return trafficBudget137(this.diff.vehicles*this.qm,this.mobile96,this.renderScale93??1); }
+  get target() { return Math.min(trafficBudget137(this.diff.vehicles*this.qm,this.mobile96,this.renderScale93??1),trafficCap167(this.mobile96,this.renderScale93??1)); }
   /** Fill the road with traffic ahead before the trip starts. */
   prime(pz) {
     if(this.flyoverEnabled130){
@@ -234,7 +235,7 @@ export class Traffic {
 
      }
     }
-    const initial=this.mobile96?Math.min(this.target,18):this.target;for (let i = 0; i < initial * 3.2; i++) if (this.list.length < initial) this.spawnVehicle(pz, false, true); for (let i = 0; i < 2; i++) this.spawnObstacle(pz, -4.5); }
+    const initial=this.mobile96?Math.min(this.target,(this.renderScale93??1)<.60?10:18):Math.min(this.target,(this.renderScale93??1)<.60?20:Infinity);for (let i = 0; i < initial * 3.2; i++) if (this.list.length < initial) this.spawnVehicle(pz, false, true); for (let i = 0; i < 2; i++) this.spawnObstacle(pz, -4.5); }
   spawnBridge141(f,dir,z,kind=this.bridgeFleet155.next()){
     const K=KINDS[kind],x=flyoverLane130(dir,f);
     if(this.list.some(e=>e.type==='veh'&&e.flyover130&&Math.abs(e.z-z)<12&&Math.abs(e.x-x)<2))return false;
@@ -484,8 +485,14 @@ export class Traffic {
     if(this.list.some(o=>o!==e&&o.type==='ped'&&Math.hypot(roadCenterX(o.z)+o.x-wx,o.z-z)<.75))return false;
     return !world?.crowd125||world.crowd125.move(e,wx,z);
   }
+  trimPool167(){
+    const limit=vehiclePoolLimit167(this.mobile96,this.renderScale93??1);
+    let count=0;for(const b of this.pool50.values())count+=b.length;
+    if(count<=limit)return;
+    for(const b of this.pool50.values())while(count>limit&&b.length){this.releaseMesh50(b.pop());count--;}
+  }
   remove(i) { const e = this.list[i];this.grid137?.remove(e);this.worldWalk136?.crowd125?.release(e);this.scene.remove(e.mesh);this.list.splice(i,1);
-    if(e.type==='veh'){if(!this.pool50.has(e.kind))this.pool50.set(e.kind,[]);const bucket=this.pool50.get(e.kind);if(bucket.length<2){bucket.push(e.mesh);return;}}
+    if(e.type==='veh'){if(!this.pool50.has(e.kind))this.pool50.set(e.kind,[]);const bucket=this.pool50.get(e.kind);const pooled=[...this.pool50.values()].reduce((n,b)=>n+b.length,0);if(bucket.length<2&&pooled<vehiclePoolLimit167(this.mobile96,this.renderScale93??1)){bucket.push(e.mesh);return;}}
     this.releaseMesh50(e.mesh);
   }
   /** Award once when a vehicle passes close enough to be tense but without contact. */

@@ -2,14 +2,13 @@ import {extraLock156} from './core/business160.js';
 import {contractConfig142,extraReward156} from './core/career146.js';
 import {startRenderer135} from './core/startRenderer135.js';
 import {normalizeOrientation134,viewportOrientation134,orientationBlocked134,applyOrientation134,showroomScene134} from './core/orientation134.js';
-import {MobileBudget134,mobileResolution134} from './core/performance134.js';
+import {deviceProfile167,sceneQuality167,renderResolution167,frameTarget167,PerformanceGovernor167,renderShadows167} from './core/performance167.js';
 import {antialias112,shadowDelay112} from './core/performance112.js';
 import {createInstall108} from './core/install108.js';
-import {resolution101,frameSeconds101} from './core/mobile101.js';
-import {frameRate75,resolution89,FrameMeter75} from './core/render75.js';
+import {frameSeconds101} from './core/mobile101.js';
+import {frameRate75,FrameMeter75} from './core/render75.js';
 import {setTextureFiltering74} from './game/textures.js';
-import {mobileFrame96} from './core/performance96.js';
-import {AdaptiveBudget93,shadowInterval93} from './core/performance93.js';
+import {shadowInterval93} from './core/performance93.js';
 import {graphicsProfile} from './core/driving44.js';
 import {buyVehicle,vehicleTier} from './core/career41.js';
 import {reputationAfter} from './core/ridePhysics.js';
@@ -78,12 +77,16 @@ async function toggleFullscreen134(){
   app.toast('Fullscreen is not supported in this browser. Install the game for a larger view.');
  }catch(_){app.toast('Fullscreen is unavailable on this device.');}
 }
+const hints167={mobile:!desktop75,memory:navigator.deviceMemory,cores:navigator.hardwareConcurrency};
+const initial167=deviceProfile167(hints167);
+let profile167=initial167;
+const quality167=()=>sceneQuality167(profile167,data.settings);
 let renderer = null;
 try {
- const result=startRenderer135(canvas,THREE.WebGLRenderer,antialias112(desktop75,data.settings.quality));
+ const result=startRenderer135(canvas,THREE.WebGLRenderer,antialias112(desktop75&&initial167.tier!=='compact',quality167()));
  renderer=result.renderer;canvas=result.canvas;
 } catch(e) {
- console.error('DCD V135 renderer startup failed',e);
+ console.error('DCD V167 renderer startup failed',e);
  const boot=$('boot');boot.replaceChildren();
  const message=document.createElement('p');message.textContent='Graphics startup failed. WebGL may be enabled but renderer creation failed.';boot.append(message);
  const detail=document.createElement('p');detail.style.cssText='max-width:85vw;overflow-wrap:anywhere;font-size:12px';detail.textContent=e.message;boot.append(detail);
@@ -91,9 +94,10 @@ try {
  throw e;
 }
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.04; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-const governor=desktop75?new AdaptiveBudget93():new MobileBudget134(data.settings.quality,innerWidth>innerHeight), meter75=new FrameMeter75();
-setTextureFiltering74(renderer.capabilities.getMaxAnisotropy(),desktop75,!desktop75);
-const pr=()=>{const opts={width:innerWidth,height:innerHeight,dpr:devicePixelRatio||1,quality:data.settings.quality,maxTexture:renderer.capabilities.maxTextureSize};return desktop75?resolution101({...opts,desktop:true,scale:governor.scale}):mobileResolution134({...opts,pixelScale:governor.pixelScale,landscape:innerWidth>innerHeight});};
+profile167=deviceProfile167({...hints167,maxTexture:renderer.capabilities.maxTextureSize});
+const governor=new PerformanceGovernor167(profile167), meter75=new FrameMeter75();
+setTextureFiltering74(Math.min(renderer.capabilities.getMaxAnisotropy(),profile167.tier==='compact'?2:profile167.tier==='balanced'?4:8),desktop75&&profile167.tier!=='compact',!desktop75);
+const pr=()=>renderResolution167({width:innerWidth,height:innerHeight,dpr:devicePixelRatio||1,quality:engine.active?.quality167??quality167(),mobile:!desktop75,pixelScale:governor.pixelScale,maxTexture:renderer.capabilities.maxTextureSize,showroom:!engine.active?.world});
 let currentRatio=0,currentWidth=0,currentHeight=0;
 function sizeRenderer75(){
  const ratio=pr();if(Math.abs(currentRatio-ratio)<.005&&currentWidth===innerWidth&&currentHeight===innerHeight)return;
@@ -107,8 +111,7 @@ function resize() {
   const wide=innerWidth>innerHeight;
   if(mobileLandscape129&&viewportWide134!==wide){viewportWide134=wide;releaseAll();if(app.game&&app.screen==='game')app.pause();}
   if(syncLandscape129())return;
-  if(!desktop75&&governor.landscape!==(innerWidth>innerHeight)){governor.reset(data.settings.quality,innerWidth>innerHeight);currentRatio=0;wasInactive=true;}
-  renderer.shadowMap.enabled=!!graphicsProfile(data.settings.quality).shadow&&(desktop75||data.settings.quality==='ultra'); sizeRenderer75();
+  sizeRenderer75();
   const a = engine.active; if (!a) return;
   if (a.fit) a.fit(innerWidth / innerHeight,app.screen); else { a.camera.aspect = innerWidth / innerHeight; a.camera.updateProjectionMatrix(); a.updateCamera?.(0,true); }
 }
@@ -116,7 +119,7 @@ const engine = { active: null, idle: false };
 let updateAt=performance.now(), wasInactive=true, wasPaused=false;
 let pendingResize98=false,contextLost100=false;
 canvas.addEventListener("webglcontextlost",e=>{e.preventDefault();contextLost100=true;wasInactive=true;fpsBadge.hidden=false;fpsBadge.textContent="Graphics paused · restoring…";});
-canvas.addEventListener("webglcontextrestored",()=>{contextLost100=false;wasInactive=true;governor.reset(data.settings.quality);currentRatio=0;pendingResize98=true;fpsBadge.hidden=true;});
+canvas.addEventListener("webglcontextrestored",()=>{contextLost100=false;wasInactive=true;governor.resetWindow();currentRatio=0;pendingResize98=true;fpsBadge.hidden=true;});
 let lastRender = 0, nextRender=0, shadowT=-Infinity, renderActive=null, renderInterval=0;
 function applyControls(){hudEl.dataset.vibration=data.settings.vibration116===false?'off':'on';hudEl.dataset.size=data.settings.controlSize;hudEl.dataset.layout=data.settings.controlLayout;hudEl.dataset.steering='arrows';}
 function loop(now) {
@@ -126,17 +129,17 @@ function loop(now) {
   if(contextLost100){wasInactive=true;updateAt=now;return;}
   if(!a||engine.idle||document.hidden||landscapeBlocked129){wasInactive=true;updateAt=now;fpsBadge.hidden=true;return;}
   // Match expensive scene updates to the selected rendering cadence.
-  const interval=a.paused?200:1000/(a===app.garage?Math.min(desktop75?60:30,frameRate75(data.settings.frameLimit)):mobileFrame96(frameRate75(data.settings.frameLimit),!desktop75,governor.scale,data.settings.quality));
-  if(wasInactive||wasPaused!==!!a.paused||renderActive!==a){updateAt=now;nextRender=now;wasInactive=false;wasPaused=!!a.paused;meter75.reset();lastRender=0;governor.stalls=0;governor.resetWindow?.();}
+  const interval=a.paused?200:1000/(a===app.garage?Math.min(desktop75?60:30,frameRate75(data.settings.frameLimit)):Math.min(governor.fpsCap,frameTarget167(frameRate75(data.settings.frameLimit),profile167,a.quality167??quality167(),data.settings.autoGraphics167!==false)));
+  if(wasInactive||wasPaused!==!!a.paused||renderActive!==a){updateAt=now;nextRender=now;wasInactive=false;wasPaused=!!a.paused;meter75.reset();lastRender=0;governor.resetWindow();}
 
-  if(renderActive!==a||renderInterval!==interval){if(renderActive!==a){governor.reset(data.settings.quality);pendingResize98=true;}renderActive=a;renderInterval=interval;nextRender=now;lastRender=0;shadowT=-Infinity;}
+  if(renderActive!==a||renderInterval!==interval){if(renderActive!==a){pendingResize98=true;}renderActive=a;renderInterval=interval;nextRender=now;lastRender=0;shadowT=-Infinity;}
   if(now-nextRender>250)nextRender=now; // retain visible stall measurements
   if(now+.7<nextRender)return;
   nextRender+=interval; if(nextRender<now-interval)nextRender=now+interval;
   const dt=frameSeconds101((now-updateAt)/1000,!desktop75&&a!==app.garage);updateAt=now;
   if(pendingResize98){pendingResize98=false;sizeRenderer75();}
   const workStart=performance.now();
-  if(a.world)a.world.renderScale81=governor.scale;
+  if(a.world){if(a.traffic.renderScale93!==governor.scale){a.traffic.renderScale93=governor.scale;a.traffic.trimPool167();}a.world.renderScale81=governor.scale;}
   if(a.stepFrame)a.stepFrame(dt);else a.update(Math.min(dt,.05));
   // Finish/fail can synchronously dispose the scene and switch to the garage.
   if(engine.active!==a||a.disposed)return;
@@ -144,12 +147,14 @@ function loop(now) {
   const hadFrame=lastRender!==0;lastRender=now;
   // Keep shadows cached between updates; mirror passes never redraw the shadow atlas.
   renderer.shadowMap.autoUpdate=false;
+  const shadow=renderShadows167(a.quality167??quality167(),profile167,governor.scale,a===app.garage)&&!!graphicsProfile(a.quality167??quality167()).shadow;
+  if(renderer.shadowMap.enabled!==shadow){renderer.shadowMap.enabled=shadow;shadowT=-Infinity;}
   if(renderer.shadowMap.enabled&&now-shadowT>=shadowDelay112(shadowInterval93(governor.scale,desktop75),!desktop75,governor.scale)){renderer.shadowMap.needsUpdate=true;shadowT=now;}
   if(a.world?.withMobileRender129)a.world.withMobileRender129(a.p.z,a.camera,a.traffic,()=>renderer.render(a.scene,a.camera));else renderer.render(a.scene,a.camera);
   if(a!==app.garage&&!a.paused&&hadFrame&&governor.sample(frameMs,performance.now()-workStart,meter75.budget(interval)))pendingResize98=true;
   const updated=meter75.frame(now);
   fpsBadge.hidden=!data.settings.showFps75||a.paused;
-  if(updated){const status=meter75.fps+' FPS · '+canvas.width+'×'+canvas.height+(!desktop75?' · Detail '+Math.round(governor.scale*100)+'%':'');const ri=renderer.info;fpsBadge.textContent=status+' · '+ri.render.calls+' draws · '+Math.round(ri.render.triangles/1000)+'k tris';if(a!==app.garage&&!a.paused)lastRenderStats134=status+' · '+ri.render.calls+' draws · '+Math.round(ri.render.triangles/1000)+'k tris';const settings=document.getElementById('render-status75');if(settings)settings.textContent=lastRenderStats134;}
+  if(updated){const status=meter75.fps+' FPS · '+canvas.width+'×'+canvas.height+' · '+(a.quality167??quality167())+' · Detail '+Math.round(governor.scale*100)+'% · Render '+Math.round(governor.pixelScale*100)+'%';const ri=renderer.info;fpsBadge.textContent=status+' · '+ri.render.calls+' draws · '+Math.round(ri.render.triangles/1000)+'k tris · '+ri.memory.textures+' textures';if(a!==app.garage&&!a.paused)lastRenderStats134=status+' · '+ri.render.calls+' draws · '+Math.round(ri.render.triangles/1000)+'k tris · '+ri.memory.textures+' textures';const settings=document.getElementById('render-status75');if(settings)settings.textContent=lastRenderStats134;}
 }
 addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 150));
 globalThis.screen?.orientation?.addEventListener?.('change',resize);
@@ -185,7 +190,7 @@ const app = {
     this.clearGame(); releaseAll(); this.lastCfg = cfg; this.mode = 'drive'; uiEl.innerHTML = ''; uiEl.classList.add('hidden'); engine.idle = false;
     const cb = { onActivePlay160:credit=>{const statement=store.tickBusiness160(credit);if(statement)this.toast('Game Day '+statement.day+' complete · AI fleet ৳'+statement.net,'good');}, onSound83:()=>store.save(), onRepair80:(gain,start)=>store.repair80(gain,start), onDriverEnergy:v=>{data.driverEnergy=v;store.save();}, onRestPurchase:(id,kind,energy)=>store.buyRest58(id,kind,energy), onTheft: loss=>store.spend(loss,'Roadside incident'), onCharge: (cost,start)=>store.beginCharge63(cost,start), onChargeSettled: battery=>store.finishCharge63(battery), onEnergy: (battery)=>{data.battery=battery;store.save();}, onCollisionFine: (fine)=>store.collisionFine(fine), onPedestrianHit: (speed) => store.accident(speed), onUnsafeDriving: () => store.unsafe(), onRedLight: () => store.redLight(), onDamage: (condition) => {data.condition=condition;store.save();}, toast: (m, k) => this.toast(m, k), onPause: () => this.pause(), onFinish: (r) => this.finishRide(r), onFail: (reason, part) => this.failRide(reason, part), onFarePaid: (amount, destination,sat,collisions,violations,placeId,km,payment) => { if (amount > 0) { const breakdown=store.earn(amount, `Roadside passenger: ${destination} (fare ৳${payment?.fare??amount}, tip ৳${payment?.tip??0})`); data.stats.rides++; data.stats.km+=km; if(placeId&&!data.stats.places.includes(placeId))data.stats.places.push(placeId); if(!collisions&&!violations&&sat>=90)data.stats.perfect++; store.safeRide(collisions,violations,sat); store.localRide160(amount,!collisions&&!violations); store.checkAchievements(); data.stats.reputation=reputationAfter(data.stats.reputation,sat,collisions); store.save(); audio.coin(); this.toast(`যাত্রা সম্পন্ন! +৳${breakdown.net} নগদ`, 'good'); return breakdown; } } };
     try {
-      const nextGame = new DriveGame(data, {...cfg,mobile96:!desktop75}, cb, hudEl);
+      const nextGame = new DriveGame(data, {...cfg,mobile96:!desktop75,quality167:quality167(),scale167:governor.scale}, cb, hudEl);
       if(cfg.kind==='challenge'){store.startExtra156();nextGame.extraReserved160=true;}
       this.screen = "game"; this.game = nextGame; engine.active = nextGame; resize();
     } catch (error) {
@@ -315,10 +320,10 @@ const C = {
   setSteeringMode82: el=>{releaseAll();data.settings.steeringMode='arrows';applyControls();store.save();},
   setControlLayout: el=>{data.settings.controlLayout=el.value;applyControls();store.save();},
   setOrientation134:el=>setOrientation134(el.value),
-  setFrameLimit: el=>{data.settings.frameLimit=String(frameRate75(el.value));governor.reset(data.settings.quality);sizeRenderer75();store.save();},
+  setFrameLimit: el=>{data.settings.frameLimit=String(frameRate75(el.value));governor.resetWindow();sizeRenderer75();store.save();},
   setVibration116: el=>{data.settings.vibration116=el.checked;applyControls();store.save();},
   setShowFps75: el=>{data.settings.showFps75=el.checked;store.save();},
-  setQuality: (el) => { data.settings.quality = el.value; governor.reset(data.settings.quality);store.save(); resize(); }, setCam: (el) => { data.settings.cam = el.value==='driver'?'driver':'chase'; app.game?.updateCamera?.(0,true); store.save(); },
+  setQuality: (el) => { data.settings.autoGraphics167=el.value==='auto';if(el.value!=='auto')data.settings.quality=el.value;governor.resetWindow();store.save(); resize(); }, setCam: (el) => { data.settings.cam = el.value==='driver'?'driver':'chase'; app.game?.updateCamera?.(0,true); store.save(); },
   setLanguage: (el) => { data.settings.language = el.value; store.save(); app.render(); },
 };
 uiEl.addEventListener('click', (e) => {

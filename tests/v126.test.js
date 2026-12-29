@@ -27,8 +27,8 @@ test('V126 far walk steps retain elapsed time and close walkers always advance; 
  sum+=walkStep126(a,1/30,10,true);
  assert.ok(different&&n<60);assert.ok(Math.abs(sum-121/30)<1e-8);
  assert.equal(walkStep126(a,1/30,10,true),1/30);
- assert.equal(compactCrowd126(false,'medium',.5),false);
- assert.equal(compactCrowd126(true,'ultra',.58),false);
+ assert.equal(compactCrowd126(false,'medium',.5),true); // V166: weak desktop also uses compact distant crowds
+ assert.equal(compactCrowd126(true,'ultra',.58),true); // V166: manual Ultra adapts under pressure
 });
 test('V126 streaming work phases preserve absolute road/sidewalk position inputs within safe overlap',()=>{
  assert.deepEqual(streamPositions126(123,false),{roadDetail:123,sidewalk:123,paving:123});

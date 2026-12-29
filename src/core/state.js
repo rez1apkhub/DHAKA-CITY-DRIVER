@@ -64,7 +64,7 @@ const defaults = () => ({
   achievements: {},
   daily: {},
   log: [],
-  settings: { orientation134:'portrait', music: true, musicVolume: .35, sound: true, volume: 0.7, cityVolume: 0.72, motorVolume: 0.22, quality: 'medium', controlSize: 'normal', controlLayout: 'standard', steeringMode:'arrows', vibration116:true, frameLimit: '90', showFps75: false, cam: 'chase', language: 'en' },
+  settings: { orientation134:'portrait', music: true, musicVolume: .35, sound: true, volume: 0.7, cityVolume: 0.72, motorVolume: 0.22, quality: 'medium', autoGraphics167:true, controlSize: 'normal', controlLayout: 'standard', steeringMode:'arrows', vibration116:true, frameLimit: '90', showFps75: false, cam: 'chase', language: 'en' },
 });
 
 function merge(base, saved) {

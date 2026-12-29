@@ -7,7 +7,7 @@ export function simulationSteps126(seconds,mobile,quality){
  return {total,n,dt:total/n};
 }
 export function compactCrowd126(mobile,quality,scale=1){
- return !!mobile&&quality!=='ultra'&&(quality!=='high'||scale<.92);
+ return scale<.55||!!mobile&&(quality!=='ultra'&&(quality!=='high'||scale<.92)||scale<.78);
 }
 // Keep the visible world intact, but reserve full articulated geometry for
 // the road immediately around the player. Hysteresis remains in character LOD.
