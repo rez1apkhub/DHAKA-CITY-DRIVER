@@ -2,7 +2,8 @@ import {extraLock156} from './core/business160.js';
 import {contractConfig142,extraReward156} from './core/career146.js';
 import {startRenderer135} from './core/startRenderer135.js';
 import {normalizeOrientation134,viewportOrientation134,orientationBlocked134,applyOrientation134,showroomScene134} from './core/orientation134.js';
-import {deviceProfile167,sceneQuality167,renderResolution167,frameTarget167,PerformanceGovernor167,renderShadows167} from './core/performance167.js';
+import {sceneQuality167,frameTarget167,renderShadows167} from './core/performance167.js';
+import {deviceProfile168,displayMetrics168,displayKey168,renderResolution168,PerformanceGovernor168,readCalibration168,writeCalibration168} from './core/performance168.js';
 import {antialias112,shadowDelay112} from './core/performance112.js';
 import {createInstall108} from './core/install108.js';
 import {frameSeconds101} from './core/mobile101.js';
@@ -78,7 +79,7 @@ async function toggleFullscreen134(){
  }catch(_){app.toast('Fullscreen is unavailable on this device.');}
 }
 const hints167={mobile:!desktop75,memory:navigator.deviceMemory,cores:navigator.hardwareConcurrency};
-const initial167=deviceProfile167(hints167);
+const initial167=deviceProfile168(hints167);
 let profile167=initial167;
 const quality167=()=>sceneQuality167(profile167,data.settings);
 let renderer = null;
@@ -86,7 +87,7 @@ try {
  const result=startRenderer135(canvas,THREE.WebGLRenderer,antialias112(desktop75&&initial167.tier!=='compact',quality167()));
  renderer=result.renderer;canvas=result.canvas;
 } catch(e) {
- console.error('DCD V167 renderer startup failed',e);
+ console.error('DCD V168 renderer startup failed',e);
  const boot=$('boot');boot.replaceChildren();
  const message=document.createElement('p');message.textContent='Graphics startup failed. WebGL may be enabled but renderer creation failed.';boot.append(message);
  const detail=document.createElement('p');detail.style.cssText='max-width:85vw;overflow-wrap:anywhere;font-size:12px';detail.textContent=e.message;boot.append(detail);
@@ -94,10 +95,21 @@ try {
  throw e;
 }
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.04; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-profile167=deviceProfile167({...hints167,maxTexture:renderer.capabilities.maxTextureSize});
-const governor=new PerformanceGovernor167(profile167), meter75=new FrameMeter75();
+profile167=deviceProfile168({...hints167,maxTexture:renderer.capabilities.maxTextureSize});
+const displayOptions168=()=>({width:innerWidth,height:innerHeight,dpr:devicePixelRatio||1,screenWidth:globalThis.screen?.width,screenHeight:globalThis.screen?.height,mobile:!desktop75,tier:profile167.tier});
+const calibrationKey168=()=>displayKey168(displayOptions168());
+let storage168=null;try{storage168=localStorage;}catch(_){}
+const calibration168=()=>data.settings.autoGraphics167!==false?readCalibration168(storage168,calibrationKey168()):null;
+const governor=new PerformanceGovernor168(profile167,calibration168()), meter75=new FrameMeter75();
+let lastCalibration168=performance.now(),currentDisplay168=calibrationKey168();
+function framebufferLimits168(){
+ const caps={maxTexture:renderer.capabilities.maxTextureSize};
+ try{const gl=renderer.getContext(),size=gl.getParameter(gl.MAX_VIEWPORT_DIMS);Object.assign(caps,{maxRenderbuffer:gl.getParameter(gl.MAX_RENDERBUFFER_SIZE),maxViewportWidth:size?.[0],maxViewportHeight:size?.[1]});}catch(_){}
+ return caps;
+}
+let limits168=framebufferLimits168();
 setTextureFiltering74(Math.min(renderer.capabilities.getMaxAnisotropy(),profile167.tier==='compact'?2:profile167.tier==='balanced'?4:8),desktop75&&profile167.tier!=='compact',!desktop75);
-const pr=()=>renderResolution167({width:innerWidth,height:innerHeight,dpr:devicePixelRatio||1,quality:engine.active?.quality167??quality167(),mobile:!desktop75,pixelScale:governor.pixelScale,maxTexture:renderer.capabilities.maxTextureSize,showroom:!engine.active?.world});
+const pr=()=>renderResolution168({...displayOptions168(),...limits168,quality:engine.active?.quality167??quality167(),auto:data.settings.autoGraphics167!==false,pixelScale:governor.pixelScale,emergency:governor.emergency,showroom:!engine.active?.world});
 let currentRatio=0,currentWidth=0,currentHeight=0;
 function sizeRenderer75(){
  const ratio=pr();if(Math.abs(currentRatio-ratio)<.005&&currentWidth===innerWidth&&currentHeight===innerHeight)return;
@@ -111,6 +123,7 @@ function resize() {
   const wide=innerWidth>innerHeight;
   if(mobileLandscape129&&viewportWide134!==wide){viewportWide134=wide;releaseAll();if(app.game&&app.screen==='game')app.pause();}
   if(syncLandscape129())return;
+  const displayKey=calibrationKey168();if(displayKey!==currentDisplay168){currentDisplay168=displayKey;governor.configure(profile167,calibration168());lastCalibration168=performance.now();}
   sizeRenderer75();
   const a = engine.active; if (!a) return;
   if (a.fit) a.fit(innerWidth / innerHeight,app.screen); else { a.camera.aspect = innerWidth / innerHeight; a.camera.updateProjectionMatrix(); a.updateCamera?.(0,true); }
@@ -119,7 +132,7 @@ const engine = { active: null, idle: false };
 let updateAt=performance.now(), wasInactive=true, wasPaused=false;
 let pendingResize98=false,contextLost100=false;
 canvas.addEventListener("webglcontextlost",e=>{e.preventDefault();contextLost100=true;wasInactive=true;fpsBadge.hidden=false;fpsBadge.textContent="Graphics paused · restoring…";});
-canvas.addEventListener("webglcontextrestored",()=>{contextLost100=false;wasInactive=true;governor.resetWindow();currentRatio=0;pendingResize98=true;fpsBadge.hidden=true;});
+canvas.addEventListener("webglcontextrestored",()=>{contextLost100=false;wasInactive=true;limits168=framebufferLimits168();governor.resetWindow();currentRatio=0;pendingResize98=true;fpsBadge.hidden=true;});
 let lastRender = 0, nextRender=0, shadowT=-Infinity, renderActive=null, renderInterval=0;
 function applyControls(){hudEl.dataset.vibration=data.settings.vibration116===false?'off':'on';hudEl.dataset.size=data.settings.controlSize;hudEl.dataset.layout=data.settings.controlLayout;hudEl.dataset.steering='arrows';}
 function loop(now) {
@@ -151,10 +164,13 @@ function loop(now) {
   if(renderer.shadowMap.enabled!==shadow){renderer.shadowMap.enabled=shadow;shadowT=-Infinity;}
   if(renderer.shadowMap.enabled&&now-shadowT>=shadowDelay112(shadowInterval93(governor.scale,desktop75),!desktop75,governor.scale)){renderer.shadowMap.needsUpdate=true;shadowT=now;}
   if(a.world?.withMobileRender129)a.world.withMobileRender129(a.p.z,a.camera,a.traffic,()=>renderer.render(a.scene,a.camera));else renderer.render(a.scene,a.camera);
-  if(a!==app.garage&&!a.paused&&hadFrame&&governor.sample(frameMs,performance.now()-workStart,meter75.budget(interval)))pendingResize98=true;
+  if(a!==app.garage&&!a.paused&&hadFrame){
+   if(governor.sample(frameMs,performance.now()-workStart,meter75.budget(interval)))pendingResize98=true;
+   if(data.settings.autoGraphics167!==false&&now-lastCalibration168>=15000){lastCalibration168=now;writeCalibration168(storage168,calibrationKey168(),governor);}
+  }
   const updated=meter75.frame(now);
   fpsBadge.hidden=!data.settings.showFps75||a.paused;
-  if(updated){const status=meter75.fps+' FPS · '+canvas.width+'×'+canvas.height+' · '+(a.quality167??quality167())+' · Detail '+Math.round(governor.scale*100)+'% · Render '+Math.round(governor.pixelScale*100)+'%';const ri=renderer.info;fpsBadge.textContent=status+' · '+ri.render.calls+' draws · '+Math.round(ri.render.triangles/1000)+'k tris · '+ri.memory.textures+' textures';if(a!==app.garage&&!a.paused)lastRenderStats134=status+' · '+ri.render.calls+' draws · '+Math.round(ri.render.triangles/1000)+'k tris · '+ri.memory.textures+' textures';const settings=document.getElementById('render-status75');if(settings)settings.textContent=lastRenderStats134;}
+  if(updated){const display=displayMetrics168(displayOptions168());const status=meter75.fps+' FPS · Render '+canvas.width+'×'+canvas.height+' / viewport '+display.nativeWidth+'×'+display.nativeHeight+' · '+(data.settings.autoGraphics167!==false?'Auto '+(governor.emergency?'performance fallback':'clarity'):(a.quality167??quality167()))+' · Detail '+Math.round(governor.scale*100)+'% · Render '+Math.round(governor.pixelScale*100)+'%';const ri=renderer.info;fpsBadge.textContent=status+' · '+ri.render.calls+' draws · '+Math.round(ri.render.triangles/1000)+'k tris · '+ri.memory.textures+' textures';if(a!==app.garage&&!a.paused)lastRenderStats134=status+' · '+ri.render.calls+' draws · '+Math.round(ri.render.triangles/1000)+'k tris · '+ri.memory.textures+' textures';const settings=document.getElementById('render-status75');if(settings)settings.textContent=lastRenderStats134;}
 }
 addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 150));
 globalThis.screen?.orientation?.addEventListener?.('change',resize);
@@ -323,7 +339,7 @@ const C = {
   setFrameLimit: el=>{data.settings.frameLimit=String(frameRate75(el.value));governor.resetWindow();sizeRenderer75();store.save();},
   setVibration116: el=>{data.settings.vibration116=el.checked;applyControls();store.save();},
   setShowFps75: el=>{data.settings.showFps75=el.checked;store.save();},
-  setQuality: (el) => { data.settings.autoGraphics167=el.value==='auto';if(el.value!=='auto')data.settings.quality=el.value;governor.resetWindow();store.save(); resize(); }, setCam: (el) => { data.settings.cam = el.value==='driver'?'driver':'chase'; app.game?.updateCamera?.(0,true); store.save(); },
+  setQuality: (el) => { data.settings.autoGraphics167=el.value==='auto';if(el.value!=='auto')data.settings.quality=el.value;governor.configure(profile167,calibration168());store.save(); resize(); }, setCam: (el) => { data.settings.cam = el.value==='driver'?'driver':'chase'; app.game?.updateCamera?.(0,true); store.save(); },
   setLanguage: (el) => { data.settings.language = el.value; store.save(); app.render(); },
 };
 uiEl.addEventListener('click', (e) => {

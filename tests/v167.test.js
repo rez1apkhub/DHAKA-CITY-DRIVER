@@ -66,7 +66,7 @@ test('V167 45-minute synthetic sessions and repeated interruptions keep budgets 
 });
 test('V167 actual pipeline uses startup scene profile, persistent governor, pool and budget controls',()=>{
  const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
- assert.match(read('src/main.js'),/new PerformanceGovernor167/);
+ assert.match(read('src/main.js'),/new PerformanceGovernor168/);
  assert.match(read('src/main.js'),/quality167:quality167\(\),scale167:governor.scale/);
  assert.doesNotMatch(read('src/main.js'),/governor\.reset\(/);
  assert.match(read('src/game/driveGame.js'),/this.traffic.renderScale93=cfg.scale167/);
