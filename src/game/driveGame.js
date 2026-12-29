@@ -1,3 +1,4 @@
+import {steeringState171,steeringStep171,resetSteering171,limitSteeringYaw171} from '../core/steering171.js';
 import {routeHint170} from '../core/navigation170.js';
 import {ExplorerRun170,stableDistrict170} from '../core/explorer170.js';
 import {MAIN_HALF,MAIN_LIMIT,BYPASS_HALF,JUNCTION_HALF,SHORTCUT_HALF,DIAGONAL_HALF,ROUND_RADIUS,ROUND_ISLAND,ROUND_LANE} from '../core/roadDimensions161.js';
@@ -7,14 +8,13 @@ import {driveCredit160,activeCar160,hiredCars160,business160} from '../core/busi
 import {wheelTravel147,brakeGlow147} from '../core/vehicle147.js';
 import {mapInk140} from '../core/performance140.js';
 import {drivingFov134} from '../core/performance134.js';
-import {steerResponse136,rickshawYaw136,turnPace136} from '../core/driving136.js';
+import {rickshawYaw136,turnPace136} from '../core/driving136.js';
 import {surfaceHeight130,flyoverHeight130,flyoverGrade130,flyoverCorridor130,FLYOVER130,FLYOVERS136,flyoverExit130,flyoverPortal130,flyoverAt136,nextPortal136} from '../core/flyover130.js';
 import {createSignalAtlas127,createSignalDisplay127,updateSignalDisplay127} from './signalCountdown127.js';
 import {simulationSteps126} from '../core/performance126.js';
 import {crowdDetail61} from './human45.js';
 import {disposeTrees125} from './optimization125.js';
 import {cockpitPose120} from '../core/clarity120.js';
-import {steeringResponse118} from '../core/stability118.js';
 import {pickMap114} from '../core/map114.js';
 import {hudInterval112} from '../core/performance112.js';
 import {cockpitFit101} from '../core/mobile101.js';
@@ -122,7 +122,7 @@ export class DriveGame {
     this.headBeam.position.set(0,.85,-1.1); this.headBeam.target.position.set(0,.05,-15);
     this.model.group.add(this.headBeam, this.headBeam.target); this.headBeam.visible = false;
     this.traffic = new Traffic(this.scene, this.diff, this.quality167);this.traffic.routeArea153=this.origin.id;this.traffic.fleetCars160=()=>hiredCars160(data);this.traffic.mobile96=!!cfg.mobile96;this.traffic.renderScale93=cfg.scale167??1;this.traffic.flyoverEnabled130=true;this.traffic.worldWalk136=this.world;this.world.mobile96=!!cfg.mobile96;this.world.streetscape52.mobile96=!!cfg.mobile96;
-    this.p = { flyoverEnabled130:true,flyover130:false,x:this.spawn163.x,z:this.startZ163,yaw:this.spawn163.yaw,speed:0, width:this.tier.id==="car"?1.8:1.3,length:this.tier.id==="car"?4.2:2.6 }; this.steer = 0; this.battery = data.battery; this.battStart = data.battery; this.driverEnergy=stamina58(data.driverEnergy);
+    this.p = { flyoverEnabled130:true,flyover130:false,x:this.spawn163.x,z:this.startZ163,yaw:this.spawn163.yaw,speed:0, width:this.tier.id==="car"?1.8:1.3,length:this.tier.id==="car"?4.2:2.6 }; this.steering171=steeringState171();this.steer = 0; this.battery = data.battery; this.battStart = data.battery; this.driverEnergy=stamina58(data.driverEnergy);
     this.condition = data.condition ?? 100; this.weather = clearWeather92();if(cfg.event144&&WEATHER[cfg.weather])this.weather=WEATHER[cfg.weather];else if(this.free&&Number.isInteger(cfg.weather170)&&WEATHER[cfg.weather170])this.weather=WEATHER[cfg.weather170]; this.elapsed = 0; this.score = 0; this.nearMisses = 0; this.sat = cfg.startSat ?? 100; this.collisions = 0; this.fines = 0; this.hitCd = 0; this.potCd = 0; this.shake = 0;
     this.phase = this.free||cfg.cargo142||cfg.passenger150 ? 'drive' : 'boarding'; this.phaseT = 0; this.stopT = 0;
     this.waiter = null; this.waiterScan = 0; this.passengerRoute = null; this.dialog = null; this.dialogOpen = false; this.freeTrips = 0; this.paused = false; this.done = false; this.hudT = 0; this.wrongSide = false;
@@ -172,7 +172,7 @@ export class DriveGame {
     this.msg('Camera: ' + { chase: 'Chase view', driver: 'Driver view' }[st.cam], 1400);
   }
   msg(t, ms = 1800) { this.refs.msg.textContent = t; this.refs.msg.classList.add('show'); this.msgT = ms / 1000; }
-  setPaused(v) { if(v) { audio.setHorn(false); audio.stopCall(); audio.ambience(false);  } else {audio.ambience(true);audio.music(true);} this.paused = v; const pause=this.$?.('h-pause');pause?.setAttribute?.('aria-label',v?'Resume':'Pause');pause?.setAttribute?.('aria-pressed',String(v)); if(v){this.turboActive=false;audio.setTurboMusic(false);} if (v) { releaseAll(); audio.engine(false); } else audio.engine(true); }
+  setPaused(v) { if(v) { audio.setHorn(false); audio.stopCall(); audio.ambience(false);  } else {audio.ambience(true);audio.music(true);} this.paused = v; const pause=this.$?.('h-pause');pause?.setAttribute?.('aria-label',v?'Resume':'Pause');pause?.setAttribute?.('aria-pressed',String(v)); if(v){this.turboActive=false;audio.setTurboMusic(false);} if (v) { releaseAll();this.steer=resetSteering171(this.steering171); audio.engine(false); } else audio.engine(true); }
   cancelCharge(){const c=this.charge;if(!c)return 0;this.charge=null;const refund=chargeRefund(c,this.battery);if(this.cb.onChargeSettled)this.cb.onChargeSettled(this.battery);else if(refund)this.cb.onChargeRefund?.(refund);this.cb.onEnergy?.(this.battery);if(this.chargeCable)this.chargeCable.visible=false;this.phase='drive';releaseAll();this.torque50=0;return refund;}
   dispose() {
     if(this.disposed)return;this.disposed=true;this.unbindWheel82?.();
@@ -203,7 +203,7 @@ export class DriveGame {
       if(this.phase==="charging")this.tickCharge(dt);if(this.phase==="resting58")this.tickRest58(dt);if(this.phase==="repair80")this.tickRepair80(dt);
       const hp=handling80(this.tier.id);const live = this.phase === 'drive';
       const on = (k) => (live && !this.dialogOpen ? input[k] : 0);
-      const small136=this.tier.id==='rickshaw'||this.tier.id==='premium',demand136=live&&!this.dialogOpen?steeringDemand82():0;this.steer=small136?steerResponse136(this.steer,demand136,dt):steeringResponse118(this.steer,demand136,dt,hp.response);
+      const small136=this.tier.id==='rickshaw'||this.tier.id==='premium',steerActive171=live&&!this.dialogOpen;this.steer=steerActive171?steeringStep171(this.steering171,steeringDemand82(),dt,p.speed,this.tier.id):resetSteering171(this.steering171);
       const previousSpeed=p.speed;this.previousSpeed50=previousSpeed; const load=rideLoad(this.model.passenger.visible||this.cfg.cargo142,this.passengerRoute?.trait??this.cfg.trait);
       const rough=shortcutRoughness(p,this.elapsed);if(rough){this.shake=Math.max(this.shake,rough);}
       const boost=driveBoost({requested:!!on('turbo'),battery:this.battery,live:live&&!this.dialogOpen,rough:!!rough,speed:p.speed,brake:!!on('brake'),reverse:!!on('rev'),turboRatio:this.tier.id==='rickshaw'?35/30:undefined,normalMax:st.maxSpeed*(this.tier.id==='rickshaw'?Math.max(.85,conditionFactor(this.condition)):conditionFactor(this.condition))*staminaFactor58(this.driverEnergy),normalAccel:st.accel*hp.accel*(small136?1.08:1)*(this.tier.id==='rickshaw'?1.12*Math.max(.85,conditionFactor(this.condition)):conditionFactor(this.condition))*load.accel*staminaFactor58(this.driverEnergy)});
@@ -211,7 +211,8 @@ export class DriveGame {
       const response=driveResponse({speed:p.speed,gas:throttle,brake:!!on('brake'),reverse:!!on('rev'),accel:boost.accel,brakeRate:st.brake*hp.brake*(small136?1.12:1)*this.weather.grip*load.brake,maxSpeed:maxS,battery:this.battery,dt,previousTorque:this.torque50||0});p.speed=roundSpeed97(turnSpeed77({...p,speed:response.speed},this.steer,dt),p,dt);p.speed=governedSpeed162(p.speed,cap162,dt);this.torque50=response.torque;if(small136)p.speed=turnPace136(p.speed,this.steer,dt);
       const yr = steerScale97(p) * this.steer * st.steer * (Math.abs(p.speed)<5?(this.tier.id==="rickshaw"||this.tier.id==="premium"?1.68:1.55):1.15) * ((this.tier.id==="rickshaw"||this.tier.id==="premium")?1+.3*Math.max(0,1-Math.abs(p.speed)/8):1) * clamp(p.speed / 1.5, -1, 1) * steeringAtSpeed(p.speed,st.maxSpeed);
       const before={...p};
-      p.yaw=steerHeading65(p,small136?rickshawYaw136(p.speed,this.steer,this.weather.grip,this.tier.id==='premium',st.steer/1.18):cappedYaw80(yr*turnGrip(p.speed,this.steer,this.weather.grip),p.speed,this.tier.id),dt);
+      const yawRate171=small136?rickshawYaw136(p.speed,this.steer,this.weather.grip,this.tier.id==='premium',st.steer/1.18):cappedYaw80(yr*turnGrip(p.speed,this.steer,this.weather.grip),p.speed,this.tier.id);
+      p.yaw=steerHeading65(p,limitSteeringYaw171(yawRate171,p.speed),dt);
       const next=advanceRoad(p,dt);
       p.yaw=headingAfterMove65(p.z,next.z,p.yaw);p.x=next.x;p.z=next.z;p.flyover130=!!next.flyover130;
       if(this.turning)this.tickUTurn(dt);
