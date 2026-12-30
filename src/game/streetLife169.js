@@ -1,3 +1,5 @@
+import {canvasTex} from './textures.js';
+import {drawAwning186,drawShirt186} from './detail186.js';
 import {peopleGeometry181,detailBudget181} from './people181.js';
 import {marketFacade170,marketGoods170} from './market170.js';
 import * as THREE from 'three';
@@ -24,11 +26,11 @@ export class StreetLife169{
   this.mobile=mobile;this.root=new THREE.Group();this.root.name='all-district-street-life169';scene.add(this.root);
   this.actorRoot=new THREE.Group();this.shopRoot=new THREE.Group();this.root.add(this.actorRoot,this.shopRoot);
   const box=new THREE.BoxGeometry(1,1,1),plane=new THREE.PlaneGeometry(1,1),person=peopleGeometry181();
-  const m=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.88});const faceMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.9,vertexColors:true});this.resources=[box,plane,...Object.values(person),m,faceMat];this.actors=new Map();this.shops=[];
-  this.models={body:batch(this.actorRoot,person.torso,m,CROWD_CAP169,'crowd-torso169',true),head:batch(this.actorRoot,person.head,faceMat,CROWD_CAP169,'crowd-head169',true),hair:batch(this.actorRoot,person.hair,m,CROWD_CAP169,'crowd-hair169',true),arms:batch(this.actorRoot,person.arm,m,CROWD_CAP169*2,'crowd-arms169',true),legs:batch(this.actorRoot,person.thigh,m,CROWD_CAP169*2,'crowd-legs169',true),
+  const m=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.88});const faceMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.9,vertexColors:true});const bodyMat=new THREE.MeshStandardMaterial({map:canvasTex('shirt186',128,128,drawShirt186),color:0xffffff,roughness:.88});const roofMat=new THREE.MeshStandardMaterial({map:canvasTex('awning186',128,128,drawAwning186),color:0xffffff,roughness:.90});this.resources=[box,plane,...Object.values(person),m,faceMat,bodyMat,roofMat];this.actors=new Map();this.shops=[];
+  this.models={body:batch(this.actorRoot,person.torso,bodyMat,CROWD_CAP169,'crowd-torso169',true),head:batch(this.actorRoot,person.head,faceMat,CROWD_CAP169,'crowd-head169',true),hair:batch(this.actorRoot,person.hair,m,CROWD_CAP169,'crowd-hair169',true),arms:batch(this.actorRoot,person.arm,m,CROWD_CAP169*2,'crowd-arms169',true),legs:batch(this.actorRoot,person.thigh,m,CROWD_CAP169*2,'crowd-legs169',true),
    sleeves:batch(this.actorRoot,person.sleeve,m,120,'crowd-sleeves181',true),calves:batch(this.actorRoot,person.calf,m,120,'crowd-calves181',true),shoes:batch(this.actorRoot,person.shoe,m,120,'crowd-shoes181',true)};
   const produce=new THREE.SphereGeometry(.5,7,4);this.resources.push(produce);
-  this.stalls={produce:batch(this.shopRoot,produce,m,SHOP_CAP169*9,'fresh-produce182'),wall:batch(this.shopRoot,box,m,SHOP_CAP169,'shop-wall169'),roof:batch(this.shopRoot,box,m,SHOP_CAP169*2,'shop-roof169'),front:batch(this.shopRoot,box,m,SHOP_CAP169,'shop-window169'),counter:batch(this.shopRoot,box,m,SHOP_CAP169,'shop-counter169'),goods:batch(this.shopRoot,box,m,SHOP_CAP169*3,'shop-goods169')};
+  this.stalls={produce:batch(this.shopRoot,produce,m,SHOP_CAP169*9,'fresh-produce182'),wall:batch(this.shopRoot,box,m,SHOP_CAP169,'shop-wall169'),roof:batch(this.shopRoot,box,roofMat,SHOP_CAP169*2,'shop-roof169'),front:batch(this.shopRoot,box,m,SHOP_CAP169,'shop-window169'),counter:batch(this.shopRoot,box,m,SHOP_CAP169,'shop-counter169'),goods:batch(this.shopRoot,box,m,SHOP_CAP169*3,'shop-goods169')};
   this.signs=new Map();for(const type of SHOP_TYPES169){const tex=signTexture(type,mobile),mat=new THREE.MeshStandardMaterial({map:tex,emissiveMap:tex,emissive:0xffffff,emissiveIntensity:0,roughness:.82});this.resources.push(tex,mat);this.signs.set(type,batch(this.shopRoot,plane,mat,SHOP_CAP169,'shop-sign-'+type));}
  }
  setNight170(n){for(const mesh of this.signs.values())mesh.material.emissiveIntensity=n*.67;}
@@ -41,7 +43,7 @@ export class StreetLife169{
   for(const [id] of this.actors)if(!wanted.has(id))this.actors.delete(id);
   for(const [id,c] of wanted)if(!this.actors.has(id)){
    const h=hash169(c.seed,6);
-   this.actors.set(id,{...c,walkZ:c.z,x99:null,dir99:hash169(c.seed,7)<.5?-1:1,pace:.65+h*.70,phase:h*6.28,phase136:h*6.28,height:.90+h*.16,shirt:SHIRTS[Math.floor(hash169(c.seed,2)*SHIRTS.length)],skin:SKIN[Math.floor(hash169(c.seed,3)*SKIN.length)],pants:PANTS[Math.floor(hash169(c.seed,4)*PANTS.length)],visible:false,acc:hash169(c.seed,8)*.15});
+   this.actors.set(id,{...c,walkZ:c.z,x99:null,dir99:hash169(c.seed,7)<.5?-1:1,pace:.65+h*.70,phase:h*6.28,phase136:h*6.28,height:.90+h*.16,shirt:SHIRTS[Math.floor(hash169(c.seed,2)*SHIRTS.length)],skin:SKIN[Math.floor(hash169(c.seed,3)*SKIN.length)],hairColor186:hash169(c.seed,14)<.8?0x201c1b:0x3d3328,pants:PANTS[Math.floor(hash169(c.seed,4)*PANTS.length)],visible:false,acc:hash169(c.seed,8)*.15});
   }
  }
  reserve(pz,px,scale,flow){
@@ -74,7 +76,7 @@ export class StreetLife169{
    const y=.14+(1-Math.cos(phase*2))*.009*gait;
    put(m.body,n,x,y+1.10*s,z,s,s,s,yaw,0,a.shirt);
    put(m.head,n,x,y+1.57*s,z,s,s,s,yaw,0,a.skin);
-   put(m.hair,n,x,y+1.57*s,z,s,s,s,yaw,0,hash169(a.seed,14)<.8?0x201c1b:0x3d3328);
+   put(m.hair,n,x,y+1.57*s,z,s,s,s,yaw,0,a.hairColor186);
    for(const side of [-1,1]){
     const i=n*2+(side===1?1:0),j=slot*2+(side===1?1:0),wave=phase+(side===1?Math.PI:0),step=Math.sin(wave)*gait;
     const hip=side*.107*s,shoulder=side*.202*s,legPitch=step*.49,armPitch=-step*.38;
