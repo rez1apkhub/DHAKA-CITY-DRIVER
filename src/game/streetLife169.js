@@ -20,7 +20,9 @@ function put(m,i,x,y,z,sx,sy,sz,yaw=0,pitch=0,c=null){
  object.position.set(x,y,z);object.scale.set(sx,sy,sz);object.rotation.set(pitch,yaw,0,'YXZ');object.updateMatrix();m.setMatrixAt(i,object.matrix);m.userData.matrixDirty170=true;if(c!==null){const colors=m.userData.colors169??=new Map();if(colors.get(i)!==c){colors.set(i,c);m.setColorAt(i,color.set(c));m.userData.colorDirty169=true;}}
 }
 function done(m,n){m.count=n;if(m.userData.matrixDirty170){m.instanceMatrix.needsUpdate=true;m.userData.matrixDirty170=false;}if(m.instanceColor&&m.userData.colorDirty169){m.instanceColor.needsUpdate=true;m.userData.colorDirty169=false;}}
-function signTexture(type,mobile){const c=document.createElement('canvas');c.width=512;c.height=384;const ctx=c.getContext('2d');ctx.scale(c.width/512,c.height/384);marketFacade170(ctx,type,SHOPS[type]);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;}
+// Reuse art across drives. Only sign strip emits at night, not shelves or fruit.
+function signTexture(type){return canvasTex('market-front192-'+type,512,384,c=>marketFacade170(c,type,SHOPS[type]));}
+function signEmission192(type,tex){return canvasTex('market-emission192-'+type,128,96,c=>{c.fillStyle='#000';c.fillRect(0,0,128,96);c.drawImage(tex.image,0,0,512,100,0,0,128,25);});}
 export class StreetLife169{
  constructor(scene,mobile=false){
   this.mobile=mobile;this.root=new THREE.Group();this.root.name='all-district-street-life169';scene.add(this.root);
@@ -31,7 +33,7 @@ export class StreetLife169{
    sleeves:batch(this.actorRoot,person.sleeve,m,120,'crowd-sleeves181',true),calves:batch(this.actorRoot,person.calf,m,120,'crowd-calves181',true),shoes:batch(this.actorRoot,person.shoe,m,120,'crowd-shoes181',true)};
   const produce=new THREE.SphereGeometry(.5,7,4);this.resources.push(produce);
   this.stalls={produce:batch(this.shopRoot,produce,m,SHOP_CAP169*9,'fresh-produce182'),wall:batch(this.shopRoot,box,m,SHOP_CAP169,'shop-wall169'),roof:batch(this.shopRoot,box,roofMat,SHOP_CAP169*2,'shop-roof169'),front:batch(this.shopRoot,box,m,SHOP_CAP169,'shop-window169'),counter:batch(this.shopRoot,box,m,SHOP_CAP169,'shop-counter169'),goods:batch(this.shopRoot,box,m,SHOP_CAP169*3,'shop-goods169')};
-  this.signs=new Map();for(const type of SHOP_TYPES169){const tex=signTexture(type,mobile),mat=new THREE.MeshStandardMaterial({map:tex,emissiveMap:tex,emissive:0xffffff,emissiveIntensity:0,roughness:.82});this.resources.push(tex,mat);this.signs.set(type,batch(this.shopRoot,plane,mat,SHOP_CAP169,'shop-sign-'+type));}
+  this.signs=new Map();for(const type of SHOP_TYPES169){const tex=signTexture(type),emission=signEmission192(type,tex),mat=new THREE.MeshStandardMaterial({map:tex,emissiveMap:emission,emissive:0xffffff,emissiveIntensity:0,roughness:.82});this.resources.push(mat);this.signs.set(type,batch(this.shopRoot,plane,mat,SHOP_CAP169,'shop-sign-'+type));}
  }
  setNight170(n){for(const mesh of this.signs.values())mesh.material.emissiveIntensity=n*.67;}
  sync(pz,px,scale){

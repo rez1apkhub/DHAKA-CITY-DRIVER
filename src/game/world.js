@@ -1,4 +1,5 @@
 import {stripSnap176,adoptGeometry176,StaticBounds176} from './streaming176.js';
+import {roadLightFloor193,withCameraOcclusion193} from '../core/stability193.js';
 import {LiteMaterials175} from './liteMaterials175.js';
 import {Skyline174} from './skyline174.js';
 import {legacyPeople175} from '../core/performance173.js';
@@ -157,8 +158,10 @@ export class World {
     this.moon145=new THREE.Mesh(new THREE.SphereGeometry(4.6,12,8),new THREE.MeshBasicMaterial({color:0xe8eddd,fog:false,toneMapped:false}));this.moon145.position.set(-175,205,-175);this.moon145.visible=false;this.moon145.renderOrder=101;this.sky.add(this.moon145);
 
     const rt = roadTex(false); rt.repeat.set(1,1);
-    const bump=roadBump();bump.repeat.set(4,4);
-    this.roadMat = new THREE.MeshStandardMaterial({ map: rt,bumpMap:bump,bumpScale:.018,roughness:0.9,metalness:.02 });this.roadMat.userData.asphalt94=true;
+    // Baked fine aggregate already supplies road detail on mobile. Avoid
+    // derivative-based bump shading on mobile drivers and save one texture sample.
+    const bump=this.mobile96?null:roadBump();bump?.repeat.set(4,4);
+    this.roadMat = new THREE.MeshStandardMaterial({ map: rt,bumpMap:bump,bumpScale:.018,roughness:0.9,metalness:.02,emissive:0x5e6669,emissiveIntensity:.19 });this.roadMat.userData.asphalt94=true;
     this.road = curvedStrip(MAIN_HALF*2, this.roadMat, 0, 600, 0.018); scene.add(this.road);this.road.receiveShadow=true;
     this.ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 600), new THREE.MeshStandardMaterial({ color: 0x777773, roughness: 1 }));
     this.ground.rotation.x = -Math.PI / 2; this.ground.position.y = -0.02; scene.add(this.ground);
@@ -166,7 +169,7 @@ export class World {
     this.diagonal79=new THREE.Mesh(new THREE.BufferGeometry(),this.roadMat);this.diagonal79.receiveShadow=true;scene.add(this.diagonal79);
     const ct=curbTexture();ct.repeat.set(1,240);
     this.median = curvedStrip(0.7, new THREE.MeshStandardMaterial({ map:ct, roughness: 0.9 }), 0, 600, 0.22, 0,null,this.flyoverEnabled130); scene.add(this.median);
-    this.bypass=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshStandardMaterial({map:rt,color:0xa0a4a5,bumpMap:bump,bumpScale:.024,roughness:.95}));this.bypass.material.userData.asphalt94=true;this.bypass.receiveShadow=true;scene.add(this.bypass); this.localRoad65=curvedStrip(localHalf65*2,this.bypass.material,0,600,.027,null,localX65);this.localRoad65.receiveShadow=true;scene.add(this.localRoad65); this.zebras = []; this.junctionMeshes=[]; this.roundabouts=[];
+    this.bypass=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshStandardMaterial({map:rt,color:0xa0a4a5,bumpMap:bump,bumpScale:.024,roughness:.95,emissive:0x5e6669,emissiveIntensity:.19}));this.bypass.material.userData.asphalt94=true;this.bypass.receiveShadow=true;scene.add(this.bypass); this.localRoad65=curvedStrip(localHalf65*2,this.bypass.material,0,600,.027,null,localX65);this.localRoad65.receiveShadow=true;scene.add(this.localRoad65); this.zebras = []; this.junctionMeshes=[]; this.roundabouts=[];
     for(let i=0;i<5;i++){const g=new THREE.Group();const road=new THREE.Mesh(new THREE.CircleGeometry(ROUND_R,48),this.roadMat);road.rotation.x=-Math.PI/2;road.position.y=.035;road.name="roundabout-asphalt94";g.add(road);const island=new THREE.Mesh(new THREE.CylinderGeometry(ISLAND_R,ISLAND_R,.3,40),new THREE.MeshStandardMaterial({color:0x74856a}));island.position.y=.15;g.add(island);const curb=new THREE.Mesh(new THREE.RingGeometry(ISLAND_R-.25,ISLAND_R,48),new THREE.MeshBasicMaterial({color:0xf0d9a0,side:THREE.DoubleSide}));curb.rotation.x=-Math.PI/2;curb.position.y=.31;g.add(curb);const fountain=makeFountain96(i);g.add(fountain);g.userData.fountain96=fountain;scene.add(g);this.roundabouts.push(g);}
     for(let i=0;i<5;i++){const m=new THREE.Mesh(new THREE.PlaneGeometry(1,12),new THREE.MeshStandardMaterial({map:rt,color:0xaeb2b3,bumpMap:bump,bumpScale:.015,roughness:.95}));m.receiveShadow=true;scene.add(m);this.junctionMeshes.push(m);}
 
@@ -450,19 +453,19 @@ export class World {
     this.atmosphere52.update(this,pz,dt,weather||{name:'Clear',rain:0,visibility:240});
     this.sideLights76.update(pz,playerX,this.streetLight76);
     const walkKey125=[this.stripSnap,this.sideLights76.snap,this.street46.parliamentZ,this.streetscape52.snap,range124,nearestRoad169(pz,playerX),budget169.shops,...this.chunks.map(c=>c.z),...this.street46.chunks.map(c=>c.z),...this.street46.bridges.map(b=>b.visible?b.position.z:'hidden')].join('|');
-    if(!this.walkStatic136||this.walkKey125!==walkKey125||this.walkLayout125!==this.shyamoli.layout){this.walkKey125=walkKey125;this.walkLayout125=this.shyamoli.layout;const grid=new Map(),add=(wx,z,hx,hz)=>addObstacle136(grid,wx,z,hx,hz);
+    if(!this.walkStatic136||this.walkKey125!==walkKey125||this.walkLayout125!==this.shyamoli.layout){this.walkKey125=walkKey125;this.walkLayout125=this.shyamoli.layout;const grid=new Map(),add=(wx,z,hx,hz,top,bottom=0)=>{const o=addObstacle136(grid,wx,z,hx,hz);if(o&&Number.isFinite(top)){o.cameraTop193=top;o.cameraBottom193=bottom;}};
       const cache=this.staticBounds176??=new StaticBounds176(),box=new THREE.Box3(),bounds=(root,immutable=false)=>{if(!root?.visible)return;if(!immutable)root.updateWorldMatrix(true,true);const result=immutable?cache.get(root):box.setFromObject(root);if(result.isEmpty())return;
        const a=result.min,b=result.max;if(a.y>2.1||b.y<.18)return;
-       add((a.x+b.x)/2,(a.z+b.z)/2,(b.x-a.x)/2,(b.z-a.z)/2);};
+       add((a.x+b.x)/2,(a.z+b.z)/2,(b.x-a.x)/2,(b.z-a.z)/2,b.y,a.y);};
       // Actual streamed object dimensions, including barrels, stands, kiosks,
       // bus-stop shelters and stair geometry. Do not scan meshes each frame.
       for(const c of this.chunks){const animated=c.cullAnimated134??=new Set((c.staticPeople126??[]).map(v=>v.root));for(const prop of c.props)bounds(prop,!animated.has(prop)&&!prop.userData.walkParts);}
       for(const c of this.street46.chunks)for(const item of c.items)bounds(item.a);
       for(const b of this.busStops)bounds(b,true);
-      for(const l of this.streetscape52.lots)if(l.slot.visible&&Math.abs(l.slot.position.z-pz)<range124+48)add(l.slot.position.x,l.slot.position.z,2.45,4.25);
+      for(const l of this.streetscape52.lots)if(l.slot.visible&&Math.abs(l.slot.position.z-pz)<range124+48)add(l.slot.position.x,l.slot.position.z,2.45,4.25,18);
       if(this.flyoverEnabled130)for(let z=Math.floor((pz-range124-24)/12)*12;z<pz+range124+24;z+=12)if(flyoverRange130(z,2)&&!flyoverApproach136(z,4))for(const side of [-1,1])add(roadCenterX(z)+side*13.1,z,.38,.55);
-      for(const l of this.sideLights76.sites)add(l.wx,l.z,.25,.25);
-      for(const p of this.shyamoli.layout?.places??[])if(p.side)add(p.x,p.z,p.depth/2+.15,p.length/2+.15);
+      for(const l of this.sideLights76.sites)add(l.wx,l.z,.25,.25,8);
+      for(const p of this.shyamoli.layout?.places??[])if(p.side)add(p.x,p.z,p.depth/2+.15,p.length/2+.15,12);
       for(const b of this.street46.bridges)if(b.visible)for(const side of [-1,1])for(let j=0;j<19;j++){const z=b.position.z+1.2+j*.46;add(roadCenterX(z)+side*13,z,1,.35);}
       this.streetLife169.planShops(pz,playerX,this.renderScale81??1,grid);
       this.walkStatic136=grid;
@@ -540,6 +543,7 @@ export class World {
   }
   withMobileRender129(z,camera,traffic,render){
     this.skyline174?.sync();
+    const draw193=render;render=()=>withCameraOcclusion193(camera?.userData?.occluders193,draw193);
     if(this.mobile96&&this.performance173){
       const actual=render,lite=this.lite175??=new LiteMaterials175();
       // Long procedural strips have sparse vertices: vertex lighting can
@@ -622,6 +626,7 @@ export class World {
     this.night = clamp((0.3 - Math.min(t, 1 - t) < 0 ? 0 : 1) * (1 - Math.min(1, Math.min(t, 1 - t) / 0.24)), 0, 1);
     const nt = t > 0.5 ? clamp((t - 0.7) / 0.08, 0, 1) : clamp((0.3 - t) / 0.08, 0, 1);
     this.night = nt;this.stars145.visible=nt>.6;this.stars145.material.opacity=Math.max(0,(nt-.6)*1.6);this.moon145.visible=nt>.78;this.skyU.day.value=1-nt;const skyTime170=cinematicTime170(t);this.skyU.twilight170.value=skyTime170.twilight;this.skyU.visualSun170.value.set(Math.cos((t-.25)*Math.PI*2)*.96,skyTime170.solar,.30).normalize();this.streetLife169?.setNight170(nt);this.skyU.sunDir.value.copy(sunVector52(t));this.shyamoli?.setNight(nt);this.streetscape52?.setNight(nt);
+    this.roadMat.emissiveIntensity=this.bypass.material.emissiveIntensity=roadLightFloor193(nt,.17);
     this.bmats.forEach((m) => (m.emissiveIntensity = nt * 0.9)); this.streetLight76=streetLightLevel76(t);this.lampMat.emissiveIntensity = this.streetLight76 * 2;
     return nt;
   }

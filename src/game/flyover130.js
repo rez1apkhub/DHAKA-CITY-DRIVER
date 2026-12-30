@@ -69,7 +69,7 @@ export class Flyover130{
   this.spec=F;
   this.root=new THREE.Group();this.root.name=F.id+'-flyover136';scene.add(this.root);
   const gs=flyoverGeometry130(F),concrete=new THREE.MeshStandardMaterial({color:0x9ca3a0,roughness:.87,side:THREE.DoubleSide}),rails=new THREE.MeshStandardMaterial({color:0xc2c7c1,roughness:.83,side:THREE.DoubleSide});
-  const road=new THREE.MeshStandardMaterial({map:roadTex(false),color:0xa5aaa6,roughness:.95,side:THREE.DoubleSide});
+  const road=new THREE.MeshStandardMaterial({map:roadTex(false),color:0xa5aaa6,roughness:.95,emissive:0x5e6669,emissiveIntensity:.24,side:THREE.DoubleSide});
   const white=new THREE.MeshBasicMaterial({color:0xf2eee2,side:THREE.DoubleSide}),yellow=new THREE.MeshBasicMaterial({color:0xe0b550,side:THREE.DoubleSide});
   this.geometries=new Set(Object.values(gs));this.materials=new Set([road,concrete,rails,white,yellow]);
   for(const [name,material] of Object.entries({surface:road,structure:concrete,rail:rails,white,yellow})){

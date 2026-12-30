@@ -1,3 +1,6 @@
+import {blankService189,normalizeService189,recordService189} from './service189.js';
+import {blankOwnership190,normalizeOwnership190,addMileage190,markService190,forgetSold190} from './ownership190.js';
+import {blankPassport191,normalizePassport191,awardPassport191} from './passport191.js';
 import {blankExplorer170,normalizeExplorer170} from './explorer170.js';
 import {CAR_PRICE,blankBusiness160,normalizeBusiness160,syncPersonal160,buyCar160,selectCar160,hireCar160,serviceCar160,sellCar160,startExtra156,endExtra156,localRide160,tickBusiness160} from './business160.js';
 import {progressDispatch150} from './dispatch150.js';
@@ -50,7 +53,7 @@ export const recoveryNeeded84=d=>Object.keys(RECOVERY84).some(k=>!!recoveryQuote
 
 const defaults = () => ({
   business160:blankBusiness160(),
-  explorer170:blankExplorer170(),
+  explorer170:blankExplorer170(),service189:blankService189(),ownership190:blankOwnership190(),passport191:blankPassport191(),
   career: {xp:0,owned:["rickshaw"],active:"rickshaw"},
   contracts142:{done:0,earned:0},dispatch150:{done:0,earned:0,claimed:0},goals144:{day:"",safe:0,claimed:0},
   name: 'Driver',
@@ -82,12 +85,12 @@ function merge(base, saved) {
 
 export class Store {
   constructor() {
-    this.data = defaults();let legacy160=true;
+    this.data = defaults();let legacy160=true,legacy191=true;
     try {
       const raw = localStorage.getItem(KEY);
       if (raw) {
         const saved = JSON.parse(raw);
-        merge(this.data, saved);legacy160=!saved.business160;
+        merge(this.data, saved);legacy160=!saved.business160;legacy191=!saved.passport191;
         // Archive the discontinued mode separately; never add its wallet to driving cash.
         if (saved.police) {
           try {
@@ -108,15 +111,20 @@ export class Store {
     const r=this.data.recovery84;
     this.data.recovery84={debt:recoveryDebt84(this.data),lastLogin:typeof r?.lastLogin==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(r.lastLogin)?r.lastLogin:'',shift:r?.shift&&Object.hasOwn(RECOVERY84,r.shift.kind)&&Number.isFinite(r.shift.readyAt)?{kind:r.shift.kind,readyAt:r.shift.readyAt}:null};
     // A reload after prepayment settles unused charging credit once, against last saved charge.
-    normalizeBusiness160(this.data,legacy160);this.data.explorer170=normalizeExplorer170(this.data.explorer170);
+    normalizeBusiness160(this.data,legacy160);this.data.explorer170=normalizeExplorer170(this.data.explorer170);this.data.service189=normalizeService189(this.data.service189);this.data.ownership190=normalizeOwnership190(this.data.ownership190);this.data.passport191=normalizePassport191(this.data.passport191,this.data.explorer170.stamps.length,legacy191);
     if(this.data.chargeCredit63)this.finishCharge63(this.data.battery);
   }
   save() { syncPersonal160(this.data);this.businessSaveT160=0;try { localStorage.setItem(KEY, JSON.stringify(this.data)); } catch (e) { /* private mode: progress will not persist */ } this.listeners.forEach((f) => f(this.data)); }
   buyCar160(){const c=buyCar160(this.data);if(c){this.logTx(-CAR_PRICE,'Purchased fleet car #'+c.id);this.save();}return c;}
   selectCar160(id){const ok=selectCar160(this.data,id);if(ok)this.save();return ok;}
   hireCar160(id,hired){const ok=hireCar160(this.data,id,hired);if(ok)this.save();return ok;}
-  serviceCar160(id){const cost=serviceCar160(this.data,id);if(cost){this.logTx(-cost,'Fleet car #'+id+' maintenance');this.save();}return cost;}
-  sellCar160(id){const cash=sellCar160(this.data,id);if(cash){this.logTx(cash,'Sold fleet car #'+id);this.save();}return cash;}
+  serviceCar160(id){const cost=serviceCar160(this.data,id);if(cost){markService190(this.data,cost,100,"car:"+id);this.logTx(-cost,'Fleet car #'+id+' maintenance');this.save();}return cost;}
+  sellCar160(id){const cash=sellCar160(this.data,id);if(cash){forgetSold190(this.data,id);this.logTx(cash,'Sold fleet car #'+id);this.save();}return cash;}
+  recordService189(details){const clean=recordService189(this.data.service189,details);this.save();return clean;}
+  abandonService189(){if(this.data.service189.streak){this.data.service189.streak=0;this.save();}}
+  mileage190(meters){const condition=addMileage190(this.data,meters);return condition;}
+  repairGarage190(){const q=repairQuote80(this.data.condition,this.data.wallet,100);if(!q)return false;this.data.wallet-=q.cost;this.data.condition=q.target;markService190(this.data,q.cost,q.target);this.logTx(-q.cost,'Workshop repair');this.save();return q;}
+  passportProgress191(value,found){this.data.explorer170=normalizeExplorer170(value);const awards=awardPassport191(this.data,found);this.save();return awards;}
   startExtra156(){const ok=startExtra156(this.data);if(ok)this.save();return ok;}
   endExtra156(){endExtra156(this.data);this.save();}
   localRide160(amount,safe){const bonus=localRide160(this.data,amount,safe);if(bonus)this.earn(bonus,'Game Day safe local rides bonus');else this.save();return bonus;}
@@ -233,7 +241,7 @@ export class Store {
   repair80(gain,start){
     if(!Number.isFinite(start)||Math.abs(start-this.data.condition)>1e-6)return false;
     const q=repairQuote80(this.data.condition,this.data.wallet,gain);if(!q)return false;
-    this.data.wallet-=q.cost;this.data.condition=q.target;this.logTx(-q.cost,'Roadside workshop repair');this.save();return q;
+    this.data.wallet-=q.cost;this.data.condition=q.target;markService190(this.data,q.cost,q.target);this.logTx(-q.cost,'Roadside workshop repair');this.save();return q;
   }
   spend(n, reason) {
     if (!Number.isFinite(n)||n<0||this.data.wallet < n) return false;

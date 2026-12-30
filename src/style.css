@@ -737,3 +737,27 @@ input[type=checkbox]{width:24px;height:24px}
 /* V175: retain the colored glass controls without expensive background sampling
    when live measurements place a mobile GPU in an efficient/rescue mode. */
 #hud[data-performance173="lite"] .ride-dialog-card{backdrop-filter:none;-webkit-backdrop-filter:none;}
+
+/* V192 compact progress cards; no filters or continuous animation. */
+.progression192{border:1px solid #497e7b66;background:linear-gradient(145deg,#123b3e55,#10203a33)}
+.progression-title192{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.progression-title192>span{color:#90f4cc;font-weight:700;font-size:12px;text-align:right}
+.progression-title192>span.service-due192{color:#ffd279}
+.progression-track192{height:6px;background:#081d2c;border-radius:8px;overflow:hidden;margin:6px 0 12px}
+.progression-track192 i{display:block;height:100%;background:linear-gradient(90deg,#3aaa83,#e2d16a);border-radius:8px}
+.progression192 small{display:block;line-height:1.5;color:#ceeee3;margin-top:8px}
+
+/* V193: reserve the entire right-side finder/map column. Separate the rear
+   warning from weather/condition instead of making the central row expand. */
+#hud .rear-warning193{align-self:center;background:#583d24df;color:#ffdea0;border:1px solid #daa96688;padding:2px 5px;border-radius:7px;font-size:9px;font-weight:700;max-width:100%;box-sizing:border-box;text-align:center}
+#hud .rear-warning193[hidden]{display:none}
+#hud .hud-mid .advanced-status.critical193{color:#ffd497;border-color:#e6a955bb}
+@media(orientation:portrait){
+ #hud.mobile101 .hud-top{display:grid;grid-template-columns:minmax(0,22%) minmax(0,1fr) var(--map113);gap:4px}
+ #hud.mobile101 .hud-column83{width:100%;min-width:0}
+ #hud.mobile101 .hud-mid{width:100%;max-width:100%;min-width:0;margin:0;align-items:center;gap:3px}
+ #hud.mobile101 .hud-mid>*{min-width:0;max-width:100%;box-sizing:border-box}
+ #hud.mobile101 .hud-mid .near,#hud.mobile101 .hud-mid .advanced-status{width:max-content;max-width:100%;font-size:10px;line-height:1.2;padding:3px 4px;white-space:normal;overflow-wrap:anywhere}
+ #hud.mobile101 .hud-actions83{justify-self:end}
+ #hud.mobile101 .hud-mid .flyover133{white-space:normal;font-size:9px;margin:0}
+}

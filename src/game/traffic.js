@@ -1,3 +1,5 @@
+import {newAIOverlap193} from '../core/stability193.js';
+import {rhythmCap188,rhythmPace188} from '../core/cityRhythm188.js';
 import {trafficCap167,vehiclePoolLimit167} from '../core/performance167.js';
 import {BridgeFleet155,bridgeFeed155,bridgeExit155} from '../core/flyover155.js';
 import {threeDesign154} from '../core/threeFleet154.js';
@@ -40,7 +42,6 @@ import {coordinatedPhase,nextJunction,makeTurn55,sampleTurn55,nextTurnDistance55
 import {signalPhase} from '../core/smartNav.js';
 import {junctionAt} from '../core/junctions.js';
 import { parkedAtCurb, trafficLane } from '../core/driveExperience.js';
-import { lateBrake } from '../core/roadplay.js';
 import * as THREE from 'three';
 import { rand, randInt, pick, clamp } from '../core/util.js';
 import { LANES_SAME, LANES_ONC, roadCenterX, roadYaw } from './world.js';
@@ -225,7 +226,7 @@ export class Traffic {
     this.qm = { low: 0.6, medium: 0.85, high: 1, ultra: 1 }[quality] ?? 0.85;
     this.grid137=new TrafficGrid137();this.ambulanceNext92=ambulanceDelay92(); this.list = []; this.pool50=new Map();this.bridgeFleet155=new BridgeFleet155(); this.pedTimer = 0; this.stats = { passedPeds: 0 };
   }
-  get target() { return Math.min(trafficBudget137(this.diff.vehicles*this.qm,this.mobile96,this.renderScale93??1),trafficCap167(this.mobile96,this.renderScale93??1)); }
+  get target() { return rhythmCap188(Math.min(trafficBudget137(this.diff.vehicles*this.qm,this.mobile96,this.renderScale93??1),trafficCap167(this.mobile96,this.renderScale93??1)),this.rhythm188); }
   /** Fill the road with traffic ahead before the trip starts. */
   prime(pz) {
     if(this.flyoverEnabled130){
@@ -334,7 +335,9 @@ export class Traffic {
     this.rearTimer = (this.rearTimer || 0) + dt;
     if (this.rearTimer > 7) { this.rearTimer = 0; if (this.target>0&&n<this.target) this.spawnVehicle(p.z, true); }
     this.pedTimer += dt; if (this.pedTimer > 1 / Math.max(0.01, this.diff.ped * this.qm * 3.0)) { this.pedTimer = 0; if(crossing<Math.round(5+4*this.qm)&&ped<Math.round(10+8*this.qm))this.spawnPed(p.z,p.yaw); }
-    for(const e of this.list){e.flyoverEnabled130=!!this.flyoverEnabled130;e.previous50=worldPose({...e,heading:e.mesh.rotation.y},true);}
+    for(const e of this.list){e.flyoverEnabled130=!!this.flyoverEnabled130;e.previous50=worldPose({...e,heading:e.mesh.rotation.y},true);
+      if(e.type==='veh'&&Math.abs(e.z-p.z)<58){const s=e.safe193??={};Object.assign(s,{x:e.x,z:e.z,flyover130:e.flyover130,turn:e.turn,turnDistance:e.turn?.distance,local65:e.local65,lastTurn:e.lastTurn,bridgeIntent155:e.bridgeIntent155,bridgeLast155:e.bridgeLast155,bridgeWait155:e.bridgeWait155,wantTurn:e.wantTurn,roundYaw:e.roundYaw,exitPlans155:e.exitPlans155,exitPlanKey155:e.exitPlanKey155,rx:e.mesh.rotation.x,ry:e.mesh.rotation.y});}else e.safe193=null;
+    }
     this.grid137.rebuild(this.list);
     const pvz = -p.speed * Math.cos(p.yaw);
     for (let i = this.list.length - 1; i >= 0; i--) {
@@ -430,16 +433,16 @@ export class Traffic {
             if(Math.abs(e.x-e.laneTarget)<.001){e.laneTarget=null;e.laneCooldown=5;e.hornYield=false;}
           }else if(laneClear(e,e.laneOrigin,near,p)){e.laneTarget=e.laneOrigin;}
         }
-        let target = Math.min(e.cruise,busTarget149(e,dt)); if(e.x<-18&&bypassNear(e.z))target=Math.min(target,3.5);
+        let target = Math.min(e.cruise*rhythmPace188(this.rhythm188,e.kind),busTarget149(e,dt)); if(e.x<-18&&bypassNear(e.z))target=Math.min(target,3.5);
         if (gap < 4 + e.speed * 2.2) target=Math.min(target,queueSpeed55(gap,ls,e.cruise,e.speed));
-        if (playerAhead && !parkedAtCurb(p) && (e.impatient || gap<5) && Math.abs(p.speed)<1) target = Math.min(target,lateBrake(gap,e.speed,e.cruise));
+        if(playerAhead&&Math.abs(p.speed)<1)target=Math.min(target,queueSpeed55(gap-.65,ls,e.cruise,e.speed));
         const j={z:nextJunction(e.z,e.dir)}, stop=j.z-e.dir*(this.flyoverEnabled130?portalStop141(j.z):9), dist=(stop-e.z)*e.dir;
         const mustStop=coordinatedPhase(this.signalClock,j.z)!=='green'||turnConflict55(e,near,j.z);
         if(dist>=0&&dist<25&&mustStop) target=Math.min(target,Math.sqrt(2*5*Math.max(0,dist-.5)));
         if(e.laneTarget!=null&&!laneClear(e,e.laneTarget,near,p))target=0;
         const emergency=emergencyYield(e,near);if(emergency&&e.dir!==emergency.dir)target=Math.min(target,1.0);
-        e.speed += clamp(target - e.speed, -(playerAhead && e.impatient && !parkedAtCurb(p) ? 2.4 : 9) * dt, 2.5 * dt);
-        let nextZ=e.z+e.dir*e.speed*dt;const cross=nextJunction(e.z,e.dir);
+        e.speed += clamp(target - e.speed, -9 * dt, 2.5 * dt);
+        let nextZ=e.z+e.dir*e.speed*dt;if(playerAhead&&gap<e.speed*dt+.5){nextZ=e.z+e.dir*Math.max(0,gap-.5);e.speed=0;}const cross=nextJunction(e.z,e.dir);
         // Do not allow a normal vehicle to overshoot a red stop line during a single physics step.
         if(mustStop&&dist>=0&&(nextZ-stop)*e.dir>=-.5){nextZ=stop-e.dir*.5;e.speed=0;}
         if(e.bridgeIntent155){e.wantTurn=true;if(e.bridgeWait155>0)e.bridgeWait155+=dt;}
@@ -477,6 +480,22 @@ export class Traffic {
         if(Math.abs(e.x)>11.6&&e.x*e.vx>0){e.x=Math.sign(e.x)*11.6;e.crossed86=true;e.walkDir86=Math.sign(e.z-junctionAt(e.z).z)||1;e.vx=0;}
         else if(Math.abs(e.z-p.z)>185)this.remove(i);
       } else if (e.z - p.z > 40 || p.z-e.z>300) this.remove(i);
+    }
+    // Final local safety check covers corners, lane changes and bridge merge
+    // branches, without an all-city all-pairs pass.
+    const playerPose193=worldPose(p);
+    for(const e of this.list){
+      const saved=e.safe193;if(e.type!=='veh'||!saved)continue;
+      const after=worldPose({...e,heading:e.mesh.rotation.y},true),before=e.previous50;
+      const moved=Math.abs(after.x-before.x)+Math.abs(after.z-before.z)+Math.abs(after.y-before.y)>.0001;if(!moved)continue;
+      let blocked=newAIOverlap193(before,after,playerPose193,playerPose193);
+      if(!blocked)for(const o of this.grid137.near(e.z,14)){
+        if(o===e||o.type!=='veh'||Math.abs(o.z-e.z)>(e.l+o.l)*.5+2||Math.abs(o.x-e.x)>12)continue;
+        const pose=worldPose({...o,heading:o.mesh.rotation.y},true);
+        if(newAIOverlap193(before,after,o.previous50??pose,pose)){blocked=true;break;}
+      }
+      if(blocked){e.x=saved.x;e.z=saved.z;e.flyover130=saved.flyover130;e.local65=saved.local65;e.lastTurn=saved.lastTurn;e.turn=saved.turn;e.bridgeIntent155=saved.bridgeIntent155;e.bridgeLast155=saved.bridgeLast155;e.bridgeWait155=saved.bridgeWait155;e.wantTurn=saved.wantTurn;e.roundYaw=saved.roundYaw;e.exitPlans155=saved.exitPlans155;e.exitPlanKey155=saved.exitPlanKey155;
+       if(e.turn)e.turn.distance=saved.turnDistance;e.speed=0;e.mesh.position.set(roadCenterX(e.z)+e.x,surfaceHeight130(e),e.z);e.mesh.rotation.x=saved.rx;e.mesh.rotation.y=saved.ry;}
     }
   }
   pedClear136(e,z,x){
@@ -536,9 +555,9 @@ export class Traffic {
         for(let k=0;k<8&&overlap(worldPose(p),b1);k++){const x=p.x+(sign&&Math.abs(dx)>Math.abs(dz)?sign*.15:0),z=p.z+(sign&&Math.abs(dx)>Math.abs(dz)?0:zz*.15);const layer=nextFlyoverLayer130(p,z,x,!!p.flyoverEnabled130);if(layer===null||!roadAllowed(z,x,layer)||(p.flyoverEnabled130&&!layer&&flyoverGroundBlocked136(z,x,(p.width||1.3)/2+.1)))break;p.x=x;p.z=z;if(p.flyoverEnabled130)p.flyover130=layer;}
       }
       if(ped){const moving=Math.abs(p.speed)>=.5;p.speed=0;if(moving&&!e.contact97){hits.push({e,kind:'ped',rel});if(rel>=1.2)e.contact97=true;}return hits;}
-      hits.push({e,kind:'crash',rel});
+      if(!h.initial||moved>.06||this.contact193!==e)hits.push({e,kind:'crash',rel});this.contact193=e;
       if(rel<2.5||parkedAtCurb(p))p.speed=0;
-    }
+    }else this.contact193=null;
     return hits;
   }
 }

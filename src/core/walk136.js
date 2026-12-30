@@ -25,7 +25,7 @@ export function clearSegment136(grid,z0,x0,z1,x1,margin=.37){
 }
 export function addObstacle136(grid,wx,z,hx,hz){
  if(![wx,z,hx,hz].every(Number.isFinite)||hx<0||hz<0)return;
- const o={wx,z,hx,hz};for(let k=Math.floor((z-hz-1)/5);k<=Math.floor((z+hz+1)/5);k++){if(!grid.has(k))grid.set(k,[]);grid.get(k).push(o);}
+ const o={wx,z,hx,hz};for(let k=Math.floor((z-hz-1)/5);k<=Math.floor((z+hz+1)/5);k++){if(!grid.has(k))grid.set(k,[]);grid.get(k).push(o);}return o;
 }
 export function walkerMotion136(actor,dt,dx,dz){
  const dist=Math.hypot(dx,dz),speed=dist/Math.max(.001,dt);
