@@ -1,3 +1,4 @@
+import {leagueProgress195} from '../core/league195.js';
 import {customKey194,customCategories194,customItems194,equippedCustom194} from '../core/customization194.js';
 import {serviceCard189,ownershipCard190} from './progression192.js';
 import {explorerScreen170} from './explorer170.js';
@@ -61,6 +62,7 @@ export const screens = {
         <button class="btn alt" data-go="wallet">💰 ${isBn(d) ? 'ওয়ালেট' : 'Wallet'}</button><button class="btn alt" data-go="settings">⚙️ ${isBn(d) ? 'সেটিংস' : 'Settings'}</button>
       </div>
       <button class="btn passport-entry170" data-go="explorer170"><span>◈ City Passport</span><small>${normalizeExplorer170(d.explorer170).stamps.length}/25 districts · 5 tours</small></button>
+      <button class="btn league-entry195" data-go="league195"><span>🏆 Driver League</span><small>${leagueProgress195(d).rank} · Day ${business160(d).day}</small></button>
       <button class="btn gold" data-go="fleet160">🚘 My Fleet · Day ${business160(d).day} · ${Math.floor(business160(d).seconds/60)}/60m</button>
       <button class="btn alt rules-entry" data-go="rules">📖 Game Rules / খেলার নিয়ম</button>
       ${recoveryNeeded84(d)?`<button class="btn gold" data-go="garage" data-p='{"tab":"recovery"}'>⚡ জরুরি সহায়তা / Recovery</button>`:''}
@@ -68,6 +70,13 @@ export const screens = {
     </div>
   </section>`,
 
+  league195: ({d}) => {const l=leagueProgress195(d);return `<section class="screen panel">${head('Driver League',d,'menu')}<div class="scroll league195">
+    <div class="league-hero195"><span>🏆</span><h2>${l.rank}</h2><div>Game Day ${l.day} · ${l.medals} medals</div><div class="kv"><span>League XP earned</span><b>+${l.xp}</b></div></div>
+    <h3>Today's shift challenge</h3>
+    ${l.goals.map(g=>`<div class="card league-goal195"><div class="kv"><b>${g.label}</b><b>${Math.min(g.target,g.value)} / ${g.target}</b></div><progress max="${g.target}" value="${Math.min(g.target,g.value)}"></progress></div>`).join('')}
+    <div class="card"><b>${l.claimed?'✓ Medal earned for this Game Day':'Complete all three objectives · +60 XP'}</b><small>Only settled local fares count. A safe fare requires no collisions or violations and at least 85% passenger satisfaction. Complete a new challenge each active Game Day. No cash bonus.</small></div>
+    <button class="btn big green" data-go="modes">Drive a local passenger</button></div></section>`;},
+  photo195:()=>`<section class="photo-screen195"><header><button class="photo-button195" data-act="closePhoto195" aria-label="Back to pause">← Back</button><b>PHOTO MODE</b><button class="photo-button195" data-act="photoAdjust195" data-v="reset">Reset</button></header><div class="photo-toolbar195"><div class="photo-tools195"><button data-act="photoAdjust195" data-v="left" aria-label="Orbit left">↶</button><button data-act="photoAdjust195" data-v="right" aria-label="Orbit right">↷</button><button data-act="photoAdjust195" data-v="near" aria-label="Zoom in">＋</button><button data-act="photoAdjust195" data-v="far" aria-label="Zoom out">−</button><button data-act="photoAdjust195" data-v="up" aria-label="Raise camera">↑</button><button data-act="photoAdjust195" data-v="down" aria-label="Lower camera">↓</button></div><button class="btn gold" data-act="capturePhoto195">📷 Save photo</button></div></section>`,
   explorer170: explorerScreen170,
   contracts142: contractsScreen146,
   fleet160:fleetScreen160,
@@ -91,7 +100,7 @@ export const screens = {
     }
     return `<section class="screen panel">${head(free ? 'Free Ride' : 'Passenger Mission', d, 'modes')}<div class="scroll">
       <label class="field">Where do you want to start?<select data-change="setPickup">${locOpts(s.pickup)}</select></label>
-      <h4>Difficulty</h4>${diffChips(d, s.diff)}<h4>Time of day</h4>${todChips(s.tod)}<h4>Weather</h4><div class="chips">${['Clear','Cloudy','Monsoon','Fog'].map((n,i)=>`<button class="chip-btn ${(s.weather170??0)===i?'sel':''}" data-act="setWeather170" data-v="${i}">${n}</button>`).join('')}</div>
+      <h4>Difficulty</h4>${diffChips(d, s.diff)}<h4>Time of day</h4>${todChips(s.tod)}<h4>Weather</h4><div class="chips">${['Clear','Cloudy','Monsoon','Fog','Changing'].map((n,i)=>`<button class="chip-btn ${(s.weather170??0)===i?'sel':''}" data-act="setWeather170" data-v="${i}">${n}</button>`).join('')}</div>
       <button class="btn big green" data-act="${free ? 'startFree' : 'requestPassenger'}" >${free ? '🛺 Start Free Ride' : '🛺 Find passengers on the road'}</button>
       </div></section>`;
   },
@@ -190,6 +199,7 @@ export const screens = {
 
   pause: ({ app,d=app.data }) => `<section class="screen overlay"><div class="dialog"><h2>Paused</h2>
     <button class="btn big green" data-act="resume">▶ Resume</button>
+    <button class="btn alt" data-act="openPhoto195">📷 Cinematic Photo Mode</button>
     ${orientationSelect134(d)}
     <label class="field row"><span>Sound</span><input type="checkbox" data-change="setSound" ${app.data.settings.sound ? 'checked' : ''} /></label>
     <label class="field row"><span>Control vibration</span><input type="checkbox" data-change="setVibration116" ${d.settings.vibration116!==false?'checked':''}/></label>

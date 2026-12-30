@@ -28,23 +28,35 @@ varying float h;varying vec3 vDir;
 void main(){
  vec3 d=normalize(vDir);vec3 s=normalize(visualSun170);
  float altitude=max(0.,d.y),angle=max(0.,dot(d,s));
- vec3 horizon=mix(bot,vec3(.42,.19,.075),twilight170*.30);
- vec3 col=mix(horizon,top,smoothstep(-.025,.80,d.y));
+ // Atmospheric palette with a clear blue zenith and a softly illuminated
+ // horizon. One cloud lookup on the economy tier, two on higher tiers.
+ float warm=twilight170*(1.-smoothstep(.50,.98,cloud));
+ vec3 horizon=mix(bot,vec3(.78,.32,.115),warm*.24);
+ vec3 zenith=mix(top,vec3(.055,.25,.51),day*(1.-warm)*.18);
+ vec3 col=mix(horizon,zenith,smoothstep(-.025,.85,d.y));
  float horizonGlow=pow(max(0.,1.-abs(d.y)),8.);
  col+=vec3(.035,.022,.012)*horizonGlow*(1.-day);
- col+=vec3(.26,.10,.032)*pow(angle,9.)*twilight170*horizonGlow;
- vec2 uv=d.xz/(max(.10,d.y)+.25)*.32+vec2(clock*.00095,clock*.00045);
+ col+=vec3(.28,.12,.043)*pow(angle,7.)*warm*horizonGlow;
+ // High cirrus and lower cumulus share the same periodic two-channel atlas.
+ // Broad cloud masses and sunlit rims remain visible from ground cameras.
+ vec2 uv=d.xz/(max(.10,d.y)+.23)*vec2(.31,.25)+vec2(clock*.00095,clock*.00045);
  vec2 tex=texture2D(cloudMap170,uv).rg;
- float n=tex.r;if(economy<.5)n=mix(n,texture2D(cloudMap170,uv*1.73+vec2(.11,.37)).r,.22);
- float layers=smoothstep(.60-cloud*.24,.76-cloud*.24,n)*smoothstep(.0,.22,altitude);
- vec3 cloudShadow=mix(vec3(.15,.20,.25),vec3(.43,.49,.55),day);
- vec3 cloudLight=mix(vec3(.28,.35,.46),vec3(.89,.90,.86),day);
- cloudLight=mix(cloudLight,vec3(.93,.45,.22),twilight170*(.35+.55*angle));
- vec3 cloudColor=mix(cloudShadow,cloudLight,smoothstep(.46,.76,n+tex.g*.12));
- col=mix(col,cloudColor,layers*(.35+.65*day));
- col=mix(col,mix(vec3(.053,.075,.11),vec3(.49,.54,.57),day),smoothstep(.52,.95,cloud)*.32);
- float clearSun=day*(1.-smoothstep(.45,.96,cloud));
- col+=vec3(1.,.72,.38)*(pow(angle,42.)*.18+smoothstep(.9987,.99955,angle)*1.8)*clearSun;
+ float n=tex.r;
+ if(economy<.5){vec2 fine=texture2D(cloudMap170,uv*1.84+vec2(.11,.37)-vec2(clock*.0003,0.)).rg;n=mix(n,fine.r,.23);}
+ float edge=.62-cloud*.27;
+ float cover=smoothstep(edge,edge+.16,n)*smoothstep(.015,.21,altitude);
+ float rim=smoothstep(edge-.025,edge+.035,n)*(1.-smoothstep(edge+.035,edge+.12,n));
+ float cirrus=smoothstep(.70,.91,tex.g)*smoothstep(.05,.43,altitude)*(1.-cloud*.45);
+ vec3 cloudShadow=mix(vec3(.065,.09,.14),vec3(.37,.44,.52),day);
+ vec3 cloudLight=mix(vec3(.21,.26,.34),vec3(.95,.96,.92),day);
+ cloudLight=mix(cloudLight,vec3(1.,.53,.27),warm*(.38+.56*angle));
+ vec3 cloudColor=mix(cloudShadow,cloudLight,smoothstep(edge+.01,edge+.23,n+tex.g*.10));
+ cloudColor+=vec3(.17,.13,.075)*rim*day*(.35+.65*angle);
+ col=mix(col,cloudLight,cirrus*.19*day);
+ col=mix(col,cloudColor,cover*(.42+.58*day));
+ col=mix(col,mix(vec3(.053,.075,.11),vec3(.49,.54,.57),day),smoothstep(.52,.95,cloud)*.30);
+ float clearSun=day*(1.-smoothstep(.45,.96,cloud))*(1.-cover*.80);
+ col+=vec3(1.,.72,.38)*(pow(angle,28.)*.18+pow(angle,110.)*.24+smoothstep(.9987,.99955,angle)*1.8)*clearSun;
  gl_FragColor=vec4(col,1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>

@@ -772,3 +772,20 @@ input[type=checkbox]{width:24px;height:24px}
 .custom-swatches194 .sw{box-sizing:border-box;min-width:0;padding:6px 3px;gap:4px;text-align:center;line-height:1.15}
 .custom-swatches194 .sw span{font-size:11px;overflow-wrap:anywhere}.custom-swatches194 .sw i{width:29px;height:29px;line-height:25px}
 .custom-swatches194 .sw.sel{background:#26473d;border-color:#8ce9b7}.custom-swatches194 .sw:disabled{opacity:.5}
+
+/* V195: no filters or ongoing DOM animations during driving. */
+.league-entry195{background:linear-gradient(130deg,#153d43,#164d35);border:1px solid #6ad6a4;display:flex;align-items:center;justify-content:space-between;gap:8px;color:#eaffeb}
+.league-entry195 small{color:#b3e8d2;font-size:11px}
+.league195 .league-hero195{padding:20px;border-radius:19px;background:linear-gradient(140deg,#193c56,#132f31);border:1px solid #80d8b4;text-align:center;color:#e3f9ed}
+.league-hero195>span{font-size:42px}.league-hero195 h2{margin:4px 0}.league-hero195 .kv{margin-top:14px}
+.league-goal195 progress{display:block;width:100%;height:12px;accent-color:#57d7aa;margin-top:8px}
+.league-goal195 .kv{gap:12px}.league-goal195 .kv b:last-child{white-space:nowrap}
+#hud[data-photo195="on"]{visibility:hidden;pointer-events:none}
+.photo-screen195{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));pointer-events:none!important}
+.photo-screen195 header{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;text-shadow:0 1px 4px #000}
+.photo-screen195 button{pointer-events:auto;min-height:42px;border:1px solid #a3b8c5;border-radius:12px;background:#102b39dd;color:white;padding:9px 14px;font-weight:700}
+.photo-toolbar195{display:grid;gap:8px;max-width:400px;width:100%;align-self:center}
+.photo-tools195{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}
+.photo-tools195 button{padding:6px;font-size:20px}
+.photo-screen195 .btn.gold{background:linear-gradient(#ffe59a,#edaf42);color:#2d2107;min-height:44px}
+@media (orientation:landscape){.photo-toolbar195{max-width:560px;grid-template-columns:minmax(0,1fr) auto}.photo-tools195 button{min-width:38px}}

@@ -1,4 +1,5 @@
 import {customKey194,customItems194,equippedCustom194,setCustom194,initCustomization194} from './customization194.js';
+import {blankLeague195,normalizeLeague195,recordLeague195} from './league195.js';
 import {blankService189,normalizeService189,recordService189} from './service189.js';
 import {blankOwnership190,normalizeOwnership190,addMileage190,markService190,forgetSold190} from './ownership190.js';
 import {blankPassport191,normalizePassport191,awardPassport191} from './passport191.js';
@@ -52,7 +53,7 @@ export const recoveryNeeded84=d=>Object.keys(RECOVERY84).some(k=>!!recoveryQuote
 
 
 const defaults = () => ({
-  business160:blankBusiness160(),
+  business160:blankBusiness160(),league195:blankLeague195(),
   explorer170:blankExplorer170(),service189:blankService189(),ownership190:blankOwnership190(),passport191:blankPassport191(),
   career: {xp:0,owned:["rickshaw"],active:"rickshaw"},
   contracts142:{done:0,earned:0},dispatch150:{done:0,earned:0,claimed:0},goals144:{day:"",safe:0,claimed:0},
@@ -111,7 +112,7 @@ export class Store {
     const r=this.data.recovery84;
     this.data.recovery84={debt:recoveryDebt84(this.data),lastLogin:typeof r?.lastLogin==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(r.lastLogin)?r.lastLogin:'',shift:r?.shift&&Object.hasOwn(RECOVERY84,r.shift.kind)&&Number.isFinite(r.shift.readyAt)?{kind:r.shift.kind,readyAt:r.shift.readyAt}:null};
     // A reload after prepayment settles unused charging credit once, against last saved charge.
-    normalizeBusiness160(this.data,legacy160);initCustomization194(this.data,legacy194);this.data.explorer170=normalizeExplorer170(this.data.explorer170);this.data.service189=normalizeService189(this.data.service189);this.data.ownership190=normalizeOwnership190(this.data.ownership190);this.data.passport191=normalizePassport191(this.data.passport191,this.data.explorer170.stamps.length,legacy191);
+    normalizeBusiness160(this.data,legacy160);this.data.league195=normalizeLeague195(this.data.league195,this.data.business160.day);initCustomization194(this.data,legacy194);this.data.explorer170=normalizeExplorer170(this.data.explorer170);this.data.service189=normalizeService189(this.data.service189);this.data.ownership190=normalizeOwnership190(this.data.ownership190);this.data.passport191=normalizePassport191(this.data.passport191,this.data.explorer170.stamps.length,legacy191);
     if(this.data.chargeCredit63)this.finishCharge63(this.data.battery);
   }
   save() { syncPersonal160(this.data);this.businessSaveT160=0;try { localStorage.setItem(KEY, JSON.stringify(this.data)); } catch (e) { /* private mode: progress will not persist */ } this.listeners.forEach((f) => f(this.data)); }
@@ -127,6 +128,7 @@ export class Store {
   passportProgress191(value,found){this.data.explorer170=normalizeExplorer170(value);const awards=awardPassport191(this.data,found);this.save();return awards;}
   startExtra156(){const ok=startExtra156(this.data);if(ok)this.save();return ok;}
   endExtra156(){endExtra156(this.data);this.save();}
+  localLeague195(details){const award=recordLeague195(this.data,details);this.save();return award;}
   localRide160(amount,safe){const bonus=localRide160(this.data,amount,safe);if(bonus)this.earn(bonus,'Game Day safe local rides bonus');else this.save();return bonus;}
   tickBusiness160(credit){if(!credit)return null;const s=tickBusiness160(this.data,credit);if(s){if(s.net>0)this.earn(s.net,'Game Day '+s.day+' AI fleet commission');else this.save();}else if((this.businessSaveT160=(this.businessSaveT160??0)+credit.dt)>=15)this.save();return s;}
   onChange(f) { this.listeners.push(f); }

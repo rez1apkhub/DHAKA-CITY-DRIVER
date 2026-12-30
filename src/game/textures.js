@@ -130,6 +130,11 @@ export const facadeTex = (i) => canvasTex('fac' + i, 512, 512, (g, w, h) => {
     grad.addColorStop(0, i % 2 ? '#526b79' : '#455b69');
     grad.addColorStop(0.45, '#182c3b'); grad.addColorStop(1, '#71818a');
     g.fillStyle = grad; g.fillRect(x, y, ww, wh);
+    // Baked reflection of sky / neighboring rooftops, no environment-map pass.
+    const reflection=g.createLinearGradient(x,y,x,y+wh);
+    reflection.addColorStop(0,'#c5e4e763');reflection.addColorStop(.40,'#7599ae30');reflection.addColorStop(.43,'#142b4240');reflection.addColorStop(1,'#243a4a15');
+    g.fillStyle=reflection;g.fillRect(x+2,y+2,ww-4,wh-4);
+    if((row+col+i)%5===2){g.fillStyle='#d0e7e336';g.fillRect(x+ww*.18,y+2,ww*.14,wh-4);}
     g.fillStyle = 'rgba(220,232,230,0.32)'; g.fillRect(x + 5, y + 5, 5, wh - 10);
     g.fillStyle = 'rgba(10,18,24,0.72)'; g.fillRect(x + ww * .49, y, 4, wh);
     if((row+col+i)%4===0){

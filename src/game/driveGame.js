@@ -1,3 +1,4 @@
+import {initialPhoto195,adjustPhoto195,photoOffset195,liveWeather195} from '../core/experience195.js';
 import {applyPersonal194} from './customVisual194.js';
 import {cameraLimit193,cameraRecovery193} from '../core/stability193.js';
 import {cityRhythm188} from '../core/cityRhythm188.js';
@@ -207,7 +208,7 @@ export class DriveGame {
     dt = Math.max(0,Math.min(dt, 0.075));
     const p = this.p, st = this.stats;
     if (!this.paused && !this.done) {
-      this.elapsed += dt;  this.msgT -= dt; if (this.msgT < 0) this.refs.msg.classList.remove('show');
+      this.elapsed += dt;if(this.free&&this.cfg.weather170===4){const slot=Math.floor(this.elapsed*4);if(slot!==this.weatherTick195){this.weatherTick195=slot;this.weather=liveWeather195(this.elapsed);}}  this.msgT -= dt; if (this.msgT < 0) this.refs.msg.classList.remove('show');
       this.hitCd -= dt; this.potCd -= dt;
       if (this.phase === 'boarding') { this.phaseT += dt; if (this.boarder) { const t=Math.min(1,this.phaseT/1.4); const w=this.boarder; const fromX=w.mesh.position.x,fromZ=w.mesh.position.z; w.mesh.position.x=THREE.MathUtils.lerp(w.startX,roadCenterX(p.z)+p.x-w.chunk.group.position.x,t); w.mesh.position.z=THREE.MathUtils.lerp(w.startZ,p.z-w.chunk.group.position.z+.55,t); w.mesh.position.y=.16+Math.sin(t*Math.PI)*.14; w.mesh.rotation.y=faceToward(fromX,fromZ,w.mesh.position.x,w.mesh.position.z); poseWalk(w.mesh,this.phaseT*9,Math.sin(t*Math.PI)*.9); } if (this.phaseT > 1.4) { if(this.boarder){this.boarder.mesh.visible=false;this.boarder=null;this.model.passenger.visible=true;} releaseAll();this.torque50=0;this.phase = 'drive'; this.msg('Go! Drive safely 🛺'); } }
       if(this.dialogOpen || this.phase!=='drive') p.speed=0;
@@ -521,8 +522,26 @@ export class DriveGame {
     this.p.speed *= 0.35; this.shake = Math.min(1, 0.3 + rel * 0.08) * st.bump; audio.crash();
     this.cb.toast(fine?`Collision! −৳${fine}`:'Minor bump · repair if needed', 'bad'); this.msg(fine?'💥 Collision!':'ধাক্কা লেগেছে · গাড়ির কন্ডিশন কমেছে');
   }
+  enterPhoto195(){
+    if(!this.paused||this.done||this.disposed||this.rest58||this.phase!=='drive'||this.dialogOpen)return false;
+    this.photo195=initialPhoto195();this.updateCamera(0,true);return true;
+  }
+  adjustPhoto195(action){if(this.photo195){this.photo195=action==='reset'?initialPhoto195():adjustPhoto195(this.photo195,action);this.updateCamera(0,true);}}
+  leavePhoto195(){if(!this.photo195)return;this.photo195=null;this.lastCameraMode57=null;this.updateCamera(0,true);}
   updateCamera(dt, snap) {
     const hidden193=this.camera.userData.occluders193??=[];hidden193.length=0;
+    if(this.photo195){
+      const p=this.p,x=roadCenterX(p.z)+p.x,y=surfaceHeight130(p),angle=p.yaw+roadYaw(p.z);
+      this.lastCameraAspect57=this.camera.aspect;this.lastCameraMode57=this.data.settings.cam;
+      this.cockpit.visible=false;this.model.group.visible=true;this.model.driver.visible=true;
+      if(this.model.pivot)this.model.pivot.visible=true;if(this.model.windshield)this.model.windshield.visible=true;
+      const o=photoOffset195(this.photo195,angle,this.camera.aspect);
+      const target=this.photoTarget195??=new THREE.Vector3();target.set(x,y+1.35,p.z);
+      const desired=this.photoDesired195??=new THREE.Vector3();desired.set(x+o.x,y+o.y,p.z+o.z);
+      const limit=cameraLimit193(target,desired,this.traffic.list,hidden193,p.flyover130?null:this.world.walkStatic136,!!p.flyoverEnabled130);
+      this.camera.position.copy(target).lerp(desired,limit);this.camera.lookAt(target);
+      this.camera.fov=this.camera.aspect<1?58:53;this.camera.updateProjectionMatrix();return;
+    }
     const p = this.p, mode = this.rest58?'chase':this.data.settings.cam==='driver'?'driver':'chase';this.lastCameraAspect57=this.camera.aspect;
     // First-person camera: place the eye point ahead of the driver's head, just
     // behind the windscreen. Hide the driver mesh in this mode so the head/body
