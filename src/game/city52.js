@@ -1,3 +1,4 @@
+import {sideShell182} from './facades182.js';
 import {districtAt163} from '../core/district163.js';
 import {CIVIC_LOTS148} from '../core/street148.js';
 import {NEIGHBORHOODS139,lotVariant139,drawResidence139} from './neighborhood139.js';
@@ -78,7 +79,7 @@ export class Streetscape52 {
    const far=new THREE.Group();far.name=g.name+'-distance';
    if(t.residential){
     // True 3D silhouette with baked full-height window/frontage panels.
-    const shell=box(0,h/2,0,3.95,h,7.5,t.wall);shell.name='building-shell58';far.add(shell.clone());
+    const shell=sideShell182(box(0,h/2,0,3.95,h,7.5,t.wall),t.wall);shell.name='building-shell58';far.add(shell.clone());
     const tx=canvasTex('residence139-'+t.kind,512,512,(c,w,h)=>drawResidence139(c,w,h,t));
     for(const side of [-1,1]){const q=this.panel(g,'residence139-'+t.kind,tx,side*1.99,h/2,0,7.5,h);q.rotation.y=side*Math.PI/2;far.add(q.clone());}
     const roof=box(0,h+.1,0,4.05,.22,7.7,t.trim);far.add(roof.clone());
@@ -109,7 +110,7 @@ export class Streetscape52 {
    this.farTemplates[i]=far;return g;
   }
   if(specialLot98(t.kind)){const floor=buildLivingLot98(g,t,box,()=>{const tx=canvasTex('lot98-'+t.kind,512,128,(c,w,h)=>{c.fillStyle='#244638';c.fillRect(0,0,w,h);c.fillStyle='#fff5d6';c.textAlign='center';c.font='bold 34px sans-serif';c.fillText(t.bn,w/2,48,w-12);c.font='22px sans-serif';c.fillText(t.en,w/2,90,w-12);});this.panel(g,'lot98-'+t.kind,tx,f+.07,2.86,0,6.8,.75);});const far=new THREE.Group();far.name=g.name;for(const o of g.children)if(o===floor||o.position.y>=2.3||(!o.geometry?.type?.includes("Sphere")&&o.position.y===.65))far.add(o.clone());this.batch126(far);this.farTemplates[i]=far;this.batch126(g,new Set([floor]));return g;}
-  const open=['hotel','restaurant','tea','paan','workshop'].includes(t.kind);const shell=box(0,open?(h+2.85)/2:h/2,0,d,open?h-2.85:h,l,t.wall);shell.name='building-shell58';
+  const open=['hotel','restaurant','tea','paan','workshop'].includes(t.kind);const shell=sideShell182(box(0,open?(h+2.85)/2:h/2,0,d,open?h-2.85:h,l,t.wall),t.wall);shell.name='building-shell58';
   if(open){box(0,.10,0,d,.20,l,0xaaa292);box(-f+.13,1.5,0,.26,2.7,l,t.wall);for(const z of [-3.85,3.85])box(0,1.5,z,d,2.7,.25,t.wall);box(0,2.72,0,d,.15,l,t.wall);for(const z of [-2.9,2.9])box(f-.08,1.5,z,.24,2.7,.18,t.trim);}
   box(0,h+.18,0,d+.14,.36,l+.14,0x8f9189);
   // Varied roof profiles, service rooms and street-facing parapets.

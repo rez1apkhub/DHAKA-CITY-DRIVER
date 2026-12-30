@@ -1,3 +1,4 @@
+import {adoptGeometry176} from './streaming176.js';
 import {MAIN_HALF,BYPASS_LEFT,BYPASS_RIGHT,GROUND_INNER,GROUND_OUTER,JUNCTION_HALF,SHORTCUT_HALF} from '../core/roadDimensions161.js';
 import {portalStop141} from '../core/flyover141.js';
 import {flyoverRange130,FLYOVER130,groundLanes138} from '../core/flyover130.js';
@@ -64,7 +65,7 @@ export function paintGeometry(snap,kind='white',span=360,flyover=false){
 }
 export class RoadDetail50{
  constructor(scene,flyover=false){this.flyover=flyover;this.root=new THREE.Group();this.root.name='road-detail50';scene.add(this.root);this.layers=['white','yellow','patch'].map((k,i)=>{const m=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshStandardMaterial({color:[0xe4e3d8,0xe5be46,0x424545][i],roughness:.94,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1}));this.root.add(m);return {k,m};});this.snap=null;}
- update(z){const s=Math.round(z/48)*48;if(s===this.snap)return;this.snap=s;const x=center(s);this.root.position.set(x,0,s);for(const {k,m} of this.layers){m.geometry.dispose();m.geometry=paintGeometry({z:s,x},k,360,this.flyover);}}
+ update(z){const s=Math.round(z/48)*48;if(s===this.snap)return;this.snap=s;const x=center(s);this.root.position.set(x,0,s);for(const {k,m} of this.layers){adoptGeometry176(m,paintGeometry({z:s,x},k,360,this.flyover));}}
  dispose(){for(const {m} of this.layers){m.geometry.dispose();m.material.dispose();}this.root.removeFromParent();}
 }
 

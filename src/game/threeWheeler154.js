@@ -44,6 +44,36 @@ export function applyThreeArt154(g,d){
  mesh(g,plane,a,0,cng?.99:1.17,cng?1.127:1.187,cng?.76:.87,cng?.23:.38,1,'three-wheeler rear artwork154');
  return a;
 }
+let canopy183,window183,lens183;
+function finishes183(){
+ if(!canopy183){
+  const tex=canvasTex('cng-canopy183',128,128,(c,w,h)=>{
+   c.fillStyle='#303432';c.fillRect(0,0,w,h);for(let i=0;i<32;i++){c.fillStyle=i%2?'#373a37':'#292d2b';c.fillRect(0,i*4,w,1);}
+   c.fillStyle='#4b4e49';for(const x of [7,120])c.fillRect(x,0,2,h);
+  });
+  canopy183=share125(new THREE.MeshStandardMaterial({map:tex,roughness:.92}));
+  const wt=canvasTex('cng-rear-glass183',256,96,(c,w,h)=>{
+   const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#51676b');g.addColorStop(.45,'#263e43');g.addColorStop(1,'#15252b');c.fillStyle=g;c.fillRect(0,0,w,h);
+   c.fillStyle='#a0b0ab26';c.beginPath();c.moveTo(18,0);c.lineTo(99,0);c.lineTo(182,h);c.lineTo(101,h);c.closePath();c.fill();c.strokeStyle='#17272a';c.lineWidth=7;c.strokeRect(4,4,w-8,h-8);
+  });
+  window183=share125(new THREE.MeshStandardMaterial({map:wt,roughness:.32,metalness:.12}));
+  const lt=canvasTex('cng-headlamp-lens183',128,64,(c,w,h)=>{
+   c.fillStyle='#727b77';c.fillRect(0,0,w,h);c.fillStyle='#f7f1d9';c.fillRect(5,5,w-10,h-10);
+   const g=c.createLinearGradient(0,5,0,h-5);g.addColorStop(0,'#f9f8ed');g.addColorStop(.46,'#e9e0be');g.addColorStop(1,'#8d9288');c.fillStyle=g;c.fillRect(8,8,w-16,h-16);c.strokeStyle='#c6c6b5';c.lineWidth=1.4;
+   for(let x=12;x<w-8;x+=7){c.beginPath();c.moveTo(x,9);c.lineTo(x,h-9);c.stroke();}
+  });
+  lens183=share125(new THREE.MeshStandardMaterial({map:lt,emissiveMap:lt,emissive:0xffe5b5,emissiveIntensity:.08,roughness:.34}));
+ }
+ return {canopy:canopy183,window:window183,lens:lens183};
+}
+// A per-player material clone: turning on the CNG light cannot change
+// the headlights of other CNGs that share visual assets.
+export function bindThreePlayerLights183(g){
+ const lamp=g.getObjectByName('headlamp-lens183');if(!lamp)return ()=>{};
+ lamp.material=lamp.material.clone();
+ const tail=g.userData.trafficLights?.tail??[];
+ return on=>{lamp.material.emissiveIntensity=on?1.22:.08;for(const m of tail)m.material.emissiveIntensity=on?.72:.15;};
+}
 function windscreen(g,paint,wide,bottom,top){
  const [y0,z0]=bottom,[y1,z1]=top,dy=y1-y0,dz=z1-z0,len=Math.hypot(dy,dz),angle=Math.atan2(dz,dy);
  const w=mesh(g,plane,glass,0,(y0+y1)/2,(z0+z1)/2,wide,len,1,'windscreen');w.rotation.x=angle;
@@ -79,7 +109,7 @@ export function buildThree154(g,wheel,person,d){
  b(g,rubber,0,.64,-.30,cng?1.13:1.06,.055,1.08,'rubber floor');
  r(g,paint,0,.79,-.78,cng?1.13:covered?1.05:.72,.44,.52,.12,'front apron');
  r(g,cng?paint:roof,0,.59,-1.03,.37,.13,.46,.062,'front mudguard');
- r(g,roof,0,cng?1.84:1.91,.14,cng?1.35:1.28,cng?.21:.19,cng?1.96:1.83,.093,'canopy');
+ r(g,cng?finishes183().canopy:roof,0,cng?1.84:1.91,.14,cng?1.35:1.28,cng?.21:.19,cng?1.96:1.83,.093,'canopy');
  // Cloth valance, bright edge trim and rear engine/battery cover.
  for(const s of [-1,1]){
   b(g,cng?black:trim,s*(cng?.656:.625),cng?1.74:1.81,.15,.036,.085,cng?1.85:1.72,'canopy edge');
@@ -107,11 +137,13 @@ export function buildThree154(g,wheel,person,d){
  }
  if(cng){
   r(g,paint,0,1.08,1.005,1.24,.96,.23,.07,'rear body');
-  b(g,black,0,1.46,1.127,1.01,.30,.024,'rear window');
+  b(g,finishes183().window,0,1.46,1.127,1.01,.30,.024,'rear window');
   for(let i=0;i<4;i++)b(g,darkMetal,0,.62+i*.050,1.127,.70,.021,.022,'engine louvre');
   windscreen(g,paint,1.04,[1.01,-1.0],[1.67,-.72]);
   r(g,cream,0,.91,-1.067,.40,.19,.074,.039,'headlamp');
+  const lens=mesh(g,plane,finishes183().lens,0,.91,-1.106,.34,.14,1,'headlamp-lens183');lens.rotation.y=Math.PI;
   b(g,silver,0,.69,-1.045,.78,.044,.037,'front bumper trim');
+  r(g,black,0,.53,1.12,.91,.095,.07,.025,'rear bumper183');
  }else{
   r(g,paint,0,1.08,1.055,1.19,.75,.23,.065,'rear battery body');
   b(g,trim,0,1.47,1.173,1.15,.055,.027,'rear decorative rail');

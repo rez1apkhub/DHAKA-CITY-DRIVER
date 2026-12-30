@@ -32,3 +32,11 @@ export function walkStep126(actor,dt,distance,compact){
  if(actor.walkAccum126+1e-8<actor.walkDelay126)return 0;
  const step=actor.walkAccum126;actor.walkAccum126=0;actor.walkDelay126=interval;return step;
 }
+
+// In actual overload, keep elapsed-time accounting but avoid excessive repeated
+// scene/AI work. Each step remains within the existing swept physics limit.
+export function simulationSteps175(seconds,mobile,quality,mode=0){
+ if(!mobile||!mode)return simulationSteps126(seconds,mobile,quality);
+ const total=frameSeconds101(seconds,true),n=Math.max(1,Math.ceil(total/(mode===2?.0501:.0401)));
+ return {total,n,dt:total/n};
+}

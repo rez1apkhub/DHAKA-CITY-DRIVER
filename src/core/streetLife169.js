@@ -10,7 +10,7 @@ export function nearestRoad169(z,x){return ROADS169.reduce((a,b)=>Math.abs(x-roa
 export const roadHalf169=road=>road==='main'?MAIN_HALF:road==='local'?LOCAL_HALF:BYPASS_HALF;
 export const curb169=(road,side,z,lane=0)=>roadCenter169(road,z)+side*(roadHalf169(road)+(road==='main'?1.35:.99)+lane);
 export function lifeBudget169(mobile,scale=1){
- return mobile?scale<.48?{people:66,shops:42,range:62,detail:28}:scale<.66?{people:90,shops:56,range:78,detail:36}:{people:120,shops:70,range:92,detail:45}:{people:162,shops:90,range:115,detail:72};
+ return mobile?scale<.32?{people:48,shops:32,range:52,detail:22}:scale<.48?{people:66,shops:42,range:62,detail:28}:scale<.66?{people:90,shops:56,range:78,detail:36}:{people:120,shops:70,range:92,detail:45}:{people:162,shops:90,range:115,detail:72};
 }
 export const CROWD_CAP169=162,SHOP_CAP169=90;
 export function crowdCandidates169(pz,px,mobile,scale){

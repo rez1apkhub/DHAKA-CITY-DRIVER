@@ -4,15 +4,22 @@ import {center} from './roadplay.js';
 export function clearSegment136(grid,z0,x0,z1,x1,margin=.37){
  if(!grid)return true;
  const wx0=center(z0)+x0,wx1=center(z1)+x1,dx=wx1-wx0,dz=z1-z0;
- const seen=new Set();
- for(let k=Math.floor((Math.min(z0,z1)-margin)/5);k<=Math.floor((Math.max(z0,z1)+margin)/5);k++)for(const o of grid.get(k)??[]){
-  if(seen.has(o))continue;seen.add(o);
-  let lo=0,hi=1;
-  for(const [v,d,min,max] of [[wx0,dx,o.wx-o.hx-margin,o.wx+o.hx+margin],[z0,dz,o.z-o.hz-margin,o.z+o.hz+margin]]){
-   if(Math.abs(d)<1e-9){if(v<min||v>max){lo=1;hi=0;break;}}
-   else{const a=(min-v)/d,b=(max-v)/d;lo=Math.max(lo,Math.min(a,b));hi=Math.min(hi,Math.max(a,b));if(lo>hi)break;}
+ const first=Math.floor((Math.min(z0,z1)-margin)/5),last=Math.floor((Math.max(z0,z1)+margin)/5);
+ // A single-cell sweep is by far the common case. Multi-cell sweeps
+ // deduplicate by object identity exactly as before.
+ const seen=first===last?null:new Set();
+ for(let k=first;k<=last;k++){
+  const bucket=grid.get(k);if(!bucket)continue;
+  for(const o of bucket){
+   if(seen){if(seen.has(o))continue;seen.add(o);}
+   let lo=0,hi=1;
+   const xmin=o.wx-o.hx-margin,xmax=o.wx+o.hx+margin,zmin=o.z-o.hz-margin,zmax=o.z+o.hz+margin;
+   if(Math.abs(dx)<1e-9){if(wx0<xmin||wx0>xmax)continue;}
+   else{const a=(xmin-wx0)/dx,b=(xmax-wx0)/dx;lo=Math.max(lo,Math.min(a,b));hi=Math.min(hi,Math.max(a,b));if(lo>hi)continue;}
+   if(Math.abs(dz)<1e-9){if(z0<zmin||z0>zmax)continue;}
+   else{const a=(zmin-z0)/dz,b=(zmax-z0)/dz;lo=Math.max(lo,Math.min(a,b));hi=Math.min(hi,Math.max(a,b));}
+   if(lo<=hi)return false;
   }
-  if(lo<=hi)return false;
  }
  return true;
 }

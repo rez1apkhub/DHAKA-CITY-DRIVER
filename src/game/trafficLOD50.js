@@ -73,9 +73,9 @@ export function simpleVehicle50(g,kind,compact=false){
  batchStaticChildren(simple,new Set([simple.children[0]]));freezeStatic100(simple);
  return simple;
 }
-export function updateTrafficLOD50(g,kind,distance,quality='medium',compact=false){
+export function updateTrafficLOD50(g,kind,distance,quality='medium',compact=false,scale=1){
  if(kind==='ambulance'||kind==='police')return;
- const threshold={low:39,medium:62,high:88,ultra:115}[quality]??62;
+ const threshold=compact&&scale<.40?(scale<.32?22:29):({low:39,medium:62,high:88,ultra:115}[quality]??62);
  const far=distance>threshold+(g.userData.far50?-8:8);
  if(far===!!g.userData.far50)return;
  if(far){

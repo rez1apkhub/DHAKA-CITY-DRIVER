@@ -78,9 +78,9 @@ export class PerformanceGovernor167{
   return old!==this.pixelScale;
  }
 }
-export const trafficCap167=(mobile,scale)=>scale<.48?(mobile?18:30):scale<.60?(mobile?23:38):Infinity;
+export const trafficCap167=(mobile,scale)=>mobile&&scale<.32?12:mobile&&scale<.40?15:scale<.48?(mobile?18:30):scale<.60?(mobile?23:38):Infinity;
 export const vehiclePoolLimit167=(mobile,scale)=>mobile?(scale<.6?8:14):24;
-export const decorRange167=scale=>scale<.48?70:scale<.60?90:120;
+export const decorRange167=scale=>scale<.32?48:scale<.40?58:scale<.48?70:scale<.60?90:120;
 export function renderShadows167(quality,profile,scale,showroom=false){
  return quality!=='low'&&scale>=.70&&(!profile.mobile||(!showroom&&quality==='ultra'&&scale>=.85&&profile.tier==='fast'));
 }

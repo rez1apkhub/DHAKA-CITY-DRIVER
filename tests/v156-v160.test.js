@@ -13,7 +13,7 @@ function fixture(t){
  const old=globalThis.localStorage,m=new Map();globalThis.localStorage={getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,String(v)),removeItem:k=>m.delete(k)};t.after(()=>{globalThis.localStorage=old;});return new Store();
 }
 function qualify(s){s.data.wallet=300000;s.data.career.xp=10000;s.data.stats.reputation=85;s.data.business160.localTotal=100;}
-test('V156 economy gates all extra jobs by 5 local rides, three starts, 10 active-minute cooldown; reward cut',t=>{
+test('V156 economy gates all extra jobs by 5 local rides, three starts, 10 active-minute cooldown; V172 increased but capped reward',t=>{
  const s=fixture(t),d=s.data,b=business160(d);
  assert.match(extraLock156(d),/5 more/);assert(!s.startExtra156());
  for(let i=0;i<5;i++)s.localRide160(150,true);
@@ -21,7 +21,7 @@ test('V156 economy gates all extra jobs by 5 local rides, three starts, 10 activ
  assert.equal(extraLock156(d),'');assert(s.startExtra156());assert(!s.startExtra156());
  b.seconds=601;s.endExtra156();assert.match(extraLock156(d),/Cooldown/);b.seconds=1201;assert(s.startExtra156());
  b.seconds=1801;assert(s.startExtra156());b.seconds=2401;assert.match(extraLock156(d),/limit reached/);
- assert.equal(extraReward156(300,'rickshaw'),165);assert(contractConfig142('q-market',d).reward<150);
+ assert.equal(extraReward156(300,'rickshaw'),215);assert(contractConfig142('q-market',d).reward<150);
  assert(extraReward156(850,'car')<850);assert.equal(vehicleTier('car').cost,23000);
  // Side job or dispatch completion must not unlock new side jobs.
  const local=b.localToday;s.finishContract142(100,'Test');s.finishDispatch150(100,'Test',true);assert.equal(b.localToday,local);

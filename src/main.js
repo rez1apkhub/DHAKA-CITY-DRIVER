@@ -1,10 +1,11 @@
+import {deviceProfile173,gpuName173,renderResolution173,PerformanceGovernor173,readCalibration173,writeCalibration173} from './core/performance173.js';
 import {launchTour170} from './core/explorer170.js';
 import {extraLock156} from './core/business160.js';
 import {contractConfig142,extraReward156} from './core/career146.js';
 import {startRenderer135} from './core/startRenderer135.js';
 import {normalizeOrientation134,viewportOrientation134,orientationBlocked134,applyOrientation134,showroomScene134} from './core/orientation134.js';
 import {sceneQuality167,frameTarget167,renderShadows167} from './core/performance167.js';
-import {deviceProfile168,displayMetrics168,displayKey168,renderResolution168,PerformanceGovernor168,readCalibration168,writeCalibration168} from './core/performance168.js';
+import {displayMetrics168,displayKey168,PerformanceGovernor168,readCalibration168,writeCalibration168} from './core/performance168.js';
 import {antialias112,shadowDelay112} from './core/performance112.js';
 import {createInstall108} from './core/install108.js';
 import {frameSeconds101} from './core/mobile101.js';
@@ -80,7 +81,7 @@ async function toggleFullscreen134(){
  }catch(_){app.toast('Fullscreen is unavailable on this device.');}
 }
 const hints167={mobile:!desktop75,memory:navigator.deviceMemory,cores:navigator.hardwareConcurrency};
-const initial167=deviceProfile168(hints167);
+const initial167=deviceProfile173(hints167);
 let profile167=initial167;
 const quality167=()=>sceneQuality167(profile167,data.settings);
 let renderer = null;
@@ -96,12 +97,12 @@ try {
  throw e;
 }
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.04; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-profile167=deviceProfile168({...hints167,maxTexture:renderer.capabilities.maxTextureSize});
+profile167=deviceProfile173({...hints167,maxTexture:renderer.capabilities.maxTextureSize,renderer:gpuName173(renderer.getContext())});
 const displayOptions168=()=>({width:innerWidth,height:innerHeight,dpr:devicePixelRatio||1,screenWidth:globalThis.screen?.width,screenHeight:globalThis.screen?.height,mobile:!desktop75,tier:profile167.tier});
 const calibrationKey168=()=>displayKey168(displayOptions168());
 let storage168=null;try{storage168=localStorage;}catch(_){}
-const calibration168=()=>data.settings.autoGraphics167!==false?readCalibration168(storage168,calibrationKey168()):null;
-const governor=new PerformanceGovernor168(profile167,calibration168()), meter75=new FrameMeter75();
+const calibration168=()=>data.settings.autoGraphics167!==false?(profile167.mobile?readCalibration173:readCalibration168)(storage168,calibrationKey168()):null;
+const governor=profile167.mobile?new PerformanceGovernor173(profile167,calibration168()):new PerformanceGovernor168(profile167,calibration168()), meter75=new FrameMeter75();
 let lastCalibration168=performance.now(),currentDisplay168=calibrationKey168();
 function framebufferLimits168(){
  const caps={maxTexture:renderer.capabilities.maxTextureSize};
@@ -110,7 +111,7 @@ function framebufferLimits168(){
 }
 let limits168=framebufferLimits168();
 setTextureFiltering74(Math.min(renderer.capabilities.getMaxAnisotropy(),profile167.tier==='compact'?2:profile167.tier==='balanced'?4:8),desktop75&&profile167.tier!=='compact',!desktop75);
-const pr=()=>renderResolution168({...displayOptions168(),...limits168,quality:engine.active?.quality167??quality167(),auto:data.settings.autoGraphics167!==false,pixelScale:governor.pixelScale,emergency:governor.emergency,showroom:!engine.active?.world});
+const pr=()=>renderResolution173({...displayOptions168(),...limits168,quality:engine.active?.quality167??quality167(),auto:data.settings.autoGraphics167!==false,pixelScale:governor.pixelScale,emergency:governor.emergency,mode:governor.mode??0,showroom:!engine.active?.world});
 let currentRatio=0,currentWidth=0,currentHeight=0;
 function sizeRenderer75(){
  const ratio=pr();if(Math.abs(currentRatio-ratio)<.005&&currentWidth===innerWidth&&currentHeight===innerHeight)return;
@@ -153,7 +154,7 @@ function loop(now) {
   const dt=frameSeconds101((now-updateAt)/1000,!desktop75&&a!==app.garage);updateAt=now;
   if(pendingResize98){pendingResize98=false;sizeRenderer75();}
   const workStart=performance.now();
-  if(a.world){if(a.traffic.renderScale93!==governor.scale){a.traffic.renderScale93=governor.scale;a.traffic.trimPool167();}a.world.renderScale81=governor.scale;}
+  if(a.world){if(a.traffic.renderScale93!==governor.scale){a.traffic.renderScale93=governor.scale;a.traffic.trimPool167();}a.world.renderScale81=governor.scale;a.world.performance173=governor.mode??0;a.performance173=governor.mode??0;const mode=governor.mode?"lite":"normal";if(hudEl.dataset.performance173!==mode)hudEl.dataset.performance173=mode;}
   if(a.stepFrame)a.stepFrame(dt);else a.update(Math.min(dt,.05));
   // Finish/fail can synchronously dispose the scene and switch to the garage.
   if(engine.active!==a||a.disposed)return;
@@ -167,11 +168,11 @@ function loop(now) {
   if(a.world?.withMobileRender129)a.world.withMobileRender129(a.p.z,a.camera,a.traffic,()=>renderer.render(a.scene,a.camera));else renderer.render(a.scene,a.camera);
   if(a!==app.garage&&!a.paused&&hadFrame){
    if(governor.sample(frameMs,performance.now()-workStart,meter75.budget(interval)))pendingResize98=true;
-   if(data.settings.autoGraphics167!==false&&now-lastCalibration168>=15000){lastCalibration168=now;writeCalibration168(storage168,calibrationKey168(),governor);}
+   if(data.settings.autoGraphics167!==false&&now-lastCalibration168>=15000){lastCalibration168=now;if(profile167.mobile)writeCalibration173(storage168,calibrationKey168(),governor);else writeCalibration168(storage168,calibrationKey168(),governor);}
   }
   const updated=meter75.frame(now);
   fpsBadge.hidden=!data.settings.showFps75||a.paused;
-  if(updated){const display=displayMetrics168(displayOptions168());const status=meter75.fps+' FPS · Render '+canvas.width+'×'+canvas.height+' / viewport '+display.nativeWidth+'×'+display.nativeHeight+' · '+(data.settings.autoGraphics167!==false?'Auto '+(governor.emergency?'performance fallback':'clarity'):(a.quality167??quality167()))+' · Detail '+Math.round(governor.scale*100)+'% · Render '+Math.round(governor.pixelScale*100)+'%';const ri=renderer.info;fpsBadge.textContent=status+' · '+ri.render.calls+' draws · '+Math.round(ri.render.triangles/1000)+'k tris · '+ri.memory.textures+' textures';if(a!==app.garage&&!a.paused)lastRenderStats134=status+' · '+ri.render.calls+' draws · '+Math.round(ri.render.triangles/1000)+'k tris · '+ri.memory.textures+' textures';const settings=document.getElementById('render-status75');if(settings)settings.textContent=lastRenderStats134;}
+  if(updated){const display=displayMetrics168(displayOptions168());const status=meter75.fps+' FPS · Render '+canvas.width+'×'+canvas.height+' / viewport '+display.nativeWidth+'×'+display.nativeHeight+' · '+(data.settings.autoGraphics167!==false?'Auto '+(governor.mode===2?'rescue':governor.mode===1?'efficient':'clarity'):(a.quality167??quality167()))+' · Detail '+Math.round(governor.scale*100)+'% · Render '+Math.round(governor.pixelScale*100)+'%';const ri=renderer.info;fpsBadge.textContent=status+' · '+ri.render.calls+' draws · '+Math.round(ri.render.triangles/1000)+'k tris · '+ri.memory.textures+' textures';if(a!==app.garage&&!a.paused)lastRenderStats134=status+' · '+ri.render.calls+' draws · '+Math.round(ri.render.triangles/1000)+'k tris · '+ri.memory.textures+' textures';const settings=document.getElementById('render-status75');if(settings)settings.textContent=lastRenderStats134;}
 }
 addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 150));
 globalThis.screen?.orientation?.addEventListener?.('change',resize);
@@ -207,7 +208,7 @@ const app = {
     this.clearGame(); releaseAll(); this.lastCfg = cfg; this.mode = 'drive'; uiEl.innerHTML = ''; uiEl.classList.add('hidden'); engine.idle = false;
     const cb = { onExplorer170:value=>{data.explorer170=value;store.save();}, onActivePlay160:credit=>{const statement=store.tickBusiness160(credit);if(statement)this.toast('Game Day '+statement.day+' complete · AI fleet ৳'+statement.net,'good');}, onSound83:()=>store.save(), onRepair80:(gain,start)=>store.repair80(gain,start), onDriverEnergy:v=>{data.driverEnergy=v;store.save();}, onRestPurchase:(id,kind,energy)=>store.buyRest58(id,kind,energy), onTheft: loss=>store.spend(loss,'Roadside incident'), onCharge: (cost,start)=>store.beginCharge63(cost,start), onChargeSettled: battery=>store.finishCharge63(battery), onEnergy: (battery)=>{data.battery=battery;store.save();}, onCollisionFine: (fine)=>store.collisionFine(fine), onPedestrianHit: (speed) => store.accident(speed), onUnsafeDriving: () => store.unsafe(), onRedLight: () => store.redLight(), onDamage: (condition) => {data.condition=condition;store.save();}, toast: (m, k) => this.toast(m, k), onPause: () => this.pause(), onFinish: (r) => this.finishRide(r), onFail: (reason, part) => this.failRide(reason, part), onFarePaid: (amount, destination,sat,collisions,violations,placeId,km,payment) => { if (amount > 0) { const breakdown=store.earn(amount, `Roadside passenger: ${destination} (fare ৳${payment?.fare??amount}, tip ৳${payment?.tip??0})`); data.stats.rides++; data.stats.km+=km; if(placeId&&!data.stats.places.includes(placeId))data.stats.places.push(placeId); if(!collisions&&!violations&&sat>=90)data.stats.perfect++; store.safeRide(collisions,violations,sat); store.localRide160(amount,!collisions&&!violations); store.checkAchievements(); data.stats.reputation=reputationAfter(data.stats.reputation,sat,collisions); store.save(); audio.coin(); this.toast(`যাত্রা সম্পন্ন! +৳${breakdown.net} নগদ`, 'good'); return breakdown; } } };
     try {
-      const nextGame = new DriveGame(data, {...cfg,mobile96:!desktop75,quality167:quality167(),scale167:governor.scale}, cb, hudEl);
+      const nextGame = new DriveGame(data, {...cfg,mobile96:!desktop75,quality167:quality167(),scale167:governor.scale,performance173:governor.mode??0}, cb, hudEl);
       if(cfg.kind==='challenge'){store.startExtra156();nextGame.extraReserved160=true;}
       this.screen = "game"; this.game = nextGame; engine.active = nextGame; resize();
     } catch (error) {

@@ -18,7 +18,10 @@ export const CITY_EVENTS144=Object.freeze([
  {id:'event-rain',title:'Monsoon Courier',bn:'বৃষ্টির মধ্যে ডেলিভারি',icon:'🌧️',from:'dhanmondi',to:'shahbag',meters:360,reward:575,diff:1,tod:.52,weather:2},
  {id:'event-night',title:'Night City Delivery',bn:'রাতের শহর',icon:'🌃',from:'farmgate',to:'karwan-bazar',meters:460,reward:675,diff:2,tod:.04,weather:0}
 ]);
-export const extraReward156=(reward,tier,upgrades)=>Math.max(5,round5(Math.max(0,Number(reward)||0)*.55*Math.min(1.35,fareMultiplier143(tier,upgrades))));
+// V172: raise the payout factor only. The 1.35 vehicle cap and all
+// shared Game Day eligibility, attempt limits and cooldowns stay unchanged.
+export const EXTRA_PAYOUT_FACTOR172=.72;
+export const extraReward156=(reward,tier,upgrades)=>Math.max(5,round5(Math.max(0,Number(reward)||0)*EXTRA_PAYOUT_FACTOR172*Math.min(1.35,fareMultiplier143(tier,upgrades))));
 export function contractConfig142(id,d){
  const q=[...QUICK_JOBS142,...CITY_EVENTS144,...DISPATCH150].find(v=>v.id===id);if(!q)return null;
  const dispatch=id.startsWith('dispatch-');if(dispatch&&dispatchLock150(q,d))return null;

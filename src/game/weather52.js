@@ -1,3 +1,6 @@
+import {lampPool183,rainCount184} from './effects184.js';
+import {MAIN_HALF} from '../core/roadDimensions161.js';
+import {flyoverApproach136} from '../core/flyover130.js';
 import {WetRoad151} from './wet151.js';
 import {visibility94} from './visual94.js';
 // Bounded visual weather effects; shared between chase, driver and mirror cameras.
@@ -28,9 +31,7 @@ export class Atmosphere52{
   for(let i=0;i<this.count;i++){const x=(hash(i*3+2)-.5)*64,z=(hash(i*3+4)-.76)*125,k=i*6;this.rainPhase146[i]=hash(i*3+3)*25;this.positions[k]=x;this.positions[k+2]=z;this.positions[k+3]=x+.11;this.positions[k+5]=z-.10;}
   this.rain.frustumCulled=false;this.rain.name='rain-streaks52';scene.add(this.rain);
   // Road and footpath light pools, one instanced draw. Not realtime reflections or point lights.
-  const tex=canvasTex('lamp-pool52',128,128,(c,w,h)=>{
-   const gr=c.createRadialGradient(w/2,h/2,0,w/2,h/2,w/2);gr.addColorStop(0,'rgba(255,211,134,.65)');gr.addColorStop(.42,'rgba(255,201,115,.27)');gr.addColorStop(1,'rgba(255,201,115,0)');c.fillStyle=gr;c.fillRect(0,0,w,h);
-  });
+  const tex=canvasTex('lamp-pool183',128,128,(c,w,h)=>lampPool183(c,w,h,.53));
   this.pools=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:tex,transparent:true,opacity:0,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,blending:THREE.AdditiveBlending}),24);
   this.wet151=new WetRoad151(scene);this.pools.name='streetlight-pools52';this.pools.frustumCulled=false;scene.add(this.pools);this.snap=null;
  }
@@ -48,19 +49,20 @@ export class Atmosphere52{
   world.roadMat.roughness=.93-s.wet*.53;world.roadMat.color?.setRGB(1-s.wet*.19,1-s.wet*.17,1-s.wet*.14);world.roadMat.bumpScale=.018-s.wet*.008;this.wet151.update(z,s.wet,night);world.roadMat.metalness=.02+s.wet*.09;if(world.bypass){world.bypass.material.roughness=.95-s.wet*.46;world.bypass.material.metalness=.02+s.wet*.06;}
   this.rain.material.opacity=s.rain*.64;this.rain.visible=s.rain>.015;
   if(this.rain.visible){
+   const active=rainCount184(this.count,world.mobile96,world.performance173);if(active!==this.active184){this.active184=active;this.rain.geometry.setDrawRange(0,active*2);this.rainReady146=false;}
    const cx=center(z);this.rain.position.set(cx,0,z);
    this.rainTick146+=dt;
    const interval=world.mobile96?1/18:1/30;
    if(this.rainTick146>=interval||!this.rainReady146){this.rainTick146=0;this.rainReady146=true;const phase=this.clock*18;
-    for(let i=0;i<this.count;i++){const y=((this.rainPhase146[i]-phase)%25+25)%25,k=i*6;this.positions[k+1]=y;this.positions[k+4]=y+.62;}
+    for(let i=0;i<active;i++){const y=((this.rainPhase146[i]-phase)%25+25)%25,k=i*6;this.positions[k+1]=y;this.positions[k+4]=y+.62;}
     this.rain.geometry.attributes.position.needsUpdate=true;
    }
   }
-  const snap=Math.floor(z/30)*30,lights=world.streetLight76??night;this.pools.material.opacity=lights*(.67+s.wet*.25);this.pools.visible=lights>.08;
+  const snap=Math.floor(z/30)*30,lights=world.streetLight76??night;this.pools.material.opacity=lights*(.60+s.wet*.21);this.pools.visible=lights>.08;
   if(snap!==this.snap){
    this.snap=snap;const d=new THREE.Object3D();
    for(let i=0;i<24;i++){const p=snap+60-Math.floor(i/2)*30-10,side=i%2?1:-1;
-    d.position.set(center(p)+side*7.7,.065,p);d.rotation.x=-Math.PI/2;d.scale.set(branchOpen(p,side,2)?0:7,12,1);d.updateMatrix();this.pools.setMatrixAt(i,d.matrix);
+    d.position.set(center(p)+side*(MAIN_HALF-.9),.065,p);d.rotation.x=-Math.PI/2;d.scale.set(branchOpen(p,side,2)||(world.flyoverEnabled130&&flyoverApproach136(p,3))?0:10,20,1);d.updateMatrix();this.pools.setMatrixAt(i,d.matrix);
    }this.pools.instanceMatrix.needsUpdate=true;
   }
  }

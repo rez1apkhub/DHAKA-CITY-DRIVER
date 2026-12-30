@@ -733,3 +733,7 @@ input[type=checkbox]{width:24px;height:24px}
 .passport-tour170 .btn{width:100%;margin:0}
 /* Rain is already rendered in 3D. Avoid an extra full-screen animated layer on mobile. */
 #hud.mobile101 .rain-overlay.active{display:none}
+
+/* V175: retain the colored glass controls without expensive background sampling
+   when live measurements place a mobile GPU in an efficient/rescue mode. */
+#hud[data-performance173="lite"] .ride-dialog-card{backdrop-filter:none;-webkit-backdrop-filter:none;}

@@ -241,7 +241,7 @@ export class Traffic {
     if(this.list.some(e=>e.type==='veh'&&e.flyover130&&Math.abs(e.z-z)<12&&Math.abs(e.x-x)<2))return false;
     const mesh=this.bridgeMesh155(kind);mesh.visible=true;
     mesh.userData.kind61=kind;mesh.position.set(roadCenterX(z)+x,flyoverHeight130(z),z);mesh.rotation.set(Math.atan(flyoverGrade130(z)*dir),roadYaw(z)+(dir>0?Math.PI:0),0);
-    updateTrafficLOD50(mesh,kind,Math.abs(z-(this.playerZ141??0)),this.quality,this.mobile96&&this.quality!=='ultra');this.scene.add(mesh);
+    updateTrafficLOD50(mesh,kind,Math.abs(z-(this.playerZ141??0)),this.quality,this.mobile96&&this.quality!=='ultra',this.renderScale93??1);this.scene.add(mesh);
     const cruise=Math.min(7,rand(K.v[0],K.v[1])*this.diff.speedMul);
     this.list.push({type:'veh',kind,mesh,x,z,w:K.w,l:K.l,dir,cruise,speed:Math.min(4,cruise),flyover130:true,flyoverEnabled130:true,bridgeLast155:f.id});
     return true;
@@ -255,7 +255,7 @@ export class Traffic {
   spawnBridgeFeed155(q){
     const kind=this.bridgeFleet155.next(),K=KINDS[kind],mesh=this.bridgeMesh155(kind);
     mesh.userData.kind61=kind;mesh.visible=true;mesh.position.set(roadCenterX(q.z)+q.x,0,q.z);mesh.rotation.set(0,roadYaw(q.z)+(q.dir>0?Math.PI:0),0);
-    updateTrafficLOD50(mesh,kind,q.distance,this.quality,this.mobile96&&this.quality!=='ultra');this.scene.add(mesh);
+    updateTrafficLOD50(mesh,kind,q.distance,this.quality,this.mobile96&&this.quality!=='ultra',this.renderScale93??1);this.scene.add(mesh);
     const cruise=rand(K.v[0],K.v[1])*this.diff.speedMul;
     this.list.push({type:'veh',kind,mesh,x:q.x,z:q.z,w:K.w,l:K.l,dir:q.dir,cruise,speed:Math.min(4,cruise),flyover130:false,flyoverEnabled130:true,bridgeIntent155:q.f.id,wantTurn:true});return true;
   }
@@ -290,7 +290,7 @@ export class Traffic {
     }
     const variant=owned??(kind==='bus'?routeBus153(this.routeArea153,Math.random,bucket):kind==='truck'?routeTruck153(this.routeArea153):null);
     const idx=kind==='car'?(bucket?.findIndex(m=>owned?m.userData.fleetCar160===owned.id:!m.userData.fleetCar160)??-1):-1;
-    const mesh=(kind==='car'?(idx>=0?bucket.splice(idx,1)[0]:null):takeFleetMesh153(bucket,kind,variant))||makeVehicle(kind,variant);mesh.userData.kind61=kind;mesh.visible=true;updateTrafficLOD50(mesh,kind,Math.abs(z-pz),this.quality,this.mobile96&&this.quality!=='ultra');mesh.rotation.set(0,0,0);mesh.rotation.y = roadYaw(z) + (onc ? Math.PI : 0);
+    const mesh=(kind==='car'?(idx>=0?bucket.splice(idx,1)[0]:null):takeFleetMesh153(bucket,kind,variant))||makeVehicle(kind,variant);mesh.userData.kind61=kind;mesh.visible=true;updateTrafficLOD50(mesh,kind,Math.abs(z-pz),this.quality,this.mobile96&&this.quality!=='ultra',this.renderScale93??1);mesh.rotation.set(0,0,0);mesh.rotation.y = roadYaw(z) + (onc ? Math.PI : 0);
     if(turn){const n=sampleTurn55(turn,turn.distance+.25);mesh.rotation.y=Math.atan2(-(roadCenterX(n.z)+n.x-roadCenterX(z)-x),-(n.z-z));}
     mesh.position.set(roadCenterX(z) + x, 0, z); this.scene.add(mesh);
     const cruise = rand(K.v[0], K.v[1]) * this.diff.speedMul;
@@ -345,7 +345,7 @@ export class Traffic {
         // tree; Three otherwise traverses their detailed children every frame.
         if(e.mesh.visible){if(e.mesh.parent!==this.scene)this.scene.add(e.mesh);}
         else if(e.mesh.parent===this.scene)this.scene.remove(e.mesh);
-        if(e.mesh.visible&&(e.lodT57=(e.lodT57??(i%9)*.026)+dt)>.24){e.lodT57=0;updateTrafficLOD50(e.mesh,e.kind,Math.abs(e.z-p.z),effectiveQuality93(this.quality,this.renderScale93??1),this.mobile96&&this.quality!=='ultra');}
+        if(e.mesh.visible&&(e.lodT57=(e.lodT57??(i%9)*.026)+dt)>.24){e.lodT57=0;updateTrafficLOD50(e.mesh,e.kind,Math.abs(e.z-p.z),effectiveQuality93(this.quality,this.renderScale93??1),this.mobile96&&this.quality!=='ultra',this.renderScale93??1);}
         if(e.mesh.visible&&e.kind==='ambulance')e.mesh.userData.beacons.forEach((b,i)=>b.material.color.setHex(Math.floor(this.signalClock*5)%2===i?(i?0x3388ff:0xff2222):0x182035));
         if(e.mesh.visible&&e.kind==='police')e.mesh.userData.beacons?.forEach((b,i)=>b.material.color.setHex(Math.floor(this.signalClock*3)%2===i?0x326cff:0x182035));
         if(e.flyover130&&!e.turn){

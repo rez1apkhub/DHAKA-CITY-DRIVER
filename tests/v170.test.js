@@ -59,13 +59,13 @@ test('V170 district architecture uses profile-specific existing material set, va
  const a=new Set(),b=new Set(),roofs=new Set();for(let n=0;n<64;n++){const m=architecture170(-1440,n,20),r=architecture170(360,n,20);a.add(m.facade);b.add(r.facade);roofs.add(m.roof);roofs.add(r.roof);assert(m.height>=17&&m.height<=29);assert(r.width<13&&r.depth<=16);}
  assert(a.has(9));assert(!b.has(9));assert(roofs.size>=3);
 });
-test('V170 market shop fronts draw original product families and labels; instance batches remain unchanged',()=>{
+test('V170 market shop fronts draw original product families and labels; instance batches remain bounded (four new V181–V182 shared batches)',()=>{
  const labels=[];const c=new Proxy({fillText:t=>labels.push(t)},{get:(o,k)=>o[k]??(()=>{})});
  for(const name of Object.keys(marketGoods170))marketFacade170(c,name,['বাংলা',name,0x448844]);assert.equal(labels.length,16);assert(labels.includes('pharmacy'));
  const restore=setup(),scene=new THREE.Scene(),life=new StreetLife169(scene,true);
- try{life.setNight170(.8);for(const mesh of life.signs.values()){assert(mesh.material.emissiveIntensity>.5);assert.equal(mesh.material.map.image.height,288);}
+ try{life.setNight170(.8);for(const mesh of life.signs.values()){assert(mesh.material.emissiveIntensity>.5);assert.equal(mesh.material.map.image.width,512);assert.equal(mesh.material.map.image.height,384);}
   life.setNight170(0);for(const mesh of life.signs.values())assert.equal(mesh.material.emissiveIntensity,0);
-  let batches=0;life.root.traverse(o=>{if(o.isInstancedMesh)batches++;});assert.equal(batches,18);
+  let batches=0;life.root.traverse(o=>{if(o.isInstancedMesh)batches++;});assert.equal(batches,22);
  }finally{life.dispose();restore();}
 });
 test('V170 integrated scene uses cinematic shader, city materials and market night lighting',()=>{

@@ -6,12 +6,16 @@ import {walkerMayMove100} from './contact100.js';
 // Per-frame reservation grid; all already-visible walkers reserve their old
 // positions before any actor moves. Sweep the segment to prevent pass-through.
 export class CrowdFlow124 {
- constructor(gap=.72){this.gap=gap;this.cell=gap;this.cells=new Map();this.actors=new Map();}
+ constructor(gap=.72){this.gap=gap;this.cell=gap;this.cells=new Map();this.actors=new Map();this.bucketPool177=[];this.recordPool177=[];}
  key(x,z){return Math.floor(x/this.cell)+':'+Math.floor(z/this.cell);}
  get(id){return this.actors.get(id);}
- reset(){this.cells.clear();this.actors.clear();}
+ reset(){
+  for(const b of this.cells.values()){b.clear();if(this.bucketPool177.length<512)this.bucketPool177.push(b);}
+  for(const q of this.actors.values()){q.id=null;if(this.recordPool177.length<512)this.recordPool177.push(q);}
+  this.cells.clear();this.actors.clear();
+ }
  clear(id,x,z,fromX=x,fromZ=z){
-  if(![x,z,fromX,fromZ].every(Number.isFinite))return false;
+  if(!Number.isFinite(x)||!Number.isFinite(z)||!Number.isFinite(fromX)||!Number.isFinite(fromZ))return false;
   const gap=this.gap,cell=this.cell,dx=x-fromX,dz=z-fromZ,d2=dx*dx+dz*dz;
   for(let i=Math.floor((Math.min(x,fromX)-gap)/cell);i<=Math.floor((Math.max(x,fromX)+gap)/cell);i++)
    for(let j=Math.floor((Math.min(z,fromZ)-gap)/cell);j<=Math.floor((Math.max(z,fromZ)+gap)/cell);j++)
@@ -21,8 +25,8 @@ export class CrowdFlow124 {
     }}
   return true;
  }
- release(id){const q=this.actors.get(id);if(!q)return;const k=this.key(q.x,q.z),bucket=this.cells.get(k);bucket.delete(q);if(!bucket.size)this.cells.delete(k);this.actors.delete(id);}
- place125(id,x,z){const old=this.get(id),key=this.key(x,z);if(old&&this.key(old.x,old.z)===key){old.x=x;old.z=z;return true;}this.release(id);const q={id,x,z};if(!this.cells.has(key))this.cells.set(key,new Set());this.cells.get(key).add(q);this.actors.set(id,q);return true;}
+ release(id){const q=this.actors.get(id);if(!q)return;const k=this.key(q.x,q.z),bucket=this.cells.get(k);bucket.delete(q);if(!bucket.size){this.cells.delete(k);if(this.bucketPool177.length<512)this.bucketPool177.push(bucket);}this.actors.delete(id);q.id=null;if(this.recordPool177.length<512)this.recordPool177.push(q);}
+ place125(id,x,z){const old=this.get(id),key=this.key(x,z);if(old&&this.key(old.x,old.z)===key){old.x=x;old.z=z;return true;}this.release(id);const q=this.recordPool177.pop()??{};q.id=id;q.x=x;q.z=z;if(!this.cells.has(key))this.cells.set(key,this.bucketPool177.pop()??new Set());this.cells.get(key).add(q);this.actors.set(id,q);return true;}
  reserve(id,x,z){return this.clear(id,x,z)&&this.place125(id,x,z);}
  // The swept check includes the endpoint, so there is no second neighbor scan.
  move(id,x,z){const old=this.get(id);return this.clear(id,x,z,old?.x??x,old?.z??z)&&this.place125(id,x,z);}

@@ -1,3 +1,4 @@
+import {peopleGeometry181,detailBudget181} from './people181.js';
 import {marketFacade170,marketGoods170} from './market170.js';
 import * as THREE from 'three';
 import {center} from '../core/roadplay.js';
@@ -17,15 +18,17 @@ function put(m,i,x,y,z,sx,sy,sz,yaw=0,pitch=0,c=null){
  object.position.set(x,y,z);object.scale.set(sx,sy,sz);object.rotation.set(pitch,yaw,0,'YXZ');object.updateMatrix();m.setMatrixAt(i,object.matrix);m.userData.matrixDirty170=true;if(c!==null){const colors=m.userData.colors169??=new Map();if(colors.get(i)!==c){colors.set(i,c);m.setColorAt(i,color.set(c));m.userData.colorDirty169=true;}}
 }
 function done(m,n){m.count=n;if(m.userData.matrixDirty170){m.instanceMatrix.needsUpdate=true;m.userData.matrixDirty170=false;}if(m.instanceColor&&m.userData.colorDirty169){m.instanceColor.needsUpdate=true;m.userData.colorDirty169=false;}}
-function signTexture(type,mobile){const c=document.createElement('canvas');c.width=mobile?384:512;c.height=mobile?288:384;const ctx=c.getContext('2d');ctx.scale(c.width/512,c.height/384);marketFacade170(ctx,type,SHOPS[type]);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;}
+function signTexture(type,mobile){const c=document.createElement('canvas');c.width=512;c.height=384;const ctx=c.getContext('2d');ctx.scale(c.width/512,c.height/384);marketFacade170(ctx,type,SHOPS[type]);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;}
 export class StreetLife169{
  constructor(scene,mobile=false){
   this.mobile=mobile;this.root=new THREE.Group();this.root.name='all-district-street-life169';scene.add(this.root);
   this.actorRoot=new THREE.Group();this.shopRoot=new THREE.Group();this.root.add(this.actorRoot,this.shopRoot);
-  const box=new THREE.BoxGeometry(1,1,1),head=new THREE.SphereGeometry(.15,8,6),body=new THREE.CylinderGeometry(.20,.25,.61,7),limb=new THREE.CylinderGeometry(.075,.06,1,6),hair=new THREE.SphereGeometry(.155,8,4,0,Math.PI*2,0,Math.PI*.52),plane=new THREE.PlaneGeometry(1,1);
-  const m=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.88});this.resources=[box,head,body,limb,hair,plane,m];this.actors=new Map();this.shops=[];
-  this.models={body:batch(this.actorRoot,body,m,CROWD_CAP169,'crowd-torso169',true),head:batch(this.actorRoot,head,m,CROWD_CAP169,'crowd-head169',true),hair:batch(this.actorRoot,hair,m,CROWD_CAP169,'crowd-hair169',true),arms:batch(this.actorRoot,limb,m,CROWD_CAP169*2,'crowd-arms169',true),legs:batch(this.actorRoot,limb,m,CROWD_CAP169*2,'crowd-legs169',true)};
-  this.stalls={wall:batch(this.shopRoot,box,m,SHOP_CAP169,'shop-wall169'),roof:batch(this.shopRoot,box,m,SHOP_CAP169*2,'shop-roof169'),front:batch(this.shopRoot,box,m,SHOP_CAP169,'shop-window169'),counter:batch(this.shopRoot,box,m,SHOP_CAP169,'shop-counter169'),goods:batch(this.shopRoot,box,m,SHOP_CAP169*3,'shop-goods169')};
+  const box=new THREE.BoxGeometry(1,1,1),plane=new THREE.PlaneGeometry(1,1),person=peopleGeometry181();
+  const m=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.88});const faceMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.9,vertexColors:true});this.resources=[box,plane,...Object.values(person),m,faceMat];this.actors=new Map();this.shops=[];
+  this.models={body:batch(this.actorRoot,person.torso,m,CROWD_CAP169,'crowd-torso169',true),head:batch(this.actorRoot,person.head,faceMat,CROWD_CAP169,'crowd-head169',true),hair:batch(this.actorRoot,person.hair,m,CROWD_CAP169,'crowd-hair169',true),arms:batch(this.actorRoot,person.arm,m,CROWD_CAP169*2,'crowd-arms169',true),legs:batch(this.actorRoot,person.thigh,m,CROWD_CAP169*2,'crowd-legs169',true),
+   sleeves:batch(this.actorRoot,person.sleeve,m,120,'crowd-sleeves181',true),calves:batch(this.actorRoot,person.calf,m,120,'crowd-calves181',true),shoes:batch(this.actorRoot,person.shoe,m,120,'crowd-shoes181',true)};
+  const produce=new THREE.SphereGeometry(.5,7,4);this.resources.push(produce);
+  this.stalls={produce:batch(this.shopRoot,produce,m,SHOP_CAP169*9,'fresh-produce182'),wall:batch(this.shopRoot,box,m,SHOP_CAP169,'shop-wall169'),roof:batch(this.shopRoot,box,m,SHOP_CAP169*2,'shop-roof169'),front:batch(this.shopRoot,box,m,SHOP_CAP169,'shop-window169'),counter:batch(this.shopRoot,box,m,SHOP_CAP169,'shop-counter169'),goods:batch(this.shopRoot,box,m,SHOP_CAP169*3,'shop-goods169')};
   this.signs=new Map();for(const type of SHOP_TYPES169){const tex=signTexture(type,mobile),mat=new THREE.MeshStandardMaterial({map:tex,emissiveMap:tex,emissive:0xffffff,emissiveIntensity:0,roughness:.82});this.resources.push(tex,mat);this.signs.set(type,batch(this.shopRoot,plane,mat,SHOP_CAP169,'shop-sign-'+type));}
  }
  setNight170(n){for(const mesh of this.signs.values())mesh.material.emissiveIntensity=n*.67;}
@@ -42,11 +45,11 @@ export class StreetLife169{
   }
  }
  reserve(pz,px,scale,flow){
-  this.sync(pz,px,scale);
+  this.detail181=detailBudget181(this.mobile,scale);this.sync(pz,px,scale);
   for(const a of this.actors.values())if(a.visible&&Number.isFinite(a.x99)&&!flow.reserve(a,center(a.walkZ)+a.x99,a.walkZ)){a.visible=false;a.x99=null;}
  }
  update(pz,px,dt,grid,cache,player,flow){
-  let n=0;const m=this.models;
+  let n=0,near=0;const m=this.models,budget=this.detail181??detailBudget181(this.mobile,1);
   for(const a of this.actors.values()){
    const dist=Math.hypot(a.walkZ-pz,(a.x99??a.x)-px),interval=!a.visible?.18:dist<15?0:dist<38?.10:.22;
    a.acc=Math.min(.30,(a.acc??0)+dt);
@@ -63,23 +66,38 @@ export class StreetLife169{
     }
    }
    if(!a.visible||n>=CROWD_CAP169)continue;
-   // Preserve the previous instance transforms until this walker actually updates;
-   // a changed slot must be rewritten even if the actor has not moved.
-   if(this.drawActors170?.[n]===a&&a.drawVersion170===a.poseVersion170){n++;continue;}
-   this.drawActors170??=[];this.drawActors170[n]=a;a.drawVersion170=a.poseVersion170;
-   // Visibility and contact remain valid even between staggered updates.
-   const z=a.walkZ,x=center(z)+a.x99,s=a.height,yaw=a.heading??(a.dir99>0?Math.PI:0),cs=Math.cos(yaw),sn=Math.sin(yaw),swing=Math.sin(a.phase136??a.phase)*(a.gait??0)*.46;
-   const y=.13+(1-Math.cos((a.phase136??0)*2))*.009*(a.gait??0);
-   put(m.body,n,x,y+1.04*s,z,1.02*s,s,.69*s,yaw,0,a.shirt);
-   put(m.head,n,x,y+1.55*s,z,s,s,s,yaw,0,a.skin);
-   put(m.hair,n,x,y+1.57*s,z,s,s,s,yaw,0,0x201c1b);
+   const detailed=dist<budget.range+(a.detail181?2:0)&&near<budget.cap,slot=detailed?near++:-1;
+   // Preserve already submitted transforms, including the compact near slot.
+   if(this.drawActors170?.[n]===a&&a.drawVersion170===a.poseVersion170&&a.detailSlot181===slot){n++;continue;}
+   this.drawActors170??=[];this.drawActors170[n]=a;a.drawVersion170=a.poseVersion170;a.detail181=detailed;a.detailSlot181=slot;
+   const z=a.walkZ,x=center(z)+a.x99,s=a.height,yaw=a.heading??(a.dir99>0?Math.PI:0),cs=Math.cos(yaw),sn=Math.sin(yaw),phase=a.phase136??a.phase,gait=a.gait??0;
+   const y=.14+(1-Math.cos(phase*2))*.009*gait;
+   put(m.body,n,x,y+1.10*s,z,s,s,s,yaw,0,a.shirt);
+   put(m.head,n,x,y+1.57*s,z,s,s,s,yaw,0,a.skin);
+   put(m.hair,n,x,y+1.57*s,z,s,s,s,yaw,0,hash169(a.seed,14)<.8?0x201c1b:0x3d3328);
    for(const side of [-1,1]){
-    const i=n*2+(side===1?1:0),leg=side*.12*s,arm=side*.27*s,off=side*swing*.15*s;
-    put(m.legs,i,x+cs*leg+sn*off,y+.39*s,z-sn*leg+cs*off,1.22*s,.65*s,1.15*s,yaw,side*swing,a.pants);
-    put(m.arms,i,x+cs*arm-sn*off,y+1.00*s,z-sn*arm-cs*off,.91*s,.54*s,.91*s,yaw,-side*swing,a.skin);
+    const i=n*2+(side===1?1:0),j=slot*2+(side===1?1:0),wave=phase+(side===1?Math.PI:0),step=Math.sin(wave)*gait;
+    const hip=side*.107*s,shoulder=side*.202*s,legPitch=step*.49,armPitch=-step*.38;
+    const lx=x+cs*hip,lz=z-sn*hip,ax=x+cs*shoulder,az=z-sn*shoulder;
+    if(detailed){
+     const u=.39*s,v=.36*s,knee=legPitch-Math.max(0,-Math.sin(wave))*.59*gait;
+     const ky=y+.82*s-u*Math.cos(legPitch),kz=-u*Math.sin(legPitch),ankleY=ky-v*Math.cos(knee),ankleZ=kz-v*Math.sin(knee);
+     put(m.legs,i,lx+sn*kz*.5,y+.82*s-u*Math.cos(legPitch)/2,lz+cs*kz*.5,s,u,s,yaw,legPitch,a.pants);
+     put(m.calves,j,lx+sn*(kz-v*Math.sin(knee)/2),ky-v*Math.cos(knee)/2,lz+cs*(kz-v*Math.sin(knee)/2),s,v,s,yaw,knee,a.pants);
+     put(m.shoes,j,lx+sn*ankleZ,Math.max(y+.055*s,ankleY),lz+cs*ankleZ,s,s,s,yaw,0,0x292e30);
+     const len=.255*s,fore=.285*s,elbow=armPitch+.17+Math.max(0,step)*.22,ey=y+1.30*s-len*Math.cos(armPitch),ez=-len*Math.sin(armPitch);
+     put(m.sleeves,j,ax+sn*ez*.5,y+1.30*s-len*Math.cos(armPitch)/2,az+cs*ez*.5,s,len,s,yaw,armPitch,a.shirt);
+     put(m.arms,i,ax+sn*(ez-fore*Math.sin(elbow)/2),ey-fore*Math.cos(elbow)/2,az+cs*(ez-fore*Math.sin(elbow)/2),s,fore,s,yaw,elbow,a.skin);
+    }else{
+     const len=.75*s,al=.51*s,off=-len*Math.sin(legPitch)/2,ao=-al*Math.sin(armPitch)/2;
+     put(m.legs,i,lx+sn*off,y+.82*s-len*Math.cos(legPitch)/2,lz+cs*off,.79*s,len,.91*s,yaw,legPitch,a.pants);
+     put(m.arms,i,ax+sn*ao,y+1.29*s-al*Math.cos(armPitch)/2,az+cs*ao,.92*s,al,.92*s,yaw,armPitch,a.skin);
+    }
    }n++;
   }
   for(const k of ['body','head','hair'])done(m[k],n);done(m.arms,n*2);done(m.legs,n*2);
+  for(const k of ['sleeves','calves','shoes'])done(m[k],near*2);
+  this.detailedCount181=near;
   if(this.drawActors170)this.drawActors170.length=n;this.visibleCount=n;
  }
  planShops(pz,px,scale,grid){
@@ -89,18 +107,25 @@ export class StreetLife169{
    const old=previous.get(s.key),fit=old&&shopClear169(old.wx,old.z,old.hx,old.hz,grid)?old:fitShop169(s,grid);if(!fit)continue;
    out.push(fit);addObstacle136(grid,fit.wx,fit.z,fit.hx,fit.hz);
   }
-  this.shops=out;const m=this.stalls,counts=new Map();
+  this.shops=out;const m=this.stalls,counts=new Map();let fruits=0;
   for(const [i,s] of out.entries()){
    const {wx:x,z,side,type,hx,hz}=s,trim=SHOPS[type][2],front=x-side*(hx-.12),depth=hx*2,length=hz*2;
    put(m.wall,i,x+side*depth*.10,1.14,z,depth*.78,2.18,length*.96,0,0,0xd2bd9e);
    put(m.roof,i*2,x,2.35,z,depth,.18,length,0,0,trim);
    put(m.roof,i*2+1,x-side*(hx-.045),1.87,z,.08,.13,length*.98,0,0,type==='fruit'||type==='vegetables'?0xe6d09b:trim);
    put(m.front,i,front+side*.055,1.25,z,.035,1.42,length*.88,0,0,0x303d37);
-   put(m.counter,i,x-side*(hx-.045),.64,z,.08,.54,length*.89,0,0,0xa67e50);
-   for(let j=0;j<3;j++)put(m.goods,i*3+j,x-side*(hx-.045),1.0,z+(.26*(j-1))*length,.07,.27,length*.16,0,0,marketGoods170[type][(j+Math.abs(s.seed))%3]);
+   put(m.counter,i,x-side*(hx-.165),.64,z,.32,.54,length*.89,0,0,0xa67e50);
+   for(let j=0;j<3;j++){
+    const fresh=type==='fruit'||type==='vegetables',zz=z+(.26*(j-1))*length,c=marketGoods170[type][(j+Math.abs(s.seed))%3];
+    put(m.goods,i*3+j,x-side*(hx-.17),fresh?.94:1.0,zz,.25,fresh?.10:.24,length*.19,0,0,fresh?0x9a7448:c);
+    if(fresh&&Math.abs(z-pz)<(scale<.32?22:42))for(let k=0;k<3;k++){
+     const v=.11+hash169(s.seed,j*3+k)*.035;
+     put(m.produce,fruits++,x-side*(hx-.17)+(k===1?.05:-.035),1.04+(k===1?.04:0),zz+(k-1)*.14,v,v,v,0,0,c);
+    }
+   }
    const k=counts.get(type)??0;counts.set(type,k+1);put(this.signs.get(type),k,x-side*(hx-.10),1.20,z,length*.96,2.20,1,-side*Math.PI/2);
   }
-  for(const k of ['wall','front','counter'])done(m[k],out.length);done(m.roof,out.length*2);done(m.goods,out.length*3);
+  for(const k of ['wall','front','counter'])done(m[k],out.length);done(m.roof,out.length*2);done(m.goods,out.length*3);done(m.produce,fruits);
   for(const [type,meshes] of this.signs)done(meshes,counts.get(type)??0);
  }
  peopleNear(p){const wx=center(p.z)+p.x,out=[];for(const a of this.actors.values())if(a.visible&&Math.abs(a.walkZ-p.z)<8&&Number.isFinite(a.x99)){const x=center(a.walkZ)+a.x99;if(Math.abs(x-wx)<8)out.push({id:a,x,z:a.walkZ});}return out;}
