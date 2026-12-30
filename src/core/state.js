@@ -1,3 +1,4 @@
+import {customKey194,customItems194,equippedCustom194,setCustom194,initCustomization194} from './customization194.js';
 import {blankService189,normalizeService189,recordService189} from './service189.js';
 import {blankOwnership190,normalizeOwnership190,addMileage190,markService190,forgetSold190} from './ownership190.js';
 import {blankPassport191,normalizePassport191,awardPassport191} from './passport191.js';
@@ -15,7 +16,6 @@ import {dailySafety,manualRepayment,chargeSignal,dhakaDay} from './safetyCareer.
 import {medicalCharge,debtPayment,safeTrip} from './medical.js';
 // Persistent player state (localStorage) with safe fallbacks when storage is unavailable.
 import { ACHIEVEMENTS } from '../data/missions.js';
-import { CUSTOMS } from '../data/vehicleData.js';
 
 import {chargeQuote} from './charging41.js';
 const KEY = 'dhaka-traffic-save-v1';
@@ -62,7 +62,7 @@ const defaults = () => ({
   battery: 100, condition: 100, driverEnergy:100, chargeCredit63:null, serviceDebt89:0, recovery84:{debt:0,lastLogin:"",shift:null},
   stats: { reputation: 75, rides: 0, earned: 0, collisions: 0, perfect: 0, km: 0, places: [] },
   upgrades: { motor: 0, battery: 0, speed: 0, brake: 0, suspension: 0, steering: 0, lighting: 0 },
-  custom: { body: 'lime', seat: 'black', roof: 'green', acc: [] },
+  custom: { body: 'lime', seat: 'black', roof: 'green', finish:'stock194',trim:'stock194',wheels:'stock194',decal:'stock194', acc: [] },vehicleCustom194:{},
   owned: ['body:blue', 'seat:orange', 'body:lime', 'seat:black', 'roof:green'],
   missionsDone: {},
   challengesDone: {},
@@ -85,12 +85,12 @@ function merge(base, saved) {
 
 export class Store {
   constructor() {
-    this.data = defaults();let legacy160=true,legacy191=true;
+    this.data = defaults();let legacy160=true,legacy191=true,legacy194=false;
     try {
       const raw = localStorage.getItem(KEY);
       if (raw) {
         const saved = JSON.parse(raw);
-        merge(this.data, saved);legacy160=!saved.business160;legacy191=!saved.passport191;
+        merge(this.data, saved);legacy160=!saved.business160;legacy191=!saved.passport191;legacy194=!saved.vehicleCustom194;
         // Archive the discontinued mode separately; never add its wallet to driving cash.
         if (saved.police) {
           try {
@@ -101,7 +101,7 @@ export class Store {
       }
     } catch (e) { console.warn('Save load failed', e); }
     for (const id of Object.keys(this.data.achievements)) if (!ACHIEVEMENTS.some(a => a.id === id)) delete this.data.achievements[id];
-    if(this.data.custom.body==="blue"&&this.data.custom.seat==="orange"){this.data.custom.body="lime";this.data.custom.seat="black";for(const k of ["body:lime","seat:black"])if(!this.data.owned.includes(k))this.data.owned.push(k);}
+    // A legitimate blue/orange selection now survives save reloads.
     this.data.settings.steeringMode='arrows';
     this.data.settings.orientation134=normalizeOrientation134(this.data.settings.orientation134);
     if(this.data.settings.cam==="side")this.data.settings.cam="driver";
@@ -111,7 +111,7 @@ export class Store {
     const r=this.data.recovery84;
     this.data.recovery84={debt:recoveryDebt84(this.data),lastLogin:typeof r?.lastLogin==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(r.lastLogin)?r.lastLogin:'',shift:r?.shift&&Object.hasOwn(RECOVERY84,r.shift.kind)&&Number.isFinite(r.shift.readyAt)?{kind:r.shift.kind,readyAt:r.shift.readyAt}:null};
     // A reload after prepayment settles unused charging credit once, against last saved charge.
-    normalizeBusiness160(this.data,legacy160);this.data.explorer170=normalizeExplorer170(this.data.explorer170);this.data.service189=normalizeService189(this.data.service189);this.data.ownership190=normalizeOwnership190(this.data.ownership190);this.data.passport191=normalizePassport191(this.data.passport191,this.data.explorer170.stamps.length,legacy191);
+    normalizeBusiness160(this.data,legacy160);initCustomization194(this.data,legacy194);this.data.explorer170=normalizeExplorer170(this.data.explorer170);this.data.service189=normalizeService189(this.data.service189);this.data.ownership190=normalizeOwnership190(this.data.ownership190);this.data.passport191=normalizePassport191(this.data.passport191,this.data.explorer170.stamps.length,legacy191);
     if(this.data.chargeCredit63)this.finishCharge63(this.data.battery);
   }
   save() { syncPersonal160(this.data);this.businessSaveT160=0;try { localStorage.setItem(KEY, JSON.stringify(this.data)); } catch (e) { /* private mode: progress will not persist */ } this.listeners.forEach((f) => f(this.data)); }
@@ -119,7 +119,7 @@ export class Store {
   selectCar160(id){const ok=selectCar160(this.data,id);if(ok)this.save();return ok;}
   hireCar160(id,hired){const ok=hireCar160(this.data,id,hired);if(ok)this.save();return ok;}
   serviceCar160(id){const cost=serviceCar160(this.data,id);if(cost){markService190(this.data,cost,100,"car:"+id);this.logTx(-cost,'Fleet car #'+id+' maintenance');this.save();}return cost;}
-  sellCar160(id){const cash=sellCar160(this.data,id);if(cash){forgetSold190(this.data,id);this.logTx(cash,'Sold fleet car #'+id);this.save();}return cash;}
+  sellCar160(id){const cash=sellCar160(this.data,id);if(cash){forgetSold190(this.data,id);if(this.data.vehicleCustom194)delete this.data.vehicleCustom194['car:'+id];this.logTx(cash,'Sold fleet car #'+id);this.save();}return cash;}
   recordService189(details){const clean=recordService189(this.data.service189,details);this.save();return clean;}
   abandonService189(){if(this.data.service189.streak){this.data.service189.streak=0;this.save();}}
   mileage190(meters){const condition=addMileage190(this.data,meters);return condition;}
@@ -249,20 +249,17 @@ export class Store {
   }
   todayIncome() { return this.data.daily[dhakaDay()] || 0; }
   owns(key) { return this.data.owned.includes(key); }
-  buyCustom(cat, id) {
-    const item = CUSTOMS[cat].items.find((i) => i.id === id);
-    if (!item) return false;
-    const key = cat + ':' + id;
-    if (!this.owns(key)) {
-      if (recoveryDebt84(this.data)>0) return false;
-      if (!this.spend(item.price, 'Bought ' + item.name)) return false;
+  buyCustom(cat,id){
+    const vehicle=customKey194(this.data),item=customItems194(vehicle,cat).find(i=>i.id===id);
+    if(!item)return false;
+    const key=cat+':'+id,profile=equippedCustom194(this.data,vehicle);
+    if(!this.owns(key)){
+      if(item.price>0){if(recoveryDebt84(this.data)>0||this.data.wallet<item.price)return false;this.data.wallet-=item.price;this.logTx(-item.price,'Bought '+item.name);}
       this.data.owned.push(key);
     }
-    if (cat === 'acc') {
-      const a = this.data.custom.acc; const i = a.indexOf(id);
-      if (i >= 0) a.splice(i, 1); else a.push(id);
-    } else this.data.custom[cat] = id;
-    this.save(); return true;
+    if(cat==='acc'){const i=profile.acc.indexOf(id);if(i>=0)profile.acc.splice(i,1);else profile.acc.push(id);}
+    else profile[cat]=id;
+    setCustom194(this.data,vehicle,profile);this.save();return true;
   }
   /** Award newly unlocked achievements (+৳100 each); returns their names. */
   checkAchievements() {

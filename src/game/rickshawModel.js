@@ -1,10 +1,11 @@
+import {equippedCustom194,chosenColor194} from '../core/customization194.js';
+import {applyDecor194,applyFinish194} from './customVisual194.js';
 import {share125} from './optimization125.js';
 import {roundedBody45} from './vehicle45.js';
 import {drawTread94} from './visual94.js';
 import {buildPerson45} from './human45.js';
 import {contactShadow} from './visual44.js';
 import * as THREE from 'three';
-import { CUSTOMS } from '../data/vehicleData.js';
 import { seatTex, fringeTex, carpetTex, flagTex, canvasTex } from './textures.js';
 
 // Battery-powered Bangladeshi three-wheeler ("easy bike"), built from primitives and modelled on the
@@ -30,6 +31,7 @@ export function buildRickshaw() {
     fringe: std(0x8cf03a, { map: fringeTex(), transparent: true, alphaTest: 0.4, side: THREE.DoubleSide }),
     roofTop: std(0x75c932, { roughness: 0.6 }),
     chrome: std(0xcfd6dc, { metalness: 0.7, roughness: 0.35 }),
+    rim: std(0xcfd6dc,{metalness:.7,roughness:.35}),
     black: std(0x111111, { roughness: 0.9 }),
     glass: std(0xdff5ff, { transparent: true, opacity: 0.055, roughness: 0.015, metalness: 0, depthWrite: false, side: THREE.DoubleSide }),
     spring: std(0xf2c230, { metalness: 0.4 }),
@@ -104,9 +106,9 @@ export function buildRickshaw() {
   const mkWheel = (r, w) => {
     const g = new THREE.Group();
     const tire = part(cyl(r, w, 18), tread); tire.name="treaded rubber tire";tire.rotation.z = Math.PI / 2; g.add(tire);
-    const hub = part(cyl(r * 0.62, w + 0.01, 14), m.chrome); hub.rotation.z = Math.PI / 2; g.add(hub);
+    const hub = part(cyl(r * 0.62, w + 0.01, 14), m.rim); hub.rotation.z = Math.PI / 2; g.add(hub);
     const cap = part(cyl(r * 0.2, w + 0.04, 8), m.black); cap.rotation.z = Math.PI / 2; g.add(cap);
-    for (let i = 0; i < 6; i++) { const sp = part(box(w + 0.015, r * 1.0, 0.02), m.chrome); sp.rotation.x = (i * Math.PI) / 6; g.add(sp); }
+    for (let i = 0; i < 6; i++) { const sp = part(box(w + 0.015, r * 1.0, 0.02), m.rim); sp.rotation.x = (i * Math.PI) / 6; g.add(sp); }
     return g;
   };
   const wf = mkWheel(0.3, 0.13); wf.position.set(0, 0.3, -0.05); pivot.add(wf);
@@ -179,13 +181,17 @@ export function buildRickshaw() {
     group: root, pivot, handle72, wheels: { front: wf, rl: wl, rr: wr }, driver, passenger, windshield: ws, pivot, steeringGrips: grips, spot, headMat: head.material, mats: m, acc, sideLamps, stripes, battLED, caliper, springs, grips, tailMat147,
     /** Apply saved upgrades + customisation to the 3D model (visible effects). */
     apply(data) {
-      const c = data.custom, u = data.upgrades;
-      m.body.color.setHex(CUSTOMS.body.items.find((i) => i.id === c.body).color);
-      m.seat.color.setHex(CUSTOMS.seat.items.find((i) => i.id === c.seat).color);
-      m.fringe.color.setHex(CUSTOMS.roof.items.find((i) => i.id === c.roof).color);
+      const c=equippedCustom194(data,'rickshaw'),u=data.upgrades;
+      m.body.color.setHex(chosenColor194('body',c.body,0x69b82e));
+      m.seat.color.setHex(chosenColor194('seat',c.seat,0x272a29));
+      m.fringe.color.setHex(chosenColor194('roof',c.roof,0x8cf03a));
+      m.roofTop.color.setHex(chosenColor194('roof',c.roof,0x75c932));
+      m.rim.color.setHex(chosenColor194('wheels',c.wheels,0xcfd6dc));
+      applyFinish194(m.body,c.finish);
+      applyDecor194(root,'rickshaw',c,true);
       for (const k of ['flowers', 'flag', 'tassels', 'fairy','piping147','badges147']) acc[k].visible = c.acc.includes(k);
       const ch = c.acc.includes('chrome');
-      m.chrome.color.setHex(ch ? 0xffffff : 0xcfd6dc); m.chrome.metalness = ch ? 1 : 0.7; m.chrome.roughness = ch ? 0.08 : 0.35;
+      m.chrome.color.setHex(chosenColor194("trim",c.trim,ch?0xffffff:0xcfd6dc)); m.chrome.metalness = ch ? 1 : 0.7; m.chrome.roughness = ch ? 0.08 : 0.35;
       spot.intensity = 0; model.lightLevel = u.lighting;
       sideLamps.visible = u.lighting >= 3; stripes.visible = u.speed >= 3 || data.career?.active==="premium"; battLED.visible = u.battery >= 3 || data.career?.active==="premium";
       caliper.visible = u.brake >= 2;

@@ -18,10 +18,10 @@ const r=(g,m,x,y,z,w,h,l,rad,name)=>mesh(g,roundedBody45(w,h,l,rad),m,x,y,z,1,1,
 function beam(g,m,a,end,t,name){const u=new THREE.Vector3(...a),v=new THREE.Vector3(...end),dir=v.clone().sub(u);const o=b(g,m,...u.add(v).multiplyScalar(.5).toArray(),t,dir.length(),t,name);o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir.normalize());return o;}
 function ellipse(c,x,y,rx,ry,color){c.fillStyle=color;c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);c.fill();}
 // Original artwork, not sampled from photographs. A small, fixed atlas per model.
-export function artMaterial154(d){
- if(!arts.has(d.id)){
-  const tex=canvasTex('three154-'+d.id,256,128,(c,w,h)=>{
-   c.fillStyle=hex(d.paint);c.fillRect(0,0,w,h);
+export function artMaterial154(d,personal=false){
+ const key=d.id+(personal?"-personal194":"");if(!arts.has(key)){
+  const tex=canvasTex('three154-'+key,256,128,(c,w,h)=>{
+   if(!personal){c.fillStyle=hex(d.paint);c.fillRect(0,0,w,h);}else c.clearRect(0,0,w,h);
    c.fillStyle=hex(d.trim);c.fillRect(0,0,w,8);c.fillRect(0,h-8,w,8);
    if(d.kind==='erickshaw'){
     for(const x of [26,230]){
@@ -34,12 +34,12 @@ export function artMaterial154(d){
    }
    c.fillStyle='#fdf4d2';c.font='bold 30px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(d.label,w/2,h*.52,d.kind==='cng'?220:164);
   });
-  arts.set(d.id,share125(new THREE.MeshStandardMaterial({map:tex,roughness:.72,metalness:0})));
+  arts.set(key,share125(new THREE.MeshStandardMaterial({map:tex,roughness:.72,metalness:0,...(personal?{transparent:true,alphaTest:.45}: {})})));
  }
- return arts.get(d.id);
+ return arts.get(key);
 }
-export function applyThreeArt154(g,d){
- const a=artMaterial154(d),cng=d.kind==='cng';
+export function applyThreeArt154(g,d,personal=false){
+ const a=artMaterial154(d,personal),cng=d.kind==='cng';
  for(const s of [-1,1]){const sign=mesh(g,plane,a,s*(cng?.656:.634),cng?.902:.762,.43,.68,cng?.19:.24,1,'three-wheeler side artwork154');sign.rotation.y=s*Math.PI/2;}
  mesh(g,plane,a,0,cng?.99:1.17,cng?1.127:1.187,cng?.76:.87,cng?.23:.38,1,'three-wheeler rear artwork154');
  return a;
@@ -99,7 +99,7 @@ function driverAndSeats(g,person,d,seat){
  }else b(g,black,0,1.0,-.65,.54,.055,.08,'handlebar');
  return driver;
 }
-export function buildThree154(g,wheel,person,d){
+export function buildThree154(g,wheel,person,d,personal=false){
  const cng=d.kind==='cng',covered=d.style==='covered',paint=mat(d.paint,.43,.23),roof=mat(d.roof,.91,.02),trim=mat(d.trim,.54,.17),seat=mat(d.seat,.82,0);
  g.userData.three154=d.id;g.userData.paint62=d.paint;g.userData.roof154=d.roof;
  g.userData.realistic49=cng?'cng':'electric-rickshaw';g.userData.premium51=cng?'open-cabin CNG':'electric auto folk trim';
@@ -161,6 +161,7 @@ export function buildThree154(g,wheel,person,d){
   b(g,darkMetal,0,.62,1.178,.84,.085,.07,'rear bumper');
  }
  driverAndSeats(g,person,d,seat);
- applyThreeArt154(g,d);
+ applyThreeArt154(g,d,personal);
+ if(personal)g.personalSource194={body:paint,roof:cng?finishes183().canopy:roof,seat,trim:[trim,silver]};
  return g;
 }

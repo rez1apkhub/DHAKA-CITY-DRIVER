@@ -1,3 +1,4 @@
+import {equippedCustom194,chosenColor194} from '../core/customization194.js';
 import {business160,level160,FLEET_LEVELS160,purchaseLock160,CAR_PRICE,servicePrice160,resale160,hiredCars160,EXTRA_LIMIT,LOCAL_REQUIRED,GAME_DAY_SECONDS} from '../core/business160.js';
 import {esc,fmtMoney} from '../core/util.js';
 const n=x=>Math.max(0,Math.floor(Number(x)||0));
@@ -11,7 +12,7 @@ export function fleetScreen160({d}){
  const b=business160(d),level=level160(d),next=FLEET_LEVELS160.find(l=>l.max>level.max),lock=purchaseLock160(d),hired=hiredCars160(d);
  const cars=b.cars.map(c=>{
   const active=c.id===b.activeId,working=c.hired&&c.condition>=35,status=active?'PERSONAL CAR':working?'AI DRIVING':c.condition<35?'SERVICE REQUIRED':'PARKED';
-  const cost=servicePrice160(c),color='#'+c.paint.toString(16).padStart(6,'0');
+  const cost=servicePrice160(c),color='#'+chosenColor194('body',equippedCustom194(d,'car:'+c.id).body,c.paint).toString(16).padStart(6,'0');
   return `<article class="card fleet-car160"><div class="fleet-title160"><div class="fleet-car-icon160" style="--fleet-paint:${color}">🚘</div><div class="grow"><small>CAR #${c.id} · ${c.suv?'SUV':'Sedan'}</small><b>Private car</b><small class="${working?'good':''}">${status}</small></div><b>${money(c.earned)}</b></div><div class="fleet-metrics160"><div><small>Condition</small><b>${Math.floor(c.condition)}%</b></div><div><small>AI duty today</small><b>${Math.floor(c.work/60)} min</b></div><div><small>Est. net*</small><b>${money(c.work/3600*650)}</b></div></div><div class="battbar"><i style="width:${c.condition}%"></i></div>
   ${active?`<button class="btn green" data-act="fleetDrive160" data-v="${c.id}" ${d.career.active==='car'?'disabled':''}>${d.career.active==='car'?'✓ Currently driving':'Drive personal car'}</button><small>Use Workshop / Battery to service your personal car.</small>`:`<div class="fleet-actions160"><button class="btn green" data-act="fleetHire160" data-v="${c.id}" data-hire="${working?'no':'yes'}" ${!working&&c.condition<35?'disabled':''}>${working?'Park / stop AI':'Assign AI driver'}</button><button class="btn alt" data-act="fleetDrive160" data-v="${c.id}">Drive this car</button><button class="btn alt" data-act="fleetService160" data-v="${c.id}" ${cost<=0||d.wallet<cost?'disabled':''}>Service ${money(cost)}</button><button class="btn alt" data-act="fleetSell160" data-v="${c.id}" ${working?'disabled':''}>Sell ${money(resale160(c))}</button></div>`}</article>`;
  }).join('');

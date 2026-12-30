@@ -761,3 +761,14 @@ input[type=checkbox]{width:24px;height:24px}
  #hud.mobile101 .hud-actions83{justify-self:end}
  #hud.mobile101 .hud-mid .flyover133{white-space:normal;font-size:9px;margin:0}
 }
+
+/* V194 compact vehicle studio category selector; no filters or animated DOM. */
+.custom-head194{border:1px solid #517d7966;background:#102c3be8;padding:8px 10px;border-radius:12px;display:flex;flex-direction:column;gap:3px}
+.custom-head194 b{font-size:14px;color:#c9f6db}.custom-head194 small{font-size:10px;color:#afc4cc;line-height:1.35}
+.custom-tabs194{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:6px 0}
+.custom-tabs194 button{min-width:0;min-height:32px;padding:5px 2px;font-size:11px;font-weight:700;border:1px solid #7999aa66;border-radius:8px;color:#dce8ef;background:#153247;overflow-wrap:anywhere}
+.custom-tabs194 button.sel{color:#172a30;background:#edc45b;border-color:#ffe2a1}
+.custom-swatches194{grid-template-columns:repeat(auto-fill,minmax(min(100%,82px),1fr));gap:5px}
+.custom-swatches194 .sw{box-sizing:border-box;min-width:0;padding:6px 3px;gap:4px;text-align:center;line-height:1.15}
+.custom-swatches194 .sw span{font-size:11px;overflow-wrap:anywhere}.custom-swatches194 .sw i{width:29px;height:29px;line-height:25px}
+.custom-swatches194 .sw.sel{background:#26473d;border-color:#8ce9b7}.custom-swatches194 .sw:disabled{opacity:.5}

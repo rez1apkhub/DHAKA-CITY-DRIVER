@@ -1,3 +1,4 @@
+import {bindPersonalMaterials194} from './customVisual194.js';
 import {newAIOverlap193} from '../core/stability193.js';
 import {rhythmCap188,rhythmPace188} from '../core/cityRhythm188.js';
 import {trafficCap167,vehiclePoolLimit167} from '../core/performance167.js';
@@ -99,7 +100,7 @@ function carShell(width,suv=false,cabin=false){
  else {p.moveTo(-2.04,.4);p.quadraticCurveTo(-2.13,.54,-2.08,.71);p.lineTo(-1.68,.93);p.lineTo(1.48,.96);p.quadraticCurveTo(2.05,.92,2.08,.67);p.lineTo(2.04,.42);p.closePath();}
  const g=new THREE.ExtrudeGeometry(p,{depth:width-.13,bevelEnabled:true,bevelSize:.065,bevelThickness:.065,bevelSegments:2,steps:1,curveSegments:6});g.translate(0,0,-(width-.13)/2);g.rotateY(-Math.PI/2);geoC[key]=share125(g);return g;
 }
-export function makeVehicle(kind,variant=null) {
+export function makeVehicle(kind,variant=null,personal=false) {
   const g = new THREE.Group(), K = KINDS[kind];
   if(kind==='ambulance'){ambulance49(g,wheel);
   } else if(kind==='police'){
@@ -109,7 +110,7 @@ export function makeVehicle(kind,variant=null) {
     g.userData.beacons=[-1,1].map(side=>put(g,new THREE.Mesh(bx(.55,.15,.35),new THREE.MeshBasicMaterial({color:0x182035})),side*.4,2.2,-1.25));
   } else if (kind === 'car') {
     const owned=variant&&typeof variant==='object'&&Number.isInteger(variant.id)?variant:null;const c=owned?owned.paint:pick(CAR_COLS);g.userData.paint62=c;if(owned)g.userData.fleetCar160=owned.id; const suv=owned?owned.suv:Math.random()<.35;g.userData.suv62=suv;
-    const paint=mat(c,{metalness:.35,roughness:.29});
+    const paint=mat(c,{metalness:.35,roughness:.29});if(personal)g.personalSource194={body:paint};
     put(g,new THREE.Mesh(carShell(1.8,suv,false),paint),0,0,0);
     put(g,new THREE.Mesh(carShell(1.55,suv,true),reflectiveGlass()),0,0,0);
     const cap=put(g,new THREE.Mesh(bx(1.45,.075,1.05),paint),0,suv?1.77:1.52,.25);
@@ -149,7 +150,7 @@ export function makeVehicle(kind,variant=null) {
     for (const s of [-1, 1]) { put(g, new THREE.Mesh(bx(0.3, 0.2, 0.05), headM), s * 0.8, 0.9, -3.72); put(g, new THREE.Mesh(bx(0.3, 0.2, 0.05), tailM), s * 0.8, 0.9, 3.82); }
   } else if (kind === 'rickshaw') {rickshaw49(g,wheel,makePerson,false);
   } else if (kind === 'cng'||kind==='erickshaw') {
-    buildThree154(g,wheel,makePerson,threeDesign154(kind,variant));
+    buildThree154(g,wheel,makePerson,threeDesign154(kind,variant),personal);
   } else if(kind==="bicycle"){
     g.userData.paint62=0x1986a3;wheel(g,0,.34,-.7,.34,.055);wheel(g,0,.34,.7,.34,.055);const frame=put(g,new THREE.Mesh(bx(.055,.055,1.25),mat(0x1986a3)),0,.55,0);frame.rotation.x=.2;put(g,new THREE.Mesh(bx(.08,.48,.08),mat(0x303030)),0,.58,.25);put(g,new THREE.Mesh(bx(.22,.06,.26),dark),0,.83,.25);put(g,new THREE.Mesh(bx(.48,.05,.08),dark),0,.94,-.53);const rider=seatTrafficRider94(makePerson(0x587b42,false,{driver72:true}),.14);rider.position.set(0,.52,.1);rider.scale.setScalar(.82);g.add(rider);
   } else { // original four motorcycle silhouettes
@@ -199,6 +200,12 @@ export function makeVehicle(kind,variant=null) {
       put(g,new THREE.Mesh(bx(.12,.28,.18),mat(kind==='bus'&&busDesign153(g.userData.busStyle).modern?g.userData.paint62:0x263138)),side*(K.w/2+.19),my,mz);
       put(g,new THREE.Mesh(bx(.09,.22,.025),reflectiveGlass()),side*(K.w/2+.19),my,mz+.10);
     }
+  }
+  if(personal&&g.personalSource194){
+    const sources=g.personalSource194;
+    sources.wheels=mat(0x909ba4,{metalness:.65});
+    if(kind==='car')sources.trim=g.children.filter(o=>o.name?.includes('door handle')).map(o=>o.material);
+    bindPersonalMaterials194(g,sources);delete g.personalSource194;
   }
   g.userData.components51=g.children.map(o=>o.name).filter(Boolean);
   g.add(contactShadow(K.w,K.l));
