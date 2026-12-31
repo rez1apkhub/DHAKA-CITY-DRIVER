@@ -7,4 +7,4 @@ export function stableSlots155(items,wanted,get){
  return pairs;
 }
 export const slots155=(high,count,step)=>Array.from({length:count},(_,i)=>high-i*step);
-export const worldTop155=z=>Math.floor((z+96)/60)*60;
+export const worldTop155=z=>Math.floor((z+240)/60)*60;

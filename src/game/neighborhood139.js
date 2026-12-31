@@ -16,6 +16,9 @@ export function lotVariant139(n,s,local,types,profile=null){
  const workshop=local?mod(n,12)===10:s<0&&mod(n,24)===20;
  if(workshop)return idx('workshop');
  if(!local&&mod(n+(s>0?2:0),9)===1)return idx('tea');
+ // Original civic landmarks spaced between ordinary storefronts.
+ if(!local&&mod(n+(s>0?11:0),28)===6)return idx('hospital');
+ if(!local&&mod(n+(s>0?7:0),32)===14)return idx('university');
  // Residential pockets alternate with market/civic blocks. Opposing sides
  // have different patterns; four consecutive homes never hide every service.
  const zone=mod(Math.floor(n/7)+(s>0?1:0),3),slot=mod(n+(s>0?3:0),14);

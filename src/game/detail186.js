@@ -19,6 +19,10 @@ export function drawShirt186(c,w,h){
   c.fillStyle='#5e61591c';c.fillRect(x,0,2,h);
   c.fillStyle='#ffffff35';c.fillRect(x+2,0,1,h);
  }
+ // Baked seam, collar and subtle weave: garment remains instance-tinted.
+ for(let y=3;y<h;y+=5){c.fillStyle='#8c8e8610';c.fillRect(0,y,w,1);}
+ const fold=c.createLinearGradient?.(0,0,w,0);
+ if(fold?.addColorStop){fold.addColorStop(0,'#444b4528');fold.addColorStop(.23,'#ffffff12');fold.addColorStop(.73,'#ffffff20');fold.addColorStop(1,'#48534b38');c.fillStyle=fold;c.fillRect(0,0,w,h);}
  c.fillStyle='#a6a7a0';c.fillRect(0,h*.94,w,h*.06);
  c.fillStyle='#bebfb9';c.fillRect(0,0,w,h*.055);
  // LatheGeometry faces local -Z at U=.5 (the direction of travel).

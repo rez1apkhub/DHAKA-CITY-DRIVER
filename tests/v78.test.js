@@ -26,7 +26,8 @@ test('V78 shortcut extends across the bypass to the local road and can be physic
  for(const z of [-75,-255,105]){
   const dest=localX65(z);for(let x=dest;x<=-6;x+=.25){assert.ok(roadAllowed(z,x));assert.equal(onSidewalk76(z,x),false);}
   let p={x:-6.5,z,yaw:Math.PI/2-yaw(z),speed:5};
-  for(let i=0;i<100;i++){const q=advanceRoad(p,.1);assert.equal(q.hit,false);p={...p,...q};if(p.x<=dest+.5)break;}
+  const steps=Math.ceil(Math.abs(dest-p.x)/.5)+4;
+  for(let i=0;i<steps;i++){const q=advanceRoad(p,.1);assert.equal(q.hit,false);p={...p,...q};if(p.x<=dest+.5)break;}
   assert.ok(Math.abs(p.x-dest)<.6);
  }
  const r=networkRoute({x:localX65(-75),z:-75},-255,()=>0,-6.5);

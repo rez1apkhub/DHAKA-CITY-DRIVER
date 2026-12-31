@@ -2,7 +2,7 @@
 // step so taps stay consistent across frame rates and simulation substeps.
 import {limitSteeringYaw171} from './steering171.js';
 const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
-const ATTACK={rickshaw:.39,premium:.41,cng:.45,car:.48};
+const ATTACK={rickshaw:.43,premium:.45,cng:.49,car:.52};
 const ease=u=>u*u*(3-2*u);
 const integral=u=>u*u*u*(1-.5*u);
 export const steeringState185=()=>({effort:0,from:0,goal:0,elapsed:0,duration:0});
@@ -10,7 +10,7 @@ export function resetSteering185(s){Object.assign(s,steeringState185());return 0
 export function steeringStep185(s,target,dt,speed=0,tier='rickshaw'){
  if(!Number.isFinite(dt)||dt<=0)return s.effort;
  const wanted=clamp(Number.isFinite(target)?target:0,-1,1);
- const attack=(ATTACK[tier]??ATTACK.rickshaw)+.10*clamp((Math.abs(speed||0)-3)/10,0,1);
+ const attack=(ATTACK[tier]??ATTACK.rickshaw)+.17*clamp((Math.abs(speed||0)-3)/10,0,1);
  let remaining=dt,area=0;
  for(let i=0;i<4&&remaining>1e-12;i++){
   const goal=s.effort*wanted<0?0:wanted;
@@ -37,7 +37,8 @@ export function steeringGain185(speed,tier){
 // Blend gently into the existing safety cap, retaining full low-speed lock.
 export function limitSteeringYaw185(rate,speed){
  if(!Number.isFinite(rate)||!Number.isFinite(speed))return 0;
- const cap=limitSteeringYaw171(100,speed);
+ const v=Math.abs(speed),base=limitSteeringYaw171(100,speed);
+ const cap=base*(1-.10*ease(clamp((v-4.2)/4.8,0,1)));
  if(Math.abs(speed)<=4.2)return limitSteeringYaw171(rate,speed);
  const width=cap*.12*ease(clamp((Math.abs(speed)-4.2)/2,0,1));
  if(width<1e-8)return limitSteeringYaw171(rate,speed);

@@ -68,6 +68,13 @@ export function marketFacade170(c,type,labels){
   }
   fill(c,'#ad8b63',25,y+34,462,5);fill(c,'#dac4a0',25,y+34,462,1);
  }
+ // Price-card strips, crates and natural shadows make the displays read as
+ // real local stalls rather than a flat repeating wall. Baked into same atlas.
+ for(let j=0;j<3;j++)for(let i=0;i<6;i++){
+  const x=39+i*76,y=188+j*52;
+  fill(c,'#241e1855',x+1,y+1,20,9);fill(c,'#e8ddbd',x,y,20,8);
+  fill(c,'#84745e',x+3,y+2,11,2);fill(c,'#73614d',x+4,y+5,8,1);
+ }
  // Wood counter grain and recessed framing.
  fill(c,'#c5a579',12,316,488,7);fill(c,'#99724d',12,323,488,31);
  for(let i=0;i<17;i++)fill(c,i%2?'#b0865c':'#81613f',17+i*29,325,1,25);

@@ -8,14 +8,17 @@ function combine(parts){
  const out=mergeGeometries(parts);for(const p of parts)p.dispose();return out;
 }
 export function peopleGeometry181(){
- const torso=profile([[0,-.30],[.136,-.30],[.16,-.23],[.162,-.1],[.182,.10],[.206,.19],[.172,.25],[.08,.29],[0,.29]],10).scale(1,1,.67);
+ const torso=profile([[0,-.30],[.136,-.30],[.16,-.23],[.153,-.10],[.166,.015],[.182,.10],[.206,.19],[.178,.24],[.095,.28],[.069,.30],[0,.30]],12).scale(1,1,.67);
  const face=profile([[0,-.20],[.06,-.20],[.061,-.135],[.094,-.11],[.127,-.06],[.133,.018],[.125,.092],[.082,.15],[0,.16]],9).scale(1,1,.91);
  // Nose and ears form part of the same skin draw. The head faces local -Z.
  const skinParts=[face,oval(0,-.028,-.12,.026,.040,.034,5,3),oval(-.133,-.02,0,.021,.039,.023,5,3),oval(.133,-.02,0,.021,.039,.023,5,3)];
  const colorPart=(g,r,gc,b)=>{const a=new Float32Array(g.attributes.position.count*3);for(let i=0;i<a.length;i+=3){a[i]=r;a[i+1]=gc;a[i+2]=b;}g.setAttribute('color',new THREE.BufferAttribute(a,3));return g;};
  for(const g of skinParts)colorPart(g,1,1,1);
- for(const s of [-1,1])skinParts.push(colorPart(oval(s*.047,.024,-.115,.020,.009,.008,5,3),.14,.10,.09));
+ for(const s of [-1,1])skinParts.push(colorPart(oval(s*.047,.024,-.115,.020,.010,.008,5,3),.14,.10,.09));
  skinParts.push(colorPart(oval(0,-.074,-.105,.033,.005,.010,5,3),.48,.25,.23));
+ // Face shading is baked into existing vertices rather than extra geometry.
+ const colors=face.attributes.color,positions=face.attributes.position;
+ for(let i=0;i<positions.count;i++){const y=positions.getY(i),z=positions.getZ(i);if(y<-.085||z>0.065)colors.setXYZ(i,.87,.82,.78);}
  const head=combine(skinParts);
  const hair=profile([[.125,.02],[.137,.068],[.129,.117],[.099,.155],[.060,.174],[0,.18]],10).scale(1,1,.94).translate(0,.005,.012);
  const sleeve=profile([[0,-.5],[.069,-.5],[.079,-.36],[.085,.08],[.081,.32],[.057,.47],[0,.5]],8);

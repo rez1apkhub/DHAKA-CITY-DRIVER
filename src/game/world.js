@@ -1,3 +1,5 @@
+import {UrbanBackdrop196} from './urbanBackdrop196.js';
+import {riverReserved196} from '../core/urban196.js';
 import {stripSnap176,adoptGeometry176,StaticBounds176} from './streaming176.js';
 import {roadLightFloor193,withCameraOcclusion193} from '../core/stability193.js';
 import {LiteMaterials175} from './liteMaterials175.js';
@@ -163,7 +165,7 @@ export class World {
     const bump=this.mobile96?null:roadBump();bump?.repeat.set(4,4);
     this.roadMat = new THREE.MeshStandardMaterial({ map: rt,bumpMap:bump,bumpScale:.018,roughness:0.9,metalness:.02,emissive:0x5e6669,emissiveIntensity:.19 });this.roadMat.userData.asphalt94=true;
     this.road = curvedStrip(MAIN_HALF*2, this.roadMat, 0, 600, 0.018); scene.add(this.road);this.road.receiveShadow=true;
-    this.ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 600), new THREE.MeshStandardMaterial({ color: 0x777773, roughness: 1 }));
+    this.ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 800), new THREE.MeshStandardMaterial({ color: 0x777773, roughness: 1 }));
     this.ground.rotation.x = -Math.PI / 2; this.ground.position.y = -0.02; scene.add(this.ground);
     this.sidewalk76=new Sidewalk76(scene,this.mobile96&&this.quality!=='ultra');
     this.diagonal79=new THREE.Mesh(new THREE.BufferGeometry(),this.roadMat);this.diagonal79.receiveShadow=true;scene.add(this.diagonal79);
@@ -171,7 +173,7 @@ export class World {
     this.median = curvedStrip(0.7, new THREE.MeshStandardMaterial({ map:ct, roughness: 0.9 }), 0, 600, 0.22, 0,null,this.flyoverEnabled130); scene.add(this.median);
     this.bypass=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshStandardMaterial({map:rt,color:0xa0a4a5,bumpMap:bump,bumpScale:.024,roughness:.95,emissive:0x5e6669,emissiveIntensity:.19}));this.bypass.material.userData.asphalt94=true;this.bypass.receiveShadow=true;scene.add(this.bypass); this.localRoad65=curvedStrip(localHalf65*2,this.bypass.material,0,600,.027,null,localX65);this.localRoad65.receiveShadow=true;scene.add(this.localRoad65); this.zebras = []; this.junctionMeshes=[]; this.roundabouts=[];
     for(let i=0;i<5;i++){const g=new THREE.Group();const road=new THREE.Mesh(new THREE.CircleGeometry(ROUND_R,48),this.roadMat);road.rotation.x=-Math.PI/2;road.position.y=.035;road.name="roundabout-asphalt94";g.add(road);const island=new THREE.Mesh(new THREE.CylinderGeometry(ISLAND_R,ISLAND_R,.3,40),new THREE.MeshStandardMaterial({color:0x74856a}));island.position.y=.15;g.add(island);const curb=new THREE.Mesh(new THREE.RingGeometry(ISLAND_R-.25,ISLAND_R,48),new THREE.MeshBasicMaterial({color:0xf0d9a0,side:THREE.DoubleSide}));curb.rotation.x=-Math.PI/2;curb.position.y=.31;g.add(curb);const fountain=makeFountain96(i);g.add(fountain);g.userData.fountain96=fountain;scene.add(g);this.roundabouts.push(g);}
-    for(let i=0;i<5;i++){const m=new THREE.Mesh(new THREE.PlaneGeometry(1,12),new THREE.MeshStandardMaterial({map:rt,color:0xaeb2b3,bumpMap:bump,bumpScale:.015,roughness:.95}));m.receiveShadow=true;scene.add(m);this.junctionMeshes.push(m);}
+    for(let i=0;i<5;i++){const m=new THREE.Mesh(new THREE.PlaneGeometry(1,12),this.roadMat);m.receiveShadow=true;scene.add(m);this.junctionMeshes.push(m);}
 
     // shared chunk materials
     this.bmats = [0, 1, 2, 3, 4, 5,6,7,8,9].map((i) => new THREE.MeshStandardMaterial({ map: facadeTex(i), emissive: 0xffffff, emissiveMap: facadeLit(i), emissiveIntensity: 0, roughness: 0.9 }));
@@ -191,7 +193,7 @@ export class World {
     this.shyamoli = new Shyamoli3D(scene,opts.quality);this.shyamoli.mobile96=this.mobile96;this.shyamoli.flyover130=this.flyoverEnabled130;
     this.street46=new UrbanStreet46(scene,this.quality,this.flyoverEnabled130,this.mobile96&&this.quality!=='ultra');this.street46.renderScale93=this.renderScale81;this.street46.mobile96=this.mobile96;this.roadDetail50=new RoadDetail50(scene,this.flyoverEnabled130);
     this.wires=new THREE.LineSegments(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:0x343537,transparent:true,opacity:.8}));scene.add(this.wires);
-    this.markers = [];if(this.flyoverEnabled130)this.flyover130=new Flyovers136(scene);this.streetLife169=new StreetLife169(scene,this.mobile96);this.reset(opts.startZ??0);if(this.mobile96)this.skyline174=new Skyline174(scene,this);installSceneMatrices125(scene);
+    this.markers = [];if(this.flyoverEnabled130)this.flyover130=new Flyovers136(scene);this.streetLife169=new StreetLife169(scene,this.mobile96);this.urbanBackdrop196=new UrbanBackdrop196(scene,this);this.reset(opts.startZ??0);if(this.mobile96)this.skyline174=new Skyline174(scene,this);installSceneMatrices125(scene);
   }
   makeChunk() {
     const group = new THREE.Group(), blds = [], pedestrians = [], waiters = [];
@@ -363,7 +365,7 @@ export class World {
       b.m.material=this.wallFaces58[design.facade];
       b.m.scale.set(d, h, w);
       const bz = -b.i * 15 - 7.5;
-      b.m.position.set(safeFront(z+bz,13,b.s,b.s<0?66:27)-roadCenterX(z)+b.s*d/2,h/2,bz);
+      b.m.position.set(safeFront(z+bz,13,b.s,b.s<0?74:27)-roadCenterX(z)+b.s*d/2,h/2,bz);
       b.m.scale.set(d, h, w); b.m.visible=b.s<0||!branchOpen(z+bz,b.s,10);
       b.details.visible=b.m.visible;b.details.position.copy(b.m.position);
       // V62 silhouette variants reuse existing geometry (no extra per-building draw calls).
@@ -393,6 +395,7 @@ export class World {
       const bz=c.z+b.m.position.z;
       // Far-left skyline remains beyond the bypass; replace conflicting near-right buildings.
       b.m.visible=(b.s<0||!branchOpen(bz,b.s,10)) && (b.s<0||!districtOccupies(layout,bz,b.s,8));
+      if(b.s>0&&riverReserved196(bz, b.m.position.x+c.group.position.x-roadCenterX(bz),b.m.scale.x/2,b.m.scale.z/2))b.m.visible=false;
       if(b.s>0&&this.street46.parliamentZ!==null&&Math.abs(bz-this.street46.parliamentZ)<23)b.m.visible=false; b.details.visible=skylineDetailVisible102(b.m.visible,Math.abs(bz-(this.lastPz52??bz)),this.mobile96,this.renderScale81??1,b.details.visible);
     }
     for(const prop of c.group.children){
@@ -420,6 +423,7 @@ export class World {
       const stopBase=Math.round((snap+60)/180)*180-60;this.busStops.forEach((b,i)=>{const z=stopBase+(Math.floor(i/2)-2)*180,side=i%2?1:-1;b.position.set(roadCenterX(z)+side*12.2,0,z);b.rotation.y=roadYaw(z);});
       for(const m of [this.localRoad65]){adoptGeometry176(m,curvedStrip(m===this.localRoad65?localHalf65*2:2,m.material,snap,600,m===this.localRoad65?.027:.11,m.userData.gap65??null,m===this.localRoad65?localX65:m.userData.offset65).geometry);m.position.set(roadCenterX(snap),0,snap);} adoptGeometry176(this.bypass,asphaltUV94(curvedStrip(BYPASS_HALF*2,this.bypass.material,snap,600,.025).geometry,roadCenterX(snap)-29,snap));this.bypass.position.set(roadCenterX(snap)-29,0,snap); this.roundabouts.forEach((g,i)=>{const z=roundZ(snap)+(i-2)*180;if(!roundNeedsUpdate102(g,z))return;g.position.set(roadCenterX(z)+ROUND_X,0,z);for(const m of g.children){if(!m.isMesh)continue;if(!m.userData.original){m.geometry.rotateX(m.rotation.x);m.rotation.x=0;m.userData.original=m.geometry.attributes.position.array.slice();}const a=m.geometry.attributes.position,orig=m.userData.original;for(let k=0;k<a.count;k++){const x=orig[k*3],y=orig[k*3+1],dz=orig[k*3+2];a.setXYZ(k,x+roadCenterX(z+dz)-roadCenterX(z),y,dz);}a.needsUpdate=true;if(m.name==="roundabout-asphalt94")asphaltUV94(m.geometry,g.position.x,z);m.geometry.computeBoundingSphere();}}); const j=junctionAt(snap); this.junctionMeshes.forEach((m,i)=>{const q=junctionAt(j.z+(i-2)*180);if(m.userData.junctionZ!==q.z){adoptGeometry176(m,asphaltUV94(junctionSurface55(q.z,q.four),roadCenterX(q.z),q.z));m.userData.junctionZ=q.z;}m.position.set(roadCenterX(q.z),.026,q.z);});
     }
+    this.urbanBackdrop196?.update(pz);
     this.ground.position.set(roadCenterX(pz), -0.02, pz);
     this.sky.position.set(roadCenterX(pz), 0, pz);
   }
@@ -551,7 +555,7 @@ export class World {
       // illuminated road surfaces use a low-cost per-pixel diffuse shader.
       const litRoad=!!this.headlight183||this.streetLight76>.025;
       const surfaces=[this.road,this.ground,this.median,this.bypass,this.localRoad65,this.diagonal79,...this.junctionMeshes,...this.street46.links];
-      const scenery=[this.skyline174?.root,this.streetscape52.root,this.paving52.root,this.sidewalk76.root,this.streetLife169.root,...this.roundabouts,...this.street46.bridges,...this.street46.chunks.map(c=>c.g)];
+      const scenery=[this.skyline174?.root,this.urbanBackdrop196?.root,this.streetscape52.root,this.paving52.root,this.sidewalk76.root,this.streetLife169.root,...this.roundabouts,...this.street46.bridges,...this.street46.chunks.map(c=>c.g)];
       render=()=>lite.render(litRoad?scenery:surfaces.concat(scenery),actual,litRoad?surfaces:[]);
     }
     return this.withMobileRender126(z,()=>{
@@ -577,7 +581,7 @@ export class World {
     });
   }
   disposeRemaining125(){
-    if(this.remainingDisposed125)return;this.remainingDisposed125=true;this.lite175?.dispose();if(this.skyline174)this.disposeSkyline102();this.flyover130?.dispose();this.streetLife169?.dispose();this.cloudMap170?.dispose();
+    if(this.remainingDisposed125)return;this.remainingDisposed125=true;this.lite175?.dispose();if(this.skyline174)this.disposeSkyline102();this.flyover130?.dispose();this.streetLife169?.dispose();this.cloudMap170?.dispose();this.urbanBackdrop196?.dispose();
     const street=this.street46;
     const roots=[this.road,this.ground,this.sky,this.median,this.bypass,this.localRoad65,this.wires,this.diagonal79,
       ...this.zebras,...this.junctionMeshes,...this.roundabouts,...this.busStops,...this.chunks.map(c=>c.group),this.crowd83,

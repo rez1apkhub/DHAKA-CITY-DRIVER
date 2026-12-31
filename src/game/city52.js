@@ -32,8 +32,8 @@ export const STREET_TYPES52=[
  {kind:'tea',bn:'মামার চায়ের দোকান',en:'TEA · BISCUITS',wall:0xb99464,trim:0x267d60,style:'cream',height:3.9},
  {kind:'hotel',bn:'ভাতের হোটেল',en:'RICE · DAL · CURRY',wall:0xb46b50,trim:0xb44829,style:'redbrick',height:6.7},
  {kind:'paan',bn:'পান সিগারেটের দোকান',en:'PAAN · WATER',wall:0xa6ac83,trim:0x594a32,style:'sage',height:3.9},
- {kind:'university',bn:'নগর কলেজ',en:'COLLEGE & CAMPUS',wall:0xb07d65,trim:0x653d38,style:'brick',height:18},
- {kind:'hospital',bn:'সিটি মেডিকেল সেন্টার',en:'MEDICAL CENTRE',wall:0xd9dfda,trim:0x1b7a8e,style:'glass',height:21},
+ {kind:'university',bn:'নগর বিশ্ববিদ্যালয়',en:'CITY UNIVERSITY',wall:0xb07d65,trim:0x653d38,style:'brick',height:18},
+ {kind:'hospital',bn:'নগর হাসপাতাল',en:'CITY HOSPITAL',wall:0xd9dfda,trim:0x1b7a8e,style:'glass',height:21},
  {kind:'office',bn:'নগর বাণিজ্যিক ভবন',en:'OFFICE COMPLEX',wall:0x9cabb6,trim:0x24495d,style:'glass',height:18},
  {kind:'mall',bn:'সিটি শপিং কমপ্লেক্স',en:'SHOPPING COMPLEX',wall:0xc6beb4,trim:0x7b5348,style:'render',height:15},
  ...NEW_LOTS98,
@@ -174,6 +174,18 @@ export class Streetscape52 {
    box(f+.38,2.77,0,.73,.15,3.8,t.trim);
    for(const z of [-1.65,1.65])box(f+.34,1.41,z,.12,2.65,.17,0xc0c4ba);
    for(const z of [-3.1,3.1])box(f+.05,(h+3.8)/2,z,.13,h-3.8,.24,t.trim);
+   if(t.kind==='hospital'){
+    // Distinct hospital entrance and a medical cross integrated into its frame.
+    box(f+.12,4.56,0,.19,1.42,1.42,0xe9e9e1);
+    box(f+.235,4.56,0,.06,1.1,.32,0x208575);
+    box(f+.235,4.56,0,.06,.32,1.1,0x208575);
+    box(f+.45,.18,0,.82,.22,3.55,0xb0c3c0);
+   }else if(t.kind==='university'){
+    // Framed institutional entrance; room for pavements remains unchanged.
+    box(f+.39,3.98,0,.62,.22,6.6,0xd7c9a7);
+    for(const z of [-3,-1.55,1.55,3])box(f+.28,1.91,z,.32,3.38,.26,0xd2c09b);
+    box(f+.43,.18,0,.85,.23,5.7,0xb3a38b);
+   }
   }else if(!open){
    for(const z of [-3.23,3.23])box(f+.08,1.46,z,.14,2.7,.2,t.trim);
    box(f+.14,.16,0,.25,.2,7.55,0x888c84);
