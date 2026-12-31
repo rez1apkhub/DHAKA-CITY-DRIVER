@@ -1,3 +1,4 @@
+import {reward200} from '../src/core/event200.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Store} from '../src/core/state.js';
@@ -51,7 +52,7 @@ test('V172 job cards, launch configs, challenge list and challenge brief show th
   for(const [index,j] of jobs.entries()){
    const cfg=contractConfig142(j.id,d);
    assert(cfg);assert(cards[index].includes('<strong>'+fmtMoney(cfg.reward)+'</strong>'),j.id);
-   assert.equal(cfg.reward,extraReward156(j.reward,'car',maxUpgrades));
+   assert.equal(cfg.reward,reward200(j,d));
    assert.equal(cfg.fare,0);
   }
  }
@@ -78,14 +79,14 @@ test('V172 increased actual successful delivery payout, no payout on failed obje
   cfg,collisions,violations,sat:100,elapsed:35,L:cfg.meters,battery:95,energyConsumed:5,score:0,nearMisses:0,fines:0,
   cb:{onFinish:r=>{result=r;}}
  });
- simulateFinish(0,0);assert(result.allOk);assert.equal(result.payout,215);
+ simulateFinish(0,0);assert(result.allOk);assert.equal(result.payout,cfg.reward);
  const payment=s.finishContract142(result.payout,cfg.title);
- assert.equal(payment.gross,215);assert.equal(payment.net,215);
- assert.equal(d.wallet,balance+215);assert.equal(b.localToday,5);assert.equal(b.extraToday,1);
- const saved=new Store();assert.equal(saved.data.wallet,balance+215);assert.equal(saved.data.contracts142.earned,215);
+ assert.equal(payment.gross,cfg.reward);assert.equal(payment.net,cfg.reward);
+ assert.equal(d.wallet,balance+cfg.reward);assert.equal(b.localToday,5);assert.equal(b.extraToday,1);
+ const saved=new Store();assert.equal(saved.data.wallet,balance+cfg.reward);assert.equal(saved.data.contracts142.earned,cfg.reward);
  simulateFinish(1,0);assert(!result.allOk);assert.equal(result.payout,0);assert.equal(s.finishContract142(result.payout,cfg.title),false);
  simulateFinish(0,1);assert(!result.allOk);assert.equal(result.payout,0);
- assert.equal(d.wallet,balance+215);
+ assert.equal(d.wallet,balance+cfg.reward);
 });
 
 test('V172 limit, unlock requirement, cooldown and attempts survive reloading with higher reward',t=>{

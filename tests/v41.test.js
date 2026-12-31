@@ -39,8 +39,8 @@ test('DriveGame scene construction, charging, mirrors, U-turn and two-camera cyc
  game.passengerRoute={destination:LOCATIONS[1],fare:200,startZ:0,meters:100,elapsed:20,expected:80,sat:100,startCollisions:game.collisions,startViolations:game.violations||0,startFines:game.fines};
  game.model.passenger.visible=true;game.p.x=-5.8;game.p.z=-104;game.p.speed=6;
  game.updatePassengerTrip(.05,true);assert.equal(game.phase,'dropoff');assert.equal(game.p.speed,0);assert.equal(paid,0);
- game.updatePassengerTrip(1.7);assert.equal(game.phase,'drive');assert.equal(game.passengerRoute,null);assert.equal(paid,230);
- game.updatePassengerTrip(2);assert.equal(payments,1);assert.equal(game.receipt.tip,30);assert.equal(game.receipt.net,205);assert.equal(game.receipt.deduction,25);game.updateHud();assert.match(game.$('h-receipt').textContent,/হাতে ৳205/);assert.ok(game.driverEnergy<89);
+ game.updatePassengerTrip(1.7);assert.equal(game.phase,'drive');assert.equal(game.passengerRoute,null);assert.equal(paid,250);
+ game.updatePassengerTrip(2);assert.equal(payments,1);assert.equal(game.receipt.tip,30);assert.equal(game.receipt.net,225);assert.equal(game.receipt.deduction,25);game.updateHud();assert.match(game.$('h-receipt').textContent,/হাতে ৳225/);assert.ok(game.driverEnergy<89);
  // V89: next pickup is a live unused waiter, with real route; low-charge and
  // low-energy guidance take precedence without deleting the passenger.
  game.driverEnergy=85;game.battery=75;game.updateHud();

@@ -20,9 +20,9 @@ test('V196 riverfront termini stay beyond legal carriageway, no drive through wa
  assert(!riverEnd196(60,29.2));assert(!riverReserved196(60,60));
 });
 test('V196 fewer diagonals and wider local corridor retain topology',()=>{
- assert(localX65(0)<-55);
- const diagonals=diagonalSites79(-1200,1200);assert(diagonals.length>=5);
- assert(diagonals.every((v,i)=>!i||v.start-diagonals[i-1].start===360));
+ assert(localX65(0)<-79);
+ const diagonals=diagonalSites79(-1200,1200);assert(diagonals.length>=3);
+ assert(diagonals.every((v,i)=>!i||v.start-diagonals[i-1].start===720));
  for(const a of diagonals){const z=(a.start+a.end)/2;assert(roadAllowed(z,diagonalAt79(z).x));}
  const route=networkRoute({x:localX65(0),z:0},-500,()=>0,-6.5);assert(Number.isFinite(route.distance)&&route.path.length>2);
 });

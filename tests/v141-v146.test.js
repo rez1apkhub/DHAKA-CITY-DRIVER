@@ -40,7 +40,7 @@ test('V142 and V143 six playable deliveries, tier/upgrade-scaled fare and reward
  for(const j of [...QUICK_JOBS142,...CITY_EVENTS144]){const cfg=contractConfig142(j.id,d);assert(cfg.pickup&&cfg.dest&&cfg.cargo142);assert.equal(cfg.meters,j.meters);assert.equal(cfg.kind,'challenge');assert(evaluateObjectives(cfg.obj,{collisions:0,violations:0}).every(o=>o.ok));assert(!evaluateObjectives(cfg.obj,{collisions:0,violations:1}).every(o=>o.ok));}
  assert.equal(fairFare(1),65);assert.equal(fareMultiplier143('premium'),1.25);assert.equal(fareMultiplier143('cng'),1.6);assert.equal(fareMultiplier143('car'),2.1);
  assert(fairFare(2,'car')>fairFare(2,'cng'));assert(fairFare(2,'rickshaw',{motor:5})>fairFare(2));
- assert.equal(createPassenger(2,'cng').fair,fairFare(2,'cng'));assert(contractConfig142('q-market',{career:{active:'car'}}).reward<150);
+ assert.equal(createPassenger(2,'cng').fair,fairFare(2,'cng'));assert(contractConfig142('q-market',{career:{active:'car'}}).reward>fairFare(97/220,'car'));
 });
 test('V144 goals award only at 2, 4, 6, reset on later day, no duplicate from clock reversal',()=>{
  const d={};let r=[];for(let i=0;i<8;i++)r.push(progressGoal144(d,'2026-12-28').reward);
