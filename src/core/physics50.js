@@ -2,8 +2,12 @@ import {surfaceHeight130} from './flyover130.js';
 import {center,yaw} from './roadplay.js';
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const lerp=(a,b,t)=>a+(b-a)*t;
-export function worldPose(p,actor=false){
- return {x:center(p.z)+p.x,z:p.z,y:surfaceHeight130(p),h:p.h??(actor?p.type==='ped'?1.9:p.kind==='bus'||p.kind==='truck'?4.3:2.4:2.6),yaw:actor?(p.heading??(yaw(p.z)+(p.dir>0?Math.PI:0))):yaw(p.z)+(p.yaw||0),w:actor?(p.w??.6):(p.width??1.3),l:actor?(p.l??.6):(p.length??2.6)};
+export function worldPose(p,actor=false,out={},heading=p.heading){
+ out.x=center(p.z)+p.x;out.z=p.z;out.y=surfaceHeight130(p);
+ out.h=p.h??(actor?p.type==='ped'?1.9:p.kind==='bus'||p.kind==='truck'?4.3:2.4:2.6);
+ out.yaw=actor?(heading??(yaw(p.z)+(p.dir>0?Math.PI:0))):yaw(p.z)+(p.yaw||0);
+ out.w=actor?(p.w??.6):(p.width??1.3);out.l=actor?(p.l??.6):(p.length??2.6);
+ return out;
 }
 // Scalar separating-axis test. Identical four oriented axes and vertical
 // separation, without allocating vectors, temporary arrays or object pairs.

@@ -1,6 +1,9 @@
+import {laneRoute211} from '../core/laneRoute211.js';
+import {laneHint211,laneMotion211,laneKey211} from '../core/lanes211.js';
+import {serviceFeedback205,recoverComfort205} from '../core/service205.js';
 import {nearestRoad169,curb169} from '../core/streetLife169.js';
 import {onSidewalk76} from '../core/sidewalk76.js';
-import {policeStep201,policeState201,signalCross201,legalYaw201} from '../core/police201.js';
+import {policeStep201,policeState201,signalCross201,legalYaw201,safePoliceStop211} from '../core/police201.js';
 import {assessRide200,negotiation200} from '../core/rating200.js';
 import {spawn199} from '../core/spawn199.js';
 import {steeringState203,steeringStep203,resetSteering203,steeringYaw203} from '../core/steering203.js';
@@ -13,7 +16,7 @@ import {selectProfile187,applyProfile187,profile187,comfortPenalty187,tripGrace1
 import {blankService189,regularOffer189} from '../core/service189.js';
 import {validTravel190} from '../core/ownership190.js';
 import {bindThreePlayerLights183} from './threeWheeler154.js';
-import {mapPin180,mapFooter180} from './map180.js';
+import {mapPin180,mapFooter180,routeArrows211} from './map180.js';
 import {prepareRoute178,prepareGuidance178} from '../core/smartNav.js';
 import {steeringGain185} from '../core/steering185.js';
 import {routeHint170} from '../core/navigation170.js';
@@ -73,7 +76,7 @@ import { canCall, cashLabel, REST_MENU58, stamina58, fatigue58, staminaFactor58,
 import {totalDebt89,chargeQuote89,foodQuote89} from '../core/state.js';
 import {coordinatedPhase,coordinatedSignal127,trafficCost,signalHUD89} from '../core/trafficNetwork.js';
 import {trafficColor} from '../core/trafficNetwork.js';
-import {networkRoute,routeWorld} from '../core/network.js';
+import {routeWorld} from '../core/network.js';
 import { navigationFrame, signalPhase,routeProgress68,nearestCharger68,edgePin68,thinRoute68,reroute71,guidance71,reroute87,routeEta87 } from '../core/smartNav.js';
 import { junctionAt, branchOpen, destinationPin } from '../core/junctions.js';
 import { parkedAtCurb, dialogueLine } from '../core/driveExperience.js';
@@ -241,16 +244,19 @@ export class DriveGame {
       this.reverseHeading=Math.cos(p.yaw)<0;
       let poleHit59=false; if(live&&!this.dialogOpen){const impact=signalImpact59(before,p);if(impact){poleHit59=true;const speed=Math.abs(p.speed);Object.assign(p,{x:impact.x,z:impact.z,yaw:impact.yaw,speed:0});this.torque50=0;if(speed>.25&&this.signalContact59!==impact.pole.id){this.signalContact59=impact.pole.id;this.collisions++;const fine=poleCost78(speed);this.fines+=fine;if(fine)this.paidFines=(this.paidFines??0)+(this.cb.onCollisionFine?.(fine)??0);this.condition=wear(this.condition,1+speed*.4);this.cb.onDamage?.(this.condition);this.shake=.55;audio.crash();this.msg(fine?"ট্রাফিক সিগন্যালে ধাক্কা · জরিমানা ৳"+fine:"সিগন্যালে ধাক্কা · গাড়ির ক্ষতি",3000);}}else if(this.signalContact59&&!signalPoles59(p.z).some(o=>o.id===this.signalContact59&&Math.hypot(p.x-o.x,p.z-o.z)<3))this.signalContact59=null;}
       if(next.hit&&!poleHit59){const round=roundLimit97(p)<Infinity;if(Math.abs(p.speed)>(round?5:2)&&this.hitCd<=0)this.hit(Math.abs(p.speed),'barrier');p.speed=round?0:p.speed*.55;if(round)this.torque50=0;this.msg(round?'রাউন্ডঅ্যাবাউট · ব্রেক করে ঘুরুন':(riverEnd196(p.z,p.x+.35)?'নদীর পাড় · ফিরে যান':'Road edge — steer back'),900);}
-      const crossing=signalCross201(before,p,this.traffic.signalClock||0);
+      const crossing=live&&!this.dialogOpen&&!this.policeStop201?signalCross201(before,p,this.traffic.signalClock||0):null;
       if(crossing&&(this.lastRedJ!==crossing.j||this.elapsed-(this.lastRedT||0)>25)){
         this.lastRedJ=crossing.j;this.lastRedT=this.elapsed;this.violations=(this.violations||0)+1;
         if(!crossing.wrong){const paid=this.cb.onRedLight?.()??0;this.cb.toast(`Red light violation • ৳50 fine (paid ৳${paid})`,'bad');this.msg('RED LIGHT VIOLATION • ৳50',3500);}
         else this.msg('Wrong-way red signal · পুলিশ ধরতে পারে',2500);
       }
       if(live&&!this.dialogOpen&&!this.policeStop201){
-        const stop=policeStep201(this.police201,before,p,dt,Math.random,!!crossing?.wrong);
+        const wasWarning=this.police201.warning;
+        const stop=policeStep201(this.police201,before,p,dt,Math.random,!!crossing?.wrong,m=>safePoliceStop211(p,this.traffic.list,m));
         if(stop)this.beginPolice201(stop);
+        else if(this.police201.warning&&!wasWarning)this.msg('⚠ উল্টো লেন · নিরাপদ মোড়ে সঠিক লেনে ফিরুন',4200);
       }
+      this.wrongSide=live&&!this.dialogOpen&&!!this.police201.warning&&!!laneMotion211(before,p)?.wrong;
       if(this.policeStop201)this.tickPolice201(dt);
       // Road-edge sweep above handles the shared carriageway boundary; no separate rectangular sidewalk brake.
       
@@ -279,8 +285,7 @@ export class DriveGame {
       if(p.flyover130&&!flyoverCorridor130(p.z,p.x))p.flyover130=false;
       if(p.flyover130!==before.flyover130){this.routeCache=null;this.charger68=null;this.msg(p.flyover130?(flyoverAt136(p.z)?.name??'Flyover')+' · ফ্লাইওভার':'ফ্লাইওভার থেকে নেমেছেন',1600);}
       // wrong side of the road (oncoming lanes)
-      this.wrongSide = (this.reverseHeading?p.x<-.5&&p.x>-ROAD_HALF-.4:p.x>.5&&p.x<ROAD_HALF+.4) && live && !this.free;
-      if (this.wrongSide) this.sat -= (this.cfg.trait === 'gentle' ? 2.5 : 1.4) * dt;
+      if (this.wrongSide&&!this.free) this.sat -= (this.cfg.trait === 'gentle' ? 2.5 : 1.4) * dt;
       if (!this.free && this.elapsed > this.expected) this.sat -= (this.cfg.trait === 'hurry' ? 0.3 : 0.12) * dt;
       this.sat = clamp(this.sat, 0, 100);
       // energy
@@ -433,7 +438,7 @@ export class DriveGame {
     const direction=this.reverseHeading?1:-1;
     const offers=choices.map(destination=>{const km=roadKm(this.origin,destination),meters=gameMeters(km),target=destination54(destination,this.p.z+direction*meters,districtRoadMode65(this.origin,destination),direction);return {destination,km,meters,target,distance:Math.hypot(target.x-this.p.x,target.z-this.p.z)*1.15};});
     const offer=chooseTrip85(offers,this.battery,this.stats.energyFactor),{destination,km,target}=offer;
-    const route=networkRoute(this.p,target.z,()=>0,target.x),distance=Number.isFinite(route.cost)?route.distance:offer.distance;
+    const route=laneRoute211(this.p,target.z,()=>0,target.x),distance=Number.isFinite(route.cost)?route.distance:offer.distance;
     const rhythm=cityRhythm188(this.p.z,this.tod),baseFair=Math.round(fairFare(km,this.tier.id,this.data.upgrades)*(rhythm.id==='morning'||rhythm.id==='evening'?1.10:rhythm.id==='quiet'?1.04:1)/5)*5,profile=selectProfile187(rhythm.request),originId=this.origin.id;
     const priority=regularOffer189(this.data.service189??blankService189(),this.data.stats.reputation,originId,baseFair,Math.random()),fair=priority.fair;
     const passenger=negotiation200(applyProfile187(createPassenger(km,this.tier.id,this.data.upgrades),profile,fair,Math.random()),this.data);
@@ -484,7 +489,7 @@ export class DriveGame {
     const panel = this.hudEl.querySelector('#roadside-ride-dialog'); if (panel) panel.remove();
     this.dialogOpen = false; this.dialog = null; this.waiter=null; this.phase = 'boarding'; this.phaseT = 0; this.model.passenger.visible = !this.boarder;
     const km = d.km || 1.5, meters = gameMeters(km);
-    this.routeInitial65=null;this.routeCache=null;this.lastReaction=-Infinity; this.reactionCaptionUntil=0; this.passengerRoute = { destination: d.destination, fare, fair:d.fair, meters, startZ: this.p.z, elapsed: 0, expected: Math.max(meters,d.distance||0) / (8*(this.traffic.rhythm188?.pace??1)) + 20, sat: fare>d.fair*1.15?85:100,originId:d.originId??this.origin.id,regular:!!d.regular,profile187:d.profile187, startCollisions: this.collisions, startViolations:this.violations||0, startFines: this.fines, name: d.passenger.name, trait:d.passenger.trait };
+    this.routeInitial65=null;this.routeCache=null;this.lastReaction=-Infinity; this.reactionCaptionUntil=0; this.passengerRoute = { destination: d.destination, fare, fair:d.fair, meters, startZ: this.p.z, elapsed: 0, expected: Math.max(meters,d.distance||0) / (8*(this.traffic.rhythm188?.pace??1)) + 20, sat: fare>d.fair*1.15?85:100,initialSat205:fare>d.fair*1.15?85:100,originId:d.originId??this.origin.id,regular:!!d.regular,profile187:d.profile187, startCollisions: this.collisions, startViolations:this.violations||0, startFines: this.fines, name: d.passenger.name, trait:d.passenger.trait };
     const direction=this.reverseHeading?1:-1;this.passengerRoute.direction=direction;this.passengerRoute.target=d.target??destination54(d.destination,this.p.z+direction*meters,districtRoadMode65(this.origin,d.destination),direction);this.passengerMarker = this.world.addDestinationBeacon(this.passengerRoute.target.z, d.destination.name,this.passengerRoute.target);
     this.addRouteSigns(this.origin,d.destination,this.p.z,meters); this.L = meters; this.stopT = 0; this.refs.near.textContent = `যাত্রী উঠেছে • গন্তব্য ${d.destination.name}`;
     this.msg(`ভাড়া ঠিক ৳${fare} • ${d.destination.name} চলুন!`, 2400);
@@ -504,6 +509,7 @@ export class DriveGame {
     if(notice){this.msg('Destination zone: stop at the red marker',2500);}
     if((!this.reverseHeading&&this.p.x>0.5&&this.p.x<ROAD_HALF+.4)||(this.reverseHeading&&this.p.x<-.5&&this.p.x>-ROAD_HALF-.4))r.sat=Math.max(0,r.sat-dt*1.4);
     r.sat = Math.min(r.sat, Math.max(0, 100 - (this.collisions-r.startCollisions) * (r.trait==='gentle'?20:12) - (this.fines-r.startFines) * 0.08));
+    recoverComfort205(r,dt,{speed:Math.abs(this.p.speed),accel:(this.p.speed-(previous?.speed??this.p.speed))/Math.max(dt,.001),steer:this.steer??0,collisions:Math.max(0,this.collisions-r.startCollisions),violations:Math.max(0,(this.violations||0)-(r.startViolations??0)),wrongWay:this.wrongSide});
     if (arrival54(this.p,previous,target,braking)){this.beginDropoff(target);return;}
     }
     if(this.phase==='dropoff' && exitProgress(this.phaseT)<1)return;
@@ -512,8 +518,8 @@ export class DriveGame {
       const collisions=this.collisions-r.startCollisions,violations=(this.violations||0)-r.startViolations;
       const payment=ridePayment(r.fare,r.sat,collisions,violations,r.elapsed,r.expected),rating=assessRide200({sat:r.sat,collisions,violations,elapsed:r.elapsed,expected:r.expected,profile:r.profile187,condition:this.condition,fare:r.fare,credibility:r.fare>r.fair*(r.profile187==="student"?1.12:1.3)?.7:1});payment.rating=rating.stars;payment.bonus=rating.bonus;payment.fulfilled=rating.fulfilled;payment.total+=rating.bonus;const payout=payment.total;
       const km=roadKm(this.origin,r.destination);
-      this.receipt={...payment,until:this.elapsed+5};this.driverEnergy=fatigue58(this.driverEnergy,0,0,true);this.cb.onDriverEnergy?.(this.driverEnergy);
-      const receipt88=this.cb.onFarePaid?.(payout,r.destination.name,r.sat,collisions,violations,r.destination.id,km,payment,{origin:r.originId,regular:r.regular,profile:r.profile187});if(receipt88)Object.assign(this.receipt,{net:receipt88.net,deduction:receipt88.gross-receipt88.net});
+      this.receipt={...payment,feedback205:serviceFeedback205({sat:r.sat,collisions,violations,elapsed:r.elapsed,expected:r.expected,profile:r.profile187,condition:this.condition,credibility:r.fare>r.fair*(r.profile187==="student"?1.12:1.3)?.7:1}).reason,until:this.elapsed+7};this.driverEnergy=fatigue58(this.driverEnergy,0,0,true);this.cb.onDriverEnergy?.(this.driverEnergy);
+      const receipt88=this.cb.onFarePaid?.(payout,r.destination.name,r.sat,collisions,violations,r.destination.id,km,payment,{origin:r.originId,regular:r.regular,profile:r.profile187,seconds205:r.elapsed});if(receipt88)Object.assign(this.receipt,{net:receipt88.net,deduction:receipt88.gross-receipt88.net});
       releaseAll();this.torque50=0;this.phase='drive'; this.origin = r.destination; this.freeAreaAnchor59=this.p.z;this.freeAreas78=null; this.areaTrip56=null; this.model.passenger.visible = false; this.passengerRoute = null; this.L = 1e9; this.stopT = 0;
       if (this.passengerMarker) { this.world.removeDestinationBeacon(this.passengerMarker); this.passengerMarker = null; } for(const sign of this.routeSigns||[])this.world.removeDestinationBeacon(sign);this.routeSigns=[];
       this.freeTrips++; this.refs.passengers.textContent = this.freeTrips; this.refs.earned.textContent = (Number(this.refs.earned.textContent) || 0) + payout;
@@ -624,7 +630,7 @@ export class DriveGame {
     const sig=signalHUD89(this.p,this.traffic.signalClock||0);
     if(!sig){if(!box.hidden)box.hidden=true;this.signalHudKey127=null;return;}
     if(box.hidden)box.hidden=false;
-    const distance=Math.round(sig.distance),key=sig.phase+':'+sig.countdown+':'+distance;
+    const distance=Math.round(sig.stopDistance??sig.distance),key=sig.phase+':'+sig.countdown+':'+distance;
     if(this.signalHudKey127===key)return;this.signalHudKey127=key;
     const label={red:'থামুন',amber:'সতর্ক',green:'চলুন'}[sig.phase];
     if(box.dataset.phase!==sig.phase)box.dataset.phase=sig.phase;
@@ -642,7 +648,7 @@ export class DriveGame {
     if(this.cfg.mobile96){const moving=Math.abs(p.speed)>1.5;this.hudEl.classList.toggle("moving104",moving);if(moving&&this.hudEl.classList.contains("details-open103")){this.hudEl.classList.remove("details-open103");const b=this.$("h-details103");b.setAttribute("aria-expanded","false");b.textContent="＋ Stats";}}
     const canvas=this.$('h-nav'), g=canvas.getContext('2d');if(this.cfg.mobile96)g.setTransform(2,0,0,2,0,0);
     const dest=this.passengerRoute?(this.passengerRoute.target??destination54(null,this.passengerRoute.startZ-this.passengerRoute.meters,'main')):(!this.free?this.destination54:null);
-    const destDistance=dest?(this.routeCache?.target===dest.z&&this.routeCache?.targetX===dest.x?routeProgress68(this.routeCache.world,p,this.routeCache.progress178).distance:Math.hypot(p.x-dest.x,p.z-dest.z)*1.4):null;
+    const destDistance=dest?(this.routeCache?.target===dest.z&&this.routeCache?.targetX===dest.x&&Number.isFinite(this.routeCache.route.cost)?routeProgress68(this.routeCache.world,p,this.routeCache.progress178).distance:Math.hypot(p.x-dest.x,p.z-dest.z)*1.4):null;
     const empty=this.free&&!this.passengerRoute;
     const low=chargerMode85({battery:this.battery,distance:destDistance,factor:this.stats.energyFactor,requested:!!this.chargeNav87})||(empty&&this.battery<20);
     const showCharge=low||this.battery<20;
@@ -665,12 +671,12 @@ export class DriveGame {
     const pinColor=low?"#b88600":foodRoute?"#c66212":pickupRoute?"#16803d":tourTarget?"#2c6dd2":"#df3838";
     let routeProgress=null,mapEta180=null;
     if(target!==null){
-      const oldProgress=this.routeCache?routeProgress68(this.routeCache.world,p,this.routeCache.progress178):null;
+      const oldProgress=this.routeCache&&Number.isFinite(this.routeCache.route.cost)?routeProgress68(this.routeCache.world,p,this.routeCache.progress178):null;
       if(reroute87(this.routeCache,p,target,targetX,this.elapsed,oldProgress)){
-       const route=networkRoute(p,target,(a,b)=>trafficCost(this.traffic.list,a,b),targetX);
-       const world=routeWorld(route.path);this.routeCache={route,target,targetX,world,progress178:prepareRoute178(world),guide178:prepareGuidance178(route.path),t:this.elapsed,z:p.z,x:p.x};
-       routeProgress=routeProgress68(world,p,this.routeCache.progress178);
-       if(!low&&(this.routeInitialTarget65!==target||!this.routeInitial65)){this.routeInitial65=route.distance;this.routeInitialTarget65=target;}
+       const route=laneRoute211(p,target,(a,b)=>trafficCost(this.traffic.list,a,b),targetX);
+       const world=route.world??routeWorld(route.path);this.routeCache={route,target,targetX,world,progress178:prepareRoute178(world),guide178:prepareGuidance178(route.path),t:this.elapsed,z:p.z,x:p.x,laneKey211:laneKey211(p)};
+       routeProgress=Number.isFinite(route.cost)?routeProgress68(world,p,this.routeCache.progress178):null;
+       if(!low&&Number.isFinite(route.distance)&&(this.routeInitialTarget65!==target||!this.routeInitial65)){this.routeInitial65=route.distance;this.routeInitialTarget65=target;}
       }else routeProgress=oldProgress;
     }else{this.routeCache=null;this.routeInitial65=null;}
     this.remaining68=routeProgress?.distance??null;
@@ -695,11 +701,11 @@ export class DriveGame {
     }
     if(target!==null){
       const {route,world}=this.routeCache;
-      const remaining=thinRoute68(routeProgress.remaining,frame.scale);
-      stroke(remaining,5.6,'#fff');stroke(remaining,3.8,low?'#b88600':foodRoute?'#c66212':tourTarget?'#2c6dd2':'#18954b');
+      const remaining=thinRoute68(routeProgress?.remaining??[],frame.scale);
+      stroke(remaining,5.6,'#fff');stroke(remaining,3.8,low?'#b88600':foodRoute?'#c66212':tourTarget?'#2c6dd2':'#18954b');routeArrows211(g,remaining,project);
       const q=project(roadCenterX(target)+targetX,target),pin=mapPin180(q.x,q.y),x=pin.x,y=pin.y;
       g.fillStyle=pinColor;g.strokeStyle='#fff';g.lineWidth=1.3;g.beginPath();g.moveTo(x,y+5);g.bezierCurveTo(x-4,y-1,x-7,y-3,x-7,y-8);g.arc(x,y-8,7,Math.PI,0);g.bezierCurveTo(x+7,y-3,x+4,y-1,x,y+5);g.fill();g.stroke();g.fillStyle='#fff';g.beginPath();g.arc(x,y-8,2.5,0,7);g.fill();
-      const guide=guidance71(route.path,p,routeProgress,route.distance,this.routeCache.guide178),eta=routeEta87(routeProgress.distance,Math.max(routeProgress.distance,route.cost-(route.distance-routeProgress.distance)));g.fillStyle='#213d36';g.font='bold 10px sans-serif';g.strokeStyle='rgba(255,255,255,.9)';g.lineWidth=2.2;
+      const guide=guidance71(route.path,p,routeProgress,route.distance,this.routeCache.guide178),eta=routeProgress?routeEta87(routeProgress.distance,Math.max(routeProgress.distance,route.cost-(route.distance-routeProgress.distance))):null;g.fillStyle='#213d36';g.font='bold 10px sans-serif';g.strokeStyle='rgba(255,255,255,.9)';g.lineWidth=2.2;
       if(guide){const label=(guide.side==='Left'?'←':guide.side==='Right'?'→':'STOP')+' '+Math.round(guide.distance)+'m';g.strokeText?.(label,5,25);g.fillText(label,5,25);}
       mapEta180=eta;if(pin.off){g.save();g.translate(x,y+3);g.rotate(pin.angle);g.fillStyle=pinColor;g.beginPath();g.moveTo(0,-7);g.lineTo(-4,5);g.lineTo(4,5);g.closePath();g.fill();g.restore();}
     }
@@ -730,7 +736,8 @@ export class DriveGame {
     restStatus.textContent=this.rest58?({enter:'🚶 দোকানে যাচ্ছেন',eat:'🍽 খাবার বিরতি · '+Math.ceil(Math.max(0,this.rest58.walk+this.rest58.seconds-this.rest58.t))+'s',return:'🚶 রিকশায় ফিরছেন',done:'বিরতি শেষ'}[this.rest58.stage]??'বিশ্রাম'):canRest&&restLot&&(!this.cfg.mobile96||restReady58(p,restLot)||this.driverEnergy<25&&foodDistance78(p,restLot)<15)?'🍴 '+restLot.name+' · '+Math.round(foodDistance78(p,restLot))+'m · '+(energy>=100?'Energy full':'কমলা মার্কে থামুন'):energy<25?(this.free?'⚠ Driver tired · slow down & take a break':'⚠ Driver tired · rest in Free Ride after trip'):'';
 
     g.save();g.translate(75,75);g.rotate(-(p.yaw+roadYaw(p.z)));g.fillStyle='#2384f5';g.beginPath();g.moveTo(0,-10);g.lineTo(-7,7);g.lineTo(0,4);g.lineTo(7,7);g.closePath();g.strokeStyle='#fff';g.lineWidth=1.7;g.fill();g.stroke();g.restore();g.fillStyle='#2c4240';g.font='10px sans-serif';g.fillText('N ↑',5,12);
-    const hint170=routeHint170(routeProgress?.remaining,p,routeProgress?.distance);
+    const lane=laneHint211(p),normalHint=target!==null&&!routeProgress?{kind:'straight',text:'ROUTE RECALCULATING'}:routeHint170(routeProgress?.remaining,p,routeProgress?.distance);
+    const hint170=lane?.wrong?{kind:'reverse',text:'⚠ WRONG LANE · SAFE TURN'}:normalHint?.kind==='reverse'?{...normalHint,text:'↶ SAFE U-TURN'}:normalHint??(lane?{kind:'straight',text:'↑ KEEP LEFT'}:null);
     mapFooter180(g,routeProgress?.distance,mapEta180,hint170,this.localMap68);
     // Dim only the left HUD if a traffic signal projects into that occupied area.
     const hudRect=this.hudEl.getBoundingClientRect?.(),leftRects=[this.$('h-instruments'),this.hudEl.querySelector('.drive-stats59')].filter(e=>e&&!e.hidden&&e.getBoundingClientRect).map(e=>e.getBoundingClientRect());
@@ -758,12 +765,12 @@ export class DriveGame {
     r.speed.parentElement.classList.toggle('boosting',!!this.turboActive);
     r.speed.textContent = Math.round(Math.abs(p.speed) * 3.6); if (r.score) r.score.textContent = this.score;
     const receiptEl=this.$('h-receipt');
-    if(receiptEl){const a=this.receipt;receiptEl.hidden=!(a&&this.elapsed<a.until);if(a)receiptEl.textContent=`ভাড়া ৳${a.fare} + টিপস ৳${a.tip} + বোনাস ৳${a.bonus??0} · ${"★".repeat(a.rating??0)} · মোট ৳${a.total}${a.deduction?' · বকেয়া −৳'+a.deduction+' · হাতে ৳'+a.net:''}`;}
+    if(receiptEl){const a=this.receipt;receiptEl.hidden=!(a&&this.elapsed<a.until);if(a)receiptEl.textContent=`ভাড়া ৳${a.fare} + টিপস ৳${a.tip} + বোনাস ৳${a.bonus??0} · ${"★".repeat(a.rating??0)} · মোট ৳${a.total}${a.deduction?' · বকেয়া −৳'+a.deduction+' · হাতে ৳'+a.net:''}${a.feedback205?' · '+a.feedback205:''}`;}
     const reactionEl=this.$('h-reaction');
     if(reactionEl){reactionEl.textContent=this.model.passenger.visible && this.elapsed<(this.reactionCaptionUntil??0)?this.reactionCaption:'';reactionEl.hidden=!reactionEl.textContent;}
     r.time.textContent = this.limit ? fmtTime(this.limit - this.elapsed) : fmtTime(this.elapsed);
     const area=this.areaTrip56&&areaProgress56(this.areaTrip56.route,this.areaTrip56.start,this.areaTrip56.target,p.z);
-    const place110=this.free?(locationAt163(p.z)??this.origin):(area?.current??this.origin);this.traffic.routeArea153=place110.id;this.traffic.rhythm188=cityRhythm188(p.z,this.tod);const rhythmEl=this.$('h-rhythm188');if(rhythmEl)rhythmEl.textContent=this.traffic.rhythm188.label;const requestEl=this.$('h-request187');if(requestEl){const pr=profile187(this.passengerRoute?.profile187);requestEl.hidden=!pr;requestEl.textContent=pr?pr.label+' · '+Math.round(this.passengerRoute.sat)+'%'+(this.passengerRoute.regular?' ★':''):'';}
+    const place110=this.free?(locationAt163(p.z)??this.origin):(area?.current??this.origin);this.traffic.routeArea153=place110.id;this.traffic.rhythm188=cityRhythm188(p.z,this.tod);const rhythmEl=this.$('h-rhythm188');if(rhythmEl)rhythmEl.textContent=this.traffic.rhythm188.label;const requestEl=this.$('h-request187');if(requestEl){const pr=profile187(this.passengerRoute?.profile187);requestEl.hidden=!pr;const ride=this.passengerRoute,feedback=ride?serviceFeedback205({sat:ride.sat,collisions:Math.max(0,this.collisions-ride.startCollisions),violations:Math.max(0,(this.violations||0)-(ride.startViolations??0)),elapsed:ride.elapsed,expected:ride.expected,profile:ride.profile187,condition:this.condition}):null;const label=pr?pr.label+' · '+Math.round(ride.sat)+'% · '+feedback.status+(ride.regular?' ★':''):'';if(requestEl.textContent!==label)requestEl.textContent=label;}
     if(this.areaId110!==place110.id){this.areaId110=place110.id;this.areaUntil110=this.elapsed+3;}
     const entry110=this.elapsed<(this.areaUntil110??0),areaEl110=this.$('h-area');
     areaEl110.textContent=(entry110?'📍 ':'Crossing: ')+banglaName(place110);areaEl110.classList.toggle('entry110',entry110);
@@ -910,7 +917,7 @@ export class DriveGame {
     mesh.visible=true;mesh.position.set(roadCenterX(z)+stop.center+side*(stop.road==='main'?11.8:6.2),.1,z);
     mesh.rotation.y=faceToward(mesh.position.x,mesh.position.z,roadCenterX(p.z)+p.x,p.z);
     this.policeStop201={...stop,t:0,turnFrom:null};
-    this.msg('🚔 ট্রাফিক পুলিশ · থামুন · জরিমানা ৳'+stop.fine,4500);this.cb.toast('Wrong-way fine ৳'+stop.fine+' · paid ৳'+paid,'bad');
+    this.msg('🚔 ট্রাফিক পুলিশ · ধীরে থামুন · জরিমানা ৳'+stop.fine,4500);this.cb.toast('Wrong-way fine ৳'+stop.fine+' · paid ৳'+paid,'bad');
   }
   tickPolice201(dt){
     const a=this.policeStop201,p=this.p,mesh=this.enforcementOfficer201;if(!a)return;
@@ -921,12 +928,16 @@ export class DriveGame {
       return;
     }
     p.speed=0;this.torque50=0;a.t+=dt;const arms=mesh.userData.walkParts?.arms;if(arms?.[0])arms[0].rotation.z=1.4+.15*Math.sin(a.t*6);
-    if(a.turnFrom===null)a.turnFrom=p.yaw;
+    if(a.turnFrom===null){
+      a.turnFrom=p.yaw;
+      a.safeTurn211=safePoliceStop211(p,this.traffic.list,a);
+    }
     // Turn the stopped vehicle back along its present legal lane instead of
     // dragging it through a barrier or cutting off the adjacent lane.
     const want=legalYaw201(a.offset),angle=Math.atan2(Math.sin(want-a.turnFrom),Math.cos(want-a.turnFrom)),u=Math.max(0,Math.min(1,(a.t-.9)/1.4));
-    p.yaw=a.turnFrom+angle*u*u*(3-2*u);
-    if(a.t>=2.35){p.yaw=want;this.reverseHeading=Math.cos(want)<0;mesh.visible=false;this.policeStop201=null;releaseAll();this.msg('সঠিক দিকে গাড়ি চালান · Safe driving',3000);}
+    if(a.t<.9&&!safePoliceStop211(p,this.traffic.list,a))a.safeTurn211=false;
+    if(a.safeTurn211)p.yaw=a.turnFrom+angle*u*u*(3-2*u);
+    if(a.t>=2.35){if(a.safeTurn211)p.yaw=want;this.reverseHeading=Math.cos(p.yaw)<0;mesh.visible=false;this.policeStop201=null;this.routeCache=null;releaseAll();this.msg(a.safeTurn211?'সঠিক লেনে চলুন · Keep left':'নিরাপদ মোড়ে সঠিক লেনে ফিরুন',3000);}
   }
   startUTurn(){if(this.policeStop201)return;if(this.p.flyover130){this.msg('Exit the flyover first',1400);return;}const p=this.p,j=junctionAt(p.z);if(this.phase!=='drive'||this.dialogOpen||Math.abs(p.speed)>=1||Math.abs(p.z-j.z)>=3||Math.abs(p.x)>MAIN_LIMIT||this.traffic.list.some(e=>e.type==='veh'&&Math.abs(e.z-j.z)<13&&Math.abs(e.x)<9)){this.msg('Wait for a safe gap at the junction');return;}this.phase='uturn';this.turning={t:0,x:p.x,z:j.z,base:this.reverseHeading?Math.PI:0};releaseAll();}
   tickUTurn(dt){const a=this.turning,p=this.p;a.t=Math.min(1,a.t+dt/2.8);const ang=a.t*Math.PI;p.x=a.x*Math.cos(ang);p.z=a.z+(a.base?1:-1)*Math.min(3,Math.abs(a.x))*Math.sin(ang);p.yaw=a.base+Math.PI*a.t;if(a.t>=1){this.reverseHeading=a.base===0;p.yaw=this.reverseHeading?Math.PI:0;this.turning=null;this.phase='drive';this.msg('U-turn complete');}}

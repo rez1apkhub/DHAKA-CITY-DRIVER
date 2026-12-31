@@ -42,7 +42,7 @@ export class Atmosphere52{
   // Weather softens daylight consistently with the sky, road and fog.
   world.skyU.cloud.value=s.cloud;world.skyU.clock.value=this.clock;
   world.sun.intensity=world.baseSun52*(1-s.cloud*.48);
-  world.hemi.intensity=Math.max(.5,world.baseHemi52*(1-s.rain*.17));
+  world.hemi.intensity=Math.max(.56+night*.10,world.baseHemi52*(1-s.rain*.14));
   world.roadMat.emissiveIntensity=roadLightFloor193(night,s.cloud);if(world.bypass)world.bypass.material.emissiveIntensity=world.roadMat.emissiveIntensity;
   const mist=this.mist99.copy(this.mistDay99).lerp(this.mistNight99,night);
   const fogBlend=Math.min(.65,(240-s.visibility)/240*.83);

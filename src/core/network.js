@@ -1,3 +1,4 @@
+import {laneX211} from './lanes211.js';
 import {MAIN_LIMIT,BYPASS_LEFT,BYPASS_RIGHT,BYPASS_HALF,JUNCTION_HALF} from './roadDimensions161.js';
 import {flyoverCorridor130,FLYOVERS136,flyoverHeight130,flyoverAt136} from './flyover130.js';
 import {diagonalAt79,diagonalAllowed79,diagonalSites79} from './diagonal79.js';
@@ -61,11 +62,12 @@ export function routeWorld(path){return path.flatMap((a,i)=>{
  // If the player is on the opposite arc of the roundabout, follow the island
  // circumference rather than drawing a chord through the raised center.
  const j=roundZ(b.z),ar=Math.hypot(a.x+29,a.z-j),br=Math.hypot(b.x+29,b.z-j);
- if(!parallel&&ar>=ISLAND_R+.7&&br>=ISLAND_R+.7&&ar<=ROUND_R+.01&&br<=ROUND_R+.01&&Array.from({length:n+1},(_,k)=>{const t=k/n;return Math.hypot(b.x+29+(a.x-b.x)*t,b.z-j+(a.z-b.z)*t)<ISLAND_R+.7;}).some(Boolean)){
+ if(!parallel&&!(a.lane211&&a.lane211===b.lane211&&a.dir211===b.dir211)&&ar>=ISLAND_R+.7&&br>=ISLAND_R+.7&&ar<=ROUND_R+.01&&br<=ROUND_R+.01&&Array.from({length:n+1},(_,k)=>{const t=k/n;return Math.hypot(b.x+29+(a.x-b.x)*t,b.z-j+(a.z-b.z)*t)<ISLAND_R+.7;}).some(Boolean)){
   const from=Math.atan2(b.z-j,b.x+29),to=Math.atan2(a.z-j,a.x+29),delta=Math.atan2(Math.sin(to-from),Math.cos(to-from)),count=Math.max(4,Math.ceil(Math.abs(delta)*6));
   return Array.from({length:count},(_,k)=>{const t=(k+1)/count,angle=from+delta*t,r=br+(ar-br)*t,z=j+Math.sin(angle)*r;return {x:center(z)-29+Math.cos(angle)*r,z};});
  }
  return Array.from({length:n},(_,k)=>{const t=(k+1)/n,z=b.z+(a.z-b.z)*t;
- const x=local?localX65(z):parallel?bypass65(z):b.x+(a.x-b.x)*t;
+ const sameLane=a.lane211&&a.lane211===b.lane211&&a.dir211===b.dir211;
+ const x=sameLane?laneX211(a.lane211,z,a.dir211):local?localX65(z):parallel?bypass65(z):b.x+(a.x-b.x)*t;
  return {x:center(z)+x,z};});
 });}

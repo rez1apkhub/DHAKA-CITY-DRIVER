@@ -1,3 +1,4 @@
+import {shopIndex207,streetActivity207} from '../core/activity207.js';
 import {canvasTex} from './textures.js';
 import {drawAwning186,drawShirt186} from './detail186.js';
 import {peopleGeometry181,detailBudget181} from './people181.js';
@@ -63,7 +64,7 @@ export class StreetLife169{
     a.activityClock203=(a.activityClock203+step)%27;
     // Short, staggered shopping/phone/conversation breaks. Remain on the
     // same reserved sidewalk position rather than despawning or crossing props.
-    const role=Math.floor(hash169(a.seed,18)*4),pause=role!==0&&a.activityClock203>19&&a.activityClock203<24;
+    const visiting=streetActivity207(a,step,this.shopIndex207);const role=visiting||Math.floor(hash169(a.seed,18)*4),pause=!!visiting||role!==0&&a.activityClock203>19&&a.activityClock203<24;
     const stationary=pause&&a.visible&&Number.isFinite(a.x99)&&!!flow.get(a);
     a.activity203=stationary?role:0;
     const desired=z=>curb169(a.road,a.side,z,a.lane);
@@ -72,7 +73,7 @@ export class StreetLife169{
     if(a.visible){
      a.poseVersion170=(a.poseVersion170??0)+1;
      const dx=Number.isFinite(oldX)?center(a.walkZ)+a.x99-center(oldZ)-oldX:0;
-     const gait=walkerMotion136(a,step,dx,a.walkZ-oldZ);a.gait=stationary?0:gait.gait;a.heading=stationary?(role===1?-a.side*Math.PI/2:gait.heading??a.heading??0):(gait.heading??(a.dir99>0?Math.PI:0));
+     const gait=walkerMotion136(a,step,dx,a.walkZ-oldZ);a.gait=stationary?0:gait.gait;a.heading=stationary?((visiting||role===1)?-a.side*Math.PI/2:gait.heading??a.heading??0):(gait.heading??(a.dir99>0?Math.PI:0));
     }
    }
    if(!a.visible||n>=CROWD_CAP169)continue;
@@ -117,7 +118,7 @@ export class StreetLife169{
    const old=previous.get(s.key),fit=old&&shopClear169(old.wx,old.z,old.hx,old.hz,grid)?old:fitShop169(s,grid);if(!fit)continue;
    out.push(fit);addObstacle136(grid,fit.wx,fit.z,fit.hx,fit.hz);
   }
-  this.shops=out;const m=this.stalls,counts=new Map();let fruits=0;
+  this.shops=out;this.shopIndex207=shopIndex207(out);const m=this.stalls,counts=new Map();let fruits=0;
   for(const [i,s] of out.entries()){
    const {wx:x,z,side,type,hx,hz}=s,trim=SHOPS[type][2],front=x-side*(hx-.12),depth=hx*2,length=hz*2,hawker203=["fruit","vegetables","tea"].includes(type)&&hash169(s.seed,28)<.55;
    put(m.wall,i,x+side*depth*.10,hawker203?.45:1.14,z,depth*.78,hawker203?.83:2.18,length*.96,0,0,hawker203?0x75513e:0xd2bd9e);

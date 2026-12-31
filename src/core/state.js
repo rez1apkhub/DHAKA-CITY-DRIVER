@@ -1,3 +1,4 @@
+import {tripHistory205} from './service205.js';
 import {recordRating200,ratingSummary200} from './rating200.js';
 import {customKey194,customItems194,equippedCustom194,setCustom194,initCustomization194} from './customization194.js';
 import {blankLeague195,normalizeLeague195,recordLeague195} from './league195.js';
@@ -54,7 +55,7 @@ export const recoveryNeeded84=d=>Object.keys(RECOVERY84).some(k=>!!recoveryQuote
 
 
 const defaults = () => ({
-  business160:blankBusiness160(),league195:blankLeague195(),
+  business160:blankBusiness160(),league195:blankLeague195(),tripHistory205:[],
   explorer170:blankExplorer170(),service189:blankService189(),ownership190:blankOwnership190(),passport191:blankPassport191(),
   career: {xp:0,owned:["rickshaw"],active:"rickshaw"},
   contracts142:{done:0,earned:0},dispatch150:{done:0,earned:0,claimed:0},goals144:{day:"",safe:0,claimed:0},
@@ -105,7 +106,7 @@ export class Store {
     } catch (e) { console.warn('Save load failed', e); }
     for (const id of Object.keys(this.data.achievements)) if (!ACHIEVEMENTS.some(a => a.id === id)) delete this.data.achievements[id];
     // A legitimate blue/orange selection now survives save reloads.
-    delete this.data.settings.steering197;this.data.settings.steeringMode='arrows';if(this.data.event200?.running)this.data.event200=null;const rating=ratingSummary200(this.data);this.data.rating200={recent:rating.values,count:rating.count};
+    delete this.data.settings.steering197;this.data.settings.steeringMode='arrows';if(this.data.event200?.running)this.data.event200=null;const rating=ratingSummary200(this.data);this.data.rating200={recent:rating.values,count:rating.count};this.data.tripHistory205=tripHistory205(this.data);
     this.data.settings.orientation134=normalizeOrientation134(this.data.settings.orientation134);
     if(this.data.settings.cam==="side")this.data.settings.cam="driver";
     if(!["chase","driver"].includes(this.data.settings.cam))this.data.settings.cam="chase";

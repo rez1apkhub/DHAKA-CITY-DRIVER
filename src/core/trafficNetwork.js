@@ -1,4 +1,4 @@
-import {groundLanes138,surfaceHeight130,elevated130} from './flyover130.js';
+import {groundLanes138,surfaceHeight130,elevated130,portal130} from './flyover130.js';
 import {isShortcutConnector} from './urban46.js';
 import {localX65,localJunction65} from './roadplay.js';
 import {junctionAt} from './junctions.js';
@@ -100,5 +100,5 @@ export function localTurn66(e,j){
 export function signalHUD89(p,clock){
  if(p.flyover130||Math.abs(p.x)>11||Math.abs(Math.cos(p.yaw))<.65)return null;
  const dir=-Math.sign(Math.cos(p.yaw))*(p.speed<-.1?-1:1),j=nextJunction(p.z-dir*6,dir),distance=(j-p.z)*dir;
- return distance>=-6&&distance<=90?{junction:j,distance:Math.max(0,distance),...coordinatedSignal127(clock,j)}:null;
+ return distance>=-6&&distance<=90?{junction:j,distance:Math.max(0,distance),stopDistance:Math.max(0,distance-(p.flyoverEnabled130&&portal130(j)?15.35:9.35)),...coordinatedSignal127(clock,j)}:null;
 }

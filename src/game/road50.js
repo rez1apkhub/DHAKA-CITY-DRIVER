@@ -1,3 +1,4 @@
+import {laneX211,laneArrowPoints211,turnZone211} from '../core/lanes211.js';
 import {adoptGeometry176} from './streaming176.js';
 import {MAIN_HALF,BYPASS_LEFT,BYPASS_RIGHT,GROUND_INNER,GROUND_OUTER,JUNCTION_HALF,SHORTCUT_HALF} from '../core/roadDimensions161.js';
 import {portalStop141} from '../core/flyover141.js';
@@ -24,6 +25,16 @@ export function paintGeometry(snap,kind='white',span=360,flyover=false){
    if(Math.abs(z-junctionAt(z).z)>10&&!branchOpen(z,-1,2)&&Math.floor(z/3)%3===0)for(const x of (flyover?[-(GROUND_INNER+GROUND_OUTER)/2,(GROUND_INNER+GROUND_OUTER)/2]:[-6,-3,3,6]))quad(x-.055,x+.055,z,z+3);
    if(Math.abs(z-(Math.round((z+120)/360)*360-120))>8&&Math.abs(z+1.5-shortcutZ(z+1.5))>7.8){const l=localX65(z),off=localX65(z+3)-l;for(const x of [l-localHalf65+.12,l+localHalf65-.12])if(!diagonalClear79(z+1.5,x,1))quad(x-.045,x+.045,z,z+3,off,.054);if(Math.floor(z/3)%3===0)quad(l-.045,l+.045,z,z+3,off,.054);}
    if(!branchOpen(z,-1,2)&&roundDistance(z,-29)>ROUND_R+3){for(const x of [BYPASS_LEFT+.15,BYPASS_RIGHT-.15])if(!diagonalClear79(z+1.5,x,1))quad(x-.045,x+.045,z,z+3,0,.061);if(Math.floor(z/3)%3===0)quad(-29.055,-28.945,z,z+3,0,.061);}
+  }
+  // Direction arrows repeated on the actual left-hand lanes, including
+  // side roads. No new meshes/materials beyond the existing painted batch.
+  for(let z=Math.ceil(lo/34)*34;z<hi;z+=34)for(const road of ['main','parallel','local'])for(const dir of [-1,1]){
+   const x=laneX211(road,z,dir);if(turnZone211(z,x))continue;
+   const pts=laneArrowPoints211(road,z,dir);
+   for(const shift of road==='main'?[0,dir*2.55]:[0]){
+    quad(x+shift-.105,x+shift+.105,z-1.05,z+1.05,0,.064);
+    const [a,b,c]=pts.map(([px,pz])=>[px+shift,pz]);tri(a,b,c,.066);
+   }
   }
   for(const site of diagonalSites79(lo,hi))for(let z=site.start+7;z<site.end-7;z+=5){const a=diagonalAt79(z),b=diagonalAt79(z+2);if(a&&b)quad(a.x-.055,a.x+.055,z,z+2,b.x-a.x,.06);}
   for(const j of shortcutCenters(lo,hi))for(const [a,b] of [[localX65(j)+localHalf65+3,-36],[-22,-12]]){

@@ -1,3 +1,4 @@
+import {traditionalCng210} from './traditionalCng210.js';
 import * as THREE from 'three';
 import {share125} from './optimization125.js';
 import {roundedBody45} from './vehicle45.js';
@@ -40,8 +41,8 @@ export function artMaterial154(d,personal=false){
 }
 export function applyThreeArt154(g,d,personal=false){
  const a=artMaterial154(d,personal),cng=d.kind==='cng';
- for(const s of [-1,1]){const sign=mesh(g,plane,a,s*(cng?.656:.634),cng?.902:.762,.43,.68,cng?.19:.24,1,'three-wheeler side artwork154');sign.rotation.y=s*Math.PI/2;}
- mesh(g,plane,a,0,cng?.99:1.17,cng?1.127:1.187,cng?.76:.87,cng?.23:.38,1,'three-wheeler rear artwork154');
+ for(const s of [-1,1]){const sign=mesh(g,plane,a,s*(cng?.632:.634),cng?.88:.762,cng?.88:.43,cng?.26:.68,cng?.14:.24,1,'three-wheeler side artwork154');sign.rotation.y=s*Math.PI/2;}
+ mesh(g,plane,a,0,cng?.965:1.17,cng?1.146:1.187,cng?.58:.87,cng?.125:.38,1,'three-wheeler rear artwork154');
  return a;
 }
 let canopy183,window183,lens183;
@@ -69,10 +70,10 @@ function finishes183(){
 // A per-player material clone: turning on the CNG light cannot change
 // the headlights of other CNGs that share visual assets.
 export function bindThreePlayerLights183(g){
- const lamp=g.getObjectByName('headlamp-lens183');if(!lamp)return ()=>{};
- lamp.material=lamp.material.clone();
+ const lamps=g.userData.headlamps210??[g.getObjectByName('headlamp-lens183')].filter(Boolean);if(!lamps.length)return ()=>{};
+ const local=lamps[0].material.clone();for(const lamp of lamps)lamp.material=local;
  const tail=g.userData.trafficLights?.tail??[];
- return on=>{lamp.material.emissiveIntensity=on?1.22:.08;for(const m of tail)m.material.emissiveIntensity=on?.72:.15;};
+ return on=>{local.emissiveIntensity=on?1.22:.08;for(const m of tail)m.material.emissiveIntensity=on?.72:.15;};
 }
 function windscreen(g,paint,wide,bottom,top){
  const [y0,z0]=bottom,[y1,z1]=top,dy=y1-y0,dz=z1-z0,len=Math.hypot(dy,dz),angle=Math.atan2(dz,dy);
@@ -99,11 +100,33 @@ function driverAndSeats(g,person,d,seat){
  }else b(g,black,0,1.0,-.65,.54,.055,.08,'handlebar');
  return driver;
 }
+export function cngMaterials210(d,compact=false){
+ const f=finishes183(),paint=mat(d.paint,.40,.20),seat=mat(d.seat,.82,0);
+ return {paint,seat,canopy:f.canopy,window:f.window,lens:f.lens,black,rubber,silver,darkMetal,cream,amber,glass:compact?mat(0x3b555d,.42,.08):glass};
+}
+export function buildCngProxy210(g,d,palette){
+ const m=cngMaterials210(d,true);
+ if(palette)for(const key of ["paint","seat","black","rubber","silver","darkMetal","cream","amber","glass"])m[key]=palette(m[key].color.getHex());
+ traditionalCng210(g,m,true);
+ b(g,m.seat,0,.76,.57,.99,.16,.53,'passenger bench');
+ b(g,m.black,0,1.22,-.35,.32,.68,.27,'driver silhouette');
+ // Retain rear lamps and art in the distance silhouette.
+ for(const side of [-1,1]){b(g,palette?palette(tail.color.getHex()):tail,side*.43,.78,1.153,.18,.10,.04,'rear tail lamp');b(g,m.amber,side*.54,.89,1.154,.10,.07,.035,'rear indicator');}
+ applyThreeArt154(g,d);return g;
+}
 export function buildThree154(g,wheel,person,d,personal=false){
  const cng=d.kind==='cng',covered=d.style==='covered',paint=mat(d.paint,.43,.23),roof=mat(d.roof,.91,.02),trim=mat(d.trim,.54,.17),seat=mat(d.seat,.82,0);
  g.userData.three154=d.id;g.userData.paint62=d.paint;g.userData.roof154=d.roof;
  g.userData.realistic49=cng?'cng':'electric-rickshaw';g.userData.premium51=cng?'enclosed Dhaka CNG':'electric auto folk trim';
  for(const [x,y,z,rad,width] of THREE_WHEELS154[d.kind])wheel(g,x,y,z,rad,width);
+ if(cng){
+  const m=cngMaterials210(d);
+  traditionalCng210(g,m,false);
+  driverAndSeats(g,person,d,m.seat);
+  applyThreeArt154(g,d,personal);
+  if(personal)g.personalSource194={body:m.paint,roof:m.canopy,seat:m.seat,trim:[silver]};
+  return g;
+ }
  // Compact lower shell, real footwell, rounded apron and protected wheel arch.
  r(g,paint,0,.51,.15,cng?1.27:1.20,.32,1.98,.09,'lower body');
  b(g,rubber,0,.64,-.30,cng?1.13:1.06,.055,1.08,'rubber floor');

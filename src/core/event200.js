@@ -4,7 +4,9 @@ import {scaledFare143,extraReward156} from './career146.js';
 const legs={
  'event-dawn':[['shyamoli','asad-gate',260],['asad-gate','farmgate',310]],
  'event-rain':[['dhanmondi','shahbag',360],['shahbag','new-market',310],['new-market','karwan-bazar',400]],
- 'event-night':[['farmgate','karwan-bazar',460],['karwan-bazar','mohakhali',500],['mohakhali','banani',360]]
+ 'event-night':[['farmgate','karwan-bazar',460],['karwan-bazar','mohakhali',500],['mohakhali','banani',360]],
+ 'event-campus':[['nilkhet','shahbag',280],['shahbag','new-eskaton',310],['new-eskaton','dhanmondi',380]],
+ 'event-clinic':[['mirpur-10','agargaon',420],['agargaon','shyamoli',340],['shyamoli','dhanmondi',350]]
 };
 export const eventLegs200=id=>legs[id]??[];
 export function eventSession200(d){

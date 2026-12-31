@@ -1,6 +1,6 @@
 import {rickshawRoof154} from './vehicle49.js';
 import {threeDesign154,THREE_WHEELS154} from '../core/threeFleet154.js';
-import {applyThreeArt154} from './threeWheeler154.js';
+import {applyThreeArt154,buildCngProxy210} from './threeWheeler154.js';
 import {applyBusPaint153} from './busLivery153.js';
 import {busDesign153} from '../core/fleet153.js';
 import {mergeProxyPaint129} from './optimization129.js';
@@ -22,7 +22,8 @@ export function simpleVehicle50(g,kind,compact=false){
  const c=paint(main);
  // Low-cost silhouettes keep the same vehicle dimensions and paint.
  const pale=paint(0xe8e5d4),red=paint(0xb5222a),metal=paint(0x929a99);
- if(g.userData.three154){
+ if(g.userData.three154&&kind==='cng'){buildCngProxy210(simple,threeDesign154(kind,g.userData.three154),paint);}
+ else if(g.userData.three154){
   const d=threeDesign154(kind,g.userData.three154),top=paint(d.roof),trim=paint(d.trim),seat=paint(d.seat),cng=kind==="cng",covered=d.style==="covered";
   part(simple,c,0,.51,.15,cng?1.27:1.20,.32,1.98);
   part(simple,c,0,.79,-.78,cng?1.13:covered?1.05:.72,.44,.52);
@@ -70,7 +71,7 @@ export function simpleVehicle50(g,kind,compact=false){
  else for(const z of [-l*.32,l*.31])for(const x of (bike?[0]:[-w*.45,w*.45])){const q=part(simple,rubber,x,radius,z,radius*2,.18,radius*2,tyre);q.rotation.z=Math.PI/2;}
  // Preserve first painted body for existing color metadata/tests; batch other repeated pieces.
  if(compact)mergeProxyPaint129(simple,m=>paintMats129.has(m));
- batchStaticChildren(simple,new Set([simple.children[0]]));freezeStatic100(simple);
+ batchStaticChildren(simple,new Set([simple.children[0],...(simple.userData.headlamps210??[])]));freezeStatic100(simple);
  return simple;
 }
 export function updateTrafficLOD50(g,kind,distance,quality='medium',compact=false,scale=1){

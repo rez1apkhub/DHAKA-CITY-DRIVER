@@ -6,7 +6,10 @@ export const ROADS169=Object.freeze(['main','parallel','local']);
 const mod=(n,m)=>((n%m)+m)%m;
 export function hash169(n,s=0){let x=(Math.imul(n|0,0x9e3779b1)^Math.imul(s|0,0x85ebca6b))>>>0;x=Math.imul(x^(x>>>16),0x7feb352d);x=Math.imul(x^(x>>>15),0x846ca68b);return ((x^(x>>>16))>>>0)/4294967296;}
 export function roadCenter169(road,z){return road==='local'?localX65(z):road==='parallel'?BYPASS_X:0;}
-export function nearestRoad169(z,x){return ROADS169.reduce((a,b)=>Math.abs(x-roadCenter169(b,z))<Math.abs(x-roadCenter169(a,z))?b:a,'main');}
+export function nearestRoad169(z,x){
+ const main=Math.abs(x),parallel=Math.abs(x-BYPASS_X),local=Math.abs(x-localX65(z));
+ return local<Math.min(main,parallel)?'local':parallel<main?'parallel':'main';
+}
 export const roadHalf169=road=>road==='main'?MAIN_HALF:road==='local'?LOCAL_HALF:BYPASS_HALF;
 export const curb169=(road,side,z,lane=0)=>roadCenter169(road,z)+side*(roadHalf169(road)+(road==='main'?1.35:.99)+lane);
 export function lifeBudget169(mobile,scale=1){

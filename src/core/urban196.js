@@ -1,3 +1,4 @@
+import {districtAt163} from './district163.js';
 // Continuous synthetic Dhaka-style urban blocks, no geographic claim.
 // Buildings use absolute 15m cells and a bounded look-ahead window.
 import {center} from './roadplay.js';
@@ -22,8 +23,10 @@ export function blockPlan196(pz){
   const key=cell*13+row,seed=hash169(key,196),z=cell*15+7.5+(hash169(key,197)-.5)*1.6;
   const x=BLOCK_ROWS196[row]+(hash169(key,198)-.5)*2.4,depth=16+hash169(key,199)*4.2,width=12.7+hash169(key,200)*.8;
   if(riverReserved196(z,x,depth/2,width/2))continue;
-  const height=8+seed*23+(row===2||row===6?5:0);
-  out.push({key,x:center(z)+x,z,depth,width,height,facade:[0,2,4,7,9][Math.floor(hash169(key,201)*5)],roof:seed>.72});
+  const profile=districtAt163(z).profile,styles=profile==='modern'||profile==='commercial'?[1,7,9,9]:profile==='market'||profile==='heritage'?[0,2,4,6,8]:[0,2,3,4,7];
+  const tall=profile==='modern'||profile==='commercial',low=profile==='heritage'||profile==='market';
+  const height=(8+seed*23+(row===2||row===6?5:0))*(tall?1.24:low?.72:.94);
+  out.push({key,x:center(z)+x,z,depth,width,height,facade:styles[Math.floor(hash169(key,201)*styles.length)],roof:seed>.48,roofStyle:tall?'crown':seed>.77?'tank':'terrace'});
  }
  return out;
 }

@@ -48,7 +48,7 @@ test('V127 HUD uses the exact clock, refreshes seconds and phase, and hides away
  const update=DriveGame.prototype.updateSignalHUD127;
  update.call(stub);const sig=signalHUD89(stub.p,7);
  assert.equal(el('h-signal89').hidden,false);assert.equal(el('h-signal89').dataset.phase,sig.phase);
- assert.equal(el('h-signal-count127').textContent,String(sig.countdown).padStart(2,'0')+'s');assert.equal(el('h-signal-distance127').textContent,'70m');
+ assert.equal(el('h-signal-count127').textContent,String(sig.countdown).padStart(2,'0')+'s');assert.equal(el('h-signal-distance127').textContent,Math.round(sig.stopDistance)+'m');assert.equal(Math.round(sig.stopDistance),61);
  stub.traffic.signalClock=25;update.call(stub);assert.equal(el('h-signal89').dataset.phase,signalHUD89(stub.p,25).phase);
  stub.p.x=-29;update.call(stub);assert.equal(el('h-signal89').hidden,true);
  stub.p.x=-4.5;update.call(stub);assert.equal(el('h-signal89').hidden,false);

@@ -36,7 +36,7 @@ test('V141 bridge supply is far from player and never duplicates a direction alr
  assert(!next||next.f!==q.f||next.dir!==q.dir);
 });
 test('V142 and V143 six playable deliveries, tier/upgrade-scaled fare and rewards, no red-light payout',()=>{
- const d={career:{active:'rickshaw'},upgrades:{}};assert.equal(QUICK_JOBS142.length,3);assert.equal(CITY_EVENTS144.length,3);
+ const d={career:{active:'rickshaw'},upgrades:{}};assert.equal(QUICK_JOBS142.length,3);assert.equal(CITY_EVENTS144.length,5);
  for(const j of [...QUICK_JOBS142,...CITY_EVENTS144]){const cfg=contractConfig142(j.id,d);assert(cfg.pickup&&cfg.dest&&cfg.cargo142);assert.equal(cfg.meters,j.meters);assert.equal(cfg.kind,'challenge');assert(evaluateObjectives(cfg.obj,{collisions:0,violations:0}).every(o=>o.ok));assert(!evaluateObjectives(cfg.obj,{collisions:0,violations:1}).every(o=>o.ok));}
  assert.equal(fairFare(1),65);assert.equal(fareMultiplier143('premium'),1.25);assert.equal(fareMultiplier143('cng'),1.6);assert.equal(fareMultiplier143('car'),2.1);
  assert(fairFare(2,'car')>fairFare(2,'cng'));assert(fairFare(2,'rickshaw',{motor:5})>fairFare(2));

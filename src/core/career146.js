@@ -17,7 +17,9 @@ export const QUICK_JOBS142=Object.freeze([
 export const CITY_EVENTS144=Object.freeze([
  {id:'event-dawn',title:'Sunrise Market Run',bn:'ভোরের বাজার',icon:'🌅',from:'shyamoli',to:'asad-gate',meters:260,reward:400,diff:0,tod:.25,weather:0},
  {id:'event-rain',title:'Monsoon Courier',bn:'বৃষ্টির মধ্যে ডেলিভারি',icon:'🌧️',from:'dhanmondi',to:'shahbag',meters:360,reward:575,diff:1,tod:.52,weather:2},
- {id:'event-night',title:'Night City Delivery',bn:'রাতের শহর',icon:'🌃',from:'farmgate',to:'karwan-bazar',meters:460,reward:675,diff:2,tod:.04,weather:0}
+ {id:'event-night',title:'Night City Delivery',bn:'রাতের শহর',icon:'🌃',from:'farmgate',to:'karwan-bazar',meters:460,reward:675,diff:2,tod:.04,weather:0},
+ {id:'event-campus',title:'Campus Supply Circuit',bn:'বিশ্ববিদ্যালয় এলাকায় সরবরাহ',icon:'🎓',from:'nilkhet',to:'shahbag',meters:280,reward:430,diff:1,tod:.38,weather:0},
+ {id:'event-clinic',title:'Medical Supply Run',bn:'চিকিৎসা সামগ্রী সরবরাহ',icon:'🏥',from:'mirpur-10',to:'agargaon',meters:420,reward:570,diff:2,tod:.67,weather:1}
 ]);
 // V172: raise the payout factor only. The 1.35 vehicle cap and all
 // shared Game Day eligibility, attempt limits and cooldowns stay unchanged.

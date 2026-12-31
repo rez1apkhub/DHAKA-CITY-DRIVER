@@ -15,7 +15,7 @@ export class UrbanBackdrop196{
   this.world=world;this.root=new THREE.Group();this.root.name='continuous-urban-blocks196';scene.add(this.root);
   this.geo=new THREE.BoxGeometry(1,1,1);this.dummy=new THREE.Object3D();
   this.batches=new Map();for(const i of [0,1,2,3,4,5,6,7,8,9])this.batches.set(i,this.batch(world.bmats[i],480));
-  this.roofMat=new THREE.MeshStandardMaterial({color:0x777c79,roughness:.9});
+  this.roofMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.9});this.roofColor208=new THREE.Color();
   this.roofs=this.batch(this.roofMat,480);
   const wash=canvasTex('river196',128,128,(c,w,h)=>{
    c.fillStyle='#406b66';c.fillRect(0,0,w,h);
@@ -28,8 +28,8 @@ export class UrbanBackdrop196{
   this.rails=this.batch(this.railMat,96);
  }
  batch(material,capacity){const m=new THREE.InstancedMesh(this.geo,material,capacity);m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);m.count=0;m.castShadow=false;m.receiveShadow=false;this.root.add(m);return m;}
- box(m,x,y,z,sx,sy,sz){
-  if(m.count>=m.instanceMatrix.count)return;this.dummy.position.set(x,y,z);this.dummy.scale.set(sx,sy,sz);this.dummy.updateMatrix();m.setMatrixAt(m.count++,this.dummy.matrix);
+ box(m,x,y,z,sx,sy,sz,tint=null){
+  if(m.count>=m.instanceMatrix.count)return;this.dummy.position.set(x,y,z);this.dummy.scale.set(sx,sy,sz);this.dummy.updateMatrix();if(tint!==null)m.setColorAt(m.count,this.roofColor208.set(tint));m.setMatrixAt(m.count++,this.dummy.matrix);
  }
  update(pz){
   const w=this.world,anchor=Math.floor(pz/60),key=anchor+'|'+w.chunkTop155+'|'+w.street46?.parliamentZ;
@@ -37,7 +37,12 @@ export class UrbanBackdrop196{
   for(const m of [...this.batches.values(),this.roofs,this.banks,this.rails])m.count=0;
   for(const b of [...blockPlan196(pz),...infillPlan198(pz)]){
    this.box(this.batches.get(b.facade),b.x,b.height/2,b.z,b.depth,b.height,b.width);
-   if(b.roof)this.box(this.roofs,b.x,b.height+.38,b.z,b.depth+.3,.76,b.width+.3);
+   if(b.roof){
+    this.box(this.roofs,b.x,b.height+.22,b.z,b.depth+.28,.44,b.width+.28,0x92948b);
+    if(b.roofStyle==='crown')this.box(this.roofs,b.x,b.height+1.0,b.z,b.depth*.54,1.55,b.width*.52,0x5b747b);
+    else if(b.roofStyle==='tank')this.box(this.roofs,b.x+b.depth*.23,b.height+1.05,b.z+b.width*.19,2.2,1.4,2.2,0x52676d);
+    else if(b.roofStyle==='terrace')this.box(this.roofs,b.x-b.depth*.19,b.height+.62,b.z,b.depth*.31,.82,b.width*.55,0xb3a190);
+   }
   }
   // Match the positions, height and style of the actual detailed foreground
   // buildings when they have not entered the eight near chunks yet.
@@ -64,7 +69,7 @@ export class UrbanBackdrop196{
    }
   }
   const mesh=new THREE.BufferGeometry();mesh.setAttribute('position',new THREE.Float32BufferAttribute(points,3));mesh.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));mesh.setIndex(indices);mesh.computeVertexNormals();this.water.geometry.dispose();this.water.geometry=mesh;
-  for(const m of [...this.batches.values(),this.roofs,this.banks,this.rails]){m.visible=m.count>0;if(m.count){m.instanceMatrix.needsUpdate=true;m.computeBoundingSphere();}}
+  for(const m of [...this.batches.values(),this.roofs,this.banks,this.rails]){m.visible=m.count>0;if(m.count){m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;m.computeBoundingSphere();}}
  }
  dispose(){for(const m of [...this.batches.values(),this.roofs,this.banks,this.rails])m.dispose();this.geo.dispose();this.roofMat.dispose();this.bankMat.dispose();this.railMat.dispose();this.water.geometry.dispose();this.waterMat.dispose();this.root.removeFromParent();this.root.clear();}
 }

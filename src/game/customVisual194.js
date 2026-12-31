@@ -28,7 +28,7 @@ function piece(g,material,x,y,z,w,h,l,geo=box){
 const genericAcc=['flowers','flag','tassels','fairy','piping147','badges147','stepGlow194','roofMarker194','rearReflect194','bumper194'];
 const genericNew=['stepGlow194','roofMarker194','rearReflect194','bumper194'];
 function createPart194(kind,id){
- const g=new THREE.Group();g.name='custom-'+id;const car=kind==='car',cng=kind==='cng',x=car?.91:cng?.67:.65,roof=car?1.55:cng?1.95:2.03,front=car?-2.18:cng?-1.13:-1.22,rear=car?2.18:cng?1.16:1.29,sideY=car?.62:cng?.87:.62,span=car?1.55:.92;
+ const g=new THREE.Group();g.name='custom-'+id;const car=kind==='car',cng=kind==='cng',x=car?.91:cng?.63:.65,roof=car?1.55:cng?1.97:2.03,front=car?-2.18:cng?-1.19:-1.22,rear=car?2.18:cng?1.20:1.29,sideY=car?.62:cng?.76:.62,span=car?1.55:cng?.74:.92;
  const stripe=(m,y,z=.2,l=span)=>{for(const s of [-1,1])piece(g,m,s*(x+.025),y,z,.024,.026,l);};
  if(id==='sport194'){const m=std(0xe8e9eb);stripe(m,sideY-.075);stripe(m,sideY-.13);}
  if(id==='heritage194'){stripe(std(0x16844b),sideY-.06);stripe(std(0xd52636),sideY-.11);}
@@ -36,16 +36,16 @@ function createPart194(kind,id){
  if(id==='folk194'){const gold=std(0xecca55),red=std(0xb73c4f);for(const s of [-1,1])for(const z of [-.05,.35,.75]){
   const m=piece(g,gold,s*(x+.027),sideY-.06,z,.022,.095,.095);m.rotation.x=Math.PI/4;piece(g,red,s*(x+.043),sideY-.06,z,.023,.043,.043);}
  }
- if(id==='flowers'){const pink=std(0xef4474),yellow=std(0xf8cd48);for(let i=0;i<7;i++)piece(g,i%2?pink:yellow,(i-3)*.115,.64,front,.053,.053,.053,sphere);}
- if(id==='flag'){const m=std(0xc4d0cf);piece(g,m,x-.05,roof+.22,.80,.022,.45,.022);const flag=piece(g,std(0xffffff,{map:flagTex(),side:THREE.DoubleSide}),x-.05,roof+.34,.65,.30,.20,1,plane);flag.rotation.y=Math.PI/2;}
- if(id==='tassels'){const pink=std(0xde5695);for(const s of [-1,1])for(let i=0;i<7;i++)piece(g,pink,s*(x+.022),roof-.22,-.60+i*.22,.024,.10,.025);}
- if(id==='fairy'){const colors=[0xef6264,0xf4ce51,0x6af0b5,0x6badf7];for(const color of colors){const m=std(color,{emissive:color,emissiveIntensity:.9});for(const s of [-1,1])piece(g,m,s*(x+.012),roof-.11,-.67+colors.indexOf(color)*.43,.024,.026,.065);}}
+ if(id==='flowers'){const pink=std(0xef4474),yellow=std(0xf8cd48);for(let i=0;i<7;i++)piece(g,i%2?pink:yellow,(i-3)*(cng?.070:.115),cng?1.132:.64,cng?-.80:front,cng?.035:.053,cng?.035:.053,cng?.035:.053,sphere);}
+ if(id==='flag'){if(cng){const m=std(0xffffff,{map:flagTex(),side:THREE.DoubleSide});for(const s of [-1,1]){const flag=piece(g,m,s*.635,.70,.94,.19,.115,1,plane);flag.rotation.y=s*Math.PI/2;}}else{const m=std(0xc4d0cf);piece(g,m,x-.05,roof+.22,.80,.022,.45,.022);const flag=piece(g,std(0xffffff,{map:flagTex(),side:THREE.DoubleSide}),x-.05,roof+.34,.65,.30,.20,1,plane);flag.rotation.y=Math.PI/2;}}
+ if(id==='tassels'){const pink=std(0xde5695);for(const s of [-1,1])for(let i=0;i<(cng?4:7);i++)piece(g,pink,s*(cng?.51:x+.022),cng?1.64:roof-.22,cng?-.20+i*.18:-.60+i*.22,.024,cng?.055:.10,.025);}
+ if(id==='fairy'){const colors=[0xef6264,0xf4ce51,0x6af0b5,0x6badf7];for(const color of colors){const m=std(color,{emissive:color,emissiveIntensity:.9});for(const s of [-1,1])piece(g,m,s*(cng?.52:x+.012),cng?1.65:roof-.11,cng?-.20+colors.indexOf(color)*.23:-.67+colors.indexOf(color)*.43,.024,.026,.065);}}
  if(id==='piping147'){stripe(std(0xe2b953,{metalness:.5}),sideY+.11);}
  if(id==='badges147'){for(const s of [-1,1])piece(g,std(0xc8d3d2,{metalness:.5}),s*(x+.027),sideY+.02,.76,.022,.08,.15);}
  if(id==='stepGlow194'){const m=std(0x3ccdbf,{emissive:0x1acbb6,emissiveIntensity:.85});stripe(m,car?.43:.46,.12,span);}
  if(id==='roofMarker194'){const m=std(0xf1c150,{emissive:0xffb334,emissiveIntensity:.64});for(let i=0;i<3;i++)piece(g,m,(i-1)*.28,roof+.025,front+.35,.105,.048,.035);}
  if(id==='rearReflect194')for(const s of [-1,1])piece(g,std(0xe8b347,{emissive:0xc95b1b,emissiveIntensity:.26}),s*(x*.57),car?.52:.48,rear,.18,.045,.025);
- if(id==='bumper194'){const m=std(0xaebbc5,{metalness:.6,roughness:.32});piece(g,m,0,car?.4:.42,front,car?1.44:1.03,.07,.075);piece(g,m,0,car?.40:.43,rear,car?1.4:.93,.065,.075);}
+ if(id==='bumper194'){const m=std(0xaebbc5,{metalness:.6,roughness:.32});if(cng){for(const s of [-1,1])piece(g,m,s*.38,.58,-1.00,.23,.055,.065);}else piece(g,m,0,car?.4:.42,front,car?1.44:1.03,.07,.075);piece(g,m,0,car?.40:.43,rear,car?1.4:.93,.065,.075);}
  batchStaticChildren(g);return g;
 }
 // Rebuild nothing on each frame. Each equipped decoration lazily creates one

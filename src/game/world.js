@@ -478,7 +478,7 @@ export class World {
       // Actual streamed object dimensions, including barrels, stands, kiosks,
       // bus-stop shelters and stair geometry. Do not scan meshes each frame.
       for(const c of this.chunks){const animated=c.cullAnimated134??=new Set((c.staticPeople126??[]).map(v=>v.root));for(const prop of c.props)bounds(prop,!animated.has(prop)&&!prop.userData.walkParts);}
-      for(const c of this.street46.chunks)for(const item of c.items)bounds(item.a);
+      for(const c of this.street46.chunks)for(const item of c.items)bounds(item.a,true);
       for(const b of this.busStops)bounds(b,true);
       for(const l of this.streetscape52.lots)if(l.slot.visible&&Math.abs(l.slot.position.z-pz)<range124+48)add(l.slot.position.x,l.slot.position.z,2.45,4.25,18);
       if(this.flyoverEnabled130)for(let z=Math.floor((pz-range124-24)/12)*12;z<pz+range124+24;z+=12)if(flyoverRange130(z,2)&&!flyoverApproach136(z,4))for(const side of [-1,1])add(roadCenterX(z)+side*13.1,z,.38,.55);
@@ -491,7 +491,7 @@ export class World {
     // Copy only occupied dynamic buckets; no pairwise world scan.
     this.walkGrid98??=new WalkOverlay140();this.walkGrid98.reset(this.walkStatic136);
     for(const e of traffic)if(e.type==='veh'&&Math.abs(e.z-pz)<range124+12&&(!e.flyover130||worldPose(e,true).y<2.2)){
-      const q=worldPose({...e,heading:e.mesh?.rotation.y},true),c=Math.abs(Math.cos(q.yaw)),s=Math.abs(Math.sin(q.yaw)),hx=c*q.w/2+s*q.l/2,hz=s*q.w/2+c*q.l/2;
+      const q=worldPose(e,true,{},e.mesh?.rotation.y),c=Math.abs(Math.cos(q.yaw)),s=Math.abs(Math.sin(q.yaw)),hx=c*q.w/2+s*q.l/2,hz=s*q.w/2+c*q.l/2;
       this.walkGrid98.add({wx:q.x,z:q.z,hx,hz});
     }
     this.street46.update(pz,dt,this.shyamoli.layout,this.walkGrid98,this.walkCache99,player,crowd124);

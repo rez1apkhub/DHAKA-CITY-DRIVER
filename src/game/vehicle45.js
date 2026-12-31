@@ -21,7 +21,7 @@ function plate(g,z,y,width,front=false){
  const p=part(g,plateGeo,plates[n],0,y,z,width,width*.36,1);if(front)p.rotation.y=Math.PI;
 }
 export function vehicleDetail45(g,kind,k){
- const rear=kind==='cng'?1.08:kind==='truck'?3.8:k.l/2,front=kind==='cng'?-1.04:kind==='truck'?-3.72:-k.l/2;g.userData.visual45=kind;
+ const rear=kind==='cng'?(g.userData.traditionalCng210?1.14:1.08):kind==='truck'?3.8:k.l/2,front=kind==='cng'?-1.04:kind==='truck'?-3.72:-k.l/2;g.userData.visual45=kind;
  if(['bus','truck','car','cng','ambulance'].includes(kind)){
   const y=kind==='bus'?.98:kind==='truck'?.88:kind==='car'?.75:kind==='ambulance'?.9:.76;
   const tail=[],amber=[];
@@ -31,7 +31,7 @@ export function vehicleDetail45(g,kind,k){
    amber.push({side:s,m:lens(g,0xf6a01a,s*k.w*.44,y+.13,z,.11,.075,.035)});
    if(kind==='car'||kind==='bus'||kind==='truck')amber.push({side:s,m:lens(g,0xf6a01a,s*k.w*.43,y+.04,front-.05,.12,.071,.035)});
   }
-  plate(g,rear+.105,y-.20,kind==='cng'?.34:.46);plate(g,front-.12,.45,kind==='cng'?.3:.46,true);
+  plate(g,rear+(kind==='cng'&&g.userData.traditionalCng210 ? .065 : .105),y-.20,kind==='cng'?.34:.46);if(kind==='cng'&&g.userData.traditionalCng210)plate(g,-1.207,.754,.24,true);else plate(g,front-.12,.45,kind==='cng'?.3:.46,true);
   g.userData.trafficLights={tail,amber};
  }
  if(kind==='truck'){

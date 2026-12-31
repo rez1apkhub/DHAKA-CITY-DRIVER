@@ -1,3 +1,4 @@
+import {tripHistory205} from '../core/service205.js';
 import {ratingSummary200} from '../core/rating200.js';
 import {leagueProgress195} from '../core/league195.js';
 import {customKey194,customCategories194,customItems194,equippedCustom194} from '../core/customization194.js';
@@ -166,6 +167,7 @@ export const screens = {
       <div class="card info"><div class="kv"><span>Rides completed</span><b>${d.stats.rides}</b></div><div class="kv"><span>Total earned</span><b>${fmtMoney(d.stats.earned)}</b></div><div class="kv"><span>Collisions</span><b>${d.stats.collisions}</b></div><div class="kv"><span>Perfect rides</span><b>${d.stats.perfect}</b></div><div class="kv"><span>Places delivered to</span><b>${d.stats.places.length}/24</b></div><div class="kv"><span>Achievements</span><b>${Object.keys(d.achievements).length}/${ACHIEVEMENTS.length}</b></div></div>
       <div class="card"><b>Driver Rating · ${rating.rank}</b><div class="big-num">${rating.count?rating.average.toFixed(2)+" ★":"Not rated"}</div><small>${rating.count} rated trips · latest 20 rides determine your average. Higher ratings improve negotiation.</small></div>
       ${serviceCard189(d)}
+      <div class="card trip-history205"><b>Recent passenger trips</b>${tripHistory205(d).length?tripHistory205(d).reverse().map(t=>`<div class="trip-history-row205"><div><b>${esc(t.to)}</b><small>${t.stars?'★'.repeat(t.stars)+' · ':''}${t.sat}% satisfaction · ${t.safe?'Safe ride':'Incidents'}${t.seconds?' · '+fmtTime(t.seconds):''}</small></div><div><b>${fmtMoney(t.net)}</b><small>Net · tip ${fmtMoney(t.tip+t.bonus)}</small></div></div>`).join(''):'<small>Your completed passenger rides will appear here.</small>'}</div>
       <button class="btn alt" data-go="missions" data-p='{"tab":"ach"}'>🎖 View achievements</button></div></section>`;
   },
 

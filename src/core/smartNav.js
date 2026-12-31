@@ -1,6 +1,8 @@
+import {laneRoute211} from './laneRoute211.js';
+import {laneKey211} from './lanes211.js';
 import {surfaceHeight130} from './flyover130.js';
 import {center,yaw} from './roadplay.js';
-import {networkRoute,routeWorld} from './network.js';
+import {routeWorld} from './network.js';
 import {stationsNear} from './charging41.js';
 // North-up world projection; both player and destination share one scale.
 export function navigationFrame(p,target,targetX=-6.5,route=[],local=false){
@@ -43,7 +45,7 @@ export function routeProgress68(world,p,prepared=null){
  return {distance,remaining:[{x:px,z:pz},...remaining],error:best};
 }
 export function nearestCharger68(p,cost=()=>0){
- const station=stationsNear(p.z,300).map(z=>({z,route:networkRoute(p,z,cost,-7.4)})).filter(v=>Number.isFinite(v.route.cost));
+ const station=stationsNear(p.z,300).map(z=>({z,route:laneRoute211(p,z,cost,-7.4)})).filter(v=>Number.isFinite(v.route.cost));
  station.sort((a,b)=>a.route.distance-b.route.distance||a.route.cost-b.route.cost);
  return station[0]??null;
 }
@@ -111,5 +113,8 @@ export function reroute87(cache,p,target,targetX,now,progress){
  if(!cache||cache.target!==target||cache.targetX!==targetX)return true;
  const age=now-cache.t;
  if(!Number.isFinite(cache.route.cost)||!progress)return age>=1;
+ // Leaving a turn in a different confirmed carriageway invalidates the old
+ // route immediately, before it can paint a shortcut across a median.
+ const key=laneKey211(p);if(cache.laneKey211!==undefined&&key!==null&&key!==cache.laneKey211)return true;
  return (progress.error>4&&age>=.65)||age>=5||Math.abs(p.z-cache.z)>90||Math.abs(p.x-cache.x)>22;
 }
