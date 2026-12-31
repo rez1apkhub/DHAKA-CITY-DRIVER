@@ -5,7 +5,7 @@ import {flyoverAt136,flyoverHeight130} from './flyover130.js';
 import {center} from './roadplay.js';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export function roadLightFloor193(night=0,cloud=0){
- return .16+.10*clamp(night,0,1)+.045*clamp(cloud,0,1);
+ return .18+.105*clamp(night,0,1)+.02*clamp(cloud,0,1);
 }
 export function fogVisibility193(visibility,kind){
  return kind==='Fog'?Math.max(105,visibility):visibility;

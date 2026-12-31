@@ -1,3 +1,4 @@
+import {reward200,eventConfig200} from './event200.js';
 import {DISPATCH150,dispatchLock150} from './dispatch150.js';
 import {byId} from '../data/locations.js';
 import {round5} from './util.js';
@@ -26,7 +27,7 @@ export function contractConfig142(id,d){
  const q=[...QUICK_JOBS142,...CITY_EVENTS144,...DISPATCH150].find(v=>v.id===id);if(!q)return null;
  const dispatch=id.startsWith('dispatch-');if(dispatch&&dispatchLock150(q,d))return null;
  const event=id.startsWith('event-');const passenger=dispatch&&q.passenger;
- return {...q,kind:'challenge',quick142:true,event144:event,dispatch150:dispatch,passenger150:passenger,cargo142:!passenger,pickup:byId[q.from],dest:byId[q.to],km:q.meters/220,reward:extraReward156(q.reward,d.career?.active,d.upgrades),obj:[{type:'noCollision'},{type:'noViolation'},...(passenger?[{type:'satisfaction',min:85}]:[])],fare:0};
+ const cfg={...q,baseReward200:q.reward,kind:'challenge',quick142:true,event144:event,dispatch150:dispatch,passenger150:passenger,cargo142:!passenger,pickup:byId[q.from],dest:byId[q.to],km:q.meters/220,reward:reward200(q,d),obj:[{type:'noCollision'},{type:'noViolation'},...(passenger?[{type:'satisfaction',min:85}]:[])],fare:0};return eventConfig200(cfg,d);
 }
 export const DAILY_GOALS144=Object.freeze([{count:2,bonus:150},{count:4,bonus:250},{count:6,bonus:400}]);
 export function goalState144(d,day=dhakaDay()){

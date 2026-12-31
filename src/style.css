@@ -789,3 +789,39 @@ input[type=checkbox]{width:24px;height:24px}
 .photo-tools195 button{padding:6px;font-size:20px}
 .photo-screen195 .btn.gold{background:linear-gradient(#ffe59a,#edaf42);color:#2d2107;min-height:44px}
 @media (orientation:landscape){.photo-toolbar195{max-width:560px;grid-template-columns:minmax(0,1fr) auto}.photo-tools195 button{min-width:38px}}
+/* V197 showroom: reserve a real unobstructed vehicle viewport; inexpensive
+   translucent gradients (no continuously recomputed backdrop blur). */
+.screen.menu.home197{pointer-events:none;display:flex;align-items:stretch}
+.home197 .home-head197{flex:none;display:flex;align-items:center;gap:9px;padding:8px 13px;background:linear-gradient(115deg,#143d59b5,#1820408c);border-bottom:1px solid #a8e6ff42;pointer-events:auto}
+.home197 .home-head197 .logo{width:42px;height:42px;flex:none;border-radius:11px;margin:0}
+.home197 .home-head197 .dcd-title{font-size:clamp(12px,3.5vw,21px);text-align:left;flex:1;color:#f0e5bd}
+.home197 .home-head197 .wallet-chip{background:linear-gradient(145deg,#fff2a7e8,#e8ac2dde);box-shadow:0 4px 14px #0005,inset 0 1px 2px #fff9;font-size:14px}
+.home197 .hero197{flex:0 0 34%;position:relative;min-height:142px;pointer-events:none}
+.vehicle-meta197{position:absolute;bottom:4px;left:12px;right:12px;padding:7px 10px;display:grid;grid-template-columns:1fr auto;gap:2px 8px;align-items:center;border:1px solid #b9efff54;border-radius:13px;background:linear-gradient(125deg,#17334bd9,#13274178);box-shadow:0 5px 18px #0005;pointer-events:auto}
+.vehicle-meta197 small{grid-column:1;color:#a4e6dd;font-size:10px;letter-spacing:.08em}
+.vehicle-meta197 b{grid-column:1;font-size:17px}
+.vehicle-meta197 span{grid-column:1;font-size:11px;color:#d7e9f2}
+.preview-garage197{grid-column:2;grid-row:1/4;align-self:center;font-size:11px;font-weight:700;background:#42b6aa45;color:#dafdf0;border:1px solid #80e5d477;padding:8px;border-radius:10px}
+.home197 .menu-bottom{pointer-events:auto;flex:1;overflow:auto;min-height:0;width:auto;margin:0;padding:10px 12px 14px;gap:7px;border:0;border-top:1px solid #c0e7ff39;border-radius:20px 20px 0 0;background:linear-gradient(157deg,#25405c9c,#0c183db5 45%,#101833a8);box-shadow:inset 0 1px 0 #d0f9ff45}
+.home197 .btn{min-height:42px;padding:8px 10px;border:1px solid #c0eaff4d;border-radius:13px;background:linear-gradient(145deg,#477386a3,#203351c9 58%,#17283daa);color:#f1fbff;font-size:14px;box-shadow:inset 0 1px 1px #dcf8ff59,0 3px 0 #080f2399,0 5px 12px #0004}
+.home197 .btn.big{background:linear-gradient(155deg,#fff2a9,#ffbe4be5 65%,#e09b25d9);color:#332005;font-size:18px;box-shadow:inset 0 1px 2px #fff9,0 3px 0 #966a22,0 5px 14px #0005}
+.home197 .quick-job142,.home197 .league-entry195{background:linear-gradient(145deg,#237865ba,#125348a8 70%,#123d45b0)}
+.home197 .city-event144,.home197 .passport-entry170{background:linear-gradient(145deg,#6254a1ad,#243e75bc 75%,#183a54a5)}
+.home197 .btn.gold:not(.big){background:linear-gradient(145deg,#c2933c9c,#645529c2);color:#fff8cd}
+.home197 .grid2{gap:7px}
+.home197 .credit{color:#9af6c6;font-size:10px}
+.home197 .career-strip{font-size:11px;background:#0c3b4266;margin-top:0}
+@media(orientation:landscape) and (min-width:680px){
+ .screen.menu.home197{display:grid;grid-template-columns:46% 54%;grid-template-rows:auto minmax(0,1fr);align-items:stretch}
+ .home197 .home-head197{grid-column:1/-1}
+ .home197 .hero197{grid-column:1;grid-row:2;min-height:0}
+ .home197 .menu-bottom{grid-column:2;grid-row:2;max-height:100%;border-radius:16px 0 0 16px}
+ .home197 .home-head197 .logo{width:35px;height:35px}
+ .home197 .home-head197 .dcd-title{font-size:18px}
+ .home197 .btn{min-height:34px;padding:5px 8px;font-size:13px}
+}
+.launch197{display:grid;place-items:center;background:radial-gradient(ellipse at 50% 30%,#21505c,#111e3e 45%,#071329);pointer-events:auto}
+.launch-card197{width:min(88%,390px);padding:25px;text-align:center;display:grid;gap:14px;justify-items:center;border-radius:22px;border:1px solid #a4defa5e;background:linear-gradient(145deg,#355c748c,#1528429c);box-shadow:inset 0 1px 1px #e1f8ff6b,0 12px 36px #0006}
+.launch-card197 img{width:72px;height:72px;border-radius:18px;box-shadow:0 5px 14px #0006}
+.launch-card197 h2,.launch-card197 p{margin:0}
+.launch-card197 progress{width:100%;height:14px;accent-color:#52d8b1}

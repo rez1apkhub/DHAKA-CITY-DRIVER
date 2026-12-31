@@ -2,7 +2,7 @@ import {DIAGONAL_HALF} from './roadDimensions161.js';
 // Fictional diagonal alley joins existing longitudinal corridors. Shared by
 // collision, navigation, paving, road mesh and minimap.
 import {localX65} from './roadplay.js';
-export const diagonalBlock196=j=>Math.abs(Math.round((j+120)/180))%2===0;
+export const diagonalBlock196=j=>Math.abs(Math.round((j+120)/180))%4===0;
 export const diagonalSites79=(lo,hi)=>{const a=[];for(let j=Math.floor((lo+120)/180)*180-120-180;j<hi+180;j+=180){const start=j+112,end=j+145;if(diagonalBlock196(j)&&end+3>=lo&&start-3<=hi)a.push({start,end,x0:-29,x1:localX65(end)});}return a;};
 export function diagonalAt79(z,extra=0){
  const j=Math.floor((z+120)/180)*180-120,start=j+112,end=j+145;

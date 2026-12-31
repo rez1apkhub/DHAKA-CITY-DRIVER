@@ -1,3 +1,4 @@
+import {waiterSite199} from '../core/spawn199.js';
 import {UrbanBackdrop196} from './urbanBackdrop196.js';
 import {riverReserved196} from '../core/urban196.js';
 import {stripSnap176,adoptGeometry176,StaticBounds176} from './streaming176.js';
@@ -134,7 +135,7 @@ function roadsideBoard(label, sub='', textureCache=null) {
 
 export class World {
   constructor(scene, opts = {}) {
-    this.scene = scene; this.flyoverEnabled130=!!opts.flyover130;this.quality=opts.quality;this.renderScale81=opts.scale167??1;this.mobile96=!!opts.mobile;this.performance173=opts.performance173??0; this.t = 0.5; this.night = 0;
+    this.scene = scene; this.sessionSeed199=opts.sessionSeed199??0; this.flyoverEnabled130=!!opts.flyover130;this.quality=opts.quality;this.renderScale81=opts.scale167??1;this.mobile96=!!opts.mobile;this.performance173=opts.performance173??0; this.t = 0.5; this.night = 0;
     this.hemi = new THREE.HemisphereLight(0xffffff, 0x555566, 1); scene.add(this.hemi);
     this.sun = new THREE.DirectionalLight(0xffffff, 1.5); this.sun.position.set(30,60,20);scene.add(this.sun,this.sun.target);
     const profile=graphicsProfile(this.quality);this.sun.castShadow=!!profile.shadow;
@@ -186,7 +187,18 @@ export class World {
     this.stripSnap = null;
     this.atmosphere52=new Atmosphere52(scene,this.quality);this.rain=this.atmosphere52.rain;this.baseSun52=1.6;this.baseHemi52=1;
     this.streetscape52=new Streetscape52(scene,this.quality,this.mobile96,this.flyoverEnabled130);this.streetscape52.mobile96=this.mobile96;this.streetscape52.renderScale96=this.renderScale81;this.paving52=new Paving52(scene);
-    for (let i = 0; i < NCHUNK; i++) { const c = this.makeChunk(); this.chunks.push(c); scene.add(c.group); }
+    if(opts.defer197)return;
+    for(let i=0;i<NCHUNK;i++)this.addInitialChunk197();
+    this.finishInit197(opts);
+  }
+  addInitialChunk197(){const c=this.makeChunk();this.chunks.push(c);this.scene.add(c.group);}
+  static async create197(scene,opts,progress,paint){
+    const w=new World(scene,{...opts,defer197:true});progress(24,'Building roadside scene');await paint();
+    for(let i=0;i<NCHUNK;i++){w.addInitialChunk197();progress(24+Math.round(38*(i+1)/NCHUNK),'Preparing city blocks '+(i+1)+'/'+NCHUNK);await paint();}
+    w.finishInit197(opts);progress(76,'Connecting roads and flyovers');await paint();return w;
+  }
+  finishInit197(opts){
+    const scene=this.scene;
     this.crowd83=new THREE.Group(); scene.add(this.crowd83);
     for(const c of this.chunks)for(const ped of c.pedestrians)this.crowd83.add(ped.mesh);
     this.busStops=Array.from({length:10},()=>{const b=roadsideBoard("BUS STOP","বাস স্টপ",this.boardTextures179);scene.add(b);return b;});
@@ -353,9 +365,9 @@ export class World {
     for (const w of (c.waiters || [])) {
       w.used=false;w.lastCall=-Infinity;w.callVoice69=undefined;w.wave70=0;
       const n=Math.round(z/CHUNK),local=!!w.extra67&&Math.abs(n)%2===1;w.local67=local;w.side=w.extra67?(local?(Math.abs(n)%4===1?-1:1):1):-1;
-      const zz=z+(w.extra67?-18:-38);w.mesh.position.z=zz-z;w.mesh.position.y=.16;
+      const varied=waiterSite199(z,w.extra67?1:0,this.sessionSeed199,w.side,local);const zz=varied??z+(w.extra67?-18:-38);w.mesh.position.z=zz-z;w.mesh.position.y=.16;
       w.bay67=pickupBay67(zz,w.side,local);w.mesh.position.x=waiterOffset67(zz,w.side,local)+roadCenterX(zz)-roadCenterX(z);
-      w.mesh.visible=local?Math.abs(zz-(Math.round((zz+120)/360)*360-120))>12&&Math.abs(zz-shortcutZ(zz))>9:!branchOpen(zz,w.side,2);
+      w.mesh.visible=varied!==null&&(local?Math.abs(zz-(Math.round((zz+120)/360)*360-120))>12&&Math.abs(zz-shortcutZ(zz))>9:!branchOpen(zz,w.side,2));
       w.mesh.rotation.y=w.side<0?-Math.PI/2:Math.PI/2;
     }
     for (const b of c.blds) {
@@ -365,7 +377,7 @@ export class World {
       b.m.material=this.wallFaces58[design.facade];
       b.m.scale.set(d, h, w);
       const bz = -b.i * 15 - 7.5;
-      b.m.position.set(safeFront(z+bz,13,b.s,b.s<0?74:27)-roadCenterX(z)+b.s*d/2,h/2,bz);
+      b.m.position.set(safeFront(z+bz,13,b.s,b.s<0?98:27)-roadCenterX(z)+b.s*d/2,h/2,bz);
       b.m.scale.set(d, h, w); b.m.visible=b.s<0||!branchOpen(z+bz,b.s,10);
       b.details.visible=b.m.visible;b.details.position.copy(b.m.position);
       // V62 silhouette variants reuse existing geometry (no extra per-building draw calls).

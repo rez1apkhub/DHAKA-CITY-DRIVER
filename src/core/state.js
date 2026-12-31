@@ -1,3 +1,4 @@
+import {recordRating200,ratingSummary200} from './rating200.js';
 import {customKey194,customItems194,equippedCustom194,setCustom194,initCustomization194} from './customization194.js';
 import {blankLeague195,normalizeLeague195,recordLeague195} from './league195.js';
 import {blankService189,normalizeService189,recordService189} from './service189.js';
@@ -70,7 +71,8 @@ const defaults = () => ({
   achievements: {},
   daily: {},
   log: [],
-  settings: { orientation134:'portrait', music: true, musicVolume: .35, sound: true, volume: 0.7, cityVolume: 0.72, motorVolume: 0.22, quality: 'medium', autoGraphics167:true, controlSize: 'normal', controlLayout: 'standard', steeringMode:'arrows', vibration116:true, frameLimit: '90', showFps75: false, cam: 'chase', language: 'en' },
+  rating200:{recent:[],count:0},event200:null,lastSpawn199:{},
+  settings: { steering197:'soft',orientation134:'portrait', music: true, musicVolume: .35, sound: true, volume: 0.7, cityVolume: 0.72, motorVolume: 0.22, quality: 'medium', autoGraphics167:true, controlSize: 'normal', controlLayout: 'standard', steeringMode:'arrows', vibration116:true, frameLimit: '90', showFps75: false, cam: 'chase', language: 'en' },
 });
 
 function merge(base, saved) {
@@ -103,7 +105,7 @@ export class Store {
     } catch (e) { console.warn('Save load failed', e); }
     for (const id of Object.keys(this.data.achievements)) if (!ACHIEVEMENTS.some(a => a.id === id)) delete this.data.achievements[id];
     // A legitimate blue/orange selection now survives save reloads.
-    this.data.settings.steeringMode='arrows';
+    this.data.settings.steeringMode='arrows';if(this.data.event200?.running)this.data.event200=null;const rating=ratingSummary200(this.data);this.data.rating200={recent:rating.values,count:rating.count};
     this.data.settings.orientation134=normalizeOrientation134(this.data.settings.orientation134);
     if(this.data.settings.cam==="side")this.data.settings.cam="driver";
     if(!["chase","driver"].includes(this.data.settings.cam))this.data.settings.cam="chase";
@@ -121,8 +123,10 @@ export class Store {
   hireCar160(id,hired){const ok=hireCar160(this.data,id,hired);if(ok)this.save();return ok;}
   serviceCar160(id){const cost=serviceCar160(this.data,id);if(cost){markService190(this.data,cost,100,"car:"+id);this.logTx(-cost,'Fleet car #'+id+' maintenance');this.save();}return cost;}
   sellCar160(id){const cash=sellCar160(this.data,id);if(cash){forgetSold190(this.data,id);if(this.data.vehicleCustom194)delete this.data.vehicleCustom194['car:'+id];this.logTx(cash,'Sold fleet car #'+id);this.save();}return cash;}
+  recordRating200(stars){const r=recordRating200(this.data,stars);this.save();return r;}
+  policeFine201(amount,reason){const n=Math.max(0,Math.min(100,Math.round(amount))),paid=Math.min(this.data.wallet,n);this.data.wallet-=paid;this.data.medical.trafficDebt+=n-paid;this.data.stats.reputation=Math.max(0,this.data.stats.reputation-1);this.data.medical.streak=0;this.logTx(-paid,reason);this.save();return paid;}
   recordService189(details){const clean=recordService189(this.data.service189,details);this.save();return clean;}
-  abandonService189(){if(this.data.service189.streak){this.data.service189.streak=0;this.save();}}
+  abandonService189(){this.data.service189.streak=0;recordRating200(this.data,1);this.save();}
   mileage190(meters){const condition=addMileage190(this.data,meters);return condition;}
   repairGarage190(){const q=repairQuote80(this.data.condition,this.data.wallet,100);if(!q)return false;this.data.wallet-=q.cost;this.data.condition=q.target;markService190(this.data,q.cost,q.target);this.logTx(-q.cost,'Workshop repair');this.save();return q;}
   passportProgress191(value,found){this.data.explorer170=normalizeExplorer170(value);const awards=awardPassport191(this.data,found);this.save();return awards;}

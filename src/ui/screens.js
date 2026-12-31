@@ -1,3 +1,4 @@
+import {ratingSummary200} from '../core/rating200.js';
 import {leagueProgress195} from '../core/league195.js';
 import {customKey194,customCategories194,customItems194,equippedCustom194} from '../core/customization194.js';
 import {serviceCard189,ownershipCard190} from './progression192.js';
@@ -47,11 +48,10 @@ const orientationSelect134=d=>`<label class="field">Screen orientation / স্�
 
 export const screens = {
   menu: ({ d }) => `
-  <section class="screen menu">
-    <div class="wallet-chip top-right">${fmtMoney(d.wallet)}</div>
+  <section class="screen menu home197">
+    <header class="home-head197"><img class="logo" src="icons/logo-384.png" alt="DCD" width="52" height="52"/><h1 class="dcd-title">DHAKA CITY DRIVER</h1><div class="wallet-chip">${fmtMoney(d.wallet)}</div></header>
+    <div class="hero197"><div class="vehicle-meta197"><small>${isBn(d)?'বর্তমান গাড়ি':'ACTIVE VEHICLE'}</small><b>${esc(vehicleTier(d.career?.active).name)}</b><span>Condition ${Math.round(d.condition??100)}% · Charge ${Math.round(d.battery??100)}%</span><button class="preview-garage197" data-go="garage">${isBn(d)?'সাজান ও উন্নত করুন':'Customize vehicle'} ›</button></div></div>
     <div class="menu-bottom">
-      <img class="logo" src="icons/logo-384.png" alt="DCD — DHAKA CITY DRIVER" width="120" height="120" />
-      <h1 class="dcd-title">DHAKA CITY DRIVER</h1>
       <button class="btn big" data-go="modes">▶ ${isBn(d) ? 'খেলা শুরু' : 'PLAY'}</button>
       <button id="install108" class="btn gold install108" type="button" hidden>⬇ ${isBn(d) ? 'গেম ইনস্টল করুন' : 'INSTALL GAME'}</button>
       <p id="install-help108" class="install-help108" role="status" hidden></p>
@@ -161,9 +161,10 @@ export const screens = {
   },
 
   profile: ({ d }) => {
-    return `<section class="screen panel">${head('Profile', d, 'menu')}<div class="scroll">
+    const rating=ratingSummary200(d);return `<section class="screen panel">${head('Profile', d, 'menu')}<div class="scroll">
       <label class="field">Driver name<input data-change="setName" maxlength="16" value="${esc(d.name)}" /></label>
       <div class="card info"><div class="kv"><span>Rides completed</span><b>${d.stats.rides}</b></div><div class="kv"><span>Total earned</span><b>${fmtMoney(d.stats.earned)}</b></div><div class="kv"><span>Collisions</span><b>${d.stats.collisions}</b></div><div class="kv"><span>Perfect rides</span><b>${d.stats.perfect}</b></div><div class="kv"><span>Places delivered to</span><b>${d.stats.places.length}/24</b></div><div class="kv"><span>Achievements</span><b>${Object.keys(d.achievements).length}/${ACHIEVEMENTS.length}</b></div></div>
+      <div class="card"><b>Driver Rating · ${rating.rank}</b><div class="big-num">${rating.count?rating.average.toFixed(2)+" ★":"Not rated"}</div><small>${rating.count} rated trips · latest 20 rides determine your average. Higher ratings improve negotiation.</small></div>
       ${serviceCard189(d)}
       <button class="btn alt" data-go="missions" data-p='{"tab":"ach"}'>🎖 View achievements</button></div></section>`;
   },
@@ -189,7 +190,7 @@ export const screens = {
     <div class="card"><b>City soundscape</b><small>Traffic passing, distant horns, crowd murmur and occasional rickshaw bells are mixed separately from the motor.</small></div>
     <label class="field">Graphics quality<select data-change="setQuality"><option value="auto" ${d.settings.autoGraphics167!==false?'selected':''}>Auto — recommended</option>${['low', 'medium', 'high', 'ultra'].map((q) => `<option value="${q}" ${d.settings.autoGraphics167===false&&d.settings.quality === q ? 'selected' : ''}>${q}</option>`).join('')}</select></label>
     <label class="field row"><span>Control vibration</span><input type="checkbox" data-change="setVibration116" ${d.settings.vibration116!==false?'checked':''}/></label>
-    <label class="field">Control size<select data-change="setControlSize">${['compact','normal','large'].map(q=>`<option ${d.settings.controlSize===q?'selected':''}>${q}</option>`).join('')}</select></label>
+    <label class="field">Steering response<select data-change="setSteering197">${[["soft","Soft (recommended)"],["balanced","Balanced"],["responsive","Responsive"]].map(([v,n])=>`<option value="${v}" ${(d.settings.steering197??"soft")===v?"selected":""}>${n}</option>`).join("")}</select></label><label class="field">Control size<select data-change="setControlSize">${['compact','normal','large'].map(q=>`<option ${d.settings.controlSize===q?'selected':''}>${q}</option>`).join('')}</select></label>
     <label class="field">Control layout<select data-change="setControlLayout">${['standard','mirrored'].map(q=>`<option ${d.settings.controlLayout===q?'selected':''}>${q}</option>`).join('')}</select></label>
     <label class="field">Frame rate limit<select data-change="setFrameLimit">${FPS_LIMITS75.map(q=>`<option ${d.settings.frameLimit===q?'selected':''}>${q}</option>`).join('')}</select></label>
     <div class="card"><b>Rendering performance</b><small id="render-status75">Drive to measure actual performance. FPS, render resolution and texture count are shown here.</small><small>Auto detects screen pixel density and starts with a sharp device-appropriate resolution. It adjusts distant detail before lowering resolution, and remembers a stable calibration on this device. Very heavy sustained load can temporarily lower clarity. Manual quality applies to the next driving scene; selected frame rate is a maximum.</small><label class="field row"><span>Show FPS and render resolution</span><input type="checkbox" data-change="setShowFps75" ${d.settings.showFps75?'checked':''}/></label></div>
@@ -208,13 +209,14 @@ export const screens = {
   result: ({ app }) => {
     const r = app.result, rows = [];
     if (r.kind === 'ride') rows.push(['Agreed fare', fmtMoney(r.fare)], ['Tip', fmtMoney(r.tip)], ['Collision fines', '−' + fmtMoney(r.fines)]);
+    if(r.rating200)rows.push(['Passenger rating','★'.repeat(r.rating200)+'☆'.repeat(5-r.rating200)]);if(r.satisfactionBonus200)rows.push(['Passenger satisfaction bonus',fmtMoney(r.satisfactionBonus200)]);if(r.eventBonus200)rows.push(['Event completion bonus',fmtMoney(r.eventBonus200)]);
     if (r.reward || (r.objectives || []).length) rows.push(['Objective reward', fmtMoney(r.reward)]);if(r.dailyBonus)rows.push(['Daily goal bonus',fmtMoney(r.dailyBonus)]);if(r.dispatchBonus)rows.push(['Dispatch milestone bonus',fmtMoney(r.dispatchBonus)]);if(Number.isFinite(r.deliveryNet)&&r.deliveryNet!==r.payout)rows.push(['Cash after debt deduction',fmtMoney(r.deliveryNet)]);
     return `<section class="screen overlay"><div class="dialog wide"><h2>${r.kind === 'challenge' && !r.allOk ? '❌ Challenge Failed' : '🎉 Trip Complete!'}</h2><p class="sub">${esc(r.title)}</p>
       ${rows.map(([a, b]) => `<div class="kv"><span>${a}</span><b>${b}</b></div>`).join('')}<div class="kv total"><span>Earned</span><b>${fmtMoney(r.payout)}</b></div>
       <div class="kv"><span>Driving score</span><b>⭐ ${r.score || 0} pts (${r.nearMisses || 0} near-misses)</b></div><div class="kv"><span>Satisfaction</span><b>${r.sat}%</b></div><div class="kv"><span>Collisions</span><b>${r.collisions}</b></div><div class="kv"><span>Time</span><b>${fmtTime(r.elapsed)}</b></div><div class="kv"><span>Battery used</span><b>${Math.round(r.battUsed)}%</b></div>
       ${r.objectives.length ? `<h4>Objectives</h4>${r.objectives.map((o) => `<div class="obj ${o.ok ? 'ok' : 'no'}">${o.ok ? '✔' : '✖'} ${esc(o.text)}</div>`).join('')}` : ''}
       ${app.newAch.length ? `<div class="card"><b>🎖 Achievement unlocked!</b>${app.newAch.map((a) => `<small>${esc(a)} (+৳100)</small>`).join('')}</div>` : ''}
-      <button class="btn big green" data-act="again">↻ Another ride</button><button class="btn alt" data-go="garage">🔧 Garage</button><button class="btn alt" data-go="menu">🏠 Menu</button></div></section>`;
+      ${r.event200&&!r.event200.done?`<button class="btn big green" data-act="startContract142" data-v="${esc(app.lastCfg.id)}">▶ Continue event · Ride ${r.event200.next+1}/${r.event200.total}</button>`:`<button class="btn big green" data-act="again">↻ Another ride</button>`}<button class="btn alt" data-go="garage">🔧 Garage</button><button class="btn alt" data-go="menu">🏠 Menu</button></div></section>`;
   },
 
   gameover: ({ app }) => `<section class="screen overlay"><div class="dialog"><h2>💥 Trip Failed</h2><p class="sub">${esc(app.failReason)}</p>

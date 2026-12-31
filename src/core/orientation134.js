@@ -21,6 +21,7 @@ export async function applyOrientation134({mobile,installed,orientation,native,p
 export const showroomScene134=name=>name==='menu'||name==='garage';
 export function showroomFit134(width,height,name='menu'){
  const w=Math.max(1,width),h=Math.max(1,height),a=w/h,split=showroomScene134(name)&&w>=680&&a>1;
+ if(name==='menu'&&!split)return {aspect:a,distance:a<1?Math.max(9.3,6.8/a):9.5,offsetX:0,offsetY:h*.19,height:2.4};
  if(split)return {aspect:a,distance:Math.max(8.2,18.5/a),offsetX:w*.27,offsetY:h*.025,height:2.1};
  return {aspect:a,distance:a<1?8.5/Math.max(.55,a)*.75:6.4,offsetX:0,offsetY:h*(a<1?.14:.06),height:1.9+(a<1?.6:0)};
 }

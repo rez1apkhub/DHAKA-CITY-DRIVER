@@ -243,7 +243,7 @@ export class Traffic {
 
      }
     }
-    const initial=this.mobile96?Math.min(this.target,(this.renderScale93??1)<.60?10:18):Math.min(this.target,(this.renderScale93??1)<.60?20:Infinity);for (let i = 0; i < initial * 3.2; i++) if (this.list.length < initial) this.spawnVehicle(pz, false, true); for (let i = 0; i < 2; i++) this.spawnObstacle(pz, -4.5); }
+    const initial=this.mobile96?Math.min(this.target,(this.renderScale93??1)<.60?7:12):Math.min(this.target,(this.renderScale93??1)<.60?20:Infinity);for (let i = 0; i < initial * 3.2; i++) if (this.list.length < initial) this.spawnVehicle(pz, false, true); for (let i = 0; i < 2; i++) this.spawnObstacle(pz, -4.5); }
   spawnBridge141(f,dir,z,kind=this.bridgeFleet155.next()){
     const K=KINDS[kind],x=flyoverLane130(dir,f);
     if(this.list.some(e=>e.type==='veh'&&e.flyover130&&Math.abs(e.z-z)<12&&Math.abs(e.x-x)<2))return false;
@@ -345,6 +345,16 @@ export class Traffic {
     for(const e of this.list){e.flyoverEnabled130=!!this.flyoverEnabled130;e.previous50=worldPose({...e,heading:e.mesh.rotation.y},true);
       if(e.type==='veh'&&Math.abs(e.z-p.z)<58){const s=e.safe193??={};Object.assign(s,{x:e.x,z:e.z,flyover130:e.flyover130,turn:e.turn,turnDistance:e.turn?.distance,local65:e.local65,lastTurn:e.lastTurn,bridgeIntent155:e.bridgeIntent155,bridgeLast155:e.bridgeLast155,bridgeWait155:e.bridgeWait155,wantTurn:e.wantTurn,roundYaw:e.roundYaw,exitPlans155:e.exitPlans155,exitPlanKey155:e.exitPlanKey155,rx:e.mesh.rotation.x,ry:e.mesh.rotation.y});}else e.safe193=null;
     }
+    // Bounded intermittent slow/stalled car ahead. Existing actor joins normal
+    // AI gap checks, brakes gradually, and resumes after a short obstruction.
+    this.incidentClock202=(this.incidentClock202??0)+dt;
+    if(this.target>0&&this.incidentClock202>42){this.incidentClock202=0;
+      if(!this.list.some(e=>e.incident202>0)&&Math.random()<.45){
+        const dir=Math.cos(p.yaw)>=0?-1:1;
+        const car=this.list.find(e=>e.kind==='car'&&!e.turn&&!e.flyover130&&!e.bridgeIntent155&&!e.local65&&e.x*dir>6&&e.dir===dir&&(e.z-p.z)*dir>48&&(e.z-p.z)*dir<116&&Math.abs(e.z-junctionAt(e.z).z)>26);
+        if(car)car.incident202=7+Math.random()*7;
+      }
+    }
     this.grid137.rebuild(this.list);
     const pvz = -p.speed * Math.cos(p.yaw);
     for (let i = this.list.length - 1; i >= 0; i--) {
@@ -440,7 +450,7 @@ export class Traffic {
             if(Math.abs(e.x-e.laneTarget)<.001){e.laneTarget=null;e.laneCooldown=5;e.hornYield=false;}
           }else if(laneClear(e,e.laneOrigin,near,p)){e.laneTarget=e.laneOrigin;}
         }
-        let target = Math.min(e.cruise*rhythmPace188(this.rhythm188,e.kind),busTarget149(e,dt)); if(e.x<-18&&bypassNear(e.z))target=Math.min(target,3.5);
+        let target = Math.min(e.cruise*rhythmPace188(this.rhythm188,e.kind),busTarget149(e,dt));if(e.incident202>0){e.incident202=Math.max(0,e.incident202-dt);target=Math.min(target,.45);} if(e.x<-18&&bypassNear(e.z))target=Math.min(target,3.5);
         if (gap < 4 + e.speed * 2.2) target=Math.min(target,queueSpeed55(gap,ls,e.cruise,e.speed));
         if(playerAhead&&Math.abs(p.speed)<1)target=Math.min(target,queueSpeed55(gap-.65,ls,e.cruise,e.speed));
         const j={z:nextJunction(e.z,e.dir)}, stop=j.z-e.dir*(this.flyoverEnabled130?portalStop141(j.z):9), dist=(stop-e.z)*e.dir;
@@ -470,7 +480,7 @@ export class Traffic {
           e.lastTurn=turnZ;e.wantTurn=undefined;
         }
         {const oldZ=e.z,oldX=e.x;e.z=nextZ;if(e.x<-18){e.x=bypassLane(e.z,e.dir);e.roundYaw=Math.atan2(-(roadCenterX(e.z)+e.x-roadCenterX(oldZ)-oldX),-(e.z-oldZ));}}
-        if(e.mesh.visible)signalTraffic45(e.mesh,target<e.speed-.25,e.laneTarget==null?0:-Math.sign(e.laneTarget-e.x)*e.dir,this.signalClock);
+        if(e.mesh.visible)signalTraffic45(e.mesh,target<e.speed-.25||e.incident202>0,e.laneTarget==null?0:-Math.sign(e.laneTarget-e.x)*e.dir,this.signalClock);
         if(e.mesh.visible&&Math.abs(e.z-p.z)<145)rollWheels(e,dt);if(Math.abs(e.z-p.z)>300){this.remove(i);continue;} e.mesh.position.set(roadCenterX(e.z) + e.x, 0, e.z); const heading=e.x<-18&&bypassNear(e.z)&&Number.isFinite(e.roundYaw)?e.roundYaw:roadYaw(e.z)+(e.dir>0?Math.PI:0)+(e.laneTarget==null?0:Math.sign(e.laneTarget-e.x)*e.dir*.16);const delta=Math.atan2(Math.sin(heading-e.mesh.rotation.y),Math.cos(heading-e.mesh.rotation.y)); e.mesh.rotation.y+=delta*Math.min(1,dt*7);
         if (trafficCull86(e,p)) this.remove(i);
       } else if (e.type === 'ped') {

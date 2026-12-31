@@ -1,3 +1,4 @@
+import {infillPlan198} from '../core/density198.js';
 import * as THREE from 'three';
 import {blockPlan196,proxyChunkSites196,riverSites196,riverWidth196,riverReserved196,RIVER_MOUTH196} from '../core/urban196.js';
 import {center} from '../core/roadplay.js';
@@ -34,7 +35,7 @@ export class UrbanBackdrop196{
   const w=this.world,anchor=Math.floor(pz/60),key=anchor+'|'+w.chunkTop155+'|'+w.street46?.parliamentZ;
   if(key===this.key&&this.layout===w.shyamoli?.layout)return;this.key=key;this.layout=w.shyamoli?.layout;const live=new Set(w.chunks.map(c=>c.z));
   for(const m of [...this.batches.values(),this.roofs,this.banks,this.rails])m.count=0;
-  for(const b of blockPlan196(pz)){
+  for(const b of [...blockPlan196(pz),...infillPlan198(pz)]){
    this.box(this.batches.get(b.facade),b.x,b.height/2,b.z,b.depth,b.height,b.width);
    if(b.roof)this.box(this.roofs,b.x,b.height+.38,b.z,b.depth+.3,.76,b.width+.3);
   }
@@ -44,7 +45,7 @@ export class UrbanBackdrop196{
    const n=Math.round(c/60)*8+i*2+(s>0?1:0),v=((n*17)%29+29)%29,z=c-i*15-7.5;
    const d=architecture170(z,n,skylineHeight163(c,10.5+(v%7)*2.8,n));
    if(s>0&&(branchOpen(z,s,10)||districtOccupies(this.layout,z,s,8)||Number.isFinite(w.street46?.parliamentZ)&&Math.abs(z-w.street46.parliamentZ)<23))continue;
-   const x=safeFront(z,13,s,s<0?74:27)+s*d.depth/2;
+   const x=safeFront(z,13,s,s<0?98:27)+s*d.depth/2;
    if(s>0&&riverReserved196(z,x-center(z),d.depth/2,d.width/2))continue;
    this.box(this.batches.get(d.facade),x,d.height/2,z,d.depth,d.height,d.width);
   }

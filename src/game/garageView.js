@@ -10,7 +10,7 @@ import { buildRickshaw } from './rickshawModel.js';
 /** Showroom scene used behind the menu and garage screens: the player's own rickshaw on a turntable. */
 export class GarageView {
   constructor(data) {
-    this.scene = new THREE.Scene(); this.scene.background = new THREE.Color(0x0b1d4d); this.scene.fog = new THREE.Fog(0x0b1d4d, 9, 22);
+    this.scene = new THREE.Scene(); this.scene.background = new THREE.Color(0x102c45); this.scene.fog = new THREE.Fog(0x102c45, 9, 22);
     this.camera = new THREE.PerspectiveCamera(38, innerWidth / innerHeight, 0.1, 60);
     this.scene.add(new THREE.HemisphereLight(0xcfe0ff, 0x223355, 1.1));
     const key = new THREE.DirectionalLight(0xffffff, 2.2); key.position.set(4, 6, 5); this.scene.add(key);

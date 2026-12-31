@@ -1,3 +1,6 @@
+import {eventSession200,eventLock200,eventStart200,eventComplete200,eventAbort200} from './core/event200.js';
+import {negotiation200} from './core/rating200.js';
+import {steeringMode197} from './core/steering197.js';
 import {deviceProfile173,gpuName173,renderResolution173,PerformanceGovernor173,readCalibration173,writeCalibration173} from './core/performance173.js';
 import {launchTour170} from './core/explorer170.js';
 import {extraLock156} from './core/business160.js';
@@ -10,7 +13,7 @@ import {antialias112,shadowDelay112} from './core/performance112.js';
 import {createInstall108} from './core/install108.js';
 import {frameSeconds101} from './core/mobile101.js';
 import {frameRate75,FrameMeter75} from './core/render75.js';
-import {setTextureFiltering74} from './game/textures.js';
+import {roadTex,facadeTex,facadeLit,setTextureFiltering74} from './game/textures.js';
 import {shadowInterval93} from './core/performance93.js';
 import {graphicsProfile} from './core/driving44.js';
 import {buyVehicle,vehicleTier} from './core/career41.js';
@@ -180,6 +183,17 @@ document.addEventListener('fullscreenchange',()=>{lockOrientation134();resize();
 
 /* ---------- app controller ---------- */
 const backStack116=[];let restoring116=false;
+let warmIndex197=0,warmPending197=false;
+const warmSteps197=[()=>roadTex(false),...Array.from({length:10},(_,i)=>()=>facadeTex(i)),...Array.from({length:10},(_,i)=>()=>facadeLit(i))];
+function prewarm197(){
+ if(warmPending197||warmIndex197>=warmSteps197.length)return;
+ warmPending197=true;const run=()=>{
+  warmPending197=false;if(app.loading197||app.screen!=='setup')return;
+  try{warmSteps197[warmIndex197++]();}catch(e){console.warn('Optional texture warmup',e);}
+  prewarm197();
+ };
+ if(typeof requestIdleCallback==='function')requestIdleCallback(run,{timeout:220});else setTimeout(run,35);
+}
 const app = {
   data, setup: { pickup: 'shyamoli', dest: 'mohammadpur', diff: 0, tod: 0.5, weather170:0, mode: 'ride' }, screen: 'menu', params: {}, game: null, mode: 'menu',
   garage: new GarageView(data), neg: null, brief: null, result: null, newAch: [], failReason: '', failInfo: {}, lastCfg: null,
@@ -189,7 +203,7 @@ const app = {
     unmountMap(); this.screen = name; this.params = params;
     engine.idle=name==='map'||(!this.game&&!showroomScene134(name));
     if (!this.game) { engine.active = this.garage; if(showroomScene134(name))this.garage.refresh(data); resize(); }
-    this.render(); if (name === 'map') mountMap(this);
+    this.render(); if(name==='setup')prewarm197();if (name === 'map') mountMap(this);
   },
   render() {
     const f = screens[this.screen]; uiEl.classList.remove('hidden');
@@ -201,23 +215,47 @@ const app = {
   },
   /* --- shared launch/teardown --- */
   clearGame() { delete hudEl.dataset.photo195;if (this.game) { if (this.mode === "drive") { this.game.flushMileage190?.();if(this.game.passengerRoute&&!this.game.passengerRoute.settled)store.abandonService189();if(this.game.extraReserved160)store.endExtra156();this.game.cancelCharge?.(); if(this.game.explorer170)data.explorer170=this.game.explorer170.snapshot(); data.condition = this.game.condition; data.battery=this.game.battery;data.driverEnergy=this.game.driverEnergy; store.save(); } this.game.dispose();renderer.renderLists.dispose(); this.game = null; } },
-  launch(cfg) {
-    if(landscapeBlocked129)return;
-    if(cfg.kind==='challenge'){const lock=extraLock156(data);if(lock){this.toast(lock,'bad');return;}}
+  async launch(cfg) {
+    if(landscapeBlocked129||this.loading197)return;
+    if(cfg.kind==='challenge'){const lock=cfg.event144?eventLock200(data,cfg.id):eventSession200(data)?'Finish the active City Event first':extraLock156(data);if(lock){this.toast(lock,'bad');return;}}
     if (data.battery <= 10 && cfg.kind!=='free' || data.battery <= 0) { this.toast('Battery too low — recharge in the Garage', 'bad'); return this.go('garage', { tab: 'charge' }); }
-    this.clearGame(); releaseAll(); this.lastCfg = cfg; this.mode = 'drive'; uiEl.innerHTML = ''; uiEl.classList.add('hidden'); engine.idle = false;
-    const cb = { onExplorer170:(value,found)=>{const awards=store.passportProgress191(value,found);for(const a of awards)this.toast(a.title+" · +"+a.xp+" XP","good");}, onMileage190:meters=>store.mileage190(meters),onAbandonService189:()=>store.abandonService189(), onActivePlay160:credit=>{const statement=store.tickBusiness160(credit);if(statement)this.toast('Game Day '+statement.day+' complete · AI fleet ৳'+statement.net,'good');}, onSound83:()=>store.save(), onRepair80:(gain,start)=>store.repair80(gain,start), onDriverEnergy:v=>{data.driverEnergy=v;store.save();}, onRestPurchase:(id,kind,energy)=>store.buyRest58(id,kind,energy), onTheft: loss=>store.spend(loss,'Roadside incident'), onCharge: (cost,start)=>store.beginCharge63(cost,start), onChargeSettled: battery=>store.finishCharge63(battery), onEnergy: (battery)=>{data.battery=battery;store.save();}, onCollisionFine: (fine)=>store.collisionFine(fine), onPedestrianHit: (speed) => store.accident(speed), onUnsafeDriving: () => store.unsafe(), onRedLight: () => store.redLight(), onDamage: (condition) => {data.condition=condition;store.save();}, toast: (m, k) => this.toast(m, k), onPause: () => this.pause(), onFinish: (r) => this.finishRide(r), onFail: (reason, part) => this.failRide(reason, part), onFarePaid: (amount, destination,sat,collisions,violations,placeId,km,payment,service) => { if (amount > 0) { const breakdown=store.earn(amount, `Roadside passenger: ${destination} (fare ৳${payment?.fare??amount}, tip ৳${payment?.tip??0})`); data.stats.rides++; data.stats.km+=km; if(placeId&&!data.stats.places.includes(placeId))data.stats.places.push(placeId); if(!collisions&&!violations&&sat>=90)data.stats.perfect++; store.safeRide(collisions,violations,sat); store.localRide160(amount,!collisions&&!violations);if(store.localLeague195({amount,clean:!collisions&&!violations&&sat>=85,destination:placeId}))this.toast('Driver League medal · +60 XP','good');if(service)store.recordService189({...service,sat,collisions,violations}); store.checkAchievements(); data.stats.reputation=reputationAfter(data.stats.reputation,sat,collisions); store.save(); audio.coin(); this.toast(`যাত্রা সম্পন্ন! +৳${breakdown.net} নগদ`, 'good'); return breakdown; } } };
+    this.clearGame(); releaseAll(); this.lastCfg = cfg; this.mode = 'drive'; this.loading197=true;engine.idle=true;hudEl.inert=true;
+    uiEl.classList.remove('hidden');uiEl.innerHTML='<section class="screen launch197" role="status" aria-live="polite"><div class="launch-card197"><img src="icons/logo-384.png" alt="DCD"><h2>Preparing Dhaka</h2><progress id="load197-progress" max="100" value="0"></progress><b id="load197-percent">0%</b><p id="load197-stage">Preparing your vehicle…</p></div></section>';
+    const progress=(n,label)=>{const p=$('load197-progress'),t=$('load197-percent'),l=$('load197-stage');if(p)p.value=n;if(t)t.textContent=n+'%';if(l)l.textContent=label;};
+    const paint=()=>new Promise(resolve=>{if(document.hidden)setTimeout(resolve,25);else requestAnimationFrame(()=>setTimeout(resolve,0));});
+    const sessionSeed199=Math.floor(Math.random()*2147483647);
+    const pickupId=cfg.pickup?.id??'shyamoli';
+    this.spawnHistory199=data.lastSpawn199&&typeof data.lastSpawn199==="object"?data.lastSpawn199:{};
+    const launchCfg={...cfg,mobile96:!desktop75,quality167:quality167(),scale167:governor.scale,performance173:governor.mode??0,sessionSeed199,previousSpawn199:this.spawnHistory199[pickupId]};
+    const cb = { onExplorer170:(value,found)=>{const awards=store.passportProgress191(value,found);for(const a of awards)this.toast(a.title+" · +"+a.xp+" XP","good");}, onMileage190:meters=>store.mileage190(meters),onAbandonService189:()=>store.abandonService189(), onActivePlay160:credit=>{const statement=store.tickBusiness160(credit);if(statement)this.toast('Game Day '+statement.day+' complete · AI fleet ৳'+statement.net,'good');}, onSound83:()=>store.save(), onRepair80:(gain,start)=>store.repair80(gain,start), onDriverEnergy:v=>{data.driverEnergy=v;store.save();}, onRestPurchase:(id,kind,energy)=>store.buyRest58(id,kind,energy), onTheft: loss=>store.spend(loss,'Roadside incident'), onCharge: (cost,start)=>store.beginCharge63(cost,start), onChargeSettled: battery=>store.finishCharge63(battery), onEnergy: (battery)=>{data.battery=battery;store.save();}, onCollisionFine: (fine)=>store.collisionFine(fine), onPoliceFine201:(fine,reason)=>store.policeFine201(fine,reason), onPedestrianHit: (speed) => store.accident(speed), onUnsafeDriving: () => store.unsafe(), onRedLight: () => store.redLight(), onDamage: (condition) => {data.condition=condition;store.save();}, toast: (m, k) => this.toast(m, k), onPause: () => this.pause(), onFinish: (r) => this.finishRide(r), onFail: (reason, part) => this.failRide(reason, part), onFarePaid: (amount, destination,sat,collisions,violations,placeId,km,payment,service) => { if (amount > 0) { const breakdown=store.earn(amount, `Roadside passenger: ${destination} (fare ৳${payment?.fare??amount}, tip ৳${payment?.tip??0})`); data.stats.rides++; data.stats.km+=km; if(placeId&&!data.stats.places.includes(placeId))data.stats.places.push(placeId); if(!collisions&&!violations&&sat>=90)data.stats.perfect++; store.safeRide(collisions,violations,sat); store.localRide160(amount,!collisions&&!violations);if(store.localLeague195({amount,clean:!collisions&&!violations&&sat>=85,destination:placeId}))this.toast('Driver League medal · +60 XP','good');if(service)store.recordService189({...service,sat,collisions,violations});if(payment?.rating)store.recordRating200(payment.rating); store.checkAchievements(); data.stats.reputation=reputationAfter(data.stats.reputation,sat,collisions); store.save(); audio.coin(); this.toast(`যাত্রা সম্পন্ন! +৳${breakdown.net} নগদ`, 'good'); return breakdown; } } };
     try {
-      const nextGame = new DriveGame(data, {...cfg,mobile96:!desktop75,quality167:quality167(),scale167:governor.scale,performance173:governor.mode??0}, cb, hudEl);
-      if(cfg.kind==='challenge'){store.startExtra156();nextGame.extraReserved160=true;}
-      this.screen = "game"; this.game = nextGame; engine.active = nextGame; resize();
+      progress(5,'Preparing graphics');await paint();
+      const prepared=await DriveGame.prepare197(data,launchCfg,progress,paint);
+      progress(82,'Preparing vehicle and traffic');await paint();
+      const nextGame = new DriveGame(data,launchCfg,cb,hudEl,prepared);
+      if(cfg.kind==='free'){this.spawnHistory199[pickupId]=nextGame.p.z;data.lastSpawn199=this.spawnHistory199;store.save();}
+      progress(94,'Preparing first driving frame');this.game=nextGame;await paint();
+      // First actual GPU draw stays behind the loading screen. Let subsequent
+      // frames run normally only after the world is visible and controllable.
+      engine.active=nextGame;sizeRenderer75();
+      if(!contextLost100&&!document.hidden&&!landscapeBlocked129){
+        renderer.shadowMap.autoUpdate=false;renderer.shadowMap.enabled=renderShadows167(nextGame.quality167,profile167,governor.scale,false)&&!!graphicsProfile(nextGame.quality167).shadow;
+        if(renderer.shadowMap.enabled)renderer.shadowMap.needsUpdate=true;
+        nextGame.world.withMobileRender129(nextGame.p.z,nextGame.camera,nextGame.traffic,()=>renderer.render(nextGame.scene,nextGame.camera));
+      }
+      if(cfg.kind==='challenge'){
+        if(cfg.event144){const continuing=!!eventSession200(data);if(!eventStart200(data,cfg.id))throw Error('City Event no longer available');if(!continuing&&!store.startExtra156()){eventAbort200(data);throw Error('Event eligibility changed');}store.save();}
+        else store.startExtra156();
+        nextGame.extraReserved160=true;
+      }
+      progress(100,"Ready");this.screen = "game"; this.game = nextGame; engine.active = nextGame; engine.idle=false;uiEl.classList.add("hidden");uiEl.innerHTML="";resize(); if(document.hidden||landscapeBlocked129)this.pause();
     } catch (error) {
       console.error('[DCD] Game launch failed:', error);
-      this.clearGame(); engine.active = this.garage; this.mode = 'menu';
+      this.clearGame(); engine.active = this.garage; engine.idle=false;this.mode = 'menu';
       hudEl.classList.remove('on'); hudEl.innerHTML = '';
       uiEl.classList.remove('hidden');
       uiEl.innerHTML = `<section class="screen overlay"><div class="dialog"><h2>Game could not start</h2><p class="sub">A startup error occurred. Please return to the menu and try again.</p><p class="note">${String(error?.message || error).replace(/[<>&"']/g, ch => ({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&#39;'}[ch]))}</p><button class="btn big green" data-go="menu">Return to Menu</button></div></section>`;
-    }
+    } finally {this.loading197=false;hudEl.inert=false;}
   },
   pause() {
     if (!this.game || this.game.done) return;
@@ -251,10 +289,12 @@ const app = {
     this.clearGame(); const c = this.lastCfg;
     if(c.quick142){
       data.battery=Math.max(0,Math.min(100,r.battery));data.stats.collisions+=r.collisions;
+      if(c.event144){if(r.allOk&&r.payout>0){const e=eventComplete200(data,c.id,r.payout);r.event200=e;if(e.bonus){store.earn(e.bonus,'City Event completion bonus');r.eventBonus200=e.bonus;}}else eventAbort200(data);store.save();}
       if(r.allOk&&r.payout>0){data.stats.km+=c.km;const q=c.dispatch150?store.finishDispatch150(r.payout,c.title,c.passenger150,r.sat):store.finishContract142(r.payout,c.title);r.deliveryNet=q.net;r.dailyBonus=q.goal;r.dispatchBonus=q.dispatchBonus??0;if(c.passenger150&&!data.stats.places.includes(c.dest.id))data.stats.places.push(c.dest.id);audio.coin();}
       store.save();this.newAch=store.checkAchievements();this.result=r;this.mode='menu';this.go('result');return;
     }
     data.battery = Math.max(0, Math.min(100,r.battery)); if(c.kind==='ride'&&r.fare+r.tip>0)data.stats.rides++; data.stats.collisions += r.collisions; data.stats.km += +(roadKm(c.pickup, c.dest)).toFixed(1);
+    if(c.kind==='ride'&&r.rating200)store.recordRating200(r.rating200);
     if(c.kind==='ride') data.stats.reputation=reputationAfter(data.stats.reputation,r.sat,r.collisions);
     if (r.perfect) data.stats.perfect++; if (!data.stats.places.includes(c.dest.id)) data.stats.places.push(c.dest.id);
     if (r.allOk && c.kind === 'ride' && c.id) data.missionsDone[c.id] = true;
@@ -264,17 +304,17 @@ const app = {
     this.newAch = store.checkAchievements(); store.save(); this.result = r; this.mode = 'menu'; this.go('result');
   },
   failRide(reason, part) {
-    this.clearGame(); const g = part; const paid = this.settleTrip(data.battery, g.collisions, g.fines);
+    this.clearGame();if(this.lastCfg?.event144){eventAbort200(data);store.save();} const g = part; const paid = this.settleTrip(data.battery, g.collisions, g.fines);
     this.failReason = reason; this.failInfo = { collisions: g.collisions, paid:g.paidFines??0, elapsed: g.elapsed }; this.mode = 'menu'; this.go('gameover');
   },
   lastBattery(p) { return this.lastCfg.kind === 'free' ? undefined : data.battery - p.battUsed; },
   quit() {
-    const g = this.game, p = g.partial(), b = g.battery; this.clearGame(); this.settleTrip(b, p.collisions, p.fines); this.mode = 'menu'; this.go('menu');
+    const g = this.game, p = g.partial(), b = g.battery; this.clearGame();if(this.lastCfg?.event144){eventAbort200(data);store.save();} this.settleTrip(b, p.collisions, p.fines); this.mode = 'menu'; this.go('menu');
   },
   /* --- ride setup --- */
   makeCfg(pickup, dest, extra) { const km = roadKm(pickup, dest); return { kind: 'ride', pickup, dest, meters: gameMeters(km), km, diff: this.setup.diff, tod: this.setup.tod, ...extra }; },
   openNegotiation(cfg, mission) {
-    const p = createPassenger(cfg.km,data.career?.active,data.upgrades); this.neg = { p, cfg, mission, line: p.line, counter: round5(p.fair) }; this.go('negotiate');
+    const p = negotiation200(createPassenger(cfg.km,data.career?.active,data.upgrades),data); this.neg = { p, cfg, mission, line: p.line, counter: round5(p.fair) }; this.go('negotiate');
   },
   startDrive(fare) {
     const { p, cfg, mission } = this.neg;
@@ -292,7 +332,8 @@ const A = {
   setWeather170: el=>{const v=Number(el.dataset.v);if(Number.isInteger(v)&&v>=0&&v<=4){app.setup.weather170=v;app.render();}},
   setTod: (el) => { app.setup.tod = +el.dataset.v; app.render(); },
   openSetup: (el) => { app.setup.mode = el.dataset.v; app.go('setup', { mode: el.dataset.v }); },
-  startContract142:el=>{const lock=extraLock156(data);if(lock)return app.toast(lock,'bad');const cfg=contractConfig142(el.dataset.v,data);if(cfg)app.launch(cfg);},
+  cancelEvent200:()=>{if(eventSession200(data)){eventAbort200(data);store.endExtra156();store.save();app.go('contracts142',{tab:'events'});}},
+  startContract142:el=>{const id=el.dataset.v,lock=id.startsWith('event-')?eventLock200(data,id):eventSession200(data)?'Finish the active City Event first':extraLock156(data);if(lock)return app.toast(lock,'bad');const cfg=contractConfig142(el.dataset.v,data);if(cfg)app.launch(cfg);},
   startTour170: el=>{const cfg=launchTour170(el.dataset.v,data.explorer170);if(cfg)app.launch(cfg);},
   startFree: () => app.launch({ kind: 'free', title: 'Free Ride', pickup: byId[app.setup.pickup], diff: app.setup.diff, tod: app.setup.tod, weather170:app.setup.weather170,obj: [] }),
   requestPassenger: () => { const s = app.setup; app.launch({kind:'free',title:'Roadside Passenger Career',pickup:byId[s.pickup],diff:s.diff,tod:s.tod,weather170:s.weather170,obj:[]}); },
@@ -341,7 +382,7 @@ const A = {
   resume: () => app.resume(),
   quit: () => app.quit(),
   again: () => { const c = app.lastCfg; if(c.quick142)app.go('contracts142',{tab:c.dispatch150?'dispatch':c.event144?'events':'quick'});else if (c.kind === 'challenge') app.go('missions', { tab: 'challenges' }); else if (c.id) app.go('missions', { tab: 'career' }); else app.go('setup', { mode: 'ride' }); },
-  retry: () => { const c = app.lastCfg; if (c.kind === 'ride') app.openNegotiation(c, c.id ? MISSIONS.find((m) => m.id === c.id) : null); else app.launch(c); },
+  retry: () => { const c = app.lastCfg;if(c.event144)return app.go('contracts142',{tab:'events'}); if (c.kind === 'ride') app.openNegotiation(c, c.id ? MISSIONS.find((m) => m.id === c.id) : null); else app.launch(c); },
   fullscreen134:()=>toggleFullscreen134(),
   resetAll: () => { if (confirm('Delete all progress?')) { store.reset(); location.reload(); } },
 };
@@ -355,6 +396,7 @@ const C = {
   setVolume: (el) => { data.settings.volume = +el.value; audio.setVolume(+el.value); store.save(); },
   setCityVolume: (el) => { data.settings.cityVolume = +el.value; audio.setCityVolume(+el.value); store.save(); },
   setMotorVolume: (el) => { data.settings.motorVolume = +el.value; audio.setMotorVolume(+el.value); store.save(); },
+  setSteering197: el=>{data.settings.steering197=steeringMode197(el.value);releaseAll();store.save();},
   setControlSize: el=>{data.settings.controlSize=el.value;applyControls();store.save();},
   setSteeringMode82: el=>{releaseAll();data.settings.steeringMode='arrows';applyControls();store.save();},
   setControlLayout: el=>{data.settings.controlLayout=el.value;applyControls();store.save();},
@@ -402,6 +444,7 @@ if(history.pushState){
  let exiting116=false;
  addEventListener('popstate',()=>{
   if(exiting116)return;
+  if(app.loading197){history.pushState({dcdGuard116:true},'');return;}
   if(landscapeBlocked129){history.pushState({dcdGuard116:true},'');return;}
   if(app.game&&app.screen==='game'){app.pause();}
   else if(app.game&&app.screen==='photo195'){app.closePhoto195();}
