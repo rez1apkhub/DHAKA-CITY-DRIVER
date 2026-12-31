@@ -1,6 +1,7 @@
+import {BYPASS_X} from '../src/core/roadDimensions161.js';
 import test from 'node:test';import assert from 'node:assert/strict';import {networkRoute,roadAllowed,routeWorld} from '../src/core/network.js';
-test('parallel road connected at junctions',()=>{assert(roadAllowed(-120,-20));assert(roadAllowed(-80,-29));assert(!roadAllowed(-80,-20));});
-test('route from bypass returns through a junction',()=>{const r=networkRoute({x:-29,z:-80},-240);assert(r.path.some(p=>p.x===-29&&p.z===-120));assert.equal(r.path.at(-1).z,-240);assert(routeWorld(r.path).length>3);});
+test('parallel road connected at junctions',()=>{assert(roadAllowed(-120,-20));assert(roadAllowed(-80,BYPASS_X));assert(!roadAllowed(-80,-20));});
+test('route from bypass returns through a junction',()=>{const r=networkRoute({x:BYPASS_X,z:-80},-240);assert(r.path.some(p=>p.x===BYPASS_X&&p.z===-120));assert.equal(r.path.at(-1).z,-240);assert(routeWorld(r.path).length>3);});
 
 import {center,localX65,localJunction65,localHalf65} from '../src/core/roadplay.js';
 import {destination54,districtRoadMode65} from '../src/core/routes54.js';
@@ -18,5 +19,5 @@ test('V65 opposite main carriageway routes through junction rather than cutting 
  for(const v of pts){const x=v.x-center(v.z);if(Math.abs(x)<.9)assert(Math.abs(v.z+120)<6);}
 });
 test('V65 route from either side of roundabout avoids raised island',()=>{
- for(const x of [-23,-34.7]){const r=networkRoute({x,z:-30},-260,()=>0,-30.5);for(const v of routeWorld(r.path))assert(roadAllowed(v.z,v.x-center(v.z)));}
+ for(const x of [BYPASS_X+6,BYPASS_X-5.7]){const r=networkRoute({x,z:-30},-260,()=>0,BYPASS_X-1.5);for(const v of routeWorld(r.path))assert(roadAllowed(v.z,v.x-center(v.z)));}
 });

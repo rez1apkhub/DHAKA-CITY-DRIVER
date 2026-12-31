@@ -1,3 +1,4 @@
+import {BYPASS_X} from '../src/core/roadDimensions161.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {center,yaw,localX65,localHalf65} from '../src/core/roadplay.js';
@@ -36,8 +37,8 @@ test('shortcut mouths and bypass exits support curved entry and backing out',()=
   const path=arc(j,-4.5,-1,direction,10.1,7.5);drivePath(path);drivePath(path,true);
  }
  for(const j of [-480,-120,240])for(const direction of [-1,1]){
-  const path=arc(j,-27.5,1,direction,11,6);drivePath(path);drivePath(path,true);
-  const p=arc(j,-30.5,-1,direction,11,6);drivePath(p);drivePath(p,true);
+  const path=arc(j,BYPASS_X+1.5,1,direction,11,6);drivePath(path);drivePath(path,true);
+  const p=arc(j,BYPASS_X-1.5,-1,direction,11,6);drivePath(p);drivePath(p,true);
  }
 });
 test('the added road space is asphalt rather than a pavement or unbounded off-road path',()=>{

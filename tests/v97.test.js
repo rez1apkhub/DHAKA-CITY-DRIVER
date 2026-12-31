@@ -1,3 +1,4 @@
+import {BYPASS_X} from '../src/core/roadDimensions161.js';
 import test from 'node:test';import assert from 'node:assert/strict';import * as THREE from 'three';import {readFileSync} from 'node:fs';
 import {roundLimit97,roundSpeed97,pedestrianContact97,steerScale97} from '../src/core/roadContact97.js';
 import {ROUND_R,roundDistance,roundZ} from '../src/core/roundabout.js';
@@ -9,10 +10,10 @@ import {World} from '../src/game/world.js';
 import {Traffic} from '../src/game/traffic.js';
 import {fairFare} from '../src/game/negotiate.js';
 test('roundabout approach slows, wider arc stays driveable, island remains blocked',()=>{
- assert.equal(ROUND_R,12.5);assert.equal(roundLimit97({x:-35,z:-30}),5);assert.equal(roundLimit97({x:-4.5,z:-30}),Infinity);
- assert.ok(roundSpeed97(12,{x:-35,z:-30},.1)<12);assert.equal(roundSpeed97(-2,{x:-35,z:-30},.1),-2);assert.equal(steerScale97({speed:3}),1);assert.ok(steerScale97({speed:12})<1);
- for(let a=0;a<Math.PI*2;a+=.1){const z=-30+8.75*Math.sin(a),x=-29+8.75*Math.cos(a);assert.ok(roadAllowed(z,x));}
- assert.ok(!roadAllowed(-30,-29));assert.ok(advanceRoad({x:-29,z:-35,yaw:Math.PI,speed:4},1).hit);
+ assert.equal(ROUND_R,12.5);assert.equal(roundLimit97({x:BYPASS_X-6,z:-30}),5);assert.equal(roundLimit97({x:-4.5,z:-30}),Infinity);
+ assert.ok(roundSpeed97(12,{x:BYPASS_X-6,z:-30},.1)<12);assert.equal(roundSpeed97(-2,{x:BYPASS_X-6,z:-30},.1),-2);assert.equal(steerScale97({speed:3}),1);assert.ok(steerScale97({speed:12})<1);
+ for(let a=0;a<Math.PI*2;a+=.1){const z=-30+8.75*Math.sin(a),x=BYPASS_X+8.75*Math.cos(a);assert.ok(roadAllowed(z,x));}
+ assert.ok(!roadAllowed(-30,BYPASS_X));assert.ok(advanceRoad({x:BYPASS_X,z:-35,yaw:Math.PI,speed:4},1).hit);
 });
 test('swept scenery-pedestrian contact stops vehicle, allows reversing out of existing overlap',()=>{
  const before={x:-4.5,z:2,yaw:0,speed:8},after={...before,z:-2},actor={id:'walker',x:center(0)-4.5,z:0};

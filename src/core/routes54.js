@@ -1,3 +1,4 @@
+import {BYPASS_X} from './roadDimensions161.js';
 import {localX65} from './roadplay.js';
 import {junctionAt} from './junctions.js';
 import {roundZ} from './roundabout.js';
@@ -14,7 +15,7 @@ export function destination54(place,z,mode,direction=-1){
  }
  if(type==='parallel'){
   while(Math.abs(z-roundZ(z))<15||Math.abs(z-junctionAt(z).z)<12||Math.abs(z-shortcutZ(z))<10)z+=direction;
-  return {x:-29+direction*3.1,z,type,direction,rotation:0,label:'সংযোগ সড়ক'};
+  return {x:BYPASS_X+direction*3.1,z,type,direction,rotation:0,label:'সংযোগ সড়ক'};
  }
  return {x:direction*7.15,z,type:'main',direction,rotation:0,label:'প্রধান সড়ক'};
 }

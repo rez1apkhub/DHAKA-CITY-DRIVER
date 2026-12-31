@@ -40,7 +40,7 @@ export function relativeImpact(p,e){const player=worldPose(p),a=worldPose(e,true
  const vx=-Math.sin(player.yaw)*ps+(e.type==='ped'?-(e.vx||0):Math.sin(a.yaw)*es),vz=-Math.cos(player.yaw)*ps+Math.cos(a.yaw)*es;return Math.hypot(vx,vz);
 }
 // Smooth torque response and brake priority; same cap/boost as V49.
-export function driveResponse({speed,gas,brake,reverse,accel,brakeRate,maxSpeed,battery,dt,previousTorque=0}){
+export function driveResponse({speed,gas,brake,reverse,accel,brakeRate,maxSpeed,battery,dt,previousTorque=0,overCapDecel=4}){
  const requested=battery>0&&gas&&!brake?1:0;
  const torque=lerp(previousTorque,requested,1-Math.exp(-dt*(requested?6:12)));
  let v=speed;
@@ -48,7 +48,7 @@ export function driveResponse({speed,gas,brake,reverse,accel,brakeRate,maxSpeed,
  else if(reverse&&!gas&&battery>0)v=v>.3?Math.max(0,v-brakeRate*.8*dt):Math.max(-3.2,v-accel*.6*dt);
  else if(gas&&battery>0){if(v<maxSpeed)v=Math.min(maxSpeed,v+accel*torque*(1-.7*Math.max(0,v)/Math.max(maxSpeed,.01))*dt);}
  else v-=Math.sign(v)*Math.min(Math.abs(v),(1.1+Math.abs(v)*.016)*dt);
- if(v>maxSpeed)v=Math.max(maxSpeed,v-4*dt);
+ if(v>maxSpeed)v=Math.max(maxSpeed,v-Math.max(0,overCapDecel)*dt);
  return {speed:v,torque};
 }
 export function suspensionStep(state,speed,previousSpeed,steer,dt,bump=1){

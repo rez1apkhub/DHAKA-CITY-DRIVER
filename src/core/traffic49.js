@@ -1,3 +1,4 @@
+import {BYPASS_X} from './roadDimensions161.js';
 import {groundLanes138} from './flyover130.js';
 // Horn requests are local, directional and never override collision clearance.
 import {laneClear} from './laneAI.js';
@@ -9,7 +10,7 @@ export function hornAhead(p,e,range=28){
 }
 export function hornLane(e,actors,p,junctionDistance){
  if(e.type!=='veh'||e.kind==='ambulance'||e.turn||e.speed>5||junctionDistance<13||!hornAhead(p,e)||e.dir!==(-Math.cos(p.yaw||0)<0?-1:1))return null;
- const lanes=e.x<-18?(e.dir<0?[-30.5]:[-27.5]):e.flyoverEnabled130?groundLanes138(e.dir):e.dir<0?[-7.5,-4.5,-1.5]:[1.5,4.5,7.5];
+ const lanes=e.x<-18?(e.dir<0?[BYPASS_X-1.5]:[BYPASS_X+1.5]):e.flyoverEnabled130?groundLanes138(e.dir):e.dir<0?[-7.5,-4.5,-1.5]:[1.5,4.5,7.5];
  return lanes.filter(x=>Math.abs(x-e.x)>1&&Math.abs(x-e.x)<=3.2&&Math.abs(x-p.x)>2).sort((a,b)=>Math.abs(b-p.x)-Math.abs(a-p.x)).find(x=>laneClear(e,x,actors,p))??null;
 }
 export function pedestrianPath(e,actors,p,dt,horn=false){

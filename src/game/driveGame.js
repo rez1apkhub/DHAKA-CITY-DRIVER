@@ -1,3 +1,5 @@
+import {driveEnvelope214} from '../core/drive214.js';
+import {BYPASS_X} from '../core/roadDimensions161.js';
 import {laneRoute211} from '../core/laneRoute211.js';
 import {laneHint211,laneMotion211,laneKey211} from '../core/lanes211.js';
 import {serviceFeedback205,recoverComfort205} from '../core/service205.js';
@@ -38,7 +40,7 @@ import {cockpitPose120} from '../core/clarity120.js';
 import {pickMap114} from '../core/map114.js';
 import {hudInterval112} from '../core/performance112.js';
 import {cockpitFit101} from '../core/mobile101.js';
-import {roundLimit97,roundSpeed97,steerScale97,pedestrianContact97,contactStillNear97} from '../core/roadContact97.js';
+import {roundLimit97,steerScale97,pedestrianContact97,contactStillNear97} from '../core/roadContact97.js';
 import {disposeFountain96} from './fountain96.js';
 import {icon92} from '../ui/controlIcons92.js';
 import {repairQuote80} from '../core/workshop80.js';
@@ -153,7 +155,7 @@ export class DriveGame {
     this.waiter = null; this.waiterScan = 0; this.passengerRoute = null; this.dialog = null; this.dialogOpen = false; this.freeTrips = 0; this.paused = false; this.done = false; this.hudT = 0; this.wrongSide = false;this.police201=policeState201();
     this.limit = timeLimitFor(cfg); this.expected = this.free ? 0 : cfg.meters / 8 + 20; this.tod = cfg.tod ?? 0.5; this.msgT = 0;
     this.traffic.rhythm188=cityRhythm188(this.p.z,this.tod);this.world.setTime(this.tod); this.traffic.playerZ141=this.startZ163;this.traffic.playerX203=this.p.x;this.traffic.playerHeading86=this.p.yaw;this.traffic.prime(this.startZ163);
-    if(this.free){let z=this.startZ163-(this.spawn163.road==='parallel'?50:24);if(this.spawn163.road==='parallel')while(bypassNear(z))z-=1;const offset=this.spawn163.road==='local'?localX65(z)-localHalf65-1.65:this.spawn163.road==='parallel'?-29-BYPASS_HALF-1.65:null;this.world.addGantry(z,'',this.origin.name,'#1e7a3c',false,offset);}
+    if(this.free){let z=this.startZ163-(this.spawn163.road==='parallel'?50:24);if(this.spawn163.road==='parallel')while(bypassNear(z))z-=1;const offset=this.spawn163.road==='local'?localX65(z)-localHalf65-1.65:this.spawn163.road==='parallel'?BYPASS_X-BYPASS_HALF-1.65:null;this.world.addGantry(z,'',this.origin.name,'#1e7a3c',false,offset);}
     if (this.free && this.origin.id==='sangsad-bhaban') this.world.setParliament(this.startZ163);
     if (this.free && this.origin.id==='shyamoli') this.world.setShyamoli(this.startZ163,-1);else if(this.free&&district54(this.origin.id).length)this.world.setDistricts54(makeShyamoliLayout(this.startZ163,-1,district54(this.origin.id),{flyover130:true}));
     if (!this.free) { this.destination54=destination54(cfg.dest,this.startZ163-this.L,cfg.kind==='challenge'?'main':districtRoadMode65(cfg.pickup,cfg.dest));this.world.addDestinationBeacon(this.destination54.z, cfg.dest.name,this.destination54); this.addRouteSigns(this.origin,cfg.dest,this.startZ163,this.L); }
@@ -234,8 +236,8 @@ export class DriveGame {
       const previousSpeed=p.speed;this.previousSpeed50=previousSpeed; const load=rideLoad(this.model.passenger.visible||this.cfg.cargo142,this.passengerRoute?.trait??this.cfg.trait);
       const rough=shortcutRoughness(p,this.elapsed);if(rough){this.shake=Math.max(this.shake,rough);}
       const boost=driveBoost({requested:!!on('turbo')&&this.condition>=15,battery:this.battery,live:live&&!this.dialogOpen,rough:!!rough,speed:p.speed,brake:!!on('brake'),reverse:!!on('rev'),turboRatio:this.tier.id==='rickshaw'?35/30:undefined,normalMax:st.maxSpeed*(this.tier.id==='rickshaw'?Math.max(.85,conditionFactor(this.condition)):conditionFactor(this.condition))*staminaFactor58(this.driverEnergy),normalAccel:st.accel*hp.accel*(small136?1.08:1)*(this.tier.id==='rickshaw'?1.12*Math.max(.85,conditionFactor(this.condition)):conditionFactor(this.condition))*load.accel*staminaFactor58(this.driverEnergy)});
-      this.turboActive=boost.active;audio.setTurboMusic(boost.active);const throttle=(!!on('gas')||boost.active)&&!on('brake');const cap162=speedLimit162(p,this.tier.id,this.steer),maxS=Math.min(boost.max,roundLimit97(p),cap162,damageLimit196(this.condition));
-      const response=driveResponse({speed:p.speed,gas:throttle,brake:!!on('brake'),reverse:!!on('rev'),accel:boost.accel,brakeRate:st.brake*hp.brake*(small136?1.12:1)*this.weather.grip*load.brake,maxSpeed:maxS,battery:this.battery,dt,previousTorque:this.torque50||0});p.speed=roundSpeed97(turnSpeed77({...p,speed:response.speed},this.steer,dt),p,dt);p.speed=governedSpeed162(p.speed,cap162,dt);this.torque50=response.torque;if(small136)p.speed=turnPace136(p.speed,this.steer,dt);
+      this.turboActive=boost.active;audio.setTurboMusic(boost.active);const throttle=(!!on('gas')||boost.active)&&!on('brake');const envelope214=driveEnvelope214(p,this.tier.id,this.steer,boost.max,this.condition),maxS=envelope214.cap;
+      const response=driveResponse({speed:p.speed,gas:throttle,brake:!!on('brake'),reverse:!!on('rev'),accel:boost.accel,brakeRate:st.brake*hp.brake*(small136?1.12:1)*this.weather.grip*load.brake,maxSpeed:maxS,battery:this.battery,dt,previousTorque:this.torque50||0,overCapDecel:envelope214.decel});p.speed=response.speed;this.torque50=response.torque;
       const before={...p};
       p.yaw=steerHeading65(p,steeringYaw203(p.speed,this.steer,this.tier.id,this.weather.grip,st.steer/1.18)*steerScale97(p),dt);
       const next=advanceRoad(p,dt);
@@ -686,14 +688,14 @@ export class DriveGame {
     // Offline map uses actual simulated geometry, not GPS tiles or fake routes.
     const stroke=(points,width,color)=>{if(!points.length)return;g.beginPath();points.forEach((v,i)=>{const q=project(v.x,v.z);i?g.lineTo(q.x,q.y):g.moveTo(q.x,q.y);});g.lineCap='round';g.lineJoin='round';g.strokeStyle=color;g.lineWidth=width;g.stroke();};
     const road=(points,width)=>{stroke(points,width+1.5,mapInk140.roadBorder);stroke(points,width,mapInk140.road);};
-    for(const [offset,width] of [[()=>0,MAIN_HALF*2],[()=>-29,BYPASS_HALF*2],[localX65,localHalf65*2]]){
+    for(const [offset,width] of [[()=>0,MAIN_HALF*2],[()=>BYPASS_X,BYPASS_HALF*2],[localX65,localHalf65*2]]){
       const pts=[];for(let z=p.z-span;z<=p.z+span;z+=step)pts.push({x:roadCenterX(z)+offset(z),z});
       road(pts,Math.max(2,width*frame.scale));
     }
     for(let z=shortcutZ(p.z-span);z<p.z+span;z+=180)road([{x:roadCenterX(z)+localX65(z),z},{x:roadCenterX(z),z}],Math.max(1.5,SHORTCUT_HALF*2*frame.scale));
     for(const a of diagonalSites79(p.z-span,p.z+span)){const points=[];for(let i=0;i<=8;i++){const t=i/8,z=a.start+(a.end-a.start)*t;points.push({x:roadCenterX(z)+a.x0+(a.x1-a.x0)*t,z});}road(points,Math.max(1.5,DIAGONAL_HALF*2*frame.scale));}
-    for(let z=junctionAt(p.z-span).z;z<p.z+span;z+=180){const j=junctionAt(z);road([{x:roadCenterX(z)+(localJunction65(z)?localX65(z):-29),z},{x:roadCenterX(z)+(j.four?29:0),z}],Math.max(2,JUNCTION_HALF*2*frame.scale));}
-    for(let z=roundZ(p.z-span);z<p.z+span;z+=180){const pts=[];for(let i=0;i<=24;i++){const a=i*Math.PI/12,zz=z+ROUND_LANE*Math.sin(a);pts.push({x:roadCenterX(zz)-29+ROUND_LANE*Math.cos(a),z:zz});}road(pts,Math.max(1.5,(ROUND_RADIUS-ROUND_ISLAND)*frame.scale));const q=project(roadCenterX(z)-29,z);g.fillStyle='#9fbf99';g.beginPath();g.arc(q.x,q.y,Math.max(1,ROUND_ISLAND*frame.scale),0,Math.PI*2);g.fill();}
+    for(let z=junctionAt(p.z-span).z;z<p.z+span;z+=180){const j=junctionAt(z);road([{x:roadCenterX(z)+(localJunction65(z)?localX65(z):BYPASS_X),z},{x:roadCenterX(z)+(j.four?29:0),z}],Math.max(2,JUNCTION_HALF*2*frame.scale));}
+    for(let z=roundZ(p.z-span);z<p.z+span;z+=180){const pts=[];for(let i=0;i<=24;i++){const a=i*Math.PI/12,zz=z+ROUND_LANE*Math.sin(a);pts.push({x:roadCenterX(zz)+BYPASS_X+ROUND_LANE*Math.cos(a),z:zz});}road(pts,Math.max(1.5,(ROUND_RADIUS-ROUND_ISLAND)*frame.scale));const q=project(roadCenterX(z)+BYPASS_X,z);g.fillStyle='#9fbf99';g.beginPath();g.arc(q.x,q.y,Math.max(1,ROUND_ISLAND*frame.scale),0,Math.PI*2);g.fill();}
     for(const FLYOVER130 of FLYOVERS136)if(p.z+span>=FLYOVER130.lo&&p.z-span<=FLYOVER130.hi){
       const pts=[];for(let z=FLYOVER130.lo;z<=FLYOVER130.hi;z+=3)pts.push({x:roadCenterX(z)+FLYOVER130.x,z});
       stroke(pts,Math.max(4,(FLYOVER130.half*2+1.3)*frame.scale),'#fff');stroke(pts,Math.max(2.5,FLYOVER130.half*2*frame.scale),'#3165b4');

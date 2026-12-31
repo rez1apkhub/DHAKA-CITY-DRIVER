@@ -1,3 +1,4 @@
+import {BYPASS_X} from './roadDimensions161.js';
 import {groundLanes138,surfaceHeight130,elevated130,portal130} from './flyover130.js';
 import {isShortcutConnector} from './urban46.js';
 import {localX65,localJunction65} from './roadplay.js';
@@ -16,11 +17,11 @@ export function coordinatedSignal127(seconds,z,axis='main'){
  const remaining=end-t;
  return {phase,remaining,countdown:Math.max(1,Math.ceil(remaining-1e-9))};
 }
-export function turnPlan(e,j){const bypass=e.x<-18;return {z:j,from:e.x,to:bypass?(e.dir<0?-4.5:4.5):(e.dir<0?-30.5:-27.5),dir:e.dir,progress:0};}
+export function turnPlan(e,j){const bypass=e.x<-18;return {z:j,from:e.x,to:bypass?(e.dir<0?-4.5:4.5):(e.dir<0?BYPASS_X-1.5:BYPASS_X+1.5),dir:e.dir,progress:0};}
 export function advanceTurn(t,meters){const length=Math.abs(t.to-t.from);t.progress=Math.min(1,t.progress+meters/length);const u=t.progress;const x=t.from+(t.to-t.from)*(u*u*(3-2*u));const z=t.z+t.dir*3*Math.sin(2*Math.PI*u);return {x,z,done:u>=1};}
 export function trafficColor(count){return count>=5?'#e05247':count>=2?'#e9a42c':'#35a568';}
 export function turnGuidance(path){for(let i=1;i<path.length;i++){const a=path[i-1],b=path[i];if(Math.abs(b.x-a.x)>10&&Math.abs(b.z-a.z)<=6){const dir=i>1?Math.sign(a.z-path[i-2].z):-1;return {distance:path.slice(1,i).reduce((sum,v,k)=>sum+Math.hypot(v.x-path[k].x,v.z-path[k].z),0),side:(b.x-a.x)*dir>0?'Left':'Right'};}}return null;}
-export function trafficCost(list,a,b){if(a.z===b.z)return 0;const road=x=>x<-39?2:x<-18?1:0;if(road(a.x)!==road(b.x))return 0;const lo=Math.min(a.z,b.z),hi=Math.max(a.z,b.z);return list.filter(e=>e.type==='veh'&&(!a.flyover130&&!b.flyover130?!e.flyover130:!!e.flyover130)&&e.z>=lo&&e.z<hi&&road(e.x)===road(a.x)&&e.speed<2).length*18;}
+export function trafficCost(list,a,b){if(a.z===b.z)return 0;const road=x=>x<BYPASS_X-10?2:x<-18?1:0;if(road(a.x)!==road(b.x))return 0;const lo=Math.min(a.z,b.z),hi=Math.max(a.z,b.z);return list.filter(e=>e.type==='veh'&&(!a.flyover130&&!b.flyover130?!e.flyover130:!!e.flyover130)&&e.z>=lo&&e.z<hi&&road(e.x)===road(a.x)&&e.speed<2).length*18;}
 export function nextJunction(z,dir){let j=junctionAt(z).z;if((j-z)*dir<0)j+=dir*180;return j;}
 
 // V55: arc-length sampled turns. Offset coordinates match procedural road geometry;
@@ -31,7 +32,7 @@ function curve55(out,a,b,c,d){
 }
 export function makeTurn55(e,j,mode='connector',customTo=null){
  const dir=e.dir,from=e.x,side=mode==='spur'&&junctionAt(j).four&&from>-8&&from<8,alley=mode==='alley';
- const to=customTo??(side?from:from<-18?(e.flyoverEnabled130?groundLanes138(dir)[0]:dir<0?-4.5:4.5):(dir<0?-30.5:-27.5));
+ const to=customTo??(side?from:from<-18?(e.flyoverEnabled130?groundLanes138(dir)[0]:dir<0?-4.5:4.5):(dir<0?BYPASS_X-1.5:BYPASS_X+1.5));
  const offset=alley?2.4:5.7,start=point55(from,j-dir*offset),end=point55(to,j+dir*offset),out=[start];
  const p=(x,dz)=>point55(x,j+dz);
  let holdIndex=-1;
@@ -87,8 +88,8 @@ export function queueSpeed55(gap,lead,cruise,speed){
 export function localTurn66(e,j){
  const narrow=isShortcutConnector(j);if(!localJunction65(j)&&!narrow)return null;
  const dir=e.dir,local=!!e.local65,offset=narrow?2.4:5.7,entry=j-dir*offset,exit=j+dir*offset;
- const from=local?localX65(entry)+dir*1.7: -29+dir*1.5;
- const to=local?-29+dir*1.5:localX65(exit)+dir*1.7;
+ const from=local?localX65(entry)+dir*1.7: BYPASS_X+dir*1.5;
+ const to=local?BYPASS_X+dir*1.5:localX65(exit)+dir*1.7;
  const span=to-from,laneZ=span>0?-(narrow?1.2:2.2):(narrow?1.2:2.2),p=(x,z)=>point55(x,j+z),start={x:from,z:entry},end={x:to,z:exit},out=[start];
  curve55(out,start,p(from,-dir*1.8),p(from+span*.14,laneZ),p(from+span*.34,laneZ));
  curve55(out,out.at(-1),p(from+span*.52,laneZ),p(from+span*.72,laneZ),p(from+span*.82,laneZ));

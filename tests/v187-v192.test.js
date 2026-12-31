@@ -66,7 +66,7 @@ test('V190/V191 Store repair and passport settlement persist without resetting e
   assert.match(serviceCard189(again.data),/Clean local rides/);assert.match(ownershipCard190(again.data),/0.10 km/);assert.match(passportCard191(again.data),/Unlocked/);
  }finally{globalThis.localStorage=old;}
 });
-test('V192 street-life texture reuse preserves 22 batches and isolates sign glow in compact mask',()=>{
+test('V192 street-life texture reuse preserves 25 bounded batches and isolates sign glow in compact mask',()=>{
  const old=globalThis.document;const grad={addColorStop(){}},ctx=new Proxy({createLinearGradient:()=>grad,createRadialGradient:()=>grad},{get:(o,k)=>o[k]??(()=>{})});
  globalThis.document={createElement:()=>({width:0,height:0,getContext:()=>ctx})};
  let a,b;
@@ -74,7 +74,7 @@ test('V192 street-life texture reuse preserves 22 batches and isolates sign glow
   a=new StreetLife169(new THREE.Scene(),true);b=new StreetLife169(new THREE.Scene(),true);
   const am=a.signs.get('tea').material,bm=b.signs.get('tea').material;
   assert.equal(am.map,bm.map);assert.equal(am.emissiveMap,bm.emissiveMap);assert.notEqual(am.map,am.emissiveMap);assert.equal(am.emissiveMap.image.width,128);assert.equal(am.emissiveMap.image.height,96);
-  let n=0;a.root.traverse(o=>{if(o.isInstancedMesh)n++;});assert.equal(n,22);
+  let n=0;a.root.traverse(o=>{if(o.isInstancedMesh)n++;});assert.equal(n,25);
   a.setNight170(.8);assert(am.emissiveIntensity>.5);a.dispose();a=null;assert.equal(bm.map.image.width,512);
  }finally{a?.dispose();b?.dispose();globalThis.document=old;}
 });

@@ -56,7 +56,7 @@ test('V186 eight unique market families retain clear two-line labels and all tex
  try{
   assert.equal(life.models.body.material.map.image.width,128);
   assert.equal(life.stalls.roof.material.map.image.height,128);
-  let batches=0;life.root.traverse(o=>{if(o.isInstancedMesh)batches++;});assert.equal(batches,22);
+  let batches=0;life.root.traverse(o=>{if(o.isInstancedMesh)batches++;});assert.equal(batches,25);
   for(const m of life.signs.values()){assert.equal(m.material.map.image.width,512);assert.equal(m.material.map.image.height,384);}
  }finally{life.dispose();globalThis.document=prev;}
 });

@@ -173,6 +173,10 @@ export function traditionalCng210(g,m,compact=false){
    for(const z of [-.215,.655])block(g,m.silver,s*.633,.74,z,.023,.47,.023,'door edge210');
    block(g,m.silver,s*.635,.50,.22,.020,.022,.85,'door sill trim210');
    rounded(g,m.silver,s*.647,.875,.53,.035,.04,.15,.017,'door handle210');
+   // Restrained factory-style trim and a rubber-edged canvas seam.
+   block(g,m.black,s*.640,.585,.205,.023,.03,.76,'door lower rubber strip215');
+   beam(g,m.black,[s*.553,1.665,-.65],[s*.638,1.555,.68],.027,'canvas side welt215');
+   block(g,m.silver,s*.626,.67,.22,.018,.014,.68,'factory side pinstripe215');
    beam(g,m.darkMetal,[s*.47,1.39,-.94],[s*.65,1.48,-.84],.034,'mirror arm210');
    rounded(g,m.black,s*.692,1.49,-.83,.125,.19,.105,.047,'side mirror');
    rounded(g,m.silver,s*.692,1.49,-.769,.102,.156,.020,.010,'mirror glass');
@@ -189,6 +193,11 @@ export function traditionalCng210(g,m,compact=false){
  if(!compact){
   for(let j=0;j<4;j++)block(g,m.darkMetal,0,.72+j*.047,1.145,.65,.017,.022,'engine louvre210');
   rounded(g,m.black,0,.43,1.13,1.0,.105,.11,.042,'rear bumper210');
+  // Little rear reflector housings and protective rubber bumper ends.
+  for(const s of [-1,1]){
+   rounded(g,m.darkMetal,s*.52,.57,1.138,.103,.12,.045,.025,'rear protector215');
+   rounded(g,m.amber,s*.52,.58,1.164,.063,.06,.021,.012,'rear reflector215');
+  }
  }
  return g;
 }

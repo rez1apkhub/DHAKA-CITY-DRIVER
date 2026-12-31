@@ -1,3 +1,4 @@
+import {BYPASS_X} from '../core/roadDimensions161.js';
 import {laneX211,laneArrowPoints211,turnZone211} from '../core/lanes211.js';
 import {adoptGeometry176} from './streaming176.js';
 import {MAIN_HALF,BYPASS_LEFT,BYPASS_RIGHT,GROUND_INNER,GROUND_OUTER,JUNCTION_HALF,SHORTCUT_HALF} from '../core/roadDimensions161.js';
@@ -24,7 +25,7 @@ export function paintGeometry(snap,kind='white',span=360,flyover=false){
    if(Math.abs(z-junctionAt(z).z)>10){for(const x of [-MAIN_HALF+.13,MAIN_HALF-.13])if(!branchOpen(z,Math.sign(x),1))quad(x-.055,x+.055,z,z+3);}
    if(Math.abs(z-junctionAt(z).z)>10&&!branchOpen(z,-1,2)&&Math.floor(z/3)%3===0)for(const x of (flyover?[-(GROUND_INNER+GROUND_OUTER)/2,(GROUND_INNER+GROUND_OUTER)/2]:[-6,-3,3,6]))quad(x-.055,x+.055,z,z+3);
    if(Math.abs(z-(Math.round((z+120)/360)*360-120))>8&&Math.abs(z+1.5-shortcutZ(z+1.5))>7.8){const l=localX65(z),off=localX65(z+3)-l;for(const x of [l-localHalf65+.12,l+localHalf65-.12])if(!diagonalClear79(z+1.5,x,1))quad(x-.045,x+.045,z,z+3,off,.054);if(Math.floor(z/3)%3===0)quad(l-.045,l+.045,z,z+3,off,.054);}
-   if(!branchOpen(z,-1,2)&&roundDistance(z,-29)>ROUND_R+3){for(const x of [BYPASS_LEFT+.15,BYPASS_RIGHT-.15])if(!diagonalClear79(z+1.5,x,1))quad(x-.045,x+.045,z,z+3,0,.061);if(Math.floor(z/3)%3===0)quad(-29.055,-28.945,z,z+3,0,.061);}
+   if(!branchOpen(z,-1,2)&&roundDistance(z,BYPASS_X)>ROUND_R+3){for(const x of [BYPASS_LEFT+.15,BYPASS_RIGHT-.15])if(!diagonalClear79(z+1.5,x,1))quad(x-.045,x+.045,z,z+3,0,.061);if(Math.floor(z/3)%3===0)quad(BYPASS_X-.055,BYPASS_X+.055,z,z+3,0,.061);}
   }
   // Direction arrows repeated on the actual left-hand lanes, including
   // side roads. No new meshes/materials beyond the existing painted batch.
@@ -37,7 +38,7 @@ export function paintGeometry(snap,kind='white',span=360,flyover=false){
    }
   }
   for(const site of diagonalSites79(lo,hi))for(let z=site.start+7;z<site.end-7;z+=5){const a=diagonalAt79(z),b=diagonalAt79(z+2);if(a&&b)quad(a.x-.055,a.x+.055,z,z+2,b.x-a.x,.06);}
-  for(const j of shortcutCenters(lo,hi))for(const [a,b] of [[localX65(j)+localHalf65+3,-36],[-22,-12]]){
+  for(const j of shortcutCenters(lo,hi))for(const [a,b] of [[localX65(j)+localHalf65+3,BYPASS_LEFT-2],[BYPASS_RIGHT+2,-12]]){
     for(const d of [-SHORTCUT_HALF+.3,SHORTCUT_HALF-.3])if(b>a)quad(a,b,j+d-.045,j+d+.045,0,.055);
   }
   for(let j=junctionAt(lo).z;j<=hi+10;j+=180){
@@ -58,7 +59,7 @@ export function paintGeometry(snap,kind='white',span=360,flyover=false){
  }else if(kind==='yellow'){
   for(let z=Math.ceil(lo/3)*3;z<hi;z+=3)if(!medianOpen77(z)&&!medianOpen77(z+3)&&(!flyover||!flyoverRange130(z+1.5,1.5)))for(const x of [-.46,.46])quad(x-.045,x+.045,z,z+3);
  }else{
-  for(const j of shortcutCenters(lo,hi))for(let x=-47;x<-10;x+=2.6)if(Math.abs(x+29)>5){const z=j+Math.sin(x)*1.65;quad(x-.45,x+.55,z-.15,z+.22,0,.034);}
+  for(const j of shortcutCenters(lo,hi))for(let x=localX65(j)+localHalf65+2;x<-10;x+=2.6)if(Math.abs(x-BYPASS_X)>5){const z=j+Math.sin(x)*1.65;quad(x-.45,x+.55,z-.15,z+.22,0,.034);}
   // Flush roadside drains and circular manholes, in the existing batched layer.
   for(let z=Math.ceil(lo/24)*24;z<hi;z+=24){
    if(Math.abs(z-junctionAt(z).z)<14||Math.abs(z-shortcutZ(z))<8)continue;

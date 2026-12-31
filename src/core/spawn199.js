@@ -1,3 +1,4 @@
+import {BYPASS_X} from './roadDimensions161.js';
 import {spawn163,district163} from './district163.js';
 import {center,yaw,localX65} from './roadplay.js';
 import {roadAllowed} from './network.js';
@@ -17,7 +18,7 @@ export function spawn199(id,free,seed=0,previous){
   if(Math.abs(z-junctionAt(z).z)<18||Math.abs(z-shortcutZ(z))<12||flyoverApproach136(z,3))continue;
   for(const road of roads){
    if(road==='parallel'&&bypassNear(z))continue;
-   const x=road==='local'?localX65(z)-1.85:road==='parallel'?-30.5:groundLanes138(-1)[0];
+   const x=road==='local'?localX65(z)-1.85:road==='parallel'?BYPASS_X-1.5:groundLanes138(-1)[0];
    const diag=diagonalAt79(z,2);if(diag&&Math.abs(x-diag.x)<diag.half+2)continue;
    if(!roadAllowed(z,x-1)||!roadAllowed(z,x+1)||flyoverGroundBlocked136(z,x,1.1))continue;
    const angle=road==='local'?Math.atan((center(z+.1)+localX65(z+.1)-center(z-.1)-localX65(z-.1))/.2)-yaw(z):0;
@@ -37,7 +38,7 @@ export function waiterSite199(chunk,idx,seed,side,local,previous){
  const n=Math.round(chunk/60),slots=idx===2?[4,12,20,28,36,44,52]:idx?[5,9,13,17,21,25,29]:[31,35,39,43,47,51,55];
  const start=((Math.floor(seed||0)+Math.floor(hash169(n,idx+46)*slots.length))%slots.length+slots.length)%slots.length;
  for(let i=0;i<slots.length;i++){
-  const z=chunk-slots[(start+i)%slots.length],x=local==="parallel"?-29+side*6.1:local?localX65(z)+side*6.25:side*12.0;
+  const z=chunk-slots[(start+i)%slots.length],x=local==="parallel"?BYPASS_X+side*6.1:local?localX65(z)+side*6.25:side*12.0;
   if(previous===z||!onSidewalk76(z,x,.15)||Math.abs(z-shortcutZ(z))<9)continue;
   if(local==='parallel'?!bypassNear(z)&&Math.abs(z-junctionAt(z).z)>16:local?Math.abs(z-(Math.round((z+120)/360)*360-120))>13:!branchOpen(z,side,5))return z;
  }

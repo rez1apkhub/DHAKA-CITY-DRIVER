@@ -65,7 +65,7 @@ test('V170 market shop fronts draw original product families and labels; instanc
  const restore=setup(),scene=new THREE.Scene(),life=new StreetLife169(scene,true);
  try{life.setNight170(.8);for(const mesh of life.signs.values()){assert(mesh.material.emissiveIntensity>.5);assert.equal(mesh.material.map.image.width,512);assert.equal(mesh.material.map.image.height,384);}
   life.setNight170(0);for(const mesh of life.signs.values())assert.equal(mesh.material.emissiveIntensity,0);
-  let batches=0;life.root.traverse(o=>{if(o.isInstancedMesh)batches++;});assert.equal(batches,22);
+  let batches=0;life.root.traverse(o=>{if(o.isInstancedMesh)batches++;});assert.equal(batches,25);
  }finally{life.dispose();restore();}
 });
 test('V170 integrated scene uses cinematic shader, city materials and market night lighting',()=>{

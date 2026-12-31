@@ -1,3 +1,4 @@
+import {BYPASS_X} from '../core/roadDimensions161.js';
 import {queuePace206,queueAdvance206,queueAcceleration206,corridorDistance206} from '../core/traffic206.js';
 import {nearestRoad169} from '../core/streetLife169.js';
 import {bindPersonalMaterials194} from './customVisual194.js';
@@ -293,8 +294,8 @@ export class Traffic {
        const sample=turn.points.find(q=>q.x>=17);if(sample){turn.distance=sample.s;({x,z}=sample);}else turn=null;
       }
     }
-    if(!turn)x=kind!=='ambulance'&&kind!=='police'&&Math.random()<.32 ? (dir<0?-30.5:-27.5) : this.lanePicked(dir,z,K.w,K.l);
-    const local65=!turn&&!forcedKind&&['bike','bicycle','rickshaw','erickshaw','cng','car'].includes(kind)&&(nearRoad203?road203==='local':Math.random()<.13);if(local65)x=localX65(z)+dir*1.7;else if(!turn&&nearRoad203)x=road203==='parallel'?(dir<0?-30.5:-27.5):this.lanePicked(dir,z,K.w,K.l);
+    if(!turn)x=kind!=='ambulance'&&kind!=='police'&&Math.random()<.32 ? (dir<0?BYPASS_X-1.5:BYPASS_X+1.5) : this.lanePicked(dir,z,K.w,K.l);
+    const local65=!turn&&!forcedKind&&['bike','bicycle','rickshaw','erickshaw','cng','car'].includes(kind)&&(nearRoad203?road203==='local':Math.random()<.13);if(local65)x=localX65(z)+dir*1.7;else if(!turn&&nearRoad203)x=road203==='parallel'?(dir<0?BYPASS_X-1.5:BYPASS_X+1.5):this.lanePicked(dir,z,K.w,K.l);
     if (!turn&&x!=null&&(!roadAllowed(z,x)||flyoverGroundBlocked136(z,x,K.w*.5+.20)))return; if (!local65 && x < -18 && bypassNear(z)) return; if (x === null || this.list.some(e=>Math.abs(e.x-x)<2.5&&Math.abs(e.z-z)<K.l+12)) return;
     const bucket=this.pool50.get(kind);let owned=null;
     if(kind==='car'&&this.fleetCars160&&!this.list.some(e=>e.mesh.userData.fleetCar160)){

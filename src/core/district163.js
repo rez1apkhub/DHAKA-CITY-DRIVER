@@ -1,3 +1,4 @@
+import {BYPASS_X} from './roadDimensions161.js';
 import {LOCATIONS} from '../data/locations.js';
 import {center,yaw,localX65} from './roadplay.js';
 import {flyoverAt136,groundLanes138} from './flyover130.js';
@@ -34,7 +35,7 @@ export function spawn163(id,free=true){
  // Trips start in a through lane to preserve their existing route/fare measures;
  // free exploration also begins on a variety of actual connected roads.
  const road=free?d.road:'main';
- const x=road==='local'?localX65(z)-1.85:road==='parallel'?-30.5:f?groundLanes138(-1)[0]:(d.profile==='commercial'||d.profile==='modern'?-9.05:-6.15);
+ const x=road==='local'?localX65(z)-1.85:road==='parallel'?BYPASS_X-1.5:f?groundLanes138(-1)[0]:(d.profile==='commercial'||d.profile==='modern'?-9.05:-6.15);
  const a=road==='local'?Math.atan((center(z+.1)+localX65(z+.1)-center(z-.1)-localX65(z-.1))/.2)-yaw(z):0;
  return {x,z,yaw:a,road,profile:d.profile,id:d.id};
 }

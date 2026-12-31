@@ -1,3 +1,4 @@
+import {BYPASS_X} from './roadDimensions161.js';
 import {laneX211} from './lanes211.js';
 import {MAIN_LIMIT,BYPASS_LEFT,BYPASS_RIGHT,BYPASS_HALF,JUNCTION_HALF} from './roadDimensions161.js';
 import {flyoverCorridor130,FLYOVERS136,flyoverHeight130,flyoverAt136} from './flyover130.js';
@@ -7,9 +8,9 @@ import {junctionAt} from './junctions.js';
 import {shortcutAt,shortcutCenters, isShortcutConnector} from './urban46.js';
 import {roundDistance,roundRoad,ROUND_R,ISLAND_R,bypassLane,roundZ} from './roundabout.js';
 import {center,localX65,localHalf65,localJunction65,localConnector65} from './roadplay.js';
-export const bypassOffset=-29;
+export const bypassOffset=BYPASS_X;
 // Virtual route centerline keeps clear of the island, including graph endpoints.
-const bypass65=z=>{const d=Math.abs(z-roundZ(z));return -29-(d<15?8.1*Math.cos(d*Math.PI/30)**2:0);};
+const bypass65=z=>{const d=Math.abs(z-roundZ(z));return BYPASS_X-(d<15?8.1*Math.cos(d*Math.PI/30)**2:0);};
 export function networkRoute(p,target,cost=()=>0,endX=-6.5){
  const start={x:p.x,z:p.z,...(p.flyover130?{flyover130:true}:{})}, end={x:endX,z:target};
  const lo=Math.floor((Math.min(p.z,target)+120)/180)-1, hi=Math.ceil((Math.max(p.z,target)+120)/180)+1;
@@ -29,7 +30,7 @@ export function networkRoute(p,target,cost=()=>0,endX=-6.5){
  const attach=(id,branchZ,diag)=>{
   if(diag){link(id,zs.indexOf(diag.start)*4+1);link(id,zs.indexOf(diag.end)*4+2);return;}
   const a=nodes[id],z=branchZ??a.z,i=zs.indexOf(z)*4;
-  const lane=a.x<-39?2:a.x<-18?1:a.x>0?3:0;
+  const lane=a.x<BYPASS_X-10?2:a.x<-18?1:a.x>0?3:0;
   if(branchZ!==null&&a.z!==z){
    const corner={x:a.x,z};const c=nodes.length;nodes.push(corner);edges.push([]);link(id,c);id=c;
   }
@@ -61,10 +62,10 @@ export function routeWorld(path){return path.flatMap((a,i)=>{
  const parallel=a.bypass65&&b.bypass65&&a.z!==b.z;
  // If the player is on the opposite arc of the roundabout, follow the island
  // circumference rather than drawing a chord through the raised center.
- const j=roundZ(b.z),ar=Math.hypot(a.x+29,a.z-j),br=Math.hypot(b.x+29,b.z-j);
- if(!parallel&&!(a.lane211&&a.lane211===b.lane211&&a.dir211===b.dir211)&&ar>=ISLAND_R+.7&&br>=ISLAND_R+.7&&ar<=ROUND_R+.01&&br<=ROUND_R+.01&&Array.from({length:n+1},(_,k)=>{const t=k/n;return Math.hypot(b.x+29+(a.x-b.x)*t,b.z-j+(a.z-b.z)*t)<ISLAND_R+.7;}).some(Boolean)){
-  const from=Math.atan2(b.z-j,b.x+29),to=Math.atan2(a.z-j,a.x+29),delta=Math.atan2(Math.sin(to-from),Math.cos(to-from)),count=Math.max(4,Math.ceil(Math.abs(delta)*6));
-  return Array.from({length:count},(_,k)=>{const t=(k+1)/count,angle=from+delta*t,r=br+(ar-br)*t,z=j+Math.sin(angle)*r;return {x:center(z)-29+Math.cos(angle)*r,z};});
+ const j=roundZ(b.z),ar=Math.hypot(a.x-BYPASS_X,a.z-j),br=Math.hypot(b.x-BYPASS_X,b.z-j);
+ if(!parallel&&!(a.lane211&&a.lane211===b.lane211&&a.dir211===b.dir211)&&ar>=ISLAND_R+.7&&br>=ISLAND_R+.7&&ar<=ROUND_R+.01&&br<=ROUND_R+.01&&Array.from({length:n+1},(_,k)=>{const t=k/n;return Math.hypot(b.x-BYPASS_X+(a.x-b.x)*t,b.z-j+(a.z-b.z)*t)<ISLAND_R+.7;}).some(Boolean)){
+  const from=Math.atan2(b.z-j,b.x-BYPASS_X),to=Math.atan2(a.z-j,a.x-BYPASS_X),delta=Math.atan2(Math.sin(to-from),Math.cos(to-from)),count=Math.max(4,Math.ceil(Math.abs(delta)*6));
+  return Array.from({length:count},(_,k)=>{const t=(k+1)/count,angle=from+delta*t,r=br+(ar-br)*t,z=j+Math.sin(angle)*r;return {x:center(z)+BYPASS_X+Math.cos(angle)*r,z};});
  }
  return Array.from({length:n},(_,k)=>{const t=(k+1)/n,z=b.z+(a.z-b.z)*t;
  const sameLane=a.lane211&&a.lane211===b.lane211&&a.dir211===b.dir211;

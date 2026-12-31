@@ -1,3 +1,4 @@
+import {BYPASS_X} from '../src/core/roadDimensions161.js';
 import {spawn199} from '../src/core/spawn199.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -16,7 +17,7 @@ import {lotVariant139} from '../src/game/neighborhood139.js';
 import {STREET_TYPES52} from '../src/game/city52.js';
 test('V161 widened road widths are drivable and out of the footpath',()=>{
  assert.deepEqual([MAIN_HALF*2,BYPASS_HALF*2,LOCAL_HALF*2,JUNCTION_HALF*2,SHORTCUT_HALF*2,ROUND_RADIUS*2],[22,10.4,10.2,15,8.4,25]);
- for(const [z,x] of [[0,MAIN_LIMIT-.1],[0,-29+BYPASS_HALF-.2],[0,localX65(0)+LOCAL_HALF-.2],[-120,-18],[-75,-18]]) {
+ for(const [z,x] of [[0,MAIN_LIMIT-.1],[0,BYPASS_X+BYPASS_HALF-.2],[0,localX65(0)+LOCAL_HALF-.2],[-120,-18],[-75,-18]]) {
   assert(roadAllowed(z,x));assert(!onSidewalk76(z,x));assert(roadBands76(z).some(([l,r])=>x>=l&&x<=r));
  }
  for(const f of FLYOVERS136)for(const dir of [-1,1]){
@@ -29,15 +30,15 @@ test('V161 wider roundabout arcs and AI routes avoid the island in both directio
  for(let z=-48;z<=-12;z+=.1)for(const dir of [-1,1]){
   const x=bypassLane(z,dir);assert(roadAllowed(z,x));assert(roundDistance(z,x)>=ROUND_ISLAND+.7);
  }
- const r=networkRoute({x:-29,z:20},-85,()=>0,-29);
+ const r=networkRoute({x:BYPASS_X,z:20},-85,()=>0,BYPASS_X);
  for(const p of routeWorld(r.path))assert(roadAllowed(p.z,p.x-center(p.z)),JSON.stringify(p));
- assert(!roadAllowed(-30,-29));
+ assert(!roadAllowed(-30,BYPASS_X));
 });
 test('V162 CNG context cap and progressive braking; other vehicle classes unchanged',()=>{
  const p={x:-6.15,z:0,yaw:0,speed:25};
  assert.equal(speedLimit162({...p,x:localX65(0)},'cng'),9.7);
- assert.equal(speedLimit162({...p,x:-30.5},'cng'),10.6);
- assert.equal(speedLimit162({...p,x:-37,z:-30},'cng'),6.2);
+ assert.equal(speedLimit162({...p,x:BYPASS_X-1.5},'cng'),10.6);
+ assert.equal(speedLimit162({...p,x:BYPASS_X-8,z:-30},'cng'),6.2);
  assert.equal(speedLimit162({...p,flyover130:true,z:-210},'cng'),13.9);
  assert.equal(speedLimit162({...p,x:-18,z:-120},'cng'),7.5);
  assert(speedLimit162(p,'cng',1)<=8);

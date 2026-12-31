@@ -53,7 +53,7 @@ test('V169 compact crowd/stall pools are bounded, split into shared draw batches
   for(let i=0;i<12;i++)world.update(p.z-i*1.4,.033,weather,p.x);
   const life=world.streetLife169;assert(life.actors.size<=lifeBudget169(true,.38).people);assert(life.shops.length<=lifeBudget169(true,.38).shops);
   const a=[...life.actors.values()].find(a=>a.visible&&a.road==='local');assert(a);assert(world.nearbyPedestrians97({z:a.walkZ,x:a.x99}).some(q=>q.id===a&&Math.abs(q.x-center(a.walkZ)-a.x99)<1e-6));
-  const meshes=[];life.root.traverse(o=>{if(o.isInstancedMesh)meshes.push(o);});assert.equal(meshes.length,22);assert(life.models.sleeves.count<=120&&life.models.calves.count<=120&&life.models.shoes.count<=120);assert(meshes.every(m=>m.count<=m.instanceMatrix.count));
+  const meshes=[];life.root.traverse(o=>{if(o.isInstancedMesh)meshes.push(o);});assert.equal(meshes.length,25);assert(life.models.sleeves.count<=120&&life.models.calves.count<=120&&life.models.shoes.count<=120);assert(meshes.every(m=>m.count<=m.instanceMatrix.count));
   assert(life.models.body.instanceMatrix.count===CROWD_CAP169);assert(life.stalls.wall.instanceMatrix.count===SHOP_CAP169);
   world.disposeRemaining125();assert.equal(life.root.parent,null);
  }finally{world?.disposeRemaining125();restore();}

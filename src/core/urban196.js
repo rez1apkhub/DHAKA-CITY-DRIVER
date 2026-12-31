@@ -5,7 +5,7 @@ import {center} from './roadplay.js';
 import {junctionAt} from './junctions.js';
 import {hash169} from './streetLife169.js';
 export const BACKDROP_RADIUS196=360;
-export const BLOCK_ROWS196=Object.freeze([-151,-175,-199,60,85,112,139]);
+export const BLOCK_ROWS196=Object.freeze([-205,-229,-253,60,85,112,139]);
 export const BANK_END196=29;
 export const RIVER_MOUTH196=32;
 export function riverSites196(lo,hi){

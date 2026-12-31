@@ -26,7 +26,7 @@ export function apronAllows77(z,x){
   // longitudinal boundaries meet the original collision envelope exactly.
   if(r===-MAIN_HALF)return x>=l+.35&&x<=-MAIN_LIMIT;
   if(l===MAIN_HALF)return x>=MAIN_LIMIT&&x<=r-.35;
-  if(l===BYPASS_RIGHT||l<-39)return x>=l&&x<=r-.35;
+  if(l===BYPASS_RIGHT||l<BYPASS_LEFT-4)return x>=l&&x<=r-.35;
   return x>=l+.35&&x<=r;
  });
 }

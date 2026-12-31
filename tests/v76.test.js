@@ -1,3 +1,4 @@
+import {BYPASS_X} from '../src/core/roadDimensions161.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {roadBands76,sidewalkBands76,onSidewalk76} from '../src/core/sidewalk76.js';
@@ -10,12 +11,12 @@ test('pavement follows all side roads and does not fill their junctions',()=>{
   assert.ok(r>l);
   for(const [a,b] of roadBands76(z))assert.ok(Math.min(r,b)-Math.max(l,a)<1e-6);
  }
- assert.ok(onSidewalk76(-100,-35));
- assert.ok(!onSidewalk76(-120,-35));
+ assert.ok(onSidewalk76(-100,BYPASS_X-6));
+ assert.ok(!onSidewalk76(-120,BYPASS_X-6));
  assert.ok(!onSidewalk76(-75,-18));
  assert.ok(onSidewalk76(-70,-18));
- assert.ok(!onSidewalk76(-30,-36));
- assert.ok(onSidewalk76(-30,-42.5));
+ assert.ok(!onSidewalk76(-30,BYPASS_X-7));
+ assert.ok(onSidewalk76(-30,BYPASS_X-13.5));
 });
 test('batched pavement triangles stay clear of actual road and use consistent UVs',()=>{
  for(const snap of [0,-900,480]){
