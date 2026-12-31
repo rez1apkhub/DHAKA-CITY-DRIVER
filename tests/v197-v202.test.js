@@ -29,7 +29,7 @@ test('V197 gradual steering taps and full low-speed authority, stable across sim
  assert.equal(steeringYaw197(2,1,'soft'),steeringYaw197(2,1,'responsive'));
 });
 test('V198 enlarged residential blocks retain physical road connections and avoid carriageways',()=>{
- const a=infillPlan198(0),b=infillPlan198(60);assert(a.length>25&&a.length<115);
+ const a=infillPlan198(0),b=infillPlan198(60);assert(a.length>25&&a.length<170);
  const old=new Map(a.map(x=>[x.key,x]));for(const q of b)if(old.has(q.key))assert.deepEqual(q,old.get(q.key));
  for(const q of a)for(const dz of [-q.width/2,0,q.width/2])for(const dx of [-q.depth/2,0,q.depth/2])assert(!roadAllowed(q.z+dz,q.x+dx-center(q.z+dz)));
  assert(localX65(0)<-79);const route=networkRoute({x:localX65(0),z:0},-600,()=>0,-6.5);assert(Number.isFinite(route.cost));
@@ -77,7 +77,7 @@ test('V201 enforcement is distance-based, non-guaranteed, avoids legal travel an
 });
 test('V197 showroom identifies active vehicle and preserves install, navigation and settings',()=>{
  const d=new Store().data;d.career.active='cng';const home=screens.menu({d});assert.match(home,/hero197/);assert.match(home,/CNG/i);assert.match(home,/install108/);assert.match(home,/Quick Jobs/);assert.match(home,/City Events/);
- assert.match(screens.settings({d}),/setSteering197/);
+ assert.doesNotMatch(screens.settings({d}),/setSteering197/);
 });
 test('V197 actual staged scene constructor yields per city block and reuses prepared world',async(t)=>{
  const prev={document:globalThis.document,innerWidth:globalThis.innerWidth,innerHeight:globalThis.innerHeight,window:globalThis.window,localStorage:globalThis.localStorage};

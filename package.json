@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "DHAKA CITY DRIVER (DCD) - mobile-first 3D city driving game (Three.js + Vite)",
+  "description": "DHAKA CITY RIDER (DCR) - mobile-first 3D city driving game (Three.js + Vite)",
   "author": "Md. Rezwanul Islam",
   "license": "MIT",
   "scripts": {

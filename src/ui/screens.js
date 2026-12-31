@@ -49,7 +49,7 @@ const orientationSelect134=d=>`<label class="field">Screen orientation / স্�
 export const screens = {
   menu: ({ d }) => `
   <section class="screen menu home197">
-    <header class="home-head197"><img class="logo" src="icons/logo-384.png" alt="DCD" width="52" height="52"/><h1 class="dcd-title">DHAKA CITY DRIVER</h1><div class="wallet-chip">${fmtMoney(d.wallet)}</div></header>
+    <header class="home-head197"><img class="logo" src="icons/logo-384.png" alt="DCR" width="52" height="52"/><h1 class="dcd-title">DHAKA CITY RIDER</h1><div class="wallet-chip">${fmtMoney(d.wallet)}</div></header>
     <div class="hero197"><div class="vehicle-meta197"><small>${isBn(d)?'বর্তমান গাড়ি':'ACTIVE VEHICLE'}</small><b>${esc(vehicleTier(d.career?.active).name)}</b><span>Condition ${Math.round(d.condition??100)}% · Charge ${Math.round(d.battery??100)}%</span><button class="preview-garage197" data-go="garage">${isBn(d)?'সাজান ও উন্নত করুন':'Customize vehicle'} ›</button></div></div>
     <div class="menu-bottom">
       <button class="btn big" data-go="modes">▶ ${isBn(d) ? 'খেলা শুরু' : 'PLAY'}</button>
@@ -190,13 +190,13 @@ export const screens = {
     <div class="card"><b>City soundscape</b><small>Traffic passing, distant horns, crowd murmur and occasional rickshaw bells are mixed separately from the motor.</small></div>
     <label class="field">Graphics quality<select data-change="setQuality"><option value="auto" ${d.settings.autoGraphics167!==false?'selected':''}>Auto — recommended</option>${['low', 'medium', 'high', 'ultra'].map((q) => `<option value="${q}" ${d.settings.autoGraphics167===false&&d.settings.quality === q ? 'selected' : ''}>${q}</option>`).join('')}</select></label>
     <label class="field row"><span>Control vibration</span><input type="checkbox" data-change="setVibration116" ${d.settings.vibration116!==false?'checked':''}/></label>
-    <label class="field">Steering response<select data-change="setSteering197">${[["soft","Soft (recommended)"],["balanced","Balanced"],["responsive","Responsive"]].map(([v,n])=>`<option value="${v}" ${(d.settings.steering197??"soft")===v?"selected":""}>${n}</option>`).join("")}</select></label><label class="field">Control size<select data-change="setControlSize">${['compact','normal','large'].map(q=>`<option ${d.settings.controlSize===q?'selected':''}>${q}</option>`).join('')}</select></label>
+    <label class="field">Control size<select data-change="setControlSize">${['compact','normal','large'].map(q=>`<option ${d.settings.controlSize===q?'selected':''}>${q}</option>`).join('')}</select></label>
     <label class="field">Control layout<select data-change="setControlLayout">${['standard','mirrored'].map(q=>`<option ${d.settings.controlLayout===q?'selected':''}>${q}</option>`).join('')}</select></label>
     <label class="field">Frame rate limit<select data-change="setFrameLimit">${FPS_LIMITS75.map(q=>`<option ${d.settings.frameLimit===q?'selected':''}>${q}</option>`).join('')}</select></label>
     <div class="card"><b>Rendering performance</b><small id="render-status75">Drive to measure actual performance. FPS, render resolution and texture count are shown here.</small><small>Auto detects screen pixel density and starts with a sharp device-appropriate resolution. It adjusts distant detail before lowering resolution, and remembers a stable calibration on this device. Very heavy sustained load can temporarily lower clarity. Manual quality applies to the next driving scene; selected frame rate is a maximum.</small><label class="field row"><span>Show FPS and render resolution</span><input type="checkbox" data-change="setShowFps75" ${d.settings.showFps75?'checked':''}/></label></div>
     <label class="field">Driving camera<select data-change="setCam"><option value="chase" ${d.settings.cam === 'chase' ? 'selected' : ''}>Chase (close)</option><option value="driver" ${d.settings.cam === 'driver' ? 'selected' : ''}>Driver view (first person)</option></select></label>
     <div class="card"><b>Controls</b><small>Keyboard: ←/→ or A/D steer · ↑/W accelerate · Shift turbo · Space brake · ↓/S reverse · H horn · Esc pause</small><small>Touch: hold arrow buttons to steer; use the separate horn button.</small></div>
-    <button class="btn red" data-act="resetAll">Reset all progress</button><p class="credit">DHAKA CITY DRIVER · Developed by Md. Rezwanul Islam</p></div></section>`,
+    <button class="btn red" data-act="resetAll">Reset all progress</button><p class="credit">DHAKA CITY RIDER · Developed by Md. Rezwanul Islam</p></div></section>`,
 
   pause: ({ app,d=app.data }) => `<section class="screen overlay"><div class="dialog"><h2>Paused</h2>
     <button class="btn big green" data-act="resume">▶ Resume</button>

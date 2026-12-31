@@ -113,19 +113,19 @@ test('V89 resolution budget raises clarity within texture and area bounds',()=>{
 // V90 official brand: approved artwork, install identity, and native/web labels.
 test('V97 DCD name and PWA identity stay compatible with existing installs',()=>{
  const manifest=JSON.parse(read('public/manifest.webmanifest'));
- assert.equal(manifest.name,'DHAKA CITY DRIVER');
- assert.equal(manifest.short_name,'DHAKA CITY DRIVER');
+ assert.equal(manifest.name,'DHAKA CITY RIDER');
+ assert.equal(manifest.short_name,'DHAKA CITY RIDER');
  for(const k of ['id','scope','start_url'])assert.equal(manifest[k],'./');
- assert.match(read('index.html'),/<title>DHAKA CITY DRIVER — V202<\/title>/);
- assert.match(read('src/ui/screens.js'),/DHAKA CITY DRIVER/);
+ assert.match(read('index.html'),/<title>DHAKA CITY RIDER — V203<\/title>/);
+ assert.match(read('src/ui/screens.js'),/DHAKA CITY RIDER/);
  assert.match(read('src/core/state.js'),/dhaka-traffic-save-v1/);
- assert.match(read('public/sw.js'),/prefix\+'v202'/);
+ assert.match(read('public/sw.js'),/prefix\+'v203'/);
  assert.match(read('public/sw.js'),/dhaka-traffic:/);
 });
 test('V97 approved squircle artwork and web icon dimensions',async()=>{
  const {createHash}=await import('node:crypto');
  const bytes=p=>readFileSync(new URL('../'+p,import.meta.url));
- assert.equal(createHash('sha256').update(bytes('scripts/icon-source.png')).digest('hex'),'b48ba66bd86f3cf6a7fa19cd1211150d8f1aefb14e37ccf8abbd15d7625e2e0e');
+ assert.equal(createHash('sha256').update(bytes('scripts/icon-source.png')).digest('hex'),'6496543ac63936612f74fcd2a73dc3e42772bfe84a076d33c6a7a53e1eeccf18');
  for(const icon of JSON.parse(read('public/manifest.webmanifest')).icons){
   const b=bytes('public/'+icon.src),[w,h]=icon.sizes.split('x').map(Number);
   assert.equal(b.readUInt32BE(16),w);assert.equal(b.readUInt32BE(20),h);
@@ -136,8 +136,8 @@ test('V97 approved squircle artwork and web icon dimensions',async()=>{
 });
 test('V97 Android label and resource references retain original package and local web origin',()=>{
  assert.match(read('android/app/build.gradle'),/applicationId 'com\.dhakatraffic\.game'/);
- assert.match(read('android/app/build.gradle'),/versionCode 202/);
- assert.match(read('android/app/src/main/AndroidManifest.xml'),/android:label="DHAKA CITY DRIVER"/);
+ assert.match(read('android/app/build.gradle'),/versionCode 203/);
+ assert.match(read('android/app/src/main/AndroidManifest.xml'),/android:label="DHAKA CITY RIDER"/);
  assert.match(read('android/app/src/main/AndroidManifest.xml'),/android:icon="@drawable\/dcd_squircle"/);
  assert.match(read('android/app/src/main/res/drawable-v26/dcd_launcher.xml'),/@drawable\/dcd_foreground/);
  assert.match(read('android/app/src/main/java/com/dhakatraffic/game/MainActivity.java'),/https:\/\/appassets\.androidplatform\.net\/assets\/index\.html/);

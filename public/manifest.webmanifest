@@ -1,7 +1,7 @@
 {
-  "name": "DHAKA CITY DRIVER",
-  "short_name": "DHAKA CITY DRIVER",
-  "description": "DCD \u2014 Drive, earn and explore Dhaka in a 3D city driving and life simulator.",
+  "name": "DHAKA CITY RIDER",
+  "short_name": "DHAKA CITY RIDER",
+  "description": "DCR \u2014 Drive, earn and explore Dhaka in a 3D city driving and life simulator.",
   "id": "./",
   "start_url": "./",
   "scope": "./",

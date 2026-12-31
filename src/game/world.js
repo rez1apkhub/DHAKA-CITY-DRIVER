@@ -353,6 +353,8 @@ export class World {
     group.add(waiter); waiters.push({ mesh: waiter, used: false, phase: rand(0, 6.28), side: waiterSide });
     // One additional passenger per streamed chunk; alternate right-side and local-road stops.
     const other=makePerson([0xd18a24,0x496a98,0x8a4167,0x387b58,0xe4e0ce][randInt(0,4)]);other.scale.setScalar(1.31);other.position.set(10.7,.16,-18);group.add(other);waiters.push({mesh:other,used:false,phase:rand(0,6.28),side:1,extra67:true});
+    const parallel=makePerson(0xb97d46,true,{seed:randInt(0,500)});parallel.scale.setScalar(1.29);parallel.position.set(-29-6.1,.16,-25);group.add(parallel);waiters.push({mesh:parallel,used:false,phase:rand(0,6.28),side:-1,parallel203:true});
+
     for(const prop of props){if(!prop.userData.walkParts){normalizePropBoxes125(prop,this.propCache125);if(this.mobile96)batchColored126(prop,new Set(this.propCache125.mats.values()),this.colorBatches126);batchStaticChildren(prop);mergePropMeshes126(prop);}freezeBranch125(prop);}
     for(const b of blds){freezeBranch125(b.m);freezeBranch125(b.details);}
     group.updateMatrix();group.matrixAutoUpdate=false;
@@ -364,10 +366,10 @@ export class World {
     for(const prop of c.group.children){if(c.blds.some(b=>b.m===prop||b.details===prop)||c.waiters.some(w=>w.mesh===prop))continue;prop.visible=((prop.userData.baseX??prop.position.x)>-13||prop.userData.allowLeftFront)&&!branchOpen(z+prop.position.z,Math.sign(prop.userData.baseX??prop.position.x),10);}
     for (const w of (c.waiters || [])) {
       w.used=false;w.lastCall=-Infinity;w.callVoice69=undefined;w.wave70=0;
-      const n=Math.round(z/CHUNK),local=!!w.extra67&&Math.abs(n)%2===1;w.local67=local;w.side=w.extra67?(local?(Math.abs(n)%4===1?-1:1):1):-1;
-      const varied=waiterSite199(z,w.extra67?1:0,this.sessionSeed199,w.side,local);const zz=varied??z+(w.extra67?-18:-38);w.mesh.position.z=zz-z;w.mesh.position.y=.16;
+      const n=Math.round(z/CHUNK),local=w.parallel203?"parallel":!!w.extra67;w.local67=local;w.side=local?(Math.abs(n+this.sessionSeed199)%2===1?-1:1):((Math.abs(n+this.sessionSeed199+(w.extra67?1:0))%2)?1:-1);
+      const varied=waiterSite199(z,w.parallel203?2:w.extra67?1:0,this.sessionSeed199,w.side,local);const zz=varied??z+(w.extra67?-18:-38);w.mesh.position.z=zz-z;w.mesh.position.y=.16;
       w.bay67=pickupBay67(zz,w.side,local);w.mesh.position.x=waiterOffset67(zz,w.side,local)+roadCenterX(zz)-roadCenterX(z);
-      w.mesh.visible=varied!==null&&(local?Math.abs(zz-(Math.round((zz+120)/360)*360-120))>12&&Math.abs(zz-shortcutZ(zz))>9:!branchOpen(zz,w.side,2));
+      w.mesh.visible=varied!==null;
       w.mesh.rotation.y=w.side<0?-Math.PI/2:Math.PI/2;
     }
     for (const b of c.blds) {
@@ -377,7 +379,7 @@ export class World {
       b.m.material=this.wallFaces58[design.facade];
       b.m.scale.set(d, h, w);
       const bz = -b.i * 15 - 7.5;
-      b.m.position.set(safeFront(z+bz,13,b.s,b.s<0?98:27)-roadCenterX(z)+b.s*d/2,h/2,bz);
+      b.m.position.set(safeFront(z+bz,13,b.s,b.s<0?121:27)-roadCenterX(z)+b.s*d/2,h/2,bz);
       b.m.scale.set(d, h, w); b.m.visible=b.s<0||!branchOpen(z+bz,b.s,10);
       b.details.visible=b.m.visible;b.details.position.copy(b.m.position);
       // V62 silhouette variants reuse existing geometry (no extra per-building draw calls).

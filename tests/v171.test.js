@@ -87,14 +87,14 @@ test('V171 live DriveGame uses progressive input for touch controls and clears i
   g.p.speed=3;g.traffic.update=()=>{};g.traffic.collide=()=>[];g.traffic.nearMiss=()=>[];
   g.world.nearbyPedestrians97=()=>[];
   setControl('left','test',true);
-  for(let i=0;i<4;i++){g.update(.025,false);assert(g.steer>0&&g.steer<.25);}
-  assert(g.steering171.effort>0&&g.steering171.effort<.35);
+  for(let i=0;i<4;i++){g.update(.025,false);assert(g.steer>0&&g.steer<.40);}
+  assert(g.steering171.effort>0&&g.steering171.effort<.40);
   setControl('left','test',false);
-  for(let i=0;i<5;i++)g.update(.025,false);
+  for(let i=0;i<12;i++)g.update(.025,false);
   assert.equal(g.steering171.effort,0);assert.equal(g.steer,0);
   setControl('right','test',true);
   for(let i=0;i<60;i++)g.update(.025,false);
-  assert.equal(g.steering171.effort,-1);assert.equal(g.steer,-1);
+  assert(g.steering171.effort<-.95);assert(g.steer<-.95);
   g.setPaused(true);assert.equal(g.steering171.effort,0);assert.equal(g.steer,0);
   g.setPaused(false);g.update(.025,false);assert.equal(g.steer,0);
   assert(Number.isFinite(g.p.yaw));

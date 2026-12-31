@@ -12,12 +12,12 @@ export function infillPlan198(pz){
  for(let cell=Math.floor((anchor-360)/15);cell<=Math.ceil((anchor+420)/15);cell++){
   if(cache198.has(cell)){buildings.push(...cache198.get(cell));continue;}const sites=[];
   const z=cell*15+7.5,profile=districtAt163(z).profile;
-  for(let row=0;row<2;row++){
-   const x=-48-row*19,key=cell*2+row,depth=11.2,width=12.6;
+  for(let row=0;row<3;row++){
+   const x=-48-row*21,key=cell*3+row,depth=11.2,width=12.6;
    // Physical world-axis box must not cross any nearby connector or carriageway.
    const cx=center(z)+x;let clear=true;
-   for(let dz=-width/2-2;dz<=width/2+2;dz+=1.5)for(let dx=-depth/2-2;dx<=depth/2+2;dx+=1.5){
-    const zz=z+dz,xx=cx+dx-center(zz);if(roadAllowed(zz,xx)||Math.abs(xx-localX65(zz))<8.3){clear=false;break;}
+   scan:for(let dz=-width/2-2;dz<=width/2+2;dz+=1.5)for(let dx=-depth/2-2;dx<=depth/2+2;dx+=1.5){
+    const zz=z+dz,xx=cx+dx-center(zz);if(roadAllowed(zz,xx)||Math.abs(xx-localX65(zz))<8.3){clear=false;break scan;}
    }
    if(!clear||branchOpen(z,-1,10)||row===0&&Math.abs(z-roundZ(z))<19)continue;
    const h=profile==='modern'||profile==='commercial'?16:profile==='heritage'?6:10;

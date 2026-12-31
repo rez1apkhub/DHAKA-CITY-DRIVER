@@ -1,6 +1,5 @@
 import {eventSession200,eventLock200,eventStart200,eventComplete200,eventAbort200} from './core/event200.js';
 import {negotiation200} from './core/rating200.js';
-import {steeringMode197} from './core/steering197.js';
 import {deviceProfile173,gpuName173,renderResolution173,PerformanceGovernor173,readCalibration173,writeCalibration173} from './core/performance173.js';
 import {launchTour170} from './core/explorer170.js';
 import {extraLock156} from './core/business160.js';
@@ -92,7 +91,7 @@ try {
  const result=startRenderer135(canvas,THREE.WebGLRenderer,antialias112(desktop75&&initial167.tier!=='compact',quality167()));
  renderer=result.renderer;canvas=result.canvas;
 } catch(e) {
- console.error('DCD V168 renderer startup failed',e);
+ console.error('DCR V168 renderer startup failed',e);
  const boot=$('boot');boot.replaceChildren();
  const message=document.createElement('p');message.textContent='Graphics startup failed. WebGL may be enabled but renderer creation failed.';boot.append(message);
  const detail=document.createElement('p');detail.style.cssText='max-width:85vw;overflow-wrap:anywhere;font-size:12px';detail.textContent=e.message;boot.append(detail);
@@ -220,10 +219,10 @@ const app = {
     if(cfg.kind==='challenge'){const lock=cfg.event144?eventLock200(data,cfg.id):eventSession200(data)?'Finish the active City Event first':extraLock156(data);if(lock){this.toast(lock,'bad');return;}}
     if (data.battery <= 10 && cfg.kind!=='free' || data.battery <= 0) { this.toast('Battery too low — recharge in the Garage', 'bad'); return this.go('garage', { tab: 'charge' }); }
     this.clearGame(); releaseAll(); this.lastCfg = cfg; this.mode = 'drive'; this.loading197=true;engine.idle=true;hudEl.inert=true;
-    uiEl.classList.remove('hidden');uiEl.innerHTML='<section class="screen launch197" role="status" aria-live="polite"><div class="launch-card197"><img src="icons/logo-384.png" alt="DCD"><h2>Preparing Dhaka</h2><progress id="load197-progress" max="100" value="0"></progress><b id="load197-percent">0%</b><p id="load197-stage">Preparing your vehicle…</p></div></section>';
+    uiEl.classList.remove('hidden');uiEl.innerHTML='<section class="screen launch197" role="status" aria-live="polite"><div class="launch-card197"><img src="icons/logo-384.png" alt="DCR"><h2>Preparing Dhaka</h2><progress id="load197-progress" max="100" value="0"></progress><b id="load197-percent">0%</b><p id="load197-stage">Preparing your vehicle…</p></div></section>';
     const progress=(n,label)=>{const p=$('load197-progress'),t=$('load197-percent'),l=$('load197-stage');if(p)p.value=n;if(t)t.textContent=n+'%';if(l)l.textContent=label;};
     const paint=()=>new Promise(resolve=>{if(document.hidden)setTimeout(resolve,25);else requestAnimationFrame(()=>setTimeout(resolve,0));});
-    const sessionSeed199=Math.floor(Math.random()*2147483647);
+    const sessionSeed199=((Number(data.sessionSerial203)||0)+1)>>>0;
     const pickupId=cfg.pickup?.id??'shyamoli';
     this.spawnHistory199=data.lastSpawn199&&typeof data.lastSpawn199==="object"?data.lastSpawn199:{};
     const launchCfg={...cfg,mobile96:!desktop75,quality167:quality167(),scale167:governor.scale,performance173:governor.mode??0,sessionSeed199,previousSpawn199:this.spawnHistory199[pickupId]};
@@ -233,7 +232,7 @@ const app = {
       const prepared=await DriveGame.prepare197(data,launchCfg,progress,paint);
       progress(82,'Preparing vehicle and traffic');await paint();
       const nextGame = new DriveGame(data,launchCfg,cb,hudEl,prepared);
-      if(cfg.kind==='free'){this.spawnHistory199[pickupId]=nextGame.p.z;data.lastSpawn199=this.spawnHistory199;store.save();}
+      if(cfg.kind==='free'){const recent=Array.isArray(this.spawnHistory199[pickupId])?this.spawnHistory199[pickupId]:[this.spawnHistory199[pickupId]].filter(Number.isFinite);this.spawnHistory199[pickupId]=[nextGame.p.z,...recent].slice(0,5);data.lastSpawn199=this.spawnHistory199;data.sessionSerial203=sessionSeed199;store.save();}
       progress(94,'Preparing first driving frame');this.game=nextGame;await paint();
       // First actual GPU draw stays behind the loading screen. Let subsequent
       // frames run normally only after the world is visible and controllable.
@@ -248,9 +247,9 @@ const app = {
         else store.startExtra156();
         nextGame.extraReserved160=true;
       }
-      progress(100,"Ready");this.screen = "game"; this.game = nextGame; engine.active = nextGame; engine.idle=false;uiEl.classList.add("hidden");uiEl.innerHTML="";resize(); if(document.hidden||landscapeBlocked129)this.pause();
+      data.sessionSerial203=sessionSeed199;store.save();progress(100,"Ready");this.screen = "game"; this.game = nextGame; engine.active = nextGame; engine.idle=false;uiEl.classList.add("hidden");uiEl.innerHTML="";resize(); if(document.hidden||landscapeBlocked129)this.pause();
     } catch (error) {
-      console.error('[DCD] Game launch failed:', error);
+      console.error('[DCR] Game launch failed:', error);
       this.clearGame(); engine.active = this.garage; engine.idle=false;this.mode = 'menu';
       hudEl.classList.remove('on'); hudEl.innerHTML = '';
       uiEl.classList.remove('hidden');
@@ -275,7 +274,7 @@ const app = {
       g.world.withMobileRender129(g.p.z,g.camera,g.traffic,()=>renderer.render(g.scene,g.camera));
       // Read immediately after drawing because the WebGL buffer is not preserved.
       canvas.toBlob(blob=>{if(!blob)return this.toast('Photo could not be saved.','bad');
-        const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='DCD-City-'+new Date().toISOString().replace(/[:.]/g,'-')+'.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+        const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='DCR-City-'+new Date().toISOString().replace(/[:.]/g,'-')+'.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
         this.toast('City photo exported.','good');
       },'image/png');
     }catch(e){console.warn('Photo export',e);this.toast('Photo could not be exported.','bad');}
@@ -396,7 +395,6 @@ const C = {
   setVolume: (el) => { data.settings.volume = +el.value; audio.setVolume(+el.value); store.save(); },
   setCityVolume: (el) => { data.settings.cityVolume = +el.value; audio.setCityVolume(+el.value); store.save(); },
   setMotorVolume: (el) => { data.settings.motorVolume = +el.value; audio.setMotorVolume(+el.value); store.save(); },
-  setSteering197: el=>{data.settings.steering197=steeringMode197(el.value);releaseAll();store.save();},
   setControlSize: el=>{data.settings.controlSize=el.value;applyControls();store.save();},
   setSteeringMode82: el=>{releaseAll();data.settings.steeringMode='arrows';applyControls();store.save();},
   setControlLayout: el=>{data.settings.controlLayout=el.value;applyControls();store.save();},
@@ -450,7 +448,7 @@ if(history.pushState){
   else if(app.game&&app.screen==='photo195'){app.closePhoto195();}
   else if(app.game&&app.screen==='pause'){app.quit();}
   else if(app.screen!=='menu'){const prev=backStack116.pop()||{name:'menu',params:{}};restoring116=true;try{app.go(prev.name,prev.params);}finally{restoring116=false;}}
-  else if(window.confirm('Exit DHAKA CITY DRIVER?')){exiting116=true;history.back();return;}
+  else if(window.confirm('Exit DHAKA CITY RIDER?')){exiting116=true;history.back();return;}
   history.pushState({dcdGuard116:true},'');
  });
 }

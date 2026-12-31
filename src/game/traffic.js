@@ -1,3 +1,4 @@
+import {nearestRoad169} from '../core/streetLife169.js';
 import {bindPersonalMaterials194} from './customVisual194.js';
 import {newAIOverlap193} from '../core/stability193.js';
 import {rhythmCap188,rhythmPace188} from '../core/cityRhythm188.js';
@@ -233,7 +234,7 @@ export class Traffic {
     this.qm = { low: 0.6, medium: 0.85, high: 1, ultra: 1 }[quality] ?? 0.85;
     this.grid137=new TrafficGrid137();this.ambulanceNext92=ambulanceDelay92(); this.list = []; this.pool50=new Map();this.bridgeFleet155=new BridgeFleet155(); this.pedTimer = 0; this.stats = { passedPeds: 0 };
   }
-  get target() { return rhythmCap188(Math.min(trafficBudget137(this.diff.vehicles*this.qm,this.mobile96,this.renderScale93??1),trafficCap167(this.mobile96,this.renderScale93??1)),this.rhythm188); }
+  get target() { return rhythmCap188(Math.min(trafficBudget137(this.diff.vehicles*Math.max(.85,this.qm)*1.18,this.mobile96,this.renderScale93??1),trafficCap167(this.mobile96,this.renderScale93??1)),this.rhythm188); }
   /** Fill the road with traffic ahead before the trip starts. */
   prime(pz) {
     if(this.flyoverEnabled130){
@@ -243,7 +244,7 @@ export class Traffic {
 
      }
     }
-    const initial=this.mobile96?Math.min(this.target,(this.renderScale93??1)<.60?7:12):Math.min(this.target,(this.renderScale93??1)<.60?20:Infinity);for (let i = 0; i < initial * 3.2; i++) if (this.list.length < initial) this.spawnVehicle(pz, false, true); for (let i = 0; i < 2; i++) this.spawnObstacle(pz, -4.5); }
+    const initial=this.mobile96?Math.min(this.target,(this.renderScale93??1)<.60?9:15):Math.min(this.target,(this.renderScale93??1)<.60?20:Infinity);for (let i = 0; i < initial * 4; i++) if (this.list.length < initial) this.spawnVehicle(pz, i%5===4, true); for (let i = 0; i < 2; i++) this.spawnObstacle(pz, -4.5); }
   spawnBridge141(f,dir,z,kind=this.bridgeFleet155.next()){
     const K=KINDS[kind],x=flyoverLane130(dir,f);
     if(this.list.some(e=>e.type==='veh'&&e.flyover130&&Math.abs(e.z-z)<12&&Math.abs(e.x-x)<2))return false;
@@ -281,8 +282,10 @@ export class Traffic {
     const kind = forcedKind||( Math.random()<.09&&!this.list.some(e=>e.kind==='police')?'police':pick(['bike','bike','car', 'car', 'car', 'bus', 'bus', 'truck', 'rickshaw','rickshaw','erickshaw','erickshaw','bike','bicycle','bus','truck','cng','cng','cng','cng']));
     const K = KINDS[kind],spawn=spawnTraffic86(pz,heading,behind,near),dir=spawn.dir,onc=dir>0;
     let z=spawn.z;
+    const road203=nearestRoad169(pz,this.playerX203??-6.15),nearRoad203=!forcedKind&&Math.random()<.78;
+    if(nearRoad203){const forward=Math.cos(heading)>=0?-1:1;z=pz+forward*(behind?-1:1)*(near?30+Math.random()*79:behind?45+Math.random()*60:(this.mobile96?((this.renderScale93??1)<.32?70:100):170)+Math.random()*45);}
     let x,turn=null;
-    if(!behind&&['bike','bicycle','rickshaw','erickshaw','cng','car'].includes(kind)&&Math.random()<.13){
+    if(!nearRoad203&&!behind&&['bike','bicycle','rickshaw','erickshaw','cng','car'].includes(kind)&&Math.random()<.13){
       let j=junctionAt(z);if(!j.four)j=junctionAt(j.z-180);
       if(Math.abs(j.z-pz)>45&&Math.abs(j.z-pz)<255&&!this.list.some(e=>e.turn&&e.turn.z===j.z)){
        turn=makeTurn55({x:this.flyoverEnabled130?groundLanes138(dir)[0]:dir<0?-4.5:4.5,dir,flyoverEnabled130:!!this.flyoverEnabled130},j.z,'spur');
@@ -290,8 +293,8 @@ export class Traffic {
       }
     }
     if(!turn)x=kind!=='ambulance'&&kind!=='police'&&Math.random()<.32 ? (dir<0?-30.5:-27.5) : this.lanePicked(dir,z,K.w,K.l);
-    const local65=!turn&&!forcedKind&&['bike','bicycle','rickshaw','erickshaw','cng','car'].includes(kind)&&Math.random()<.17;if(local65)x=localX65(z)+dir*1.7;
-    if (!local65 && x < -18 && bypassNear(z)) return; if (x === null || this.list.some(e=>Math.abs(e.x-x)<2.5&&Math.abs(e.z-z)<K.l+12)) return;
+    const local65=!turn&&!forcedKind&&['bike','bicycle','rickshaw','erickshaw','cng','car'].includes(kind)&&(nearRoad203?road203==='local':Math.random()<.13);if(local65)x=localX65(z)+dir*1.7;else if(!turn&&nearRoad203)x=road203==='parallel'?(dir<0?-30.5:-27.5):this.lanePicked(dir,z,K.w,K.l);
+    if (!turn&&x!=null&&(!roadAllowed(z,x)||flyoverGroundBlocked136(z,x,K.w*.5+.20)))return; if (!local65 && x < -18 && bypassNear(z)) return; if (x === null || this.list.some(e=>Math.abs(e.x-x)<2.5&&Math.abs(e.z-z)<K.l+12)) return;
     const bucket=this.pool50.get(kind);let owned=null;
     if(kind==='car'&&this.fleetCars160&&!this.list.some(e=>e.mesh.userData.fleetCar160)){
       const available=this.fleetCars160();if(available.length&&Math.random()<.42){owned=available[(this.fleetCursor160??0)%available.length];this.fleetCursor160=(this.fleetCursor160??0)+1;}
@@ -325,7 +328,7 @@ export class Traffic {
   }
   /** Advance AI. player = {x,z,speed,yaw}. */
   update(dt, p, horn=false) {
-    this.hornResponse=0;this.playerHeading86=p.yaw??0;this.playerZ141=p.z;
+    this.hornResponse=0;this.playerHeading86=p.yaw??0;this.playerZ141=p.z;this.playerX203=p.x;
     this.signalClock=(this.signalClock||0)+dt;
     this.serviceT=(this.serviceT||0)+dt;
     if(this.serviceT>20&&this.target>0){this.serviceT=0;if(!this.list.some(e=>e.kind==='police'))this.spawnVehicle(p.z,false,true,'police');}
@@ -336,6 +339,14 @@ export class Traffic {
     let n=0,o=0,ped=0,crossing=0;for(const e of this.list){if(e.type==='veh')n++;else if(e.type==='obs')o++;else if(e.type==='ped'){ped++;if(!e.crossed86)crossing++;}}
     this.bridgeClock141=(this.bridgeClock141??0)+dt;
     if(this.flyoverEnabled130&&this.bridgeClock141>=11&&this.target>0&&n<this.target){this.bridgeClock141=0;const q=bridgeFeed155(FLYOVERS136,this.list,p);if(q&&this.spawnBridgeFeed155(q))n++;}
+    if(n>=this.target&&this.target>0&&(this.rebalance203=(this.rebalance203??0)+dt)>2){
+      this.rebalance203=0;const road=nearestRoad169(p.z,p.x);
+      const local=this.list.filter(e=>e.type==='veh'&&!e.flyover130&&nearestRoad169(e.z,e.x)===road&&Math.abs(e.z-p.z)<125).length;
+      if(local<Math.min(8,Math.ceil(this.target*.48))){
+        const i=this.list.findIndex(e=>e.type==='veh'&&!e.flyover130&&e.kind!=='ambulance'&&Math.abs(e.z-p.z)>190&&((e.z-p.z)*Math.cos(p.yaw)>0||Math.abs(e.z-p.z)>265));
+        if(i>=0){this.remove(i);n--;}
+      }
+    }
     this.spawnCooldown146=Math.max(0,(this.spawnCooldown146??0)-dt);
     if(n<this.target&&this.spawnCooldown146===0&&Math.random()<5.5*dt){if(this.spawnVehicle(p.z,Math.random()<.55))n++;this.spawnCooldown146=this.mobile96?.28:.12;}
     if (o < Math.min(2,Math.round(this.diff.obstacles * this.qm)) && Math.random() < .30 * dt) this.spawnObstacle(p.z, p.x);

@@ -71,8 +71,8 @@ const defaults = () => ({
   achievements: {},
   daily: {},
   log: [],
-  rating200:{recent:[],count:0},event200:null,lastSpawn199:{},
-  settings: { steering197:'soft',orientation134:'portrait', music: true, musicVolume: .35, sound: true, volume: 0.7, cityVolume: 0.72, motorVolume: 0.22, quality: 'medium', autoGraphics167:true, controlSize: 'normal', controlLayout: 'standard', steeringMode:'arrows', vibration116:true, frameLimit: '90', showFps75: false, cam: 'chase', language: 'en' },
+  rating200:{recent:[],count:0},event200:null,lastSpawn199:{},sessionSerial203:0,
+  settings: {orientation134:'portrait', music: true, musicVolume: .35, sound: true, volume: 0.7, cityVolume: 0.72, motorVolume: 0.22, quality: 'medium', autoGraphics167:true, controlSize: 'normal', controlLayout: 'standard', steeringMode:'arrows', vibration116:true, frameLimit: '90', showFps75: false, cam: 'chase', language: 'en' },
 });
 
 function merge(base, saved) {
@@ -105,7 +105,7 @@ export class Store {
     } catch (e) { console.warn('Save load failed', e); }
     for (const id of Object.keys(this.data.achievements)) if (!ACHIEVEMENTS.some(a => a.id === id)) delete this.data.achievements[id];
     // A legitimate blue/orange selection now survives save reloads.
-    this.data.settings.steeringMode='arrows';if(this.data.event200?.running)this.data.event200=null;const rating=ratingSummary200(this.data);this.data.rating200={recent:rating.values,count:rating.count};
+    delete this.data.settings.steering197;this.data.settings.steeringMode='arrows';if(this.data.event200?.running)this.data.event200=null;const rating=ratingSummary200(this.data);this.data.rating200={recent:rating.values,count:rating.count};
     this.data.settings.orientation134=normalizeOrientation134(this.data.settings.orientation134);
     if(this.data.settings.cam==="side")this.data.settings.cam="driver";
     if(!["chase","driver"].includes(this.data.settings.cam))this.data.settings.cam="chase";

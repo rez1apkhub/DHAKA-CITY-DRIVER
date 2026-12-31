@@ -1,3 +1,4 @@
+import {spawn199} from '../src/core/spawn199.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
@@ -70,9 +71,9 @@ test('V163 live scene starts at selected nonzero location for free ride and dest
  const {DriveGame}=await import('../src/game/driveGame.js');const {Store}=await import('../src/core/state.js');const store=new Store();store.data.settings.quality='low';
  for(const cfg of [{kind:'free',pickup:byId.mohammadpur},{kind:'challenge',pickup:byId.motijheel,dest:byId.nilkhet,meters:400,obj:[]}]){
   store.data.career.active=cfg.kind==='free'?'cng':'rickshaw';if(!store.data.career.owned.includes('cng'))store.data.career.owned.push('cng');
-  const g=new DriveGame(store.data,{...cfg,tod:.5,diff:0},{toast(){}},el());
+  const g=new DriveGame(store.data,{...cfg,tod:.5,diff:0,sessionSeed199:3},{toast(){}},el());
   try{
-   const expected=spawn163(cfg.pickup.id,cfg.kind==='free');
+   const expected=spawn199(cfg.pickup.id,cfg.kind==='free',3);
    assert.equal(g.p.z,expected.z);assert.equal(g.p.x,expected.x);assert.equal(g.world.lastPz52,expected.z);assert(Math.abs(g.camera.position.z-expected.z)<30);
    assert(g.world.chunks.some(c=>Math.abs(c.z-expected.z)<60));assert(g.traffic.list.length>0);assert(g.traffic.list.every(v=>Math.abs(v.z-expected.z)<320));
    if(cfg.kind!=='free')assert(Math.abs(g.destination54.z-(expected.z-cfg.meters))<200);else{const {input,releaseAll}=await import('../src/core/controls.js');g.traffic.clear();g.traffic.update=()=>{};g.p.speed=20;input.gas=1;g.update(.05);assert(g.p.speed<20&&g.p.speed>9.7,'real CNG simulation must progressively regulate local road speed');releaseAll();}

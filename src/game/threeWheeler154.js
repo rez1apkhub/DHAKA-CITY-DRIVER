@@ -102,7 +102,7 @@ function driverAndSeats(g,person,d,seat){
 export function buildThree154(g,wheel,person,d,personal=false){
  const cng=d.kind==='cng',covered=d.style==='covered',paint=mat(d.paint,.43,.23),roof=mat(d.roof,.91,.02),trim=mat(d.trim,.54,.17),seat=mat(d.seat,.82,0);
  g.userData.three154=d.id;g.userData.paint62=d.paint;g.userData.roof154=d.roof;
- g.userData.realistic49=cng?'cng':'electric-rickshaw';g.userData.premium51=cng?'open-cabin CNG':'electric auto folk trim';
+ g.userData.realistic49=cng?'cng':'electric-rickshaw';g.userData.premium51=cng?'enclosed Dhaka CNG':'electric auto folk trim';
  for(const [x,y,z,rad,width] of THREE_WHEELS154[d.kind])wheel(g,x,y,z,rad,width);
  // Compact lower shell, real footwell, rounded apron and protected wheel arch.
  r(g,paint,0,.51,.15,cng?1.27:1.20,.32,1.98,.09,'lower body');
@@ -121,6 +121,11 @@ export function buildThree154(g,wheel,person,d,personal=false){
   b(g,trim,s*(cng?.656:.634),cng?1.06:.87,.43,.024,.035,1.08,'side trim');
   b(g,silver,s*(cng?.65:.62),1.02,.08,.035,.035,.16,'door handle');
   if(cng){
+   // Curved fabric rear quarter; close the upper rear cabin without erasing
+   // the passenger entry opening. Painted panel shares original custom paint.
+   r(g,finishes183().canopy,s*.607,1.56,.88,.075,.35,.34,.034,'CNG canvas rear quarter203');
+   r(g,paint,s*.639,.94,.77,.055,.40,.39,.025,'CNG rear quarter panel203');
+   b(g,black,s*.65,1.67,.43,.045,.07,1.0,'CNG canopy seam203');
    // Open forward cab, framed passenger safety grille only.
    b(g,black,s*.642,1.49,.45,.042,.045,.94,'grille upper rail');
    b(g,black,s*.642,1.12,.45,.042,.045,.94,'grille lower rail');
@@ -137,12 +142,15 @@ export function buildThree154(g,wheel,person,d,personal=false){
  }
  if(cng){
   r(g,paint,0,1.08,1.005,1.24,.96,.23,.07,'rear body');
+  r(g,paint,0,.85,-.96,1.18,.47,.22,.105,'rounded CNG nose203');
+  r(g,black,0,.70,-1.084,.30,.20,.025,.012,'CNG front air intake203');
   b(g,finishes183().window,0,1.46,1.127,1.01,.30,.024,'rear window');
   for(let i=0;i<4;i++)b(g,darkMetal,0,.62+i*.050,1.127,.70,.021,.022,'engine louvre');
   windscreen(g,paint,1.04,[1.01,-1.0],[1.67,-.72]);
   r(g,cream,0,.91,-1.067,.40,.19,.074,.039,'headlamp');
   const lens=mesh(g,plane,finishes183().lens,0,.91,-1.106,.34,.14,1,'headlamp-lens183');lens.rotation.y=Math.PI;
-  b(g,silver,0,.69,-1.045,.78,.044,.037,'front bumper trim');
+  b(g,silver,0,.59,-1.10,.87,.046,.045,'front bumper trim');
+  for(const side of [-1,1])r(g,amber,side*.43,.84,-1.085,.15,.105,.035,.018,'CNG front indicator203');
   r(g,black,0,.53,1.12,.91,.095,.07,.025,'rear bumper183');
  }else{
   r(g,paint,0,1.08,1.055,1.19,.75,.23,.065,'rear battery body');

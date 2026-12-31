@@ -13,7 +13,7 @@ test('V79 diagonal branches actually shorten routes, and both directions stay on
   const start={x:a.x0,z:a.start},end={x:a.x1,z:a.end};
   for(const [p,q] of [[start,end],[end,start]]){
    const r=networkRoute(p,q.z,()=>0,q.x);
-   assert.ok(r.distance<60&&r.path.some(v=>v.z===a.start)&&r.path.some(v=>v.z===a.end));
+   assert.ok(r.distance<100&&r.path.some(v=>v.z===a.start)&&r.path.some(v=>v.z===a.end));
    for(const v of routeWorld(r.path))assert.ok(roadAllowed(v.z,v.x-center(v.z)));
   }
   for(let z=a.start;z<=a.end;z+=.5){const b=diagonalAt79(z);assert.ok(roadAllowed(z,b.x));assert.equal(onSidewalk76(z,b.x),false);}

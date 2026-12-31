@@ -45,7 +45,7 @@ export class StreetLife169{
   for(const [id] of this.actors)if(!wanted.has(id))this.actors.delete(id);
   for(const [id,c] of wanted)if(!this.actors.has(id)){
    const h=hash169(c.seed,6);
-   this.actors.set(id,{...c,walkZ:c.z,x99:null,dir99:hash169(c.seed,7)<.5?-1:1,pace:.65+h*.70,phase:h*6.28,phase136:h*6.28,height:.90+h*.16,shirt:SHIRTS[Math.floor(hash169(c.seed,2)*SHIRTS.length)],skin:SKIN[Math.floor(hash169(c.seed,3)*SKIN.length)],hairColor186:hash169(c.seed,14)<.8?0x201c1b:0x3d3328,pants:PANTS[Math.floor(hash169(c.seed,4)*PANTS.length)],visible:false,acc:hash169(c.seed,8)*.15});
+   this.actors.set(id,{...c,walkZ:c.z,x99:null,dir99:hash169(c.seed,7)<.5?-1:1,pace:.65+h*.70,phase:h*6.28,phase136:h*6.28,height:.90+h*.16,shirt:SHIRTS[Math.floor(hash169(c.seed,2)*SHIRTS.length)],skin:SKIN[Math.floor(hash169(c.seed,3)*SKIN.length)],hairColor186:hash169(c.seed,14)<.8?0x201c1b:0x3d3328,pants:PANTS[Math.floor(hash169(c.seed,4)*PANTS.length)],visible:false,acc:hash169(c.seed,8)*.15,activityClock203:hash169(c.seed,15)*22,bodyWidth203:.90+hash169(c.seed,16)*.25});
   }
  }
  reserve(pz,px,scale,flow){
@@ -60,13 +60,19 @@ export class StreetLife169{
    if(a.acc>=interval||!a.attempted||(a.visible&&!flow.get(a))){
     a.attempted=true;
     const step=a.acc;a.acc=0;const oldZ=a.walkZ,oldX=a.x99;
+    a.activityClock203=(a.activityClock203+step)%27;
+    // Short, staggered shopping/phone/conversation breaks. Remain on the
+    // same reserved sidewalk position rather than despawning or crossing props.
+    const role=Math.floor(hash169(a.seed,18)*4),pause=role!==0&&a.activityClock203>19&&a.activityClock203<24;
+    const stationary=pause&&a.visible&&Number.isFinite(a.x99)&&!!flow.get(a);
+    a.activity203=stationary?role:0;
     const desired=z=>curb169(a.road,a.side,z,a.lane);
     // Existing walkers and dynamic vehicles share the same collision grid.
-    a.visible=crowdWalk124(a,step,a.pace,desired,grid,cache,player,flow)&&Number.isFinite(a.x99);
+    a.visible=crowdWalk124(a,stationary?0:step,a.pace,desired,grid,cache,player,flow)&&Number.isFinite(a.x99);
     if(a.visible){
      a.poseVersion170=(a.poseVersion170??0)+1;
      const dx=Number.isFinite(oldX)?center(a.walkZ)+a.x99-center(oldZ)-oldX:0;
-     const gait=walkerMotion136(a,step,dx,a.walkZ-oldZ);a.gait=gait.gait;a.heading=gait.heading??(a.dir99>0?Math.PI:0);
+     const gait=walkerMotion136(a,step,dx,a.walkZ-oldZ);a.gait=stationary?0:gait.gait;a.heading=stationary?(role===1?-a.side*Math.PI/2:gait.heading??a.heading??0):(gait.heading??(a.dir99>0?Math.PI:0));
     }
    }
    if(!a.visible||n>=CROWD_CAP169)continue;
@@ -76,12 +82,12 @@ export class StreetLife169{
    this.drawActors170??=[];this.drawActors170[n]=a;a.drawVersion170=a.poseVersion170;a.detail181=detailed;a.detailSlot181=slot;
    const z=a.walkZ,x=center(z)+a.x99,s=a.height,yaw=a.heading??(a.dir99>0?Math.PI:0),cs=Math.cos(yaw),sn=Math.sin(yaw),phase=a.phase136??a.phase,gait=a.gait??0;
    const y=.14+(1-Math.cos(phase*2))*.009*gait;
-   put(m.body,n,x,y+1.10*s,z,s,s,s,yaw,0,a.shirt);
+   put(m.body,n,x,y+1.10*s,z,s*a.bodyWidth203,s,s*.98,yaw,0,a.shirt);
    put(m.head,n,x,y+1.57*s,z,s,s,s,yaw,0,a.skin);
    put(m.hair,n,x,y+1.57*s,z,s,s,s,yaw,0,a.hairColor186);
    for(const side of [-1,1]){
     const i=n*2+(side===1?1:0),j=slot*2+(side===1?1:0),wave=phase+(side===1?Math.PI:0),step=Math.sin(wave)*gait;
-    const hip=side*.107*s,shoulder=side*.202*s,legPitch=step*.49,armPitch=-step*.38;
+    const hip=side*.107*s,shoulder=side*.202*s,legPitch=step*.49,armPitch=a.activity203&&side===1?-.55-.10*Math.sin(a.activityClock203*2):a.activity203===3?-.12:-step*.38;
     const lx=x+cs*hip,lz=z-sn*hip,ax=x+cs*shoulder,az=z-sn*shoulder;
     if(detailed){
      const u=.39*s,v=.36*s,knee=legPitch-Math.max(0,-Math.sin(wave))*.59*gait;
@@ -113,11 +119,11 @@ export class StreetLife169{
   }
   this.shops=out;const m=this.stalls,counts=new Map();let fruits=0;
   for(const [i,s] of out.entries()){
-   const {wx:x,z,side,type,hx,hz}=s,trim=SHOPS[type][2],front=x-side*(hx-.12),depth=hx*2,length=hz*2;
-   put(m.wall,i,x+side*depth*.10,1.14,z,depth*.78,2.18,length*.96,0,0,0xd2bd9e);
-   put(m.roof,i*2,x,2.35,z,depth,.18,length,0,0,trim);
+   const {wx:x,z,side,type,hx,hz}=s,trim=SHOPS[type][2],front=x-side*(hx-.12),depth=hx*2,length=hz*2,hawker203=["fruit","vegetables","tea"].includes(type)&&hash169(s.seed,28)<.55;
+   put(m.wall,i,x+side*depth*.10,hawker203?.45:1.14,z,depth*.78,hawker203?.83:2.18,length*.96,0,0,hawker203?0x75513e:0xd2bd9e);
+   put(m.roof,i*2,x,hawker203?1.75:2.35,z,depth,.18,length,0,0,trim);
    put(m.roof,i*2+1,x-side*(hx-.045),1.87,z,.08,.13,length*.98,0,0,type==='fruit'||type==='vegetables'?0xe6d09b:trim);
-   put(m.front,i,front+side*.055,1.25,z,.035,1.42,length*.88,0,0,0x303d37);
+   put(m.front,i,front+side*.055,hawker203?.50:1.25,z,.035,hawker203?.72:1.42,length*.88,0,0,0x303d37);
    put(m.counter,i,x-side*(hx-.165),.64,z,.32,.54,length*.89,0,0,0xa67e50);
    for(let j=0;j<3;j++){
     const fresh=type==='fruit'||type==='vegetables',zz=z+(.26*(j-1))*length,c=marketGoods170[type][(j+Math.abs(s.seed))%3];
@@ -127,7 +133,7 @@ export class StreetLife169{
      put(m.produce,fruits++,x-side*(hx-.17)+(k===1?.05:-.035),1.04+(k===1?.04:0),zz+(k-1)*.14,v,v,v,0,0,c);
     }
    }
-   const k=counts.get(type)??0;counts.set(type,k+1);put(this.signs.get(type),k,x-side*(hx-.10),1.20,z,length*.96,2.20,1,-side*Math.PI/2);
+   const k=counts.get(type)??0;counts.set(type,k+1);put(this.signs.get(type),k,x-side*(hx-.10),hawker203?.63:1.20,z,length*.96,hawker203?.78:2.20,1,-side*Math.PI/2);
   }
   for(const k of ['wall','front','counter'])done(m[k],out.length);done(m.roof,out.length*2);done(m.goods,out.length*3);done(m.produce,fruits);
   for(const [type,meshes] of this.signs)done(meshes,counts.get(type)??0);

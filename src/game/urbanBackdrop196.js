@@ -45,7 +45,7 @@ export class UrbanBackdrop196{
    const n=Math.round(c/60)*8+i*2+(s>0?1:0),v=((n*17)%29+29)%29,z=c-i*15-7.5;
    const d=architecture170(z,n,skylineHeight163(c,10.5+(v%7)*2.8,n));
    if(s>0&&(branchOpen(z,s,10)||districtOccupies(this.layout,z,s,8)||Number.isFinite(w.street46?.parliamentZ)&&Math.abs(z-w.street46.parliamentZ)<23))continue;
-   const x=safeFront(z,13,s,s<0?98:27)+s*d.depth/2;
+   const x=safeFront(z,13,s,s<0?121:27)+s*d.depth/2;
    if(s>0&&riverReserved196(z,x-center(z),d.depth/2,d.width/2))continue;
    this.box(this.batches.get(d.facade),x,d.height/2,z,d.depth,d.height,d.width);
   }

@@ -16,28 +16,30 @@ export function lane201(p){
  return null;
 }
 export function wrongWay201(before,p){
- const road=lane201(p);if(!road||Math.abs(p.speed)<.8||Math.abs(Math.cos(p.yaw))<.87||Math.abs(road.offset)<1.45)return null;
+ const road=lane201(p);if(!road||Math.abs(p.speed)<.8||Math.abs(Math.cos(p.yaw))<.45||Math.abs(road.offset)<.85)return null;
  const dir=Math.sign(p.z-before.z);
  if(!dir||Math.abs(p.z-before.z)<.005)return null;
  return road.offset*dir<0?{...road,dir}:null;
 }
-export function policeState201(){return {distance:0,legal:0,roll:null,caught:0,cooldown:0};}
+export function policeState201(){return {distance:0,legal:0,roll:null,caught:0,cooldown:0,checkpoint:0};}
 export function risk201(distance,caught=0){return distance<12?0:clamp((distance-12)/110,0,.7)+Math.min(.12,caught*.03);}
 export function policeStep201(s,before,p,dt,random=Math.random,red=false){
  s.cooldown=Math.max(0,s.cooldown-dt);
  if(s.cooldown>0)return null;
- const wrong=wrongWay201(before,p);
+ const wrong=wrongWay201(before,p),road=lane201(p);
  if(wrong){
   s.legal=0;if(s.roll===null)s.roll=clamp(random(),0,1);
-  s.distance+=Math.abs(p.z-before.z);
-  // Red crossing increases risk, but does not guarantee capture on the wrong lane.
-  if(red)s.distance+=18;
-  if(s.roll<Math.min(.88,risk201(s.distance,s.caught))){s.caught++;s.distance=0;s.roll=null;s.cooldown=12;return {...wrong,fine:Math.min(45,25+(s.caught-1)*5),caught:s.caught};}
- }else{
-  if(red&&s.roll!==null){s.distance+=18;s.legal=0;return null;}
-  // A very brief dip into a connector doesn't reset an enforcement episode.
-  s.legal+=dt;if(s.legal>=2.5){s.roll=null;s.distance=0;}
- }
+  s.distance+=Math.abs(p.z-before.z)+(red?18:0);
+  // One independent patrol encounter per 32 wrong-way metres. There is
+  // always an escape chance, but a single lucky draw cannot grant immunity.
+  const risk=Math.min(.84,risk201(s.distance,s.caught)+Math.min(.32,s.checkpoint*.10));
+  if(s.roll<risk){s.caught++;s.distance=0;s.legal=0;s.roll=null;s.checkpoint=0;s.cooldown=8;return {...wrong,fine:Math.min(45,25+(s.caught-1)*5),caught:s.caught};}
+  if(s.distance>=32*(s.checkpoint+1)){s.checkpoint++;s.roll=clamp(random(),0,1);}
+ }else if(road&&Math.abs(p.z-before.z)>.005&&Math.abs(p.speed)>.8&&road.offset*Math.sign(p.z-before.z)>0){
+  // A genuine legal-lane recovery, not stopping at a red light or briefly
+  // passing through an intersection, resets the encounter.
+  s.legal+=Math.abs(p.z-before.z);if(s.legal>=18){s.roll=null;s.distance=0;s.checkpoint=0;s.legal=0;}
+ }else if(red&&s.roll!==null){s.distance+=18;s.legal=0;}
  return null;
 }
 export function signalCross201(before,p,clock){
