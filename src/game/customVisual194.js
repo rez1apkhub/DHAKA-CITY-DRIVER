@@ -1,3 +1,4 @@
+import {CNG_LENGTH217} from '../core/refinement217.js';
 import * as THREE from 'three';
 import {share125} from './optimization125.js';
 import {batchStaticChildren} from './batching50.js';
@@ -53,7 +54,7 @@ function createPart194(kind,id){
 export function applyDecor194(group,kind,c,oldHandled=false){
  const cache=group.customDecor194??=new Map();
  const selected=new Set([...(oldHandled?genericNew:genericAcc).filter(id=>c.acc.includes(id)),...(c.decal==='stock194'?[]:[c.decal])]);
- for(const id of selected)if(!cache.has(id)){const part=createPart194(kind,id);group.add(part);cache.set(id,part);}
+ for(const id of selected)if(!cache.has(id)){const part=createPart194(kind,id);if(kind==='cng')part.scale.z=CNG_LENGTH217;group.add(part);cache.set(id,part);}
  for(const [id,g] of cache)g.visible=selected.has(id);
 }
 export function applyPersonal194(group,data,kind){

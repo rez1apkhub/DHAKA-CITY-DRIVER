@@ -1,3 +1,4 @@
+import {compactCng217} from './compactCng217.js';
 import {rickshawRoof154} from './vehicle49.js';
 import {threeDesign154,THREE_WHEELS154} from '../core/threeFleet154.js';
 import {applyThreeArt154,buildCngProxy210} from './threeWheeler154.js';
@@ -67,11 +68,12 @@ export function simpleVehicle50(g,kind,compact=false){
   if(bus){const front=part(simple,label,0,2.72,-l*.505-.035,w*.79,.35,1,labelPlane122);front.rotation.y=Math.PI;}
  }
  const radius=big?.43:.30;
- if(THREE_WHEELS154[kind]){for(const [x,y,z,r,wheelWidth] of THREE_WHEELS154[kind]){const q=part(simple,rubber,x,y,z,r*2,wheelWidth,r*2,tyre);q.rotation.z=Math.PI/2;q.name='three-wheeler tyre154';}}
+ const cngWheels217=[];
+ if(THREE_WHEELS154[kind]){for(const [x,y,z,r,wheelWidth] of THREE_WHEELS154[kind]){const q=part(simple,rubber,x,y,z,r*2,wheelWidth,r*2,tyre);q.rotation.z=Math.PI/2;q.name='three-wheeler tyre154';if(cng)cngWheels217.push(q);}}
  else for(const z of [-l*.32,l*.31])for(const x of (bike?[0]:[-w*.45,w*.45])){const q=part(simple,rubber,x,radius,z,radius*2,.18,radius*2,tyre);q.rotation.z=Math.PI/2;}
  // Preserve first painted body for existing color metadata/tests; batch other repeated pieces.
  if(compact)mergeProxyPaint129(simple,m=>paintMats129.has(m));
- batchStaticChildren(simple,new Set([simple.children[0],...(simple.userData.headlamps210??[])]));freezeStatic100(simple);
+ batchStaticChildren(simple,new Set([simple.children[0],...(simple.userData.headlamps210??[]),...cngWheels217,...simple.children.filter(o=>o.name?.endsWith('mudguard210'))]));if(cng&&g.userData.three154)compactCng217(simple,null,cngWheels217);freezeStatic100(simple);
  return simple;
 }
 export function updateTrafficLOD50(g,kind,distance,quality='medium',compact=false,scale=1){

@@ -1,3 +1,4 @@
+import {METRO_HALF_SECTIONS222,METRO_STEP222,metroSnap222,metroCovered222} from '../core/stability222.js';
 import {flyoverRange130,flyoverApproach136} from '../core/flyover130.js';
 import {MetroBatch126} from './optimization126.js';
 import {freezeBranch125} from './optimization125.js';
@@ -13,7 +14,7 @@ export class City3D {
     this.center = center; this.root = new THREE.Group(); scene.add(this.root);this.root.updateMatrix();this.root.matrixAutoUpdate=false;
     this.geo = new THREE.BoxGeometry(1,1,1); this.mats = new Map();
     this.sections = []; this.supports=[];this.portals136=[]; this.time = 0;
-    for(let i=0;i<22;i++) {
+    for(let i=0;i<=METRO_HALF_SECTIONS222*2;i++) {
       const g = new THREE.Group(); this.root.add(g); this.sections.push(g);
       const support=new THREE.Group();this.root.add(support);this.supports.push(support);
       if(flyover){
@@ -69,19 +70,18 @@ export class City3D {
   }
   box(g,x,y,z,w,h,d,color){if(!this.mats.has(color))this.mats.set(color,new THREE.MeshStandardMaterial({color,roughness:.78}));const m=new THREE.Mesh(this.geo,this.mats.get(color));m.position.set(x,y,z);m.scale.set(w,h,d);g.add(m);return m;}
   update(z,dt,rain,district=null){
-    this.time+=dt;const snap=Math.round(z/12)*12;
-    if(this.sectionSnap!==snap||this.lastDistrict!==district){this.sectionSnap=snap;this.lastDistrict=district;this.sections.forEach((g,i)=>{const p=snap+84-i*12;const pose=trackPose(this.center,p,12);g.position.set(pose.x,1.4+this.metroLift136,p);g.rotation.y=pose.yaw;g.scale.z=pose.length/12+.025;g.visible=true;g.updateMatrix();const support=this.supports[i];support.position.set(pose.x,0,p);support.rotation.y=pose.yaw;const over=this.flyover136&&flyoverRange130(p,2),clear=metroSupportAllowed56(p,district);
+    this.time+=dt;const snap=metroSnap222(z);
+    if(this.sectionSnap!==snap||this.lastDistrict!==district){this.sectionSnap=snap;this.lastDistrict=district;this.sections.forEach((g,i)=>{const p=snap+(METRO_HALF_SECTIONS222-i)*METRO_STEP222;const pose=trackPose(this.center,p,12);g.position.set(pose.x,1.4+this.metroLift136,p);g.rotation.y=pose.yaw;g.scale.z=pose.length/12+.025;g.visible=true;g.updateMatrix();const support=this.supports[i];support.position.set(pose.x,0,p);support.rotation.y=pose.yaw;const over=this.flyover136&&flyoverRange130(p,2),clear=metroSupportAllowed56(p,district);
       support.visible=clear&&!over&&!(this.flyover136&&flyoverApproach136(p,2));
       support.scale.y=(9.6+this.metroLift136)/9.6;support.updateMatrix();
       if(this.flyover136){const frame=this.portals136[i];frame.position.set(this.center(p),0,p);frame.visible=over&&clear&&!flyoverApproach136(p,4);frame.updateMatrix();}});this.metroBatch126.sync();}
     // Absolute world motion; recycle only outside the visible corridor.
-    if(this.trainZ===undefined)this.trainZ=z+105;
+    if(this.trainZ===undefined)this.trainZ=z+310;
     this.trainZ-=dt*13;
-    if(this.trainZ<z-240)this.trainZ=z+105;
-    if(this.trainZ>z+250)this.trainZ=z+105;
-    this.train.visible=this.trainZ>snap-150&&this.trainZ+24<snap+78;
+    if(this.trainZ+30<z-360||this.trainZ>z+360)this.trainZ=z+310;
+    this.train.visible=metroCovered222(snap,this.trainZ-6,this.trainZ+30);
     if(this.train.visible)this.cars.forEach((car,i)=>{const p=this.trainZ+i*12;const pose=trackPose(this.center,p,12);car.position.set(pose.x,1.4+this.metroLift136,p);car.rotation.y=pose.yaw;car.updateMatrix();});
-    this.stations.forEach((g,i)=>{const p=Math.round((z+30)/240)*240-30+(i-1)*240;if(g.userData.stationZ93!==p){g.userData.stationZ93=p;const pose=trackPose(this.center,p,24);g.position.set(pose.x,1.4+this.metroLift136,p);g.rotation.y=pose.yaw;g.updateMatrix();}g.visible=Math.abs(p-z)<145&&!(district?.places??[]).some(q=>q.type==='bridge'&&Math.abs(p-q.z)<25)&&Math.abs(p-junctionAt(p).z)>25;});
+    this.stations.forEach((g,i)=>{const p=Math.round((z+30)/240)*240-30+(i-1)*240;if(g.userData.stationZ93!==p){g.userData.stationZ93=p;const pose=trackPose(this.center,p,24);g.position.set(pose.x,1.4+this.metroLift136,p);g.rotation.y=pose.yaw;g.updateMatrix();}g.visible=Math.abs(p-z)<315&&metroCovered222(snap,p-12,p+12)&&!(district?.places??[]).some(q=>q.type==='bridge'&&Math.abs(p-q.z)<25)&&Math.abs(p-junctionAt(p).z)>25;});
     const wet=Number(rain)||0,base=Math.floor(z/9)-Math.floor(this.puddles.length*.7);
     if(wet<=.12){if(this.puddlesWet61!==false)for(const m of this.puddles)m.visible=false;this.puddlesWet61=false;return;}
     this.puddlesWet61=true;

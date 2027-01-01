@@ -168,7 +168,10 @@ export const facadeTex = (i) => canvasTex('fac' + i, 512, 512, (g, w, h) => {
   g.fillStyle = 'rgba(255,255,255,0.12)'; g.fillRect(0, 0, w, 5);
 });
 export const facadeLit = (i) => canvasTex('lit' + i, 512, 512, (g, w, h) => {
-  g.fillStyle = '#000'; g.fillRect(0,0,w,h);
+  // Retain the wall's real color and window details in shade; the emissive
+  // atlas is no longer a completely black wall with only scattered lit windows.
+  g.fillStyle='#393c3d';g.fillRect(0,0,w,h);
+  g.globalAlpha=.52;g.drawImage(facadeTex(i).image,0,0,w,h);g.globalAlpha=1;
   for(const {x,y,ww,wh,row,col,lit} of facadeWindows62(i))if(lit){
    g.fillStyle=(row+col+i)%3?'#ffd88a':'#bfe3ff';
    g.fillRect(x+3,y+3,ww*.45-4,wh-6);g.fillRect(x+ww*.53,y+3,ww*.45-4,wh-6);

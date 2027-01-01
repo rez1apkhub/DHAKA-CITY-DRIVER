@@ -1,3 +1,5 @@
+import {adoptGeometry176} from './streaming176.js';
+import {canopyGeometry221,branchGeometry221,foliageTexture221} from './vegetation221.js';
 import {WEST_FRONTAGE} from '../core/roadDimensions161.js';
 import {BYPASS_X} from '../core/roadDimensions161.js';
 import {infillPlan198,treePlan212,CIVIC212} from '../core/density198.js';
@@ -19,7 +21,10 @@ export class UrbanBackdrop196{
   this.batches=new Map();for(const i of [0,1,2,3,4,5,6,7,8,9])this.batches.set(i,this.batch(world.bmats[i],480));
   this.roofMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.9});this.roofColor208=new THREE.Color();
   this.roofs=this.batch(this.roofMat,1500);
-  this.canopyGeo=new THREE.IcosahedronGeometry(1,1);this.canopyLowGeo216=new THREE.DodecahedronGeometry(1,0);this.canopy=new THREE.InstancedMesh(this.canopyGeo,this.roofMat,420);this.canopy.count=0;this.canopy.instanceMatrix.setUsage(THREE.DynamicDrawUsage);this.root.add(this.canopy);
+  this.canopyGeo=canopyGeometry221();this.canopyLowGeo216=canopyGeometry221(true);
+  this.canopyMat221=new THREE.MeshStandardMaterial({map:foliageTexture221(),vertexColors:true,color:0xffffff,roughness:.94,emissive:0x253922,emissiveIntensity:.14});
+  this.canopy=new THREE.InstancedMesh(this.canopyGeo,this.canopyMat221,420);this.canopy.count=0;this.canopy.instanceMatrix.setUsage(THREE.DynamicDrawUsage);this.root.add(this.canopy);
+  this.branchGeo221=branchGeometry221();this.branchMat221=new THREE.MeshStandardMaterial({color:0x795b42,roughness:.97,emissive:0x3b291b,emissiveIntensity:.18});this.branches221=new THREE.InstancedMesh(this.branchGeo221,this.branchMat221,420);this.branches221.count=0;this.branches221.instanceMatrix.setUsage(THREE.DynamicDrawUsage);this.root.add(this.branches221);
   const labels={hospital:['হাসপাতাল','CITY HOSPITAL','#126d72'],university:['বিশ্ববিদ্যালয়','UNIVERSITY','#294c78'],mall:['শপিং মল','SHOPPING MALL','#6b3754'],office:['সরকারি অফিস','GOVT. OFFICE','#285b47'],market:['কাঁচাবাজার','LOCAL MARKET','#85582f'],field:['খেলার মাঠ','PLAYGROUND','#366b43']};
   const atlas=canvasTex('district-sign216-atlas',512,768,(c,w,h)=>{
    for(const [i,kind] of CIVIC212.entries()){
@@ -43,9 +48,9 @@ export class UrbanBackdrop196{
   if(m.count>=m.instanceMatrix.count)return;this.dummy.position.set(x,y,z);this.dummy.rotation.set(0,0,0);this.dummy.scale.set(sx,sy,sz);this.dummy.updateMatrix();if(tint!==null)m.setColorAt(m.count,this.roofColor208.set(tint));m.setMatrixAt(m.count++,this.dummy.matrix);
  }
  update(pz){
-  const w=this.world,low=w.mobile96&&(w.renderScale81??1)<.48;this.canopy.geometry=low?this.canopyLowGeo216:this.canopyGeo;const anchor=Math.floor(pz/60),key=anchor+'|'+w.chunkTop155+'|'+w.street46?.parliamentZ;
+  const w=this.world,low=w.mobile96&&(w.performance173||(w.renderScale81??1)<.82);const targetGeo=low?this.canopyLowGeo216:this.canopyGeo;if(this.canopy.geometry!==targetGeo){this.canopy.geometry=targetGeo;this.canopy.computeBoundingSphere();}const anchor=Math.floor(pz/60),key=anchor+'|'+w.chunkTop155+'|'+w.street46?.parliamentZ;
   if(key===this.key&&this.layout===w.shyamoli?.layout)return;this.key=key;this.layout=w.shyamoli?.layout;const live=new Set(w.chunks.map(c=>c.z));
-  for(const m of [...this.batches.values(),this.roofs,this.banks,this.rails,this.canopy])m.count=0;
+  for(const m of [...this.batches.values(),this.roofs,this.banks,this.rails,this.canopy,this.branches221])m.count=0;
   const parcels=this.parcels212=infillPlan198(pz),signPos=[],signUV=[],signIx=[];
   for(const b of [...blockPlan196(pz),...parcels]){
    const civic=b.kind&&b.kind!=='residential',field=b.kind==='field';
@@ -80,8 +85,11 @@ export class UrbanBackdrop196{
   }
   this.trees212=treePlan212(pz,parcels);
   for(const t of this.trees212){
-   this.box(this.roofs,t.x,t.h*.30,t.z,.25,t.h*.60,.25,0x735740);
-   this.box(this.canopy,t.x,t.h*.72,t.z,t.r,t.h*.31,t.r*1.06,t.tint);
+   this.box(this.branches221,t.x,0,t.z,t.r,t.h,t.r);
+   // Broad rain-tree, taller mango, and compact roadside crowns. All
+   // locations and deterministic trees persist across streaming boundaries.
+   const style=Math.abs(t.key)%3,sx=style===0?1.16:style===1?.86:1,sy=style===0?.82:style===1?1.09:.94;
+   this.box(this.canopy,t.x,t.h*.72,t.z,t.r*sx,t.h*.31*sy,t.r*(style===0?1.12:.98),t.tint);
   }
   // Match the positions, height and style of the actual detailed foreground
   // buildings when they have not entered the eight near chunks yet.
@@ -93,7 +101,7 @@ export class UrbanBackdrop196{
    if(s>0&&riverReserved196(z,x-center(z),d.depth/2,d.width/2))continue;
    this.box(this.batches.get(d.facade),x,d.height/2,z,d.depth,d.height,d.width);
   }
-  const signGeometry=new THREE.BufferGeometry();signGeometry.setAttribute('position',new THREE.Float32BufferAttribute(signPos,3));signGeometry.setAttribute('uv',new THREE.Float32BufferAttribute(signUV,2));signGeometry.setIndex(signIx);signGeometry.computeVertexNormals();this.civicSign.geometry.dispose();this.civicSign.geometry=signGeometry;
+  const signGeometry=new THREE.BufferGeometry();signGeometry.setAttribute('position',new THREE.Float32BufferAttribute(signPos,3));signGeometry.setAttribute('uv',new THREE.Float32BufferAttribute(signUV,2));signGeometry.setIndex(signIx);signGeometry.computeVertexNormals();adoptGeometry176(this.civicSign,signGeometry);
   const points=[],uv=[],indices=[];
   for(const site of riverSites196(pz-420,pz+420)){
    // A paved lookout and railing precede the water at the legal road end.
@@ -108,8 +116,8 @@ export class UrbanBackdrop196{
     if(i<12){const k=start+i*2;indices.push(k,k+1,k+2,k+1,k+3,k+2);}
    }
   }
-  const mesh=new THREE.BufferGeometry();mesh.setAttribute('position',new THREE.Float32BufferAttribute(points,3));mesh.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));mesh.setIndex(indices);mesh.computeVertexNormals();this.water.geometry.dispose();this.water.geometry=mesh;
-  for(const m of [...this.batches.values(),this.roofs,this.banks,this.rails,this.canopy]){m.visible=m.count>0;if(m.count){m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;m.computeBoundingSphere();}}
+  const mesh=new THREE.BufferGeometry();mesh.setAttribute('position',new THREE.Float32BufferAttribute(points,3));mesh.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));mesh.setIndex(indices);mesh.computeVertexNormals();adoptGeometry176(this.water,mesh);
+  for(const m of [...this.batches.values(),this.roofs,this.banks,this.rails,this.canopy,this.branches221]){m.visible=m.count>0;if(m.count){m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;m.computeBoundingSphere();}}
  }
- dispose(){for(const m of [...this.batches.values(),this.roofs,this.banks,this.rails,this.canopy])m.dispose();this.geo.dispose();this.civicSign.geometry.dispose();this.signMat.dispose();this.canopyGeo.dispose();this.canopyLowGeo216.dispose();this.roofMat.dispose();this.bankMat.dispose();this.railMat.dispose();this.water.geometry.dispose();this.waterMat.dispose();this.root.removeFromParent();this.root.clear();}
+ dispose(){for(const m of [...this.batches.values(),this.roofs,this.banks,this.rails,this.canopy,this.branches221])m.dispose();this.geo.dispose();this.civicSign.geometry.dispose();this.signMat.dispose();this.canopyGeo.dispose();this.canopyLowGeo216.dispose();this.canopyMat221.dispose();this.branchGeo221.dispose();this.branchMat221.dispose();this.roofMat.dispose();this.bankMat.dispose();this.railMat.dispose();this.water.geometry.dispose();this.waterMat.dispose();this.root.removeFromParent();this.root.clear();}
 }

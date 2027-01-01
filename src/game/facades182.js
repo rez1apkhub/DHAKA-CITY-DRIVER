@@ -44,6 +44,9 @@ export function sideBox182(){
 let sharedGeo,sharedMats=new Map();
 export function sideShell182(mesh,color){
  sharedGeo??=share125(sideBox182());
- if(!sharedMats.has(color))sharedMats.set(color,share125(new THREE.MeshStandardMaterial({map:facadeSideAtlas182(),color,roughness:.87})));
+ if(!sharedMats.has(color)){
+  const map=facadeSideAtlas182(),m=new THREE.MeshStandardMaterial({map,color,roughness:.87,emissive:color,emissiveMap:map,emissiveIntensity:.38});
+  m.userData.facade220=true;sharedMats.set(color,share125(m));
+ }
  mesh.geometry=sharedGeo;mesh.material=sharedMats.get(color);return mesh;
 }

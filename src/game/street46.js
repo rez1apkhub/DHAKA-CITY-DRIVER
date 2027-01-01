@@ -1,3 +1,4 @@
+import {adoptGeometry176} from './streaming176.js';
 import {BYPASS_X} from '../core/roadDimensions161.js';
 import {sideShell182} from './facades182.js';
 import {stableSlots155,slots155} from '../core/stream155.js';
@@ -60,7 +61,7 @@ export class UrbanStreet46{
  if(this.linkAnchor155!==sh){
   this.linkAnchor155=sh;
   for(const [g,z] of stableSlots155(this.links,slots155(sh+360,this.links.length,180),g=>g.userData.z59))if(g.userData.z59!==z){
-   g.userData.z59=z;g.position.set(center(z),0,z);const road=g.children[0];road.geometry.dispose();road.geometry=asphaltUV94(shortcutSurface59(z),center(z),z);
+   g.userData.z59=z;g.position.set(center(z),0,z);const road=g.children[0];adoptGeometry176(road,asphaltUV94(shortcutSurface59(z),center(z),z));
   }
  }
  const br=Math.round((pz+160)/360)*360-160;

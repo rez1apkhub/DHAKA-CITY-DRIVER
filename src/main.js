@@ -1,7 +1,8 @@
 import {recordTrip205} from './core/service205.js';
 import {eventSession200,eventLock200,eventStart200,eventComplete200,eventAbort200} from './core/event200.js';
 import {negotiation200} from './core/rating200.js';
-import {deviceProfile173,gpuName173,renderResolution173,PerformanceGovernor173,readCalibration173,writeCalibration173} from './core/performance173.js';
+import {deviceProfile173,gpuName173} from './core/performance173.js';
+import {PerformanceGovernor222,renderResolution222,readCalibration222,writeCalibration222} from './core/stability222.js';
 import {launchTour170} from './core/explorer170.js';
 import {extraLock156} from './core/business160.js';
 import {contractConfig142,extraReward156} from './core/career146.js';
@@ -104,8 +105,8 @@ profile167=deviceProfile173({...hints167,maxTexture:renderer.capabilities.maxTex
 const displayOptions168=()=>({width:innerWidth,height:innerHeight,dpr:devicePixelRatio||1,screenWidth:globalThis.screen?.width,screenHeight:globalThis.screen?.height,mobile:!desktop75,tier:profile167.tier});
 const calibrationKey168=()=>displayKey168(displayOptions168());
 let storage168=null;try{storage168=localStorage;}catch(_){}
-const calibration168=()=>data.settings.autoGraphics167!==false?(profile167.mobile?readCalibration173:readCalibration168)(storage168,calibrationKey168()):null;
-const governor=profile167.mobile?new PerformanceGovernor173(profile167,calibration168()):new PerformanceGovernor168(profile167,calibration168()), meter75=new FrameMeter75();
+const calibration168=()=>data.settings.autoGraphics167!==false?(profile167.mobile?readCalibration222:readCalibration168)(storage168,calibrationKey168()):null;
+const governor=profile167.mobile?new PerformanceGovernor222(profile167,calibration168()):new PerformanceGovernor168(profile167,calibration168()), meter75=new FrameMeter75();
 let lastCalibration168=performance.now(),currentDisplay168=calibrationKey168();
 function framebufferLimits168(){
  const caps={maxTexture:renderer.capabilities.maxTextureSize};
@@ -114,7 +115,7 @@ function framebufferLimits168(){
 }
 let limits168=framebufferLimits168();
 setTextureFiltering74(Math.min(renderer.capabilities.getMaxAnisotropy(),profile167.tier==='compact'?2:profile167.tier==='balanced'?4:8),desktop75&&profile167.tier!=='compact',!desktop75);
-const pr=()=>renderResolution173({...displayOptions168(),...limits168,quality:engine.active?.quality167??quality167(),auto:data.settings.autoGraphics167!==false,pixelScale:governor.pixelScale,emergency:governor.emergency,mode:governor.mode??0,showroom:!engine.active?.world});
+const pr=()=>renderResolution222({...displayOptions168(),...limits168,quality:engine.active?.quality167??quality167(),auto:data.settings.autoGraphics167!==false,pixelScale:governor.pixelScale,emergency:governor.emergency,mode:governor.mode??0,showroom:!engine.active?.world});
 let currentRatio=0,currentWidth=0,currentHeight=0;
 function sizeRenderer75(){
  const ratio=pr();if(Math.abs(currentRatio-ratio)<.005&&currentWidth===innerWidth&&currentHeight===innerHeight)return;
@@ -137,7 +138,7 @@ const engine = { active: null, idle: false };
 let updateAt=performance.now(), wasInactive=true, wasPaused=false;
 let pendingResize98=false,contextLost100=false;
 canvas.addEventListener("webglcontextlost",e=>{e.preventDefault();contextLost100=true;wasInactive=true;fpsBadge.hidden=false;fpsBadge.textContent="Graphics paused · restoring…";});
-canvas.addEventListener("webglcontextrestored",()=>{contextLost100=false;wasInactive=true;limits168=framebufferLimits168();const world193=engine.active?.world;if(world193?.lite175){world193.lite175.dispose();world193.lite175=null;}governor.resetWindow();currentRatio=0;pendingResize98=true;fpsBadge.hidden=true;});
+canvas.addEventListener("webglcontextrestored",()=>{contextLost100=false;wasInactive=true;limits168=framebufferLimits168();const world193=engine.active?.world;if(world193?.lite175){world193.lite175.dispose();world193.lite175=null;}governor.configure(profile167,calibration168());currentRatio=0;pendingResize98=true;fpsBadge.hidden=true;});
 let lastRender = 0, nextRender=0, shadowT=-Infinity, renderActive=null, renderInterval=0;
 function applyControls(){hudEl.dataset.vibration=data.settings.vibration116===false?'off':'on';hudEl.dataset.size=data.settings.controlSize;hudEl.dataset.layout=data.settings.controlLayout;hudEl.dataset.steering='arrows';}
 function loop(now) {
@@ -150,7 +151,7 @@ function loop(now) {
   const interval=a.paused?200:1000/(a===app.garage?Math.min(desktop75?60:30,frameRate75(data.settings.frameLimit)):Math.min(governor.fpsCap,frameTarget167(frameRate75(data.settings.frameLimit),profile167,a.quality167??quality167(),data.settings.autoGraphics167!==false)));
   if(wasInactive||wasPaused!==!!a.paused||renderActive!==a){updateAt=now;nextRender=now;wasInactive=false;wasPaused=!!a.paused;meter75.reset();lastRender=0;governor.resetWindow();}
 
-  if(renderActive!==a||renderInterval!==interval){if(renderActive!==a){pendingResize98=true;}renderActive=a;renderInterval=interval;nextRender=now;lastRender=0;shadowT=-Infinity;}
+  if(renderActive!==a||renderInterval!==interval){if(renderActive!==a){pendingResize98=true;renderer.renderLists.dispose();}renderActive=a;renderInterval=interval;nextRender=now;lastRender=0;shadowT=-Infinity;}
   if(now-nextRender>250)nextRender=now; // retain visible stall measurements
   if(now+.7<nextRender)return;
   nextRender+=interval; if(nextRender<now-interval)nextRender=now+interval;
@@ -171,11 +172,11 @@ function loop(now) {
   if(a.world?.withMobileRender129)a.world.withMobileRender129(a.p.z,a.camera,a.traffic,()=>renderer.render(a.scene,a.camera));else renderer.render(a.scene,a.camera);
   if(a!==app.garage&&!a.paused&&hadFrame){
    if(governor.sample(frameMs,performance.now()-workStart,meter75.budget(interval)))pendingResize98=true;
-   if(data.settings.autoGraphics167!==false&&now-lastCalibration168>=15000){lastCalibration168=now;if(profile167.mobile)writeCalibration173(storage168,calibrationKey168(),governor);else writeCalibration168(storage168,calibrationKey168(),governor);}
+   if(data.settings.autoGraphics167!==false&&now-lastCalibration168>=15000){lastCalibration168=now;if(profile167.mobile)writeCalibration222(storage168,calibrationKey168(),governor);else writeCalibration168(storage168,calibrationKey168(),governor);}
   }
   const updated=meter75.frame(now);
   fpsBadge.hidden=!data.settings.showFps75||a.paused;
-  if(updated){const display=displayMetrics168(displayOptions168());const status=meter75.fps+' FPS · Render '+canvas.width+'×'+canvas.height+' / viewport '+display.nativeWidth+'×'+display.nativeHeight+' · '+(data.settings.autoGraphics167!==false?'Auto '+(governor.mode===2?'rescue':governor.mode===1?'efficient':'clarity'):(a.quality167??quality167()))+' · Detail '+Math.round(governor.scale*100)+'% · Render '+Math.round(governor.pixelScale*100)+'%';const ri=renderer.info;fpsBadge.textContent=status+' · '+ri.render.calls+' draws · '+Math.round(ri.render.triangles/1000)+'k tris · '+ri.memory.textures+' textures';if(a!==app.garage&&!a.paused)lastRenderStats134=status+' · '+ri.render.calls+' draws · '+Math.round(ri.render.triangles/1000)+'k tris · '+ri.memory.textures+' textures';const settings=document.getElementById('render-status75');if(settings)settings.textContent=lastRenderStats134;}
+  if(updated){const display=displayMetrics168(displayOptions168());const status=meter75.fps+' FPS · Render '+canvas.width+'×'+canvas.height+' / viewport '+display.nativeWidth+'×'+display.nativeHeight+' · '+(data.settings.autoGraphics167!==false?'Auto '+(governor.mode===2?'rescue':governor.mode===1?'efficient':'clarity'):(a.quality167??quality167()))+' · Detail '+Math.round(governor.scale*100)+'% · Render '+Math.round(governor.pixelScale*100)+'%';const ri=renderer.info;fpsBadge.textContent=status+' · '+ri.render.calls+' draws · '+Math.round(ri.render.triangles/1000)+'k tris · '+ri.memory.textures+' textures · '+ri.memory.geometries+' geometries';if(a!==app.garage&&!a.paused)lastRenderStats134=status+' · '+ri.render.calls+' draws · '+Math.round(ri.render.triangles/1000)+'k tris · '+ri.memory.textures+' textures · '+ri.memory.geometries+' geometries';const settings=document.getElementById('render-status75');if(settings)settings.textContent=lastRenderStats134;}
 }
 addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 150));
 globalThis.screen?.orientation?.addEventListener?.('change',resize);

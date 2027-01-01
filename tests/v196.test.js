@@ -36,16 +36,16 @@ test('V196 repeated steering taps ramp gently, full low-speed hold retained',()=
 test('V196 scene backdrop builds finite instance matrices, reuses batches, and disposes',async()=>{
  const THREE=await import('three'),{UrbanBackdrop196}=await import('../src/game/urbanBackdrop196.js');
  const prev=globalThis.document;
- globalThis.document={createElement:()=>({width:0,height:0,getContext:()=>({fillRect(){},fillText(){},scale(){}})})};
+ globalThis.document={createElement:()=>({width:0,height:0,getContext:()=>({fillRect(){},fillText(){},scale(){},beginPath(){},ellipse(){},fill(){}})})};
  const scene=new THREE.Scene(),mats=Array.from({length:10},()=>new THREE.MeshStandardMaterial()),world={bmats:mats,chunkTop155:240,chunks:slots155(240,8,60).map(z=>({z})),shyamoli:{layout:null},street46:{parliamentZ:null}};
  try{
   const model=new UrbanBackdrop196(scene,world);model.update(0);
   const batch=[...model.batches.values()],count=batch.reduce((n,b)=>n+b.count,0);
-  assert(count>300&&count<540);assert(model.water.geometry.index.count>0);
+  assert(count>300&&count<540);assert(model.water.geometry.index.count>0);assert(model.canopy.count>0);assert.equal(model.branches221.count,model.canopy.count);assert(model.canopy.count<=420);
   const matrix=new THREE.Matrix4();for(const b of batch)for(let i=0;i<b.count;i++){b.getMatrixAt(i,matrix);assert(matrix.elements.every(Number.isFinite));}
   const water=model.water.geometry;model.update(2);assert.equal(model.water.geometry,water);
   world.chunkTop155=300;world.chunks=slots155(300,8,60).map(z=>({z}));model.update(60);assert.equal([...model.batches.values()][0],batch[0]);
-  assert.notEqual(model.water.geometry,water);assert(model.banks.count>0&&model.rails.count>0);
+  assert.equal(model.water.geometry,water);assert(model.banks.count>0&&model.rails.count>0);
   model.dispose();assert.equal(model.root.parent,null);
  }finally{mats.forEach(m=>m.dispose());globalThis.document=prev;}
 });

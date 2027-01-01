@@ -1,3 +1,5 @@
+import {corridorQuota222,corridorSpawn222} from '../core/stability222.js';
+import {compactCng217} from './compactCng217.js';
 import {BYPASS_X} from '../core/roadDimensions161.js';
 import {queuePace206,queueAdvance206,queueAcceleration206,corridorDistance206} from '../core/traffic206.js';
 import {nearestRoad169} from '../core/streetLife169.js';
@@ -213,7 +215,8 @@ export function makeVehicle(kind,variant=null,personal=false) {
   g.userData.components51=[];g.traverse(o=>{if(o!==g&&o.name)g.userData.components51.push(o.name);});
   g.add(contactShadow(K.w,K.l));
   g.userData = { ...g.userData, w: K.w, l: K.l };
-  const lights=g.userData.trafficLights;batchStaticChildren(g,new Set([...(g.userData.beacons||[]),...(g.userData.headlamps210||[]),...(lights?.tail||[]),...(lights?.amber||[]).map(a=>a.m)]));
+  const lights=g.userData.trafficLights;batchStaticChildren(g,new Set([...(g.userData.beacons||[]),...(g.userData.headlamps210||[]),...(lights?.tail||[]),...(lights?.amber||[]).map(a=>a.m),...g.children.filter(o=>o.name?.endsWith('mudguard210'))]));
+  if(kind==='cng')compactCng217(g,g.getObjectByName('seated traffic rider'),g.userData.wheels.map(w=>w.axle));
   return g;
 }
 
@@ -280,12 +283,12 @@ export class Traffic {
     }
     return null;
   }
-  spawnVehicle(pz, behind = false, near = false, forcedKind=null,heading=this.playerHeading86??0) {
+  spawnVehicle(pz, behind = false, near = false, forcedKind=null,heading=this.playerHeading86??0,priority222=false) {
     const kind = forcedKind||( Math.random()<.09&&!this.list.some(e=>e.kind==='police')?'police':pick(['bike','bike','car', 'car', 'car', 'bus', 'bus', 'truck', 'rickshaw','rickshaw','erickshaw','erickshaw','bike','bicycle','bus','truck','cng','cng','cng','cng']));
     const K = KINDS[kind],spawn=spawnTraffic86(pz,heading,behind,near),dir=spawn.dir,onc=dir>0;
     let z=spawn.z;
-    const road203=nearestRoad169(pz,this.playerX203??-6.15),nearRoad203=!forcedKind&&Math.random()<.78;
-    if(nearRoad203){const forward=Math.cos(heading)>=0?-1:1;z=pz+forward*(behind?-1:1)*corridorDistance206({near,behind,mobile:this.mobile96,scale:this.renderScale93??1,rhythm:this.rhythm188,roll:Math.random()});}
+    const road203=nearestRoad169(pz,this.playerX203??-6.15),nearRoad203=!forcedKind&&(priority222||Math.random()<.78);
+    if(nearRoad203){const forward=Math.cos(heading)>=0?-1:1;z=pz+forward*(behind?-1:1)*(priority222?corridorSpawn222({mobile:this.mobile96,scale:this.renderScale93??1,roll:Math.random()}):corridorDistance206({near,behind,mobile:this.mobile96,scale:this.renderScale93??1,rhythm:this.rhythm188,roll:Math.random()}));}
     let x,turn=null;
     if(!nearRoad203&&!behind&&['bike','bicycle','rickshaw','erickshaw','cng','car'].includes(kind)&&Math.random()<.13){
       let j=junctionAt(z);if(!j.four)j=junctionAt(j.z-180);
@@ -341,16 +344,21 @@ export class Traffic {
     let n=0,o=0,ped=0,crossing=0;for(const e of this.list){if(e.type==='veh')n++;else if(e.type==='obs')o++;else if(e.type==='ped'){ped++;if(!e.crossed86)crossing++;}}
     this.bridgeClock141=(this.bridgeClock141??0)+dt;
     if(this.flyoverEnabled130&&this.bridgeClock141>=11&&this.target>0&&n<this.target){this.bridgeClock141=0;const q=bridgeFeed155(FLYOVERS136,this.list,p);if(q&&this.spawnBridgeFeed155(q))n++;}
-    if(n>=this.target&&this.target>0&&(this.rebalance203=(this.rebalance203??0)+dt)>2){
-      this.rebalance203=0;const road=nearestRoad169(p.z,p.x);
-      const local=this.list.filter(e=>e.type==='veh'&&!e.flyover130&&nearestRoad169(e.z,e.x)===road&&Math.abs(e.z-p.z)<125).length;
-      if(local<Math.min(8,Math.ceil(this.target*.48))){
-        const i=this.list.findIndex(e=>e.type==='veh'&&!e.flyover130&&e.kind!=='ambulance'&&Math.abs(e.z-p.z)>190&&((e.z-p.z)*Math.cos(p.yaw)>0||Math.abs(e.z-p.z)>265));
+    if((this.rebalance203=(this.rebalance203??0)+dt)>1.4){
+      this.rebalance203=0;const road=nearestRoad169(p.z,p.x),forward=Math.cos(p.yaw??0)>=0?-1:1;
+      const range=this.mobile96&&(this.renderScale93??1)<.40?105:145;
+      const local=this.list.filter(e=>e.type==='veh'&&!e.flyover130&&nearestRoad169(e.z,e.x)===road&&(e.z-p.z)*forward>=-15&&(e.z-p.z)*forward<range).length;
+      this.priority222=local<corridorQuota222(this.target);
+      if((n>this.target||this.priority222&&n>=this.target)&&this.target>0){
+        const i=this.list.findIndex(e=>e.type==='veh'&&!e.flyover130&&e.kind!=='ambulance'&&e.kind!=='police'&&Math.abs(e.z-p.z)>190&&((e.z-p.z)*forward<0||Math.abs(e.z-p.z)>265));
         if(i>=0){this.remove(i);n--;}
       }
     }
     this.spawnCooldown146=Math.max(0,(this.spawnCooldown146??0)-dt);
-    if(n<this.target&&this.spawnCooldown146===0&&Math.random()<5.5*dt){if(this.spawnVehicle(p.z,Math.random()<.55))n++;this.spawnCooldown146=this.mobile96?.28:.12;}
+    if(n<this.target&&this.spawnCooldown146===0&&Math.random()<5.5*dt){
+      if(this.spawnVehicle(p.z,this.priority222?false:Math.random()<.55,false,null,p.yaw??0,!!this.priority222))n++;
+      this.spawnCooldown146=this.mobile96?.28:.12;
+    }
     if (o < Math.min(2,Math.round(this.diff.obstacles * this.qm)) && Math.random() < .30 * dt) this.spawnObstacle(p.z, p.x);
     this.rearTimer = (this.rearTimer || 0) + dt;
     if (this.rearTimer > 7) { this.rearTimer = 0; if (this.target>0&&n<this.target) this.spawnVehicle(p.z, true); }

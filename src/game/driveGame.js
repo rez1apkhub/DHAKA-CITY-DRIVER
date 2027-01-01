@@ -1,3 +1,7 @@
+import {turboYaw219,turboEnvelope219} from '../core/turboHandling219.js';
+import {chaseBack218,chaseElevation218,chaseOccluders218} from '../core/chase218.js';
+import {buildCabin218,fitCabin218,disposeCabin218} from './cabin218.js';
+import {cngZ217} from '../core/refinement217.js';
 import {driveEnvelope214} from '../core/drive214.js';
 import {BYPASS_X} from '../core/roadDimensions161.js';
 import {laneRoute211} from '../core/laneRoute211.js';
@@ -130,11 +134,11 @@ export class DriveGame {
     this.diff = DIFFICULTIES[cfg.diff || 0]; this.stats = vehicleStats(data.upgrades); this.tier=vehicleTier(data.career?.active); this.stats.maxSpeed=Math.max(this.stats.maxSpeed,this.tier.speed/3.6);
     this.scene = prepared197?.scene??new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.1, 500);
-    this.cockpit = buildCockpit51(this.tier.id,!!cfg.mobile96); this.cockpit.visible = false; this.camera.add(this.cockpit); this.scene.add(this.camera); this.cockpit.position.set(0,0,0); this.cockpit.traverse(o=>{if(o.isMesh){o.material.depthTest=true;o.material.depthWrite=!o.material.transparent;}});
+    this.cockpit = buildCockpit51(this.tier.id,!!cfg.mobile96); this.cockpit.visible = false; this.camera.add(this.cockpit); this.cabin218=buildCabin218(this.tier.id);this.camera.add(this.cabin218);this.scene.add(this.camera); this.cockpit.position.set(0,0,0); this.cockpit.traverse(o=>{if(o.isMesh){o.material.depthTest=true;o.material.depthWrite=!o.material.transparent;}});
     this.world = prepared197?.world??new World(this.scene,{quality:this.quality167,mobile:!!cfg.mobile96,flyover130:true,startZ:this.startZ163,scale167:cfg.scale167,performance173:cfg.performance173, sessionSeed199:cfg.sessionSeed199??(((Number(data.sessionSerial203)||0)+1)>>>0)}); this.city3d = new City3D(this.scene, roadCenterX, this.quality167,true); this.city3d.update(this.startZ163,0,false); this.nightOn = null;
     if(["cng","car"].includes(this.tier.id)){const group=makeVehicle(this.tier.id,this.tier.id==="cng"?"cng-classic":activeCar160(data),true),w=group.userData.wheels.map(v=>v.axle),driver=group.getObjectByName("seated traffic rider")??new THREE.Group(),passenger=this.tier.id==="cng"?makePerson(0xb23a5a,false):new THREE.Group(),pivot=new THREE.Group();group.add(driver,passenger,pivot);applyPersonal194(group,data,this.tier.id);this.model={group,driver,passenger,pivot,wheels:{front:w[0],rl:w[1],rr:w[2]||w[0]},setLights:this.tier.id==="cng"?bindThreePlayerLights183(group):()=>{}};}else{this.model=buildRickshaw();this.model.apply(data);playerRickshawFinish51(this.model);} this.scene.add(this.model.group);this.model.group.traverse(o=>{if(o.isMesh&&!o.material.transparent){o.castShadow=true;o.receiveShadow=true;}});
     // Preserve the actual seat anchor (pelvis is ~0.43 model units above the seated model origin).
-    if(this.tier.id==='cng'){this.model.passenger.scale.setScalar(.68);this.model.passenger.position.set(0,.84-.43*.68,.57);}
+    if(this.tier.id==='cng'){this.model.passenger.scale.setScalar(.68);this.model.passenger.position.set(0,.84-.43*.68,cngZ217(.57));}
     this.passengerSeat63=this.model.passenger.position.clone();
     this.model.passenger.visible = !this.free&&!cfg.cargo142;this.rideIdentity=this.model.passenger.userData.identity;
     if(cfg.cargo142&&this.tier.id!=='car'){
@@ -146,7 +150,7 @@ export class DriveGame {
     }
     this.manualLights = null;
     this.headBeam = new THREE.SpotLight(0xffedc4, 55, 30, .46, .88, 1.5);
-    this.headBeam.position.set(0,.85,-1.1); this.headBeam.target.position.set(0,-.10,-12);
+    this.headBeam.position.set(0,.85,this.tier.id==='cng'?cngZ217(-1.1):-1.1); this.headBeam.target.position.set(0,-.10,-12);
     this.model.group.add(this.headBeam, this.headBeam.target); this.headBeam.visible = false;
     this.traffic = new Traffic(this.scene, this.diff, this.quality167);this.traffic.routeArea153=this.origin.id;this.traffic.fleetCars160=()=>hiredCars160(data);this.traffic.mobile96=!!cfg.mobile96;this.traffic.renderScale93=cfg.scale167??1;this.traffic.flyoverEnabled130=true;this.traffic.worldWalk136=this.world;this.world.mobile96=!!cfg.mobile96;this.world.streetscape52.mobile96=!!cfg.mobile96;
     this.p = { flyoverEnabled130:true,flyover130:false,x:this.spawn163.x,z:this.startZ163,yaw:this.spawn163.yaw,speed:0, width:this.tier.id==="car"?1.8:1.3,length:this.tier.id==="car"?4.2:2.6 }; this.steering171=steeringState203();this.steer = 0; this.battery = data.battery; this.battStart = data.battery; this.driverEnergy=stamina58(data.driverEnergy);
@@ -185,7 +189,7 @@ export class DriveGame {
     const hudNodes=new Map();this.$ = (id) => {if(!hudNodes.has(id))hudNodes.set(id,this.hudEl.querySelector('#'+id));return hudNodes.get(id);};
     const details=this.$('h-details103');if(details)details.onclick=()=>{const open=this.hudEl.classList.toggle('details-open103');details.setAttribute('aria-expanded',String(open));details.textContent=open?'− Stats':'＋ Stats';};this.hudEl.classList.remove('details-open103');
     this.signal=0; this.signalLamps=[];
-    for(const side of [-1,1]) for(const z of (this.tier.id==="car"?[-2.12,2.12]:[-1.1,1.1])){const m=new THREE.Mesh(new THREE.SphereGeometry(.075,8,6),new THREE.MeshBasicMaterial({color:0xffa000}));m.position.set(side*(this.tier.id==="car"?.79:.64),.65,z);m.visible=false;this.model.group.add(m);this.signalLamps.push({m,side});}
+    for(const side of [-1,1]) for(const z of (this.tier.id==="car"?[-2.12,2.12]:[-1.1,1.1])){const m=new THREE.Mesh(new THREE.SphereGeometry(.075,8,6),new THREE.MeshBasicMaterial({color:0xffa000}));m.position.set(side*(this.tier.id==="car"?.79:.64),.65,this.tier.id==='cng'?cngZ217(z):z);m.visible=false;this.model.group.add(m);this.signalLamps.push({m,side});}
     ['left','right','hazard'].forEach((name,i)=>{this.$('h-ind-'+name).onclick=()=>{this.signal=this.signal===i+1?0:i+1;['left','right','hazard'].forEach((n,j)=>{const b=this.$('h-ind-'+n),active=this.signal===j+1;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));});};});
     const chargeNav=this.$('h-charge-nav87');chargeNav.onclick=()=>{this.selected114=null;this.finder110=null;this.chargeNav87=!this.chargeNav87;this.charger68=null;this.routeCache=null;chargeNav.setAttribute?.('aria-pressed',String(this.chargeNav87));this.msg(this.chargeNav87?"চার্জিং স্টেশনের পথ":"স্বাভাবিক রুট",1600);this.updateHud();};
     for(const [id,mode] of [['h-food110','food'],['h-pass110','passenger']])this.$(id).onclick=()=>{this.selected114=null;this.finder110=this.finder110===mode?null:mode;this.chargeNav87=false;this.routeCache=null;this.updateHud();};
@@ -206,7 +210,7 @@ export class DriveGame {
     this.flushMileage190();
     if(this.disposed)return;this.disposed=true;this.unbindWheel82?.();
     this.foodStops78?.dispose();this.workshopMarkers80?.dispose();this.cancelRepair80();this.mechanic80?.removeFromParent();this.cancelCharge();this.closeRest58();this.junctionSignals59?.forEach(({group})=>{group.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}});group.removeFromParent();});this.signalAtlas127?.dispose();this.signalOfficer59?.removeFromParent();this.patrol201?.removeFromParent();this.enforcementOfficer201?.removeFromParent();this.restWalker59?.removeFromParent();this.cb.onDriverEnergy?.(this.driverEnergy);
-    audio.stopCall(); audio.setTurboMusic(false); audio.setHorn(false); this.hudEl.classList.remove('on'); this.hudEl.innerHTML = ''; audio.engine(false); audio.ambience(false);  releaseAll(); this.traffic.clear(); disposeCockpit51(this.cockpit); this.city3d.dispose(); this.world.shyamoli.dispose();for(const marker of [...this.world.markers])this.world.removeDestinationBeacon(marker);this.world.disposeSkyline102();this.world.roadDetail50?.dispose();this.world.streetscape52?.dispose();this.world.atmosphere52?.dispose();this.world.paving52?.dispose();this.world.sidewalk76?.dispose();this.world.sideLights76?.dispose();this.world.roundabouts.forEach(g=>disposeFountain96(g.userData.fountain96));this.stationResources88?.forEach(r=>r.dispose());this.chargeCable?.geometry.dispose();this.chargeCable?.material.dispose();this.world.disposeRemaining125();disposeTrees125([this.model.group,this.exitWalker,this.mechanic80,this.signalOfficer59,this.restWalker59,this.patrol201,this.enforcementOfficer201]);
+    audio.stopCall(); audio.setTurboMusic(false); audio.setHorn(false); this.hudEl.classList.remove('on'); this.hudEl.innerHTML = ''; audio.engine(false); audio.ambience(false);  releaseAll(); this.traffic.clear(); disposeCockpit51(this.cockpit);disposeCabin218(this.cabin218); this.city3d.dispose(); this.world.shyamoli.dispose();for(const marker of [...this.world.markers])this.world.removeDestinationBeacon(marker);this.world.disposeSkyline102();this.world.roadDetail50?.dispose();this.world.streetscape52?.dispose();this.world.atmosphere52?.dispose();this.world.paving52?.dispose();this.world.sidewalk76?.dispose();this.world.sideLights76?.dispose();this.world.roundabouts.forEach(g=>disposeFountain96(g.userData.fountain96));this.stationResources88?.forEach(r=>r.dispose());this.chargeCable?.geometry.dispose();this.chargeCable?.material.dispose();this.world.disposeRemaining125();disposeTrees125([this.model.group,this.exitWalker,this.mechanic80,this.signalOfficer59,this.restWalker59,this.patrol201,this.enforcementOfficer201]);
   }
   fail(reason) { if (this.done) return; this.done = true; audio.setTurboMusic(false); audio.setHorn(false); audio.engine(false);  audio.stopCall(); this.cb.onFail(reason, this.partial()); }
   partial() { return { title: this.cfg.title, elapsed: this.elapsed, score: this.score, nearMisses: this.nearMisses, collisions: this.collisions, sat: Math.round(this.sat), battUsed: this.energyConsumed||0, paidFines:this.paidFines??0, fines: this.fines, kind: this.cfg.kind }; }
@@ -236,10 +240,10 @@ export class DriveGame {
       const previousSpeed=p.speed;this.previousSpeed50=previousSpeed; const load=rideLoad(this.model.passenger.visible||this.cfg.cargo142,this.passengerRoute?.trait??this.cfg.trait);
       const rough=shortcutRoughness(p,this.elapsed);if(rough){this.shake=Math.max(this.shake,rough);}
       const boost=driveBoost({requested:!!on('turbo')&&this.condition>=15,battery:this.battery,live:live&&!this.dialogOpen,rough:!!rough,speed:p.speed,brake:!!on('brake'),reverse:!!on('rev'),turboRatio:this.tier.id==='rickshaw'?35/30:undefined,normalMax:st.maxSpeed*(this.tier.id==='rickshaw'?Math.max(.85,conditionFactor(this.condition)):conditionFactor(this.condition))*staminaFactor58(this.driverEnergy),normalAccel:st.accel*hp.accel*(small136?1.08:1)*(this.tier.id==='rickshaw'?1.12*Math.max(.85,conditionFactor(this.condition)):conditionFactor(this.condition))*load.accel*staminaFactor58(this.driverEnergy)});
-      this.turboActive=boost.active;audio.setTurboMusic(boost.active);const throttle=(!!on('gas')||boost.active)&&!on('brake');const envelope214=driveEnvelope214(p,this.tier.id,this.steer,boost.max,this.condition),maxS=envelope214.cap;
+      this.turboActive=boost.active;audio.setTurboMusic(boost.active);const throttle=(!!on('gas')||boost.active)&&!on('brake');const envelope214=turboEnvelope219(p,this.steer,boost.active,driveEnvelope214(p,this.tier.id,this.steer,boost.max,this.condition)),maxS=envelope214.cap;
       const response=driveResponse({speed:p.speed,gas:throttle,brake:!!on('brake'),reverse:!!on('rev'),accel:boost.accel,brakeRate:st.brake*hp.brake*(small136?1.12:1)*this.weather.grip*load.brake,maxSpeed:maxS,battery:this.battery,dt,previousTorque:this.torque50||0,overCapDecel:envelope214.decel});p.speed=response.speed;this.torque50=response.torque;
       const before={...p};
-      p.yaw=steerHeading65(p,steeringYaw203(p.speed,this.steer,this.tier.id,this.weather.grip,st.steer/1.18)*steerScale97(p),dt);
+      p.yaw=steerHeading65(p,turboYaw219(p,steeringYaw203(p.speed,this.steer,this.tier.id,this.weather.grip,st.steer/1.18)*steerScale97(p),boost.active),dt);
       const next=advanceRoad(p,dt);
       p.yaw=headingAfterMove65(p.z,next.z,p.yaw);p.x=next.x;p.z=next.z;p.flyover130=!!next.flyover130;
       if(this.turning)this.tickUTurn(dt);
@@ -565,7 +569,7 @@ export class DriveGame {
     if(this.photo195){
       const p=this.p,x=roadCenterX(p.z)+p.x,y=surfaceHeight130(p),angle=p.yaw+roadYaw(p.z);
       this.lastCameraAspect57=this.camera.aspect;this.lastCameraMode57=this.data.settings.cam;
-      this.cockpit.visible=false;this.model.group.visible=true;this.model.driver.visible=true;
+      this.cockpit.visible=false;this.cabin218.visible=false;this.model.group.visible=true;this.model.driver.visible=true;
       if(this.model.pivot)this.model.pivot.visible=true;if(this.model.windshield)this.model.windshield.visible=true;
       const o=photoOffset195(this.photo195,angle,this.camera.aspect);
       const target=this.photoTarget195??=new THREE.Vector3();target.set(x,y+1.35,p.z);
@@ -578,7 +582,7 @@ export class DriveGame {
     // First-person camera: place the eye point ahead of the driver's head, just
     // behind the windscreen. Hide the driver mesh in this mode so the head/body
     // can never intersect the camera or obscure the road on narrow mobile screens.
-    this.cockpit.visible = mode === 'driver';
+    this.cockpit.visible = mode === 'driver';this.cabin218.visible=this.cockpit.visible;
     if(mode!==this.lastCameraMode57){this.lastCameraMode57=mode;this.mirrorState57=null;const hide=mode==='driver'&&!this.cfg.mobile96;this.refs.speed.parentElement.hidden=hide;this.$('h-instruments').hidden=hide;this.hudEl.classList.toggle('driver101',mode==='driver');this.hudEl.classList.toggle('external48',mode!=='driver');if(mode==='driver')drawDashboard41(this.cockpit,Math.round(Math.abs(p.speed)*3.6),this.battery,this.signal,false);}
 
     if (mode === 'driver') {
@@ -606,6 +610,7 @@ export class DriveGame {
       this.camera.lookAt(target);
       const fov=drivingFov134(72+clamp(Math.abs(p.speed),0,16)*.14,this.camera.aspect,this.cfg.mobile96,this.quality167,true);if(Math.abs(this.camera.fov-fov)>.04){this.camera.fov=fov;this.camera.updateProjectionMatrix();}
       if(this.cfg.mobile96){const fit=cockpitPose120(this.camera.aspect,fov,this.tier.id);this.cockpit.scale.setScalar(fit.scale);this.cockpit.position.set(0,fit.y,fit.z);}else{const fit=cockpitFit101(this.camera.aspect,false);this.cockpit.scale.set(fit.x,fit.y,fit.z);this.cockpit.position.set(0,fit.offset,0);}
+      fitCabin218(this.cabin218,this.camera.aspect,fov);
       this.shake = Math.max(0, this.shake - dt * 3);
       if (this.shake > 0) this.camera.position.y += Math.sin(this.elapsed*22)*this.shake*.016;
       return;
@@ -614,17 +619,20 @@ export class DriveGame {
     if (this.model.pivot) this.model.pivot.visible = true;
     if (this.model.windshield) this.model.windshield.visible = true;
     this.camYaw=snap?p.yaw:smoothAngle57(this.camYaw,p.yaw,dt,4.5);
-    const parked=!p.flyover130&&parkedAtCurb(p); const back = parked?5:9.5, h = parked?6.8:4.4;
+    const back=chaseBack218;
     const worldX = roadCenterX(p.z) + p.x; const tx = worldX + Math.sin(this.camYaw + roadYaw(p.z)) * back, tz = p.z + Math.cos(this.camYaw + roadYaw(p.z)) * back;
-    this.camTarget57??=new THREE.Vector3();this.camTarget57.set(tx,h+surfaceHeight130(p)+(p.flyover130?Math.max(0,flyoverHeight130(tz)-surfaceHeight130(p)):0),tz);this.camPos.lerp(this.camTarget57,snap?1:1-Math.exp(-dt*7));
-    const anchor193=this.camAnchor193??=new THREE.Vector3();anchor193.set(worldX,1.5+surfaceHeight130(p),p.z);
-    const safe193=cameraLimit193(anchor193,this.camPos,this.traffic.list,hidden193,p.flyover130?null:this.world.walkStatic136,!!p.flyoverEnabled130);
-    const ratio193=this.camRatio193=cameraRecovery193(this.camRatio193??1,safe193,dt,snap);
-    this.camera.position.copy(anchor193).lerp(this.camPos,ratio193);
+    const ground=surfaceHeight130(p),height=chaseElevation218(worldX,p.z,ground,tx,tz,p.flyover130);
+    // Maintain the exact chase radius while the yaw rotates. Damp only height,
+    // never let a parked/nearby object drive the camera into the vehicle.
+    this.camHeight218=snap||!Number.isFinite(this.camHeight218)?height:this.camHeight218+(height-this.camHeight218)*(1-Math.exp(-dt*6));
+    this.camPos.set(tx,ground+this.camHeight218,tz);
+    const anchor193=this.camAnchor193??=new THREE.Vector3();anchor193.set(worldX,1.5+ground,p.z);
+    this.camera.position.copy(this.camPos);
+    chaseOccluders218(anchor193,this.camPos,this.traffic.list,this.world.walkStatic136,this.world.cameraOverhead218,hidden193);
     this.shake = Math.max(0, this.shake - dt * 2.5);
     if (this.shake > 0) {this.camera.position.x+=Math.sin(this.elapsed*19)*this.shake*.09;this.camera.position.y+=Math.cos(this.elapsed*23)*this.shake*.06;}
-    if(this.rest58){hidden193.length=0;this.camera.position.set(worldX-this.rest58.side*3.8,4.2,p.z+6.8);this.camera.lookAt((worldX+this.rest58.doorX)/2,1.1,(p.z+this.rest58.doorZ)/2);}else this.camera.lookAt(worldX - Math.sin(p.yaw + roadYaw(p.z)) * (parked?1:1+6.5*ratio193), 1.25+surfaceHeight130(p), p.z - Math.cos(p.yaw + roadYaw(p.z)) * (parked?1:1+6.5*ratio193));
-    const fov = drivingFov134(60+clamp(Math.abs(p.speed),0,16)*.7,this.camera.aspect,this.cfg.mobile96,this.quality167); if (Math.abs(this.camera.fov - fov) > 0.05) { this.camera.fov += (fov-this.camera.fov)*(snap?1:Math.min(1,dt*5)); this.camera.updateProjectionMatrix(); }
+    if(this.rest58){hidden193.length=0;this.camera.position.set(worldX-this.rest58.side*3.8,4.2,p.z+6.8);this.camera.lookAt((worldX+this.rest58.doorX)/2,1.1,(p.z+this.rest58.doorZ)/2);}else this.camera.lookAt(worldX - Math.sin(this.camYaw + roadYaw(p.z)) * 7.5, 1.25+surfaceHeight130(p), p.z - Math.cos(this.camYaw + roadYaw(p.z)) * 7.5);
+    const fov = drivingFov134(62,this.camera.aspect,this.cfg.mobile96,this.quality167); if (Math.abs(this.camera.fov - fov) > 0.05) { this.camera.fov += (fov-this.camera.fov)*(snap?1:Math.min(1,dt*5)); this.camera.updateProjectionMatrix(); }
   }
   syncSound83(){const b=this.$('h-sound');if(!b)return;const v=this.data.settings.sound!==false;if(b.getAttribute?.("aria-pressed")!==String(!v))b.setAttribute?.("aria-pressed",String(!v));}
   updateSignalHUD127(){

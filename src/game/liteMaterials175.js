@@ -5,9 +5,10 @@ export class LiteMaterials175{
  constructor(){this.cache=new Map();this.pixel183=new Map();this.pixelArrays183=new WeakMap();this.changed=[];this.epoch=0;this.arrays179=new WeakMap();}
  material(m,pixel=false){
   if(!m?.isMeshStandardMaterial||m.transparent||m.alphaTest>0||m.displacementMap)return m;
+  pixel=pixel||!!m.userData.facade220;
   const cache=pixel?this.pixel183:this.cache;let e=cache.get(m);
   if(!e){
-   if(cache.size>=(pixel?32:384))return m;
+   if(cache.size>=(pixel?48:384))return m;
    e={mat:pixel?new THREE.MeshPhongMaterial({specular:0x000000,shininess:1}):new THREE.MeshLambertMaterial(),epoch:-1};e.release=()=>{m.removeEventListener('dispose',e.release);e.mat.dispose();cache.delete(m);};m.addEventListener('dispose',e.release);cache.set(m,e);
   }
   if(e.epoch===this.epoch)return e.mat;
