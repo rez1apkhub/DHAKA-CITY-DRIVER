@@ -44,8 +44,8 @@ export function routeProgress68(world,p,prepared=null){
  }else for(let i=1;i<remaining.length;i++)distance+=Math.hypot(remaining[i].x-remaining[i-1].x,remaining[i].z-remaining[i-1].z,(remaining[i].y??0)-(remaining[i-1].y??0));
  return {distance,remaining:[{x:px,z:pz},...remaining],error:best};
 }
-export function nearestCharger68(p,cost=()=>0){
- const station=stationsNear(p.z,300).map(z=>({z,route:laneRoute211(p,z,cost,-7.4)})).filter(v=>Number.isFinite(v.route.cost));
+export function nearestCharger68(p,cost=()=>0,siteFor=z=>({z,x:-7.4})){
+ const station=stationsNear(p.z,300).map(z=>({anchorZ:z,site:siteFor(z)})).filter(v=>v.site).map(({anchorZ,site})=>({z:site.z,anchorZ,route:laneRoute211(p,site.z,cost,site.x??-7.4)})).filter(v=>Number.isFinite(v.route.cost));
  station.sort((a,b)=>a.route.distance-b.route.distance||a.route.cost-b.route.cost);
  return station[0]??null;
 }

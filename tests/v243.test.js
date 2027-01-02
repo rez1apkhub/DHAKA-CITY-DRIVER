@@ -65,8 +65,8 @@ test('V243 traffic cruise raised; horn remains same-direction; fatigue drains 2%
  assert.equal(hornLane(v,[],p,40),-6.15);assert.equal(hornLane({...v,dir:1},[],p,40),null);
  assert.equal(fatigue58(100,100,6),98);assert.equal(fatigue58(100,0,0,true),95);assert.equal(fatigue58(50,120,0),50);
 });
-test('V243 one supplied Turbo file only, five original normal tracks, fixed map toolbar and pause layer',()=>{
- assert.deepEqual(MUSIC_TRACKS.map(t=>t.file),['audio/dhoom-01.mp3']);assert.equal(NORMAL_TRACKS236.length,5);
+test('V243 one supplied Turbo file only, restored original normal track, fixed map toolbar and pause layer',()=>{
+ assert.deepEqual(MUSIC_TRACKS.map(t=>t.file),['audio/dhoom-01.mp3']);assert.equal(NORMAL_TRACKS236.length,1);
  assert(NORMAL_TRACKS236.every(t=>t.title.endsWith('Original')));
  const drive=read('src/game/driveGame.js'),css=read('src/style.css'),ui=read('src/ui/screens.js');
  assert(drive.includes('h-service243'));assert(drive.includes('servicePolicy244'));assert(css.includes('repeat(4,minmax(0,1fr))'));

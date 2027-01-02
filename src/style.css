@@ -995,3 +995,9 @@ input[type=checkbox]{width:24px;height:24px}
 .pause243 .dialog .field{margin:3px 0;padding:5px 7px}
 @media(orientation:landscape) and (max-height:550px){.pause243 .dialog{width:min(84vw,580px);display:grid;grid-template-columns:1fr 1fr;gap:6px 9px}.pause243 h2,.pause243 #resume-status237{grid-column:1/-1}.pause243 .dialog .btn{min-height:35px}.pause243 .dialog .field{min-width:0}}
 @media(orientation:landscape) and (max-height:480px){#hud.mobile101 .finder110{width:96px}#hud.mobile101 .finder110 button span,#hud.mobile101 .finder110 #h-charge-nav87 span{font-size:6px}}
+
+/* V246 service completion stays above gameplay but never covers pedals. */
+.service-complete246{position:absolute;z-index:30;top:42%;left:50%;transform:translate(-50%,-50%);width:min(84%,360px);box-sizing:border-box;padding:16px 18px;display:grid;gap:8px;text-align:center;color:#effff7;background:linear-gradient(145deg,rgba(12,57,48,.97),rgba(11,30,42,.96));border:1px solid #75e3ba;border-radius:18px;box-shadow:0 12px 35px #0007;pointer-events:auto}
+.service-complete246 b{font-size:clamp(17px,4.5vw,23px);color:#92ffd0}.service-complete246 span{font-size:15px}.service-complete246 button{font-size:14px;font-weight:700;color:#effff8;background:#176b52;border:1px solid #80cfae;border-radius:10px;min-height:42px;padding:8px 10px}.service-complete246 button:disabled{opacity:.65}
+#hud.paused243 .service-complete246{display:none}
+@media (orientation:landscape){.service-complete246{top:47%;width:min(42%,360px);padding:10px 14px;gap:5px}}

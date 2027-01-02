@@ -1,3 +1,4 @@
+import {sidewalkAt246,depth246,edge246} from './serviceBay246.js';
 import {clearSegment136} from './walk136.js';
 import {sidewalkBands76} from './sidewalk76.js';
 import {signalPoles59} from './roadSafety.js';
@@ -6,12 +7,14 @@ import {walkerMayMove100} from './contact100.js';
 // A small bounded cache of conservative pavement envelopes. Cells intersect
 // several cross-sections so junction mouths cannot be treated as straight paths.
 export class WalkCache99 {
- constructor(limit=2400){this.limit=limit;this.cells=new Map();this.misses=0;}
+ constructor(limit=2400){this.limit=limit;this.cells=new Map();this.misses=0;this.bays246=[];}
+ setBays246(bays){this.bays246=bays;this.cells.clear();}
+ bands246(z){return this.bays246.length?sidewalkAt246(z,this.bays246):sidewalkBands76(z);}
  at(z){
   const k=Math.floor(z*4);let v=this.cells.get(k);if(v)return v;
-  const lo=k/4,hi=lo+.25;let bands=sidewalkBands76(lo);
+  const lo=k/4,hi=lo+.25;let bands=this.bands246(lo);
   for(const q of [lo+.0625,lo+.125,lo+.1875,hi]){
-   const next=sidewalkBands76(q);
+   const next=this.bands246(q);
    bands=bands.flatMap(([a,b])=>next.map(([c,d])=>[Math.max(a,c),Math.min(b,d)]).filter(([a,b])=>b>a));
   }
   v={bands,poles:signalPoles59(lo+.125,1)};
@@ -27,6 +30,8 @@ export function clearWalk99(z,x,obstacles=[],cache=null){
  return !obstacles.some(o=>Math.abs(o.z-z)<o.hz+.31&&Math.abs(o.wx-wx)<o.hx+.31);
 }
 export function chooseWalk99(z,desired,obstacles,cache){
+ const bay=cache?.bays246?.find(b=>depth246(b,z)>0&&Math.abs(desired-edge246(b,z))<5&&Math.sign(desired-edge246(b,z))===b.side);
+ if(bay)desired=edge246(bay,z)+bay.side*(depth246(bay,z)+.78);
  for(const d of [0,-.35,.35,-.7,.7,-1.05,1.05])if(clearWalk99(z,desired+d,obstacles,cache))return desired+d;
  return null;
 }

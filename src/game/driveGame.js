@@ -1,9 +1,10 @@
+import {fixedParking246,bayExit246,edge246,bayHeading246,parkingClear246,bayKey246} from '../core/serviceBay246.js';
 import {fitFlyover245,wheelAnchors245} from './surfacePose245.js';
 import {contact244,siteKey244,servicePolicy244,MARKER_LENGTH244} from '../core/marker244.js';
 import {ribbon244} from './marker244.js';
 import {canvasTex} from './textures.js';
 import {attachMirrors243,updateMirrors243} from './mirrors243.js';
-import {curbSite243,serviceSite243,arrivalReady243,findBay243,parkingPose243,manoeuvreClear243} from '../core/parking243.js';
+import {curbSite243,arrivalReady243,parkingPose243} from '../core/parking243.js';
 import {mechanicSite234,poseMechanic234} from './mechanic234.js';
 import {step233,rate233,wheel233,envelope233} from '../core/steering233.js';
 import {steeringState223,resetSteering223,steeringMove223,CNG_CONTACT_LENGTH223,CNG_CONTACT_WIDTH223} from '../core/steering223.js';
@@ -170,7 +171,7 @@ export class DriveGame {
     if (this.free && this.origin.id==='shyamoli') this.world.setShyamoli(this.startZ163,-1);else if(this.free&&district54(this.origin.id).length)this.world.setDistricts54(makeShyamoliLayout(this.startZ163,-1,district54(this.origin.id),{flyover130:true}));
     if (!this.free) { this.destination54=destination54(cfg.dest,this.startZ163-this.L,cfg.kind==='challenge'?'main':districtRoadMode65(cfg.pickup,cfg.dest));this.world.addDestinationBeacon(this.destination54.z, cfg.dest.name,this.destination54); this.addRouteSigns(this.origin,cfg.dest,this.startZ163,this.L); }
     for (let z = this.startZ163-110; z > this.startZ163-Math.min(this.L, 3600); z -= 150) this.world.addZebra(z);
-    this.foodStops78=new FoodStops78(this.scene);this.workshopMarkers80=new FoodStops78(this.scene,"repair"); this.buildHud(); this.createStations(); audio.engine(true); audio.ambience(true); audio.stageMusic243(cfg.sessionSeed199);audio.music(true);
+    this.foodStops78=new FoodStops78(this.scene);this.workshopMarkers80=new FoodStops78(this.scene,"repair"); this.buildHud(); this.world.update(this.p.z,0,this.weather,this.p.x,this.p,this.traffic.list); this.createStations(); audio.engine(true); audio.ambience(true); audio.stageMusic243(cfg.sessionSeed199);audio.music(true);
     this.camPos = new THREE.Vector3(roadCenterX(this.p.z)+this.p.x,4,this.p.z+8); this.camWorldYaw225 = null; this.model.group.position.set(roadCenterX(this.p.z)+this.p.x,0,this.p.z);this.model.group.rotation.y=this.p.yaw+roadYaw(this.p.z);this.updateCamera(1, true); this.updateHud();
   }
   buildHud() {
@@ -200,7 +201,7 @@ export class DriveGame {
     ['left','right','hazard'].forEach((name,i)=>{this.$('h-ind-'+name).onclick=()=>{this.signal=this.signal===i+1?0:i+1;['left','right','hazard'].forEach((n,j)=>{const b=this.$('h-ind-'+n),active=this.signal===j+1;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));});};});
     const chargeNav=this.$('h-charge-nav87');chargeNav.onclick=()=>{this.selected114=null;this.finder110=null;this.chargeNav87=!this.chargeNav87;this.charger68=null;this.routeCache=null;chargeNav.setAttribute?.('aria-pressed',String(this.chargeNav87));this.msg(this.chargeNav87?fuel.stationBn+"ের পথ":"স্বাভাবিক রুট",1600);this.updateHud();};
     for(const [id,mode] of [['h-food110','food'],['h-pass110','passenger'],['h-service243','repair']])this.$(id).onclick=()=>{this.selected114=null;this.finder110=this.finder110===mode?null:mode;this.chargeNav87=false;this.routeCache=null;this.updateHud();};
-    const map=this.$('h-nav');map.onclick=e=>{const hit=pickMap114(this.mapPins114,e?.clientX,e?.clientY,map.getBoundingClientRect?.());if(hit&&(hit.kind!=='passenger'||(this.free&&!this.passengerRoute))){this.selected114=hit;this.chargeNav87=hit.kind==='charge';this.finder110=hit.kind==='charge'?null:hit.kind;this.charger68=null;this.routeCache=null;this.updateHud();return;}this.localMap68=!this.localMap68;map.setAttribute?.('aria-pressed',String(this.localMap68));this.updateHud();};map.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();map.onclick();}};this.$('h-service-offer244').onclick=()=>this.chooseService244();this.$('h-park-cancel243').onclick=()=>{if(this.pendingService244){this.pendingService244=null;this.phase='drive';this.msg('Parking cancelled',1200);}else this.cancelParking243();};this.$('h-charge').onclick=()=>this.requestCharge243(100);this.$('h-charge-25').onclick=()=>this.requestCharge243(this.battery+25);this.$('h-uturn').onclick=()=>this.startUTurn();this.$('h-break').onclick=()=>this.requestRest243();this.$('h-break-cancel').onclick=()=>this.closeRest58();this.$('h-repair-25').onclick=()=>this.requestRepair243(25);this.$('h-repair-full').onclick=()=>this.requestRepair243(100);this.$('h-repair-cancel').onclick=()=>this.cancelRepair80(); if(this.hudEl.dataset)this.hudEl.dataset.steering='arrows';this.unbindTouch224=bindTouch(this.hudEl,()=>!this.paused&&!this.done&&!this.disposed&&!this.dialogOpen&&!this.policeStop201&&this.phase==='drive'&&!this.hudEl.inert,45); this.$('h-sound').onclick=()=>{const v=!this.data.settings.sound;this.data.settings.sound=v;audio.setEnabled(v);if(v){audio.init();audio.music(true);}this.cb.onSound83?.();this.syncSound83();}; this.$('h-pause').onclick = () => this.cb.onPause(); this.$('h-cam').onclick = () => this.cycleCam(); this.$('h-light').onclick = () => { this.manualLights = !(this.manualLights ?? (this.world.night > .45)); this.$('h-light').setAttribute('aria-pressed',String(this.manualLights)); this.msg(this.manualLights ? 'Headlights ON' : 'Headlights OFF'); };
+    const map=this.$('h-nav');map.onclick=e=>{const hit=pickMap114(this.mapPins114,e?.clientX,e?.clientY,map.getBoundingClientRect?.());if(hit&&(hit.kind!=='passenger'||(this.free&&!this.passengerRoute))){this.selected114=hit;this.chargeNav87=hit.kind==='charge';this.finder110=hit.kind==='charge'?null:hit.kind;this.charger68=null;this.routeCache=null;this.updateHud();return;}this.localMap68=!this.localMap68;map.setAttribute?.('aria-pressed',String(this.localMap68));this.updateHud();};map.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();map.onclick();}};this.$('h-service-offer244').onclick=()=>this.chooseService244();this.$('h-park-cancel243').onclick=()=>{if(this.pendingService244){this.pendingService244=null;this.phase='drive';this.msg('Parking cancelled',1200);}else if(this.exitParking246&&!this.parking243){this.exitParking246=false;delete this.p.merge246;if(this.completion246){const b=this.completion246.querySelector('button');b.disabled=false;b.textContent=this.data.settings?.language==='bn'?'নিরাপদে রাস্তায় ফিরুন':'Return to road';}}else this.cancelParking243();};this.$('h-charge').onclick=()=>this.requestCharge243(100);this.$('h-charge-25').onclick=()=>this.requestCharge243(this.battery+25);this.$('h-uturn').onclick=()=>this.startUTurn();this.$('h-break').onclick=()=>this.requestRest243();this.$('h-break-cancel').onclick=()=>this.closeRest58();this.$('h-repair-25').onclick=()=>this.requestRepair243(25);this.$('h-repair-full').onclick=()=>this.requestRepair243(100);this.$('h-repair-cancel').onclick=()=>this.cancelRepair80(); if(this.hudEl.dataset)this.hudEl.dataset.steering='arrows';this.unbindTouch224=bindTouch(this.hudEl,()=>!this.paused&&!this.done&&!this.disposed&&!this.dialogOpen&&!this.policeStop201&&this.phase==='drive'&&!this.hudEl.inert,45); this.$('h-sound').onclick=()=>{const v=!this.data.settings.sound;this.data.settings.sound=v;audio.setEnabled(v);if(v){audio.init();audio.music(true);}this.cb.onSound83?.();this.syncSound83();}; this.$('h-pause').onclick = () => this.cb.onPause(); this.$('h-cam').onclick = () => this.cycleCam(); this.$('h-light').onclick = () => { this.manualLights = !(this.manualLights ?? (this.world.night > .45)); this.$('h-light').setAttribute('aria-pressed',String(this.manualLights)); this.msg(this.manualLights ? 'Headlights ON' : 'Headlights OFF'); };
     this.refs = { score: this.$('h-score'), speed: this.$('h-speed'), passengers: this.$('h-passengers'), earned: this.$('h-earned'), batt: this.$('h-batt'), sat: this.$('h-sat'), fare: this.$('h-fare'), time: this.$('h-time'), rem: this.$('h-rem'), prog: this.$('h-prog'), near: this.$('h-near'), msg: this.$('h-msg') };
   }
   cycleCam() {
@@ -216,7 +217,7 @@ export class DriveGame {
   dispose() {
     this.flushMileage190();
     if(this.disposed)return;this.disposed=true;this.unbindWheel82?.();this.unbindTouch224?.();
-    if(this.parkingPreviews243){this.parkingPreviews243[0].geometry.dispose();this.parkingPreviews243[0].material.dispose();for(const m of this.parkingPreviews243)m.removeFromParent();}this.parkingPad243?.geometry.dispose();this.parkingPad243?.material.dispose();this.parkingPad243?.removeFromParent();this.hudEl.classList.remove('paused243');this.foodStops78?.dispose();this.workshopMarkers80?.dispose();this.cancelRepair80();this.mechanic80?.removeFromParent();this.cancelCharge();this.closeRest58();this.junctionSignals59?.forEach(({group})=>{group.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}});group.removeFromParent();});this.signalAtlas127?.dispose();for(const officer of this.signalOfficers227??[this.signalOfficer59])officer?.removeFromParent();this.patrol201?.removeFromParent();this.enforcementOfficer201?.removeFromParent();this.restWalker59?.removeFromParent();this.cb.onDriverEnergy?.(this.driverEnergy);
+    this.clearComplete246();this.hudEl.classList.remove('paused243');this.foodStops78?.dispose();this.workshopMarkers80?.dispose();this.cancelRepair80();this.mechanic80?.removeFromParent();this.cancelCharge();this.closeRest58();this.junctionSignals59?.forEach(({group})=>{group.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}});group.removeFromParent();});this.signalAtlas127?.dispose();for(const officer of this.signalOfficers227??[this.signalOfficer59])officer?.removeFromParent();this.patrol201?.removeFromParent();this.enforcementOfficer201?.removeFromParent();this.restWalker59?.removeFromParent();this.cb.onDriverEnergy?.(this.driverEnergy);
     audio.stopCall(); audio.setTurboMusic(false); audio.setHorn(false); this.hudEl.classList.remove('on'); this.hudEl.innerHTML = ''; audio.engine(false); audio.ambience(false);  releaseAll(); this.traffic.clear(); disposeCockpit51(this.cockpit);disposeCabin218(this.cabin218); this.city3d.dispose(); this.world.shyamoli.dispose();for(const marker of [...this.world.markers])this.world.removeDestinationBeacon(marker);this.world.disposeSkyline102();this.world.roadDetail50?.dispose();this.world.streetscape52?.dispose();this.world.atmosphere52?.dispose();this.world.paving52?.dispose();this.world.sidewalk76?.dispose();this.world.sideLights76?.dispose();this.world.roundabouts.forEach(g=>disposeFountain96(g.userData.fountain96));this.stationPads244?.forEach(m=>{m.geometry.dispose();m.removeFromParent();});this.stationResources88?.forEach(r=>r.dispose());this.chargeCable?.geometry.dispose();this.chargeCable?.material.dispose();this.world.disposeRemaining125();disposeTrees125([this.model.group,this.exitWalker,this.mechanic80,...(this.signalOfficers227??[this.signalOfficer59]),this.restWalker59,this.patrol201,this.enforcementOfficer201]);
   }
   fail(reason) { if (this.done) return; this.done = true; audio.setTurboMusic(false); audio.setHorn(false); audio.engine(false);  audio.stopCall(); this.cb.onFail(reason, this.partial()); }
@@ -311,7 +312,7 @@ export class DriveGame {
         const used = consumption236(this.tier.id,energyUsed(p.speed,dt,st.energyFactor,st.maxSpeed,load,throttle)*boost.drain/1.4,dt,this.phase==='drive'&&!this.dialogOpen);
         this.energyConsumed=(this.energyConsumed||0)+used;this.battery = Math.max(0, this.battery - used);
         if ((this.energySaveT=(this.energySaveT??0)+dt)>=5) {this.energySaveT=0;this.flushMileage190();if(this.explorer170)this.data.explorer170=this.explorer170.snapshot();this.cb.onEnergy?.(this.battery);this.cb.onDriverEnergy?.(this.driverEnergy);}
-        if (this.phase==='drive'&&this.battery <= 0 && Math.abs(p.speed) < 0.4 && !this.readyService243(p,curbSite243(stationAt(p.z),-9,-1),'charge')&&!chargingReady(p,stationAt(p.z))) return this.fail(fuelLabels236(this.tier?.id).empty);
+        if (this.phase==='drive'&&this.battery <= 0 && Math.abs(p.speed) < 0.4 && !this.readyService243(p,this.nearestCharge246(),'charge')) return this.fail(fuelLabels236(this.tier?.id).empty);
         if (this.battery < 12 && Math.floor(this.elapsed * 2) % 8 === 0 && this.msgT <= 0) this.msg(fuelLabels236(this.tier?.id).low);
       }
       // Only physical driving time counts. Count red-light waiting at the legal approach,
@@ -390,7 +391,7 @@ export class DriveGame {
       part.arms[1].rotation.z=phase==='red'?-.14:-.07;
     });
     this.signalOfficer59=this.signalOfficers227.reduce((a,b)=>Math.abs(a.position.z-p.z)<Math.abs(b.position.z-p.z)?a:b);
-    this.updateStations(); if (this.free && !this.paused && (this.clockVisual57===undefined||this.elapsed-this.clockVisual57>=(this.cfg.mobile96?.40:.16))){this.clockVisual57=this.elapsed;this.world.setTime(this.tod); } this.traffic.renderScale93=this.world.renderScale81??1;this.world.update(p.z, this.paused ? 0 : dt, this.weather,p.x,p,this.traffic.list); this.city3d.update(p.z, this.paused ? 0 : dt, this.world.atmosphere52.state.wet,this.world.shyamoli.layout);
+    if (this.free && !this.paused && (this.clockVisual57===undefined||this.elapsed-this.clockVisual57>=(this.cfg.mobile96?.40:.16))){this.clockVisual57=this.elapsed;this.world.setTime(this.tod); } this.traffic.renderScale93=this.world.renderScale81??1;this.world.update(p.z, this.paused ? 0 : dt, this.weather,p.x,p,this.traffic.list); this.updateStations(); this.city3d.update(p.z, this.paused ? 0 : dt, this.world.atmosphere52.state.wet,this.world.shyamoli.layout);
     this.world.sun.target.position.set(roadCenterX(p.z),0,p.z-15);
     this.world.sun.position.copy(this.world.sun.target.position).addScaledVector(this.world.skyU.sunDir.value,65);
     this.world.sun.castShadow=!!graphicsProfile(this.quality167).shadow&&this.world.night<.75;
@@ -719,9 +720,9 @@ export class DriveGame {
     const tourTarget=empty&&!low&&!repairRoute&&!foodRoute&&this.finder110!=='passenger'&&!this.selected114?this.explorer170?.target():null;
     const pickupRoute=empty&&!low&&!repairRoute&&!foodRoute&&!tourTarget&&!!passenger;
     // Lock the selected station while driving towards it; refresh after a real detour.
-    if(showCharge&&(!this.charger68||Math.abs(p.z-this.charger68.z)>240))this.charger68=nearestCharger68(p,(a,b)=>trafficCost(this.traffic.list,a,b));
+    if(showCharge&&(!this.charger68||Math.abs(p.z-this.charger68.z)>240||this.chargeRouteSite246(this.charger68.anchorZ??this.charger68.z)?.z!==this.charger68.z))this.charger68=nearestCharger68(p,(a,b)=>trafficCost(this.traffic.list,a,b),z=>this.chargeRouteSite246(z));
     if(!showCharge)this.charger68=null;
-    const chargeTarget=(this.chargeNav87&&this.selected114?.kind==='charge'?this.selected114.z:null)??this.charger68?.z??stationAt(p.z),target=low?chargeTarget:repairRoute?repair.z:foodRoute?food.z:pickupRoute?passenger.z:tourTarget?tourTarget.z:dest?.z??null,targetX=low?-9.55:repairRoute?repair.x:foodRoute?food.x:pickupRoute?passenger.x:tourTarget?tourTarget.x:dest?.x??-7.15;
+    const chargeAnchor=(this.chargeNav87&&this.selected114?.kind==='charge'?this.selected114.z:null)??this.charger68?.anchorZ??stationAt(p.z),chargeSite=this.chargeLots246().find(s=>s.anchorZ246===chargeAnchor||s.z===chargeAnchor)??(this.charger68?{z:this.charger68.z,bayX:this.chargeRouteSite246(this.charger68.anchorZ)?.x}:null),chargeTarget=chargeSite?.z??chargeAnchor,target=low?chargeTarget:repairRoute?repair.z:foodRoute?food.z:pickupRoute?passenger.z:tourTarget?tourTarget.z:dest?.z??null,targetX=low?(chargeSite?.bayX??-9.55):repairRoute?repair.x:foodRoute?food.x:pickupRoute?passenger.x:tourTarget?tourTarget.x:dest?.x??-7.15;
     const pinColor=low?"#b88600":repairRoute?"#137d8e":foodRoute?"#c66212":pickupRoute?"#16803d":tourTarget?"#2c6dd2":"#df3838";
     let routeProgress=null,mapEta180=null;
     if(target!==null){
@@ -774,7 +775,7 @@ export class DriveGame {
     this.$('h-charge-nav87')?.setAttribute?.('aria-pressed',String(low));
     this.mapPins114=[];
     const visiblePin=(z,x,color,label,ref)=>{const q=project(roadCenterX(z)+x,z);if(q.x>11&&q.x<139&&q.y>20&&q.y<118){servicePin(z,x,color,label);this.mapPins114.push({z,x,px:q.x,py:q.y,kind:label==='C'?'charge':label==='F'?'food':label==='R'?'repair':'passenger',ref});}};
-    if(this.chargeNav87||low)for(const z of stationsNear(p.z,Math.min(span,1200)))if(z!==chargeTarget)visiblePin(z,-9.55,'#b88600','C');
+    if(this.chargeNav87||low)for(const z of stationsNear(p.z,Math.min(span,1200)))if(z!==chargeAnchor){const s=this.chargeRouteSite246(z);if(s)visiblePin(s.z,s.x,'#b88600','C');}
     if(this.finder110==='food'||foodRoute)for(const l of restLots)if(!foodRoute||l.z!==food?.z)visiblePin(l.z,l.bayX??l.side*7.75,'#c66212','F');
     if(this.finder110==='repair')for(const l of workshopLots)visiblePin(l.z,l.bayX,'#137d8e','R');
     if(this.finder110==='passenger'||pickupRoute)for(const w of waiters)if(w.ref!==passenger?.ref||!pickupRoute)visiblePin(w.z,w.x,'#16803d','P',w.ref);
@@ -787,7 +788,7 @@ export class DriveGame {
     this.foodStops78?.update(p,restLots,canRest&&this.driverEnergy<99.99);
     const workshop=nearbyFood78(p,workshopLots)[0],service=canRest&&this.condition<99.99,ready=service&&this.readyService243(p,workshop,'repair');
     this.workshopMarkers80?.update(p,workshopLots,service||!!this.repair80);
-    this.previewParking243([restLot,workshop,curbSite243(stationAt(p.z),-9,-1)]);
+
     const q25=repairQuote80(this.condition,this.data.wallet,25),q100=repairQuote80(this.condition,this.data.wallet,100);
     for(const [id,q] of [['h-repair-25',q25],['h-repair-full',q100]]){const b=this.$(id);b.hidden=true;b.disabled=!q;b.textContent=(id.endsWith('25')?'🔧 +25%':'🔧 Full')+(q?' · ৳'+q.cost:' · Cash low');}
     this.$('h-repair-cancel').hidden=!this.repair80;
@@ -809,7 +810,7 @@ export class DriveGame {
       return leftRects.some(r=>x>=r.left-13&&x<=r.right+13&&y>=r.top-13&&y<=r.bottom+13);
     });this.hudEl.classList.toggle('signal-clear65',signalNear);
     if(this.cockpit.visible)drawDashboard41(this.cockpit,Math.round(Math.abs(p.speed)*3.6),this.battery,this.signal,!!this.signal&&Math.floor(this.elapsed*3)%2===0,p.speed<0?'R':'D');
-    this.$('h-park-cancel243').hidden=!this.pendingService244&&(!this.parking243||!!this.parking243.cancelled);
+    this.$('h-park-cancel243').hidden=!this.pendingService244&&!this.exitParking246&&(!this.parking243||!!this.parking243.cancelled);
     this.$('h-charge').hidden=true;this.$('h-charge-25').hidden=true;
     this.updateServiceOffer244();
     this.$('h-uturn').hidden=!(this.phase==='drive'&&!p.parked243&&!this.dialogOpen&&Math.abs(p.z-junctionAt(p.z).z)<3&&Math.abs(p.speed)<1&&Math.abs(p.x)>1&&Math.abs(p.x)<=MAIN_LIMIT);
@@ -853,18 +854,21 @@ export class DriveGame {
     const district=district54(next.id);if(next.id==='shyamoli')this.world.setShyamoli(p.z,dir);else this.world.setDistricts54(makeShyamoliLayout(p.z,dir,district,{flyover130:true}));
     this.world.setParliament(next.id==='sangsad-bhaban'?p.z+dir*45:null);
   }
-  restLots78(){
-    const lots=this.world.streetscape52.restLots58();
-    for(const {p:place,g} of this.world.shyamoli.items)if(g?.visible&&place.type==='restaurant')lots.push({z:place.z,side:place.side,kind:'restaurant',name:place.bn,doorX:place.x-place.side*(place.depth/2+.16),doorZ:place.z});
-    return lots.map(serviceSite243);
+  restLots78(){return this.world.serviceRegistry246.list('food');}
+  chargeLots246(){return this.world.serviceRegistry246.list('charge');}
+  chargeRouteSite246(z){
+    const registry=this.world.serviceRegistry246,site=registry.fixed.get(bayKey246('charge',curbSite243(z,-9,-1)));
+    if(site)return {z:site.z,x:site.bayX,anchorZ:z};
+    return registry.unavailable.has(bayKey246('charge',curbSite243(z,-9,-1)))?null:{z,x:-9.55,anchorZ:z};
   }
+  nearestCharge246(){return this.p.parked243?.kind==='charge'?this.p.parked243.lot:nearbyFood78(this.p,this.chargeLots246())[0]??null;}
   nearestRest58(lots=this.restLots78()){return nearbyFood78(this.p,lots)[0]??null;
   }
   serviceLevel244(kind){return kind==='food'?this.driverEnergy:kind==='repair'?this.condition:this.battery;}
   serviceTitle244(kind){return kind==='food'?'🍴 খাবার / Food':kind==='repair'?'🔧 মেরামত / Workshop':fuelLabels236(this.tier?.id).icon+' '+fuelLabels236(this.tier?.id).action;}
   serviceSites244(){
-    const empty=this.free&&!this.passengerRoute,base=this.stationSnap57??stationAt(this.p.z);
-    return [['food',empty?this.foodStops78?.activeLots227??[]:[]],['repair',empty?this.workshopMarkers80?.activeLots227??[]:[]],['charge',[-1,0,1].map(i=>curbSite243(base+i*STATION_SPACING,-9,-1))]];
+    const empty=this.free&&!this.passengerRoute;
+    return [['food',empty?this.foodStops78?.activeLots227??[]:[]],['repair',empty?this.workshopMarkers80?.activeLots227??[]:[]],['charge',this.chargeLots246()]];
   }
   scanServices244(previous){
     if(this.paused||this.p.flyover130||previous?.flyover130)return false;
@@ -884,15 +888,15 @@ export class DriveGame {
   scanFood227(previous){return this.scanServices244(previous);}
   updateServiceOffer244(){
     const button=this.$('h-service-offer244');if(!button)return;
-    const parked=this.p.parked243,o=this.serviceOffer244,offer=parked?{kind:parked.kind,lot:{...parked.site,z:parked.site.serviceZ??parked.site.z}}:o;
-    const eligible=offer&&this.phase==='drive'&&!this.dialogOpen&&!this.p.flyover130&&!this.paused&&(parked||(this.elapsed<=offer.expires&&foodDistance78(this.p,offer.lot)<=13))&&servicePolicy244(this.serviceLevel244(offer.kind))!=='none'&&(offer.kind==='charge'||this.free&&!this.passengerRoute);
+    const parked=this.p.parked243,o=this.serviceOffer244,offer=parked?{kind:parked.kind,lot:parked.lot}:o;
+    const eligible=offer&&this.phase==='drive'&&!this.dialogOpen&&!this.p.flyover130&&!this.paused&&!this.completion246&&(parked||(this.elapsed<=offer.expires&&foodDistance78(this.p,offer.lot)<=13&&fixedParking246(this.p,offer.lot,this.world.walkStatic136)))&&servicePolicy244(this.serviceLevel244(offer.kind))!=='none'&&(offer.kind==='charge'||this.free&&!this.passengerRoute);
     button.hidden=!eligible;if(eligible){button.textContent=this.serviceTitle244(offer.kind)+' ›';this.visibleServiceOffer244=offer;}else this.visibleServiceOffer244=null;
     if(o&&(this.elapsed>o.expires||foodDistance78(this.p,o.lot)>13))this.serviceOffer244=null;
   }
   chooseService244(){const o=this.visibleServiceOffer244;if(!o||this.$('h-service-offer244').hidden)return false;return this.openServiceMenu244(o.kind,o.lot);}
   openServiceMenu244(kind,lot){
     if(this.phase!=='drive'||this.dialogOpen||this.paused||this.p.flyover130||!lot)return false;
-    this.phase='servicemenu244';this.p.speed=0;releaseAll();this.torque50=0;this.turboActive=false;audio.stopCall();audio.setTurboMusic(false);this.serviceMenu244={kind,lot};this.renderServiceMenu244();this.updateServiceOffer244();return true;
+    this.clearComplete246();this.phase='servicemenu244';this.p.speed=0;releaseAll();this.torque50=0;this.turboActive=false;audio.stopCall();audio.setTurboMusic(false);this.serviceMenu244={kind,lot};this.renderServiceMenu244();this.updateServiceOffer244();return true;
   }
   renderServiceMenu244(note=''){
     const m=this.serviceMenu244;if(!m)return;
@@ -913,7 +917,7 @@ export class DriveGame {
   acceptService244(value){
     const m=this.serviceMenu244;if(!m||this.phase!=='servicemenu244')return false;
     const {kind,lot}=m;
-    const action=()=>{if(kind==='food'){if(this.openRest58(lot))this.startRest58(value);}else if(kind==='repair')this.startRepair80(value,lot);else this.startCharge(value);};
+    const action=()=>{if(kind==='food'){this.phase='restmenu58';this.restLot58=lot;if(!this.startRest58(value)){this.phase='drive';this.restLot58=null;}}else if(kind==='repair')this.startRepair80(value,lot);else this.startCharge(value);};
     // The dialogue must precede parking. Payment/action starts only after the
     // existing checked parking animation has reached the bay.
     this.closeServiceMenu244();
@@ -921,7 +925,7 @@ export class DriveGame {
     if(this.beginParking243(lot,kind,action))return true;
     // A moving queue may temporarily block the manoeuvre. Wait and retry
     // automatically, with a cancel action and no deductions before parking.
-    if(Math.cos(this.p.yaw||0)*lot.side<=-.45&&findBay243(this.p,lot,this.world.walkStatic136)){
+    if(Math.cos(this.p.yaw||0)*lot.side<=-.45&&fixedParking246(this.p,lot,this.world.walkStatic136)){
       this.pendingService244={kind,lot,action,deadline:this.elapsed+12,next:this.elapsed+.4};this.phase='parkingwait244';this.p.speed=0;this.msg('Parking · waiting for a safe gap',1600);return true;
     }
     this.openServiceMenu244(kind,lot);this.renderServiceMenu244('Parking space unavailable from this approach. Reposition and try again.');return false;
@@ -935,62 +939,53 @@ export class DriveGame {
   // The player makes a short, checked manoeuvre to a real roadside bay.
   beginParking243(site,kind,action,ignored=null){
     const p=this.p;if(p.flyover130||this.parking243||p.parked243||this.phase!=='drive'||this.dialogOpen||this.policeStop201||this.paused||Math.cos(p.yaw||0)*site.side>-.45)return false;
-    const bay=findBay243(p,site,this.world.walkStatic136);if(!bay){if(this.msgT<=0)this.msg('Parking space blocked · try another stop',1700);return false;}
-    const to={x:bay.parkX,z:bay.z,yaw:bay.yaw,parkHeight243:.19};
-    const people=this.world.nearbyPedestrians97?.(p,this.signalOfficers227)??[];
-    if(!manoeuvreClear243(p,to,this.traffic.list,people,false,ignored)){if(this.msgT<=0)this.msg('Parking · wait for clear space',1300);return false;}
-    this.parking243={from:{...p},to,site:bay,kind,action,ignored,t:0,duration:Math.max(1.4,Math.hypot(to.x-p.x,to.z-p.z)/2.6),exit:false};p.parked243={kind,site:bay};p.speed=0;this.phase='parking243';releaseAll();this.torque50=0;this.steer=resetSteering223(this.steering171);this.turboActive=false;audio.setTurboMusic(false);
-    this.showParking243(bay);return true;
+    const bay=fixedParking246(p,site,this.world.walkStatic136);if(!bay){if(this.msgT<=0)this.msg('Parking space blocked · try another stop',1700);return false;}
+    const to={x:bay.parkX,z:bay.z,yaw:bayHeading246(bay,bay.z),parkHeight243:0};
+    const people=this.world.nearbyPedestrians97?.(p,this.signalOfficers227,22)??[];
+    if(!parkingClear246(p,to,this.traffic.list,people,false,ignored)){if(this.msgT<=0)this.msg('Parking · wait for clear space',1300);return false;}
+    this.parking243={from:{...p},to,site:bay,kind,action,ignored,t:0,duration:Math.max(1.4,Math.hypot(to.x-p.x,to.z-p.z)/2.6),exit:false};p.parked243={kind,site:bay,lot:site};p.speed=0;this.phase='parking243';releaseAll();this.torque50=0;this.steer=resetSteering223(this.steering171);this.turboActive=false;audio.setTurboMusic(false);
+    return true;
   }
-  parkingTexture243(){return canvasTex('service-parking243',128,384,(g,w,h)=>{
-    g.fillStyle='#4c595c';g.fillRect(0,0,w,h);
-    g.strokeStyle='#d9e2d5';g.lineWidth=5;g.strokeRect(6,6,w-12,h-12);
-    g.fillStyle='#f3d16a';for(const y of [25,h-28])for(let x=10;x<w-8;x+=19)g.fillRect(x,y,10,4);
-    g.fillStyle='#edf6f1';g.textAlign='center';g.font='bold 58px sans-serif';g.fillText('P',w/2,h*.53);
-    g.font='bold 13px sans-serif';g.fillText('SERVICE BAY',w/2,h*.64);
-  });}
-  showParking243(bay){
-    if(!this.parkingPad243){const geo=new THREE.PlaneGeometry(2.65,8.2),mat=new THREE.MeshBasicMaterial({map:this.parkingTexture243(),transparent:true,opacity:.96,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-5});const m=new THREE.Mesh(geo,mat);m.rotation.x=-Math.PI/2;this.scene.add(m);this.parkingPad243=m;}
-    this.parkingPad243.position.set(roadCenterX(bay.z)+bay.parkX,.184,bay.z);this.parkingPad243.rotation.z=-roadYaw(bay.z);this.parkingPad243.visible=true;
+  serviceComplete246(kind){
+    if(!this.p.parked243)return;
+    this.p.parked243.completed246=true;
+    const bn=this.data.settings?.language==='bn',title=bn?({food:'খাবার বিরতি সম্পন্ন',repair:'মেরামত সম্পন্ন',charge:'রিফিল সম্পন্ন'}[kind]):({food:'MEAL COMPLETED',repair:'SERVICE COMPLETED',charge:isGas236(this.tier?.id)?'REFUELLING COMPLETED':'CHARGING COMPLETED'}[kind]);
+    this.hudEl.querySelector('#service-complete246')?.remove();
+    const n=document.createElement('div');n.id='service-complete246';n.className='service-complete246';n.setAttribute?.('role','status');n.innerHTML='<b>✓ '+esc(title)+'</b><span>'+esc(bn?'এখন যেতে পারেন।':'You can go now!')+'</span><button type="button">'+esc(bn?'নিরাপদে রাস্তায় ফিরুন':'Return to road')+'</button>';
+    this.hudEl.appendChild(n);n.querySelector('button').onclick=()=>{this.exitParking246=true;n.querySelector('button').disabled=true;n.querySelector('button').textContent=bn?'নিরাপদ ফাঁকের অপেক্ষায়…':'Waiting for safe gap…';};
+    this.completion246=n;
   }
-  previewParking243(sites){
-    if(!this.parkingPreviews243){const geo=new THREE.PlaneGeometry(2.65,8.2),mat=new THREE.MeshBasicMaterial({map:this.parkingTexture243(),transparent:true,opacity:.89,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3});this.parkingPreviews243=Array.from({length:4},()=>{const m=new THREE.Mesh(geo,mat);m.rotation.x=-Math.PI/2;this.scene.add(m);return m;});}
-    const p=this.p,spots=[];
-    if(!p.parked243)for(const site of sites){if(!site||Math.abs(site.z-p.z)>42||Math.abs(site.bayX-p.x)>17)continue;
-      // Preview a site from the actual approach if near, otherwise from 4 m before it.
-      const approach=Math.abs(p.z-site.z)<10?p:{...p,z:site.z-site.side*4,x:site.bayX};
-      const bay=findBay243(approach,site,this.world.walkStatic136);if(bay&&!spots.some(b=>Math.abs(b.z-bay.z)<7&&Math.abs(b.parkX-bay.parkX)<2))spots.push(bay);
-    }
-    this.parkingPreviews243.forEach((m,i)=>{const b=spots[i];m.visible=!!b;if(b){m.position.set(roadCenterX(b.z)+b.parkX,.173,b.z);m.rotation.z=-roadYaw(b.z);}});
-  }
+  clearComplete246(){this.completion246?.remove();this.completion246=null;this.exitParking246=false;}
   cancelParking243(){
     const a=this.parking243;if(!a||a.cancelled)return false;
-    const p=this.p,to={...a.from,speed:0};
+    const p=this.p,to={...a.from,speed:0};delete p.merge246;
     this.parking243={from:{...p},to,site:a.site,t:0,duration:Math.max(.6,Math.hypot(to.x-p.x,to.z-p.z)/2),exit:!a.exit,cancelled:true,ignored:a.ignored};
     releaseAll();this.msg('Cancelling manoeuvre · waiting for safe gap',1200);return true;
   }
   tickParking243(dt){
     const p=this.p;let a=this.parking243;
-    if(!a&&p.parked243&&this.phase==='drive'&&!this.dialogOpen&&this.battery>0&&(input.gas||input.rev||input.turbo)){
-      const bay=p.parked243.site,to={x:bay.laneX,z:p.z+bay.side*3.6,yaw:bay.yaw,parkHeight243:0};
-      if(!manoeuvreClear243(p,to,this.traffic.list,this.world.nearbyPedestrians97?.(p,this.signalOfficers227)??[],true)){if(this.msgT<=0)this.msg('Wait for a safe gap before merging',1300);return;}
-      a=this.parking243={from:{...p},to,site:bay,t:0,duration:1.8,exit:true};this.phase='parking243';p.speed=0;releaseAll();
+    if(!a&&p.parked243&&this.phase==='drive'&&!this.dialogOpen&&this.battery>0&&(input.gas||input.rev||input.turbo||this.exitParking246)){
+      this.exitParking246=true;const bay=p.parked243.site,to=bayExit246(bay);
+      p.merge246={x:to.x,z:to.z,dir:bay.side};
+      if(this.completion246){const b=this.completion246.querySelector('button');b.disabled=true;b.textContent=this.data.settings?.language==='bn'?'নিরাপদ ফাঁকের অপেক্ষায়…':'Waiting for safe gap…';}
+      if(!parkingClear246(p,to,this.traffic.list,this.world.nearbyPedestrians97?.(p,this.signalOfficers227,22)??[],true)){if(this.msgT<=0)this.msg('Wait for a safe gap before merging',1300);return;}
+      a=this.parking243={from:{...p},to,site:bay,t:0,duration:2.6,exit:true};this.clearComplete246();this.phase='parking243';p.speed=0;releaseAll();
     }
     if(!a){this.parkingWheelSpeed243=0;return;}
     const t=Math.min(1,(a.t+dt)/a.duration),next=parkingPose243(a.from,a.to,t);
     // Recheck moving actors throughout the manoeuvre, not just at its start.
-    if(!manoeuvreClear243(p,next,this.traffic.list,this.world.nearbyPedestrians97?.(p,this.signalOfficers227)??[],false,a.ignored,false)){if(this.msgT<=0)this.msg('Parking · waiting for clear space',800);return;}
+    if(!parkingClear246(p,next,this.traffic.list,this.world.nearbyPedestrians97?.(p,this.signalOfficers227,22)??[],false,a.ignored,false)){if(this.msgT<=0)this.msg('Parking · waiting for clear space',800);return;}
     this.parkingWheelSpeed243=Math.hypot(next.x-p.x,next.z-p.z)/Math.max(dt,.001);a.t+=dt;Object.assign(p,next);
     if(t<1)return;
     this.parking243=null;this.parkingWheelSpeed243=0;this.phase='drive';releaseAll();this.torque50=0;
-    if(a.exit){delete p.parked243;delete p.parkHeight243;if(this.parkingPad243)this.parkingPad243.visible=false;this.msg('Merged safely · accelerate to continue',1200);}
-    else{this.msg('Parked off the road',1200);if(a.kind==='repair'||a.kind==='food'){this.finder110=null;this.selected114=null;this.routeCache=null;}a.action?.();}
+    delete p.merge246;if(a.exit){this.clearComplete246();delete p.parked243;delete p.parkHeight243;this.msg('Merged safely · accelerate to continue',1200);}
+    else{if(a.cancelled&&p.parked243?.completed246)this.serviceComplete246(p.parked243.kind);this.msg('Parked off the road',1200);if(a.kind==='repair'||a.kind==='food'){this.finder110=null;this.selected114=null;this.routeCache=null;}a.action?.();}
   }
-  readyService243(p,lot,kind){return !!lot&&((p.parked243?.kind===kind&&Math.abs((p.parked243.site.serviceZ??p.parked243.site.z)-lot.z)<.1)||arrivalReady243(p,lot)||(kind==='charge'&&this.battery<=0&&!p.parked243&&!p.flyover130&&Math.abs(p.speed)<.7&&Math.abs(p.z-lot.z)<=6&&Math.abs(p.x-lot.bayX)<=3.7));}
-  requestRest243(){const lot=this.nearestRest58();if(!this.readyService243(this.p,lot,'food'))return false;if(this.p.parked243)return this.openRest58(lot);return this.beginParking243(lot,'food',()=>this.openRest58(lot));}
-  workshopLots243(){return this.world.streetscape52.workshopLots80().map(serviceSite243);}
-  requestRepair243(gain){const lot=nearbyFood78(this.p,this.workshopLots243())[0];if(!this.readyService243(this.p,lot,'repair'))return false;if(this.p.parked243)return this.startRepair80(gain,lot);return this.beginParking243(lot,'repair',()=>this.startRepair80(gain,lot));}
-  requestCharge243(target){const z=stationAt(this.p.z),lot=curbSite243(z,-9,-1);if(!this.readyService243(this.p,lot,'charge'))return false;if(this.p.parked243)return this.startCharge(target);return this.beginParking243(lot,'charge',()=>this.startCharge(target));}
+  readyService243(p,lot,kind){return !!lot&&((p.parked243?.kind===kind&&p.parked243.lot?.key246===lot.key246)||arrivalReady243(p,lot)||(kind==='charge'&&this.battery<=0&&!p.parked243&&!p.flyover130&&Math.abs(p.speed)<.7&&Math.abs(p.z-lot.z)<=6&&Math.abs(p.x-lot.bayX)<=3.7));}
+  requestRest243(){const lot=this.p.parked243?.lot??this.nearestRest58();if(!this.readyService243(this.p,lot,'food'))return false;if(this.p.parked243)return this.openRest58(lot);return this.beginParking243(lot,'food',()=>this.openRest58(lot));}
+  workshopLots243(){return this.world.serviceRegistry246.list('repair');}
+  requestRepair243(gain){const lot=this.p.parked243?.lot??nearbyFood78(this.p,this.workshopLots243())[0];if(!this.readyService243(this.p,lot,'repair'))return false;if(this.p.parked243)return this.startRepair80(gain,lot);return this.beginParking243(lot,'repair',()=>this.startRepair80(gain,lot));}
+  requestCharge243(target){const lot=this.nearestCharge246();if(!this.readyService243(this.p,lot,'charge'))return false;if(this.p.parked243)return this.startCharge(target);return this.beginParking243(lot,'charge',()=>this.startCharge(target));}
   openRest58(selectedLot=null){if(this.p.flyover130){this.msg('Exit the flyover first',1400);return;}
     const lot=selectedLot??this.nearestRest58();if(!this.free||this.passengerRoute||this.dialogOpen||this.paused||this.phase!=='drive'||!(this.p.parked243?this.readyService243(this.p,lot,'food'):restReady58(this.p,lot)))return false;
     if(this.driverEnergy>=99.99)return false;
@@ -1005,7 +1000,7 @@ export class DriveGame {
     const lot=this.restLot58;if(this.phase!=='restmenu58'||!(this.p.parked243?this.readyService243(this.p,lot,'food'):restReady58(this.p,lot)))return false;
     const q=foodQuote89(this.data,id,this.driverEnergy,lot.kind);if(!q)return false;
     this.hudEl.querySelector('#driver-rest58')?.remove();const p=this.p, startX=roadCenterX(p.z)+p.x,startZ=p.z;
-    const doorX=lot.doorX??roadCenterX(lot.z)+lot.side*16.9,doorZ=lot.doorZ??lot.z;
+    const doorX=lot.doorX??roadCenterX(lot.anchorZ246??lot.z)+lot.side*16.9,doorZ=lot.doorZ??lot.anchorZ246??lot.z;
     const walk=Math.max(2.2,Math.hypot(doorX-startX,doorZ-startZ)/2.5);
     this.rest58={...q,kind:lot.kind,t:0,walk,stage:'enter',side:lot.side,doorX,doorZ,startX,startZ,parkX:p.x,parkZ:p.z,parkYaw:p.yaw};
     if(!this.restWalker59){this.restWalker59=makePerson(0x3b4b6b,true,{identity:this.model.driver.userData.identity,style:'shirt'});this.restWalker59.scale.setScalar(1.23);this.scene.add(this.restWalker59);}
@@ -1026,7 +1021,7 @@ export class DriveGame {
       walker.rotation.y=faceToward(r.startX,r.startZ,r.doorX,r.doorZ)+(state.stage==='return'?Math.PI:0);poseWalk(walker,r.t*9,1);}
     if(state.stage!=='done')return;
     this.rest58=null;this.restLot58=null;walker.visible=false;this.phase='drive';releaseAll();this.torque50=0;
-    const q=r.payment;this.msg(q?'বিশ্রাম শেষ · +'+Math.round(q.gain)+'% Energy · −৳'+(q.paid??q.cost)+(q.borrowed?' · বাকি ৳'+q.borrowed:''):'বিরতি বাতিল · টাকা কাটা হয়নি',3000);
+    const q=r.payment;if(q)this.serviceComplete246('food');this.msg(q?'বিশ্রাম শেষ · +'+Math.round(q.gain)+'% Energy · −৳'+(q.paid??q.cost)+(q.borrowed?' · বাকি ৳'+q.borrowed:''):'বিরতি বাতিল · টাকা কাটা হয়নি',3000);
   }
   closeRest58(){
     this.hudEl.querySelector('#driver-rest58')?.remove();
@@ -1054,7 +1049,7 @@ export class DriveGame {
     poseMechanic234(this.mechanic80,r.mechanicSite234,r.t);
     if(r.t<r.seconds)return;
     const q=this.cb.onRepair80(r.gain,r.start);if(q)this.condition=q.target;
-    this.cancelRepair80(true);this.msg(q?'মেরামত সম্পন্ন · Condition '+Math.round(q.target)+'% · −৳'+q.cost:'মেরামত বাতিল · টাকা কাটা হয়নি',3000);
+    this.cancelRepair80(true);if(q)this.serviceComplete246('repair');this.msg(q?'মেরামত সম্পন্ন · Condition '+Math.round(q.target)+'% · −৳'+q.cost:'মেরামত বাতিল · টাকা কাটা হয়নি',3000);
   }
   cancelRepair80(silent=false){
     if(!this.repair80)return false;this.repair80=null;if(this.mechanic80)this.mechanic80.visible=false;this.phase='drive';this.p.speed=0;this.torque50=0;releaseAll();if(!silent&&!this.disposed)this.msg('মেরামত বাতিল · টাকা কাটা হয়নি');return true;
@@ -1081,13 +1076,19 @@ export class DriveGame {
     this.stationResources88=[...resources,...mats.values(),...geo.values()];
     this.chargeCable=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3()]),new THREE.LineBasicMaterial({color:gas?0x313137:0x42ff92}));this.chargeCable.visible=false;this.scene.add(this.chargeCable);this.updateStations();
   }
-  updateStations(){const z=stationAt(this.p.z);if(z===this.stationSnap57)return;this.stationSnap57=z;this.stationMeshes.forEach((g,i)=>{const q=z+(i-1)*STATION_SPACING;g.position.set(roadCenterX(q)-14.65,0,q);g.rotation.y=roadYaw(q);const pad=this.stationPads244[i],site=curbSite243(q,-9,-1);pad.geometry.dispose();pad.geometry=ribbon244(site,MARKER_LENGTH244.charge);pad.position.set(roadCenterX(q)+site.bayX,.07,q);});}
+  updateStations(){
+    const sites=this.chargeLots246(),key=sites.map(s=>s.key246).join('|');if(key===this.stationKey246)return;this.stationKey246=key;
+    this.stationMeshes.forEach((g,i)=>{const site=sites[i],pad=this.stationPads244[i];g.visible=pad.visible=!!site;if(!site)return;
+      const b=site.bay246,q=b.z;g.position.set(roadCenterX(q)+edge246(b,q)+b.side*4.75,0,q);g.rotation.y=roadYaw(q);
+      pad.geometry.dispose();pad.geometry=ribbon244(site,MARKER_LENGTH244.charge);pad.position.set(roadCenterX(site.z)+site.bayX,.07,site.z);
+    });
+  }
   startCharge(target=100){if(this.policeStop201)return;if(this.p.flyover130){this.msg('Exit the flyover first',1400);return;}
     if(this.phase!=='drive'||this.dialogOpen||!(this.p.parked243?this.p.parked243.kind==='charge':chargingReady(this.p,stationAt(this.p.z))))return;
     const q=chargeQuote89(this.data,this.battery,target);const borrowed=Math.max(0,q.cost-this.data.wallet);if(!q.gain||!this.cb.onCharge?.(q.cost,this.battery)){this.msg('Not enough cash to '+fuelLabels236(this.tier?.id).action.toLowerCase());return;}
-    this.charge={...q,seconds:refillSeconds236(this.tier?.id,q),start:this.battery,t:0,z:stationAt(this.p.z)};this.phase='charging';this.p.speed=0;releaseAll();this.chargeCable.visible=true;this.chargeCable.geometry.setFromPoints([new THREE.Vector3(roadCenterX(this.charge.z)-14.65,1,this.charge.z),new THREE.Vector3(roadCenterX(this.p.z)+this.p.x,.7,this.p.z)]);this.msg(fuelLabels236(this.tier?.id).ongoing+' • ৳'+q.cost+(borrowed?' · বাকি ৳'+borrowed:''),3000);
+    this.charge={...q,seconds:refillSeconds236(this.tier?.id,q),start:this.battery,t:0,z:this.p.parked243?.site.z??stationAt(this.p.z)};this.phase='charging';this.p.speed=0;releaseAll();this.chargeCable.visible=true;this.chargeCable.geometry.setFromPoints([new THREE.Vector3(roadCenterX(this.charge.z)+(this.p.parked243?edge246(this.p.parked243.site,this.charge.z)+this.p.parked243.site.side*4.75:-14.65),1,this.charge.z),new THREE.Vector3(roadCenterX(this.p.z)+this.p.x,.7,this.p.z)]);this.msg(fuelLabels236(this.tier?.id).ongoing+' • ৳'+q.cost+(borrowed?' · বাকি ৳'+borrowed:''),3000);
   }
-  tickCharge(dt){const c=this.charge;if(!c)return; c.t+=dt;this.battery=Math.min(c.target,c.start+c.gain*Math.min(1,c.t/Math.max(.01,c.seconds)));if(Math.floor(c.t)!==c.lastSave){c.lastSave=Math.floor(c.t);this.cb.onEnergy?.(this.battery);}if(c.t>=c.seconds){this.phase='drive';this.charge=null;this.chargeCable.visible=false;releaseAll();this.torque50=0;this.cb.onChargeSettled?.(this.battery);this.cb.onEnergy?.(this.battery);this.chargeNav87=false;this.$('h-charge-nav87').setAttribute?.('aria-pressed','false');this.routeCache=null;this.charger68=null;this.msg(fuelLabels236(this.tier?.id).complete,2500);}}
+  tickCharge(dt){const c=this.charge;if(!c)return; c.t+=dt;this.battery=Math.min(c.target,c.start+c.gain*Math.min(1,c.t/Math.max(.01,c.seconds)));if(Math.floor(c.t)!==c.lastSave){c.lastSave=Math.floor(c.t);this.cb.onEnergy?.(this.battery);}if(c.t>=c.seconds){this.phase='drive';this.charge=null;this.chargeCable.visible=false;releaseAll();this.torque50=0;this.cb.onChargeSettled?.(this.battery);this.cb.onEnergy?.(this.battery);this.chargeNav87=false;this.$('h-charge-nav87').setAttribute?.('aria-pressed','false');this.routeCache=null;this.charger68=null;this.msg(fuelLabels236(this.tier?.id).complete,2500);this.serviceComplete246('charge');}}
   updatePatrol201(p){
     const cell=Math.round((p.z+30)/120),seed=(this.cfg.sessionSeed199??0)>>>0,road=nearestRoad169(p.z,p.x),key=road+':'+cell;
     if(this.patrolCell201===key)return;this.patrolCell201=key;

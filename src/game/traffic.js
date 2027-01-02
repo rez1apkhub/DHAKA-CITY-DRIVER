@@ -460,6 +460,14 @@ export class Traffic {
           const d = (p.z - e.z) * e.dir;
           if (d > 0) { const g = d - (e.l + (p.length||2.6)) / 2; if (g < gap) { gap = g; ls = Math.max(0, pvz * e.dir); playerAhead = true; } }
         }
+        // Courtesy gap for a car attempting to leave a fixed service bay.
+        // Vehicles already alongside pass; upstream traffic brakes progressively.
+        const merge=p.merge246;
+        if(merge&&!elevated130(e)&&e.dir===merge.dir&&Math.abs(e.x-merge.x)<(e.w+(p.width||1.3))/2+.55){
+          const dist=(merge.z-e.z)*e.dir;
+          const clearance=(e.l+(p.length||2.6))/2+2.4;
+          if(dist>clearance+1.1&&dist<45){const g=dist-clearance;if(g<gap){gap=g;ls=0;playerAhead=true;}}
+        }
         const junctionDistance=Math.abs(nextJunction(e.z,e.dir)-e.z);
         e.laneCooldown=Math.max(0,(e.laneCooldown||0)-dt);
         if((horn||(!p.parked243&&Math.abs(p.speed)>e.speed+1.8&&Math.abs(p.x-e.x)<1.2&&Math.abs(p.z-e.z)<24))&&e.laneTarget==null&&!e.hornCooldown&&!e.bridgeIntent155){const lane=hornLane(e,near,p,junctionDistance);if(lane!==null){e.laneOrigin=e.x;e.laneTarget=lane;e.hornYield=true;e.hornCooldown=5;if(horn)this.hornResponse++;}}

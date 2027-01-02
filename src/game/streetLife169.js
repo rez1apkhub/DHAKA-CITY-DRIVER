@@ -154,6 +154,6 @@ export class StreetLife169{
   for(const k of ['wall','front','counter'])done(m[k],out.length);done(m.roof,out.length*2);done(m.goods,out.length*3);done(m.produce,fruits);done(m.frame,frames);done(m.wheels,wheels);
   for(const [type,meshes] of this.signs)done(meshes,counts.get(type)??0);
  }
- peopleNear(p){const wx=center(p.z)+p.x,out=[];for(const a of this.actors.values())if(a.visible&&Math.abs(a.walkZ-p.z)<8&&Number.isFinite(a.x99)){const x=center(a.walkZ)+a.x99;if(Math.abs(x-wx)<8)out.push({id:a,x,z:a.walkZ});}return out;}
+ peopleNear(p,range=8){const wx=center(p.z)+p.x,out=[];for(const a of this.actors.values())if(a.visible&&Math.abs(a.walkZ-p.z)<range&&Number.isFinite(a.x99)){const x=center(a.walkZ)+a.x99;if(Math.abs(x-wx)<range)out.push({id:a,x,z:a.walkZ});}return out;}
  dispose(){this.root.traverse(o=>{if(o.isInstancedMesh)o.dispose();});for(const r of this.resources)r.dispose();this.actors.clear();this.root.removeFromParent();}
 }

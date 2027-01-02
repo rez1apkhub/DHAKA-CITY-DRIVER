@@ -1,3 +1,6 @@
+import {ServiceSites246,inBay246,edge246,depth246,BAY_REACH246} from '../core/serviceBay246.js';
+import {BayRender246} from './serviceBay246.js';
+import {stationAt,STATION_SPACING} from '../core/charging41.js';
 import {onSidewalk76} from '../core/sidewalk76.js';
 import {lifeKey232} from '../core/crossFrontage232.js';
 import {ROAD_SPAN222} from '../core/stability222.js';
@@ -174,7 +177,7 @@ export class World {
     this.road = curvedStrip(MAIN_HALF*2, this.roadMat, 0, ROAD_SPAN222, 0.018); scene.add(this.road);this.road.receiveShadow=true;
     this.ground = new THREE.Mesh(new THREE.PlaneGeometry(760, 900), new THREE.MeshStandardMaterial({ color: 0x777773, roughness: 1 }));
     this.ground.rotation.x = -Math.PI / 2; this.ground.position.y = -0.02; scene.add(this.ground);
-    this.sidewalk76=new Sidewalk76(scene,this.mobile96&&this.quality!=='ultra');
+    this.serviceRegistry246=new ServiceSites246();this.bayRender246=new BayRender246(scene);this.sidewalk76=new Sidewalk76(scene,this.mobile96&&this.quality!=='ultra');
     this.diagonal79=new THREE.Mesh(new THREE.BufferGeometry(),this.roadMat);this.diagonal79.receiveShadow=true;scene.add(this.diagonal79);
     const ct=curbTexture();ct.repeat.set(1,240);
     this.median = curvedStrip(0.7, new THREE.MeshStandardMaterial({ map:ct, roughness: 0.9 }), 0, ROAD_SPAN222, 0.22, 0,null,this.flyoverEnabled130); scene.add(this.median);
@@ -463,7 +466,7 @@ export class World {
     const compact126=compactCrowd126(this.mobile96,this.quality,this.renderScale81),crowd124=this.crowd125??=new CrowdFlow124(.78),range124=crowdRange96(this.mobile96,this.renderScale81);crowd124.reset();
     const budget169=lifeBudget169(this.mobile96,this.renderScale81??1),detailedRange169=Math.min(range124,budget169.detail);this.street46.detailedRange169=detailedRange169;
     this.streetLife169.mobile=this.mobile96;
-    const seed124=(actor,mesh,x,z)=>{if(mesh.visible&&Number.isFinite(x)&&Number.isFinite(z)&&Math.abs(z-pz)<range124+8&&!crowd124.reserve(actor,x,z)){mesh.visible=false;if('x99' in actor)actor.x99=null;}};
+    const seed124=(actor,mesh,x,z)=>{if(mesh.visible&&Number.isFinite(x)&&Number.isFinite(z)&&Math.abs(z-pz)<range124+8&&(this.serviceRegistry246.active.some(s=>inBay246(s.bay246,x-roadCenterX(z),z,-.08))||!crowd124.reserve(actor,x,z))){mesh.visible=false;if('x99' in actor)actor.x99=null;}};
     // Real stationary passengers and road-crossing actors share reservations.
     for(const e of traffic)if(e.type==='ped'&&e.mesh.visible)crowd124.reserve(e,e.mesh.position.x,e.mesh.position.z);
     for(const c of this.chunks)for(const w of c.waiters)if(!w.used&&w.mesh.visible)seed124(w,w.mesh,c.group.position.x+w.mesh.position.x,c.z+w.mesh.position.z);
@@ -498,15 +501,20 @@ export class World {
       this.streetLife169.planShops(pz,playerX,this.renderScale81??1,grid);
       this.walkStatic136=grid;
     }
+    // Fixed station identities, resolved before pedestrians choose their paths.
+    this.syncServiceBays246(pz,player);
     // Copy only occupied dynamic buckets; no pairwise world scan.
     this.walkGrid98??=new WalkOverlay140();this.walkGrid98.reset(this.walkStatic136);
     for(const e of traffic)if(e.type==='veh'&&Math.abs(e.z-pz)<range124+12&&(!e.flyover130||worldPose(e,true).y<2.2)){
       const q=worldPose(e,true,{},e.mesh?.rotation.y),c=Math.abs(Math.cos(q.yaw)),s=Math.abs(Math.sin(q.yaw)),hx=c*q.w/2+s*q.l/2,hz=s*q.w/2+c*q.l/2;
       this.walkGrid98.add({wx:q.x,z:q.z,hx,hz});
     }
+    // Bay reservations are static to pedestrian routing, not traffic or camera collision.
+    const bays246=this.serviceRegistry246.active.map(s=>s.bay246);
+    for(const b of bays246){if(Math.abs(b.z-pz)>range124+12)continue;for(let dz=-BAY_REACH246;dz<=BAY_REACH246;dz+=1){const z=b.z+dz,d=depth246(b,z);if(d>.12)this.walkGrid98.add({wx:roadCenterX(z)+edge246(b,z)+b.side*d/2,z,hx:d/2+.06,hz:.5});}}
     if(player?.parked243){const angle=(player.yaw||0)+roadYaw(player.z),c=Math.abs(Math.cos(angle)),s=Math.abs(Math.sin(angle)),w=player.width||1.35,l=player.length||2.6;this.walkGrid98.add({wx:roadCenterX(player.z)+player.x,z:player.z,hx:c*w/2+s*l/2,hz:s*w/2+c*l/2});}
     this.street46.update(pz,dt,this.shyamoli.layout,this.walkGrid98,this.walkCache99,player,crowd124);
-    this.streetscape52.tickActors98(pz,dt,crowd124,player?.parked243?this.walkGrid98:this.walkStatic136);
+    this.streetscape52.tickActors98(pz,dt,crowd124,this.walkGrid98);
     // Independent absolute world paths: chunk recycling never moves a nearby walker.
     for (const chunk of this.chunks) for (const ped of chunk.pedestrians || []) {
       if(Math.abs(ped.walkZ-pz)>detailedRange169+8){ped.walkAccum126=0;ped.walkDelay126=null;ped.walkZ+=ped.dir*dt*ped.pace;const d=ped.walkZ-pz;if(d>260)ped.walkZ-=520*Math.ceil((d-260)/520);if(d<-260)ped.walkZ+=520*Math.ceil((-260-d)/520);ped.mesh.visible=false;continue;}
@@ -606,7 +614,7 @@ export class World {
     });
   }
   disposeRemaining125(){
-    if(this.remainingDisposed125)return;this.remainingDisposed125=true;this.lite175?.dispose();if(this.skyline174)this.disposeSkyline102();this.flyover130?.dispose();this.streetLife169?.dispose();this.cloudMap170?.dispose();this.urbanBackdrop196?.dispose();
+    if(this.remainingDisposed125)return;this.remainingDisposed125=true;this.bayRender246?.dispose();this.lite175?.dispose();if(this.skyline174)this.disposeSkyline102();this.flyover130?.dispose();this.streetLife169?.dispose();this.cloudMap170?.dispose();this.urbanBackdrop196?.dispose();
     const street=this.street46;
     const roots=[this.road,this.ground,this.sky,this.median,this.bypass,this.localRoad65,this.wires,this.diagonal79,
       ...this.zebras,...this.junctionMeshes,...this.roundabouts,...this.busStops,...this.chunks.map(c=>c.group),this.crowd83,
@@ -624,22 +632,36 @@ export class World {
     // bgeo, roof/trim material also serve roadside objects; do not dispose here.
     for(const m of this.bmats)m.dispose();
   }
-  nearbyPedestrians97(p,signalOfficer){
+  syncServiceBays246(pz,player){
+    const key=[Math.floor(pz/15),this.walkKey125,this.shyamoli.layout?.anchor,player?.parked243?.site?.key246??''].join('|');
+    if(key===this.serviceSync246)return;this.serviceSync246=key;
+    const raw=this.streetscape52.restLots58().map(lot=>({kind:'food',lot}));
+    for(const {p:place,g} of this.shyamoli.items)if(g?.visible&&place.type==='restaurant')raw.push({kind:'food',lot:{z:place.z,side:place.side,kind:'restaurant',name:place.bn,doorX:place.x-place.side*(place.depth/2+.16),doorZ:place.z}});
+    for(const lot of this.streetscape52.workshopLots80())raw.push({kind:'repair',lot});
+    const base=stationAt(pz);for(let i=-1;i<=1;i++)raw.push({kind:'charge',lot:{z:base+i*STATION_SPACING,side:-1,bayX:-9,kind:'charge'}});
+    const sites=this.serviceRegistry246.update(raw,pz,this.walkStatic136);
+    const parked=player?.parked243?.site;if(parked?.key246&&!sites.some(s=>s.key246===parked.key246)){const saved=this.serviceRegistry246.fixed.get(parked.key246);if(saved)sites.push(saved);}
+    const bays=sites.map(s=>s.bay246),sig=bays.map(b=>b.key246).sort().join('|');
+    if(this.serviceBaySignature246!==sig){this.serviceBaySignature246=sig;this.sidewalk76.setBays246(bays);this.paving52?.setBays246(bays);this.walkCache99?.setBays246(bays);this.bayRender246.update(sites);}
+    // Waiting passengers use the diverted pavement, not the parking surface.
+    for(const c of this.chunks)for(const w of c.waiters){if(w.used)continue;const z=c.z+w.mesh.position.z,x=c.group.position.x+w.mesh.position.x-roadCenterX(z),b=bays.find(b=>inBay246(b,x,z));if(b){w.mesh.position.x=roadCenterX(z)+edge246(b,z)+b.side*(depth246(b,z)+.8)-c.group.position.x;w.mesh.updateMatrix();}}
+  }
+  nearbyPedestrians97(p,signalOfficer,range=8){
     const out=[],pos=this.pedVec97??(this.pedVec97=new THREE.Vector3()),wx=roadCenterX(p.z)+p.x;
     const add=m=>{
       if(!m||!m.visible||!m.parent)return;
       let z=m.position.z,visible=true;
       for(let a=m.parent;a;a=a.parent){if(!a.visible){visible=false;break;}z+=a.position.z;}
-      if(!visible||Math.abs(z-p.z)>8)return;
+      if(!visible||Math.abs(z-p.z)>range)return;
       m.getWorldPosition(pos);
-      if(Math.abs(pos.x-wx)<8&&Math.abs(pos.z-p.z)<8)out.push({id:m,x:pos.x,z:pos.z});
+      if(Math.abs(pos.x-wx)<range&&Math.abs(pos.z-p.z)<range)out.push({id:m,x:pos.x,z:pos.z});
     };
     for(const c of this.chunks){for(const ped of c.pedestrians)add(ped.mesh);if(Math.abs(c.z-p.z)<70)for(const w of c.waiters)if(!w.used)add(w.mesh);}
     for(const c of this.street46.chunks)for(const ped of c.people)add(ped.a);
     for(const b of this.street46.branchWalks55)if(b.g.visible)for(const ped of b.people)add(ped.a);
     for(const a of this.streetscape52?.actors98?.pool??[])add(a.a);
     add(this.street46.risk);for(const officer of Array.isArray(signalOfficer)?signalOfficer:[signalOfficer])add(officer);
-    if(this.streetLife169)out.push(...this.streetLife169.peopleNear(p));
+    if(this.streetLife169)out.push(...this.streetLife169.peopleNear(p,range));
     return out;
   }
   /** t in [0,1): 0 midnight, 0.5 noon. */

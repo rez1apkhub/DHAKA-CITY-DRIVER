@@ -40,21 +40,29 @@ export function buildRickshaw() {
   const add = (parent, mesh, x = 0, y = 0, z = 0) => { mesh.position.set(x, y, z); parent.add(mesh); return mesh; };
   const part = (g, mat) => new THREE.Mesh(g, mat);
 
-  // chassis + floor
-  add(root, part(box(1.1, 0.1, 1.75), m.body), 0, 0.42, 0.35);
-  add(root, part(box(0.7, 0.08, 0.7), m.body), 0, 0.38, -0.75);
-  add(root, part(roundedBody45(.62,.50,.10,.04), m.body), 0, 0.68, -1.05);
-  add(root, part(cyl(0.05, 0.02, 12), std(0xe8c14a, { metalness: 0.8 })), 0, 0.72, -1.11).rotation.x = Math.PI / 2;
-  for (const s of [-1, 1]) {
-    add(root, part(box(0.05, 0.05, 1.9), m.body), s * 0.55, 0.58, 0.3);
-    add(root, part(box(0.05, 0.05, 2.0), m.body), s * 0.55, 1.45, 0.2);
-    add(root, part(box(0.05, 1.3, 0.05), m.body), s * 0.55, 1.2, 1.1);
-    add(root, part(box(0.05, 1.3, 0.05), m.body), s * 0.55, 1.2, 0.25);
-    const ap = add(root, part(box(0.05, 1.35, 0.05), m.body), s * 0.5, 1.2, -0.8); ap.rotation.x = 0.25;
-    add(root, part(box(0.04, 0.38, 0.9), m.chrome), s * 0.58, 0.64, 0.45);
-    add(root,part(box(.065,.44,1.22),std(0xf1f3ef,{metalness:.3})),s*.57,.53,.4);
-    add(root,part(box(.045,.095,1.24),m.body),s*.62,.77,.4);
-    for(const z of [.05,.7]){const strap=add(root,new THREE.Mesh(new THREE.TorusGeometry(.068,.014,8,16),m.spring),s*.41,1.7,z);strap.rotation.y=Math.PI/2;}
+  // Pressed steel underframe, recessed traction battery and non-slip footwell.
+  add(root,part(roundedBody45(1.10,.16,1.75,.07),m.body),0,.42,.35).name='formed lower chassis246';
+  add(root,part(roundedBody45(.86,.23,.94,.06),m.black),0,.385,.54).name='traction battery case246';
+  add(root,part(roundedBody45(.75,.08,.75,.035),m.body),0,.38,-.75);
+  add(root,part(box(.62,.025,.65),m.black),0,.435,-.75);
+  add(root,part(roundedBody45(.64,.49,.27,.12),m.body),0,.68,-1.05).name='pressed front nose246';
+  add(root,part(roundedBody45(.43,.16,.035,.015),m.black),0,.73,-1.197);
+  for(let j=0;j<4;j++)add(root,part(box(.39,.013,.015),m.chrome),0,.685+j*.027,-1.22);
+  add(root,part(cyl(.054,.025,12),std(0xe8c14a,{metalness:.55})),0,.89,-1.18).rotation.x=Math.PI/2;
+  const tube=(parent,a,b,r,mat)=>{const av=new THREE.Vector3(...a),bv=new THREE.Vector3(...b),dir=bv.clone().sub(av),o=add(parent,part(cyl(r,dir.length(),8),mat),...av.clone().lerp(bv,.5).toArray());o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir.normalize());return o;};
+  for(const side of [-1,1]){
+    const x=side*.54;
+    tube(root,[x,.48,-.58],[x,.48,1.13],.036,m.body);
+    tube(root,[x,1.82,1.08],[x,.55,1.08],.034,m.body);
+    tube(root,[x,1.88,.17],[x,.61,.17],.033,m.body);
+    tube(root,[side*.50,.77,-1.03],[side*.55,1.9,-.78],.035,m.body);
+    tube(root,[side*.55,1.45,.15],[side*.55,1.45,1.10],.025,m.chrome);
+    tube(root,[side*.55,.91,.15],[side*.55,.91,1.10],.024,m.chrome);
+    add(root,part(roundedBody45(.10,.40,1.04,.044),m.body),side*.55,.64,.61).name='curved passenger side panel246';
+    add(root,part(box(.028,.028,.96),m.chrome),side*.607,.72,.61);
+    add(root,part(box(.12,.055,.54),m.black),side*.58,.38,-.11).name='rubber passenger step246';
+    for(let j=0;j<4;j++)add(root,part(box(.125,.011,.028),m.chrome),side*.59,.411,-.33+j*.13);
+    for(const z of [.25,.89]){const strap=add(root,part(geo('handle-loop246',()=>new THREE.TorusGeometry(.061,.012,6,14)),m.chrome),side*.43,1.72,z);strap.rotation.y=Math.PI/2;}
   }
   // Traditional painted rear panel and ornamental floral medallions.
   const art=canvasTex('rickshaw-art44',512,256,(c,w,h)=>{
@@ -62,23 +70,37 @@ export function buildRickshaw() {
    for(let i=0;i<5;i++){const x=64+i*96;for(let k=0;k<8;k++){const a=k*Math.PI/4;c.fillStyle=k%2?'#ec923f':'#e84a66';c.beginPath();c.ellipse(x+Math.cos(a)*23,128+Math.sin(a)*23,22,10,a,0,Math.PI*2);c.fill();}c.fillStyle='#ffdc65';c.beginPath();c.arc(x,128,12,0,Math.PI*2);c.fill();}
    c.fillStyle='#ffdf77';c.font='bold 28px sans-serif';c.textAlign='center';c.fillText('ঢাকা • সিটি রাইড',w/2,225);
   });
-  const painted=add(root,part(box(1.04,.48,.045),std(0xffffff,{map:art,roughness:.57})),0,.94,1.16);
+  add(root,part(roundedBody45(1.12,.61,.15,.07),m.body),0,.87,1.12).name='pressed rear body246';
+  const painted=add(root,part(roundedBody45(.98,.39,.042,.019),std(0xffffff,{map:art,roughness:.57})),0,.91,1.215);
+  add(root,part(roundedBody45(1.12,.095,.16,.042),m.chrome),0,.43,1.17);
+  add(root,part(box(.35,.095,.035),m.black),0,.57,1.23);for(let i=0;i<3;i++)add(root,part(box(.26,.012,.016),m.chrome),0,.542+i*.028,1.253);
   
   for(const y of [.73,1.15])add(root,part(box(1.04,.035,.05),std(0xe9bd35)),0,y,1.19);
   // rear wall rails
   add(root, part(box(1.1, 0.05, 0.05), m.body), 0, 1.0, 1.12); add(root, part(box(1.1, 0.05, 0.05), m.body), 0, 1.45, 1.12);
-  // roof (layered) + fringe + flowers + carpet
-  add(root, part(roundedBody45(1.32,.05,2.15,.023), m.body), 0, 1.9, 0.12);
-  add(root, part(roundedBody45(1.2,.07,2,.034), m.roofTop), 0, 1.95, 0.12);
-  const canopy=add(root,part(roundedBody45(1.18,.025,1.96,.012),std(0xffffff,{map:carpetTex(),roughness:.8})),0,2.0,.12);canopy.name="rounded embroidered canopy";
-  for(const side of [-1,1]){const f=add(root,new THREE.Mesh(new THREE.PlaneGeometry(2.0,.16),m.fringe),side*.65,1.85,.12);f.rotation.y=Math.PI/2;}
-  const rearFringe=add(root,new THREE.Mesh(new THREE.PlaneGeometry(1.27,.16),m.fringe),0,1.85,1.19);
+  // A curved weatherproof roof, with a sewn outer seam and tinted rear wind apron.
+  add(root,part(roundedBody45(1.31,.14,2.12,.065),m.body),0,1.91,.12);
+  const canopy=add(root,part(roundedBody45(1.33,.19,2.15,.09),m.roofTop),0,1.99,.12);canopy.name='rounded embroidered canopy';
+  const edging=std(0xf2ce69,{roughness:.72});
+  for(const side of [-1,1]){
+    add(root,part(roundedBody45(.032,.033,2.04,.015),edging),side*.65,1.94,.12);
+    const f=add(root,new THREE.Mesh(new THREE.PlaneGeometry(1.93,.105),m.fringe),side*.638,1.847,.12);f.rotation.y=Math.PI/2;
+  }
+  add(root,part(roundedBody45(1.24,.035,.035,.015),edging),0,1.94,1.17);
+  add(root,new THREE.Mesh(new THREE.PlaneGeometry(1.24,.105),m.fringe),0,1.84,1.19);
+  const curtain=std(0x263c3e,{roughness:.84});
+  add(root,part(roundedBody45(1.05,.29,.055,.025),curtain),0,1.665,1.10).name='rear weather curtain246';
+  add(root,part(roundedBody45(.73,.19,.029,.014),std(0x668990,{roughness:.28,metalness:.07})),0,1.665,1.137);
   // bench
   add(root, part(roundedBody45(1,.14,.55,.065), m.seat), 0, 0.64, 0.58);
   add(root, part(roundedBody45(1,.55,.1,.046), m.seat), 0, 0.98, 0.88);
   for (const s of [-1, 1]) add(root, part(box(0.04, 0.4, 0.5), m.body), s * 0.52, 0.85, 0.62);
   // front: windshield, grab rail, driver seat
   const ws = add(root, part(box(1.02, 0.78, 0.015), m.glass), 0, 1.38, -0.9); ws.rotation.x = 0.3; ws.renderOrder = 2;
+  m.glass.opacity=.12;
+  tube(root,[-.52,1.00,-1.025],[.52,1.00,-1.025],.022,m.body);
+  tube(root,[-.52,1.75,-.795],[.52,1.75,-.795],.022,m.body);
+  const wiper=tube(root,[-.28,1.05,-1.035],[.10,1.52,-.89],.012,m.black);wiper.name='windshield wiper246';
   add(root, part(cyl(0.018, 1.4, 8), m.chrome), 0.05, 1.1, -0.1);
   const driverSeat=add(root,part(roundedBody45(.48,.12,.42,.055),m.black),0,.56,-.38);driverSeat.name='driver seat cushion';
   add(root,part(box(.24,.13,.24),m.body),0,.475,-.38).name='driver seat pedestal';
@@ -86,8 +108,11 @@ export function buildRickshaw() {
   const driver = makePerson(0x3b4b6b, false,{style:"shirt",driver72:true}); driver.position.set(0, 0.26, -0.36); driver.scale.setScalar(0.95); driver.name="seated driver"; root.add(driver);
   const passenger = makePerson(0xb23a5a, false); passenger.position.set(0, 0.35, 0.55); passenger.scale.setScalar(0.95); passenger.visible = false; root.add(passenger);
   // side mirror, tail lights
-  add(root, part(cyl(0.012, 0.3, 6), m.black), 0.55, 1.15, -0.85);
-  add(root, part(box(0.14, 0.09, 0.02), m.chrome), 0.58, 1.3, -0.85);
+  for(const side of [-1,1]){
+    tube(root,[side*.51,1.17,-.87],[side*.68,1.36,-.87],.015,m.black);
+    add(root,part(roundedBody45(.13,.10,.055,.025),m.black),side*.68,1.36,-.87);
+    add(root,part(roundedBody45(.11,.08,.015,.007),m.chrome),side*.68,1.36,-.833);
+  }
   const tailMat147=std(0xc61f26,{emissive:0xff1c14,emissiveIntensity:.28,roughness:.22});
   for(const s of [-1,1]){
     add(root,part(box(.16,.11,.045),m.black),s*.48,.58,1.245);
@@ -113,7 +138,9 @@ export function buildRickshaw() {
   };
   const wf = mkWheel(0.3, 0.13); wf.position.set(0, 0.3, -0.05); pivot.add(wf);
   const caliper = add(pivot, part(box(0.05, 0.14, 0.1), std(0xdd1111)), .08,.48,-.05);
-  const fender = new THREE.Mesh(geo('fender', () => new THREE.TorusGeometry(0.35, 0.025, 6, 18, Math.PI)), m.chrome); fender.rotation.y = Math.PI / 2; add(pivot, fender, 0, 0.3, -0.05);
+  const mudguard=geo('mudguard246',()=>{const g=new THREE.CylinderGeometry(.345,.345,.19,22,1,true,-Math.PI*.5,Math.PI);g.rotateZ(Math.PI/2);g.rotateX(-Math.PI/2);return g;});
+  const guardMat=std(0x899ca1,{roughness:.37,metalness:.6,side:THREE.DoubleSide});
+  const fender=add(pivot,part(mudguard,guardMat),0,.3,-.05);fender.name='curved front mudguard246';
   const springs = [];
   for (const s of [-1, 1]) {
     const sp = add(pivot, part(cyl(0.035, 0.45, 8), m.spring), s * 0.11, 0.55, -0.02); springs.push(sp);
@@ -132,11 +159,18 @@ export function buildRickshaw() {
   grips.forEach(g=>g.rotation.z=Math.PI/2);
   add(handle72,part(box(.16,.1,.08),std(0x0a0a0a,{emissive:0x22cc66,emissiveIntensity:.25})),0,.08,-.06);
   const head = add(pivot, part(sph(0.11), new THREE.MeshStandardMaterial({ color: 0xdddddd, metalness: 0.6, roughness: 0.25, emissive: 0xffe9a0, emissiveIntensity: 0.3 })), 0, 0.95, -0.12);
-  head.scale.set(1, 1, 0.8);
+  head.scale.set(1.15,.93,.8);
+  add(pivot,part(roundedBody45(.28,.22,.13,.065),m.black),0,.95,-.085);
+  head.position.z=-.165;
   // rear wheels
   const wl = mkWheel(0.3, 0.14); wl.position.set(-0.62, 0.3, 0.85); root.add(wl);
   const wr = mkWheel(0.3, 0.14); wr.position.set(0.62, 0.3, 0.85); root.add(wr);
-  add(root, part(box(1.2, 0.05, 0.05), m.black), 0, 0.3, 0.85);
+  add(root,part(box(1.2,.065,.065),m.black),0,.3,.85);
+  for(const side of [-1,1]){
+    add(root,part(mudguard,guardMat),side*.62,.3,.85).name='curved rear mudguard246';
+    add(root,part(box(.15,.23,.035),m.black),side*.62,.23,1.18).name='rear rubber mudflap246';
+    tube(root,[side*.49,.31,.85],[side*.43,.52,.65],.027,m.chrome);
+  }
   // bumper guards (silver-wrapped)
   const bumper = new THREE.Group(); root.add(bumper);
   add(bumper, part(cyl(0.05, 1.0, 10), m.chrome), 0, 0.55, -1.22).rotation.z = Math.PI / 2;
@@ -201,6 +235,7 @@ export function buildRickshaw() {
     /** Headlight on/off. Brightness depends on the lighting upgrade. */
     setLights(night) { spot.intensity = night ? 2.5 + (model.lightLevel || 0) * 1.6 : 0; head.material.emissiveIntensity = night ? 1.2 + (model.lightLevel || 0) * 0.3 : 0.3; },
   };
+  root.userData.realisticAuto246=true;
   poseDriver72(model);
   return model;
 }

@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import {DISTRICTS163,spawn163} from '../src/core/district163.js';
 import {ROADS169,nearestRoad169,lifeBudget169,crowdCandidates169,shopCandidates169,shopClear169,fitShop169,CROWD_CAP169,SHOP_CAP169} from '../src/core/streetLife169.js';
 import {onSidewalk76} from '../src/core/sidewalk76.js';
+import {sidewalkAt246} from '../src/core/serviceBay246.js';
 import {center} from '../src/core/roadplay.js';
 import {addObstacle136} from '../src/core/walk136.js';
 import {World} from '../src/game/world.js';
@@ -42,7 +43,7 @@ test('V169 scene integration: every selectable district has actual visible peopl
     assert(life.shops.some(s=>s.road===p.road&&s.side===side&&Math.abs(s.z-p.z)<80),d.id+' side '+side+' shops');
    }
    assert.equal(life.models.body.count,life.visibleCount);assert.equal(life.models.legs.count,life.visibleCount*2);
-   for(const a of life.actors.values())if(a.visible){assert(onSidewalk76(a.walkZ,a.x99,.28));assert(world.crowd125.get(a));}
+   for(const a of life.actors.values())if(a.visible){assert(sidewalkAt246(a.walkZ,world.serviceRegistry246.active.map(s=>s.bay246)).some(([lo,hi])=>a.x99>=lo+.28&&a.x99<=hi-.28));assert(world.crowd125.get(a));}
   }
  }finally{world?.disposeRemaining125();restore();}
 });
