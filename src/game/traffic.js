@@ -1,3 +1,4 @@
+import {crossContext232} from '../core/crossFrontage232.js';
 import {CNG_CONTACT_LENGTH223,CNG_CONTACT_WIDTH223} from '../core/steering223.js';
 import {corridorQuota222,corridorSpawn222} from '../core/stability222.js';
 import {compactCng217} from './compactCng217.js';
@@ -334,7 +335,7 @@ export class Traffic {
   }
   /** Advance AI. player = {x,z,speed,yaw}. */
   update(dt, p, horn=false) {
-    this.hornResponse=0;this.playerHeading86=p.yaw??0;this.playerZ141=p.z;this.playerX203=p.x;
+    this.hornResponse=0;this.playerHeading86=p.yaw??0;this.playerZ141=p.z;this.playerX203=p.x;const cross232=crossContext232(p.z,p.x);
     this.signalClock=(this.signalClock||0)+dt;
     this.serviceT=(this.serviceT||0)+dt;
     if(this.serviceT>20&&this.target>0){this.serviceT=0;if(!this.list.some(e=>e.kind==='police'))this.spawnVehicle(p.z,false,true,'police');}
@@ -420,7 +421,7 @@ export class Traffic {
           const desired=queuePace206(gap,lead,Math.min(e.cruise,7),e.speed);e.speed+=clamp(desired-e.speed,-10*dt,queueAcceleration206(e.kind,gap,e.speed)*dt);
           const oldZ=e.z,oldX=e.x,advance206=queueAdvance206(gap,e.speed,dt);let nextZ=e.z+e.dir*advance206;if(advance206+1e-7<e.speed*dt)e.speed=0;
           const alley=shortcutZ(e.z),alleyEntry=alley-e.dir*2.4,viaAlley=(alleyEntry-e.z)*e.dir>=0&&(nextZ-alleyEntry)*e.dir>=0;const j=viaAlley?alley:nextJunction(e.z,e.dir),entry=j-e.dir*(viaAlley?2.4:5.7);
-          if(e.wantTurn===undefined)e.wantTurn=Math.random()<.55;
+          if(e.wantTurn===undefined||(e.turnChoice232!==undefined&&e.turnChoice232!==j)){e.wantTurn=Math.random()<(cross232?.j===j ? .78 : .55);e.turnChoice232=j;}
           if(e.wantTurn&&(localJunction65(j)||viaAlley)&&e.lastTurn!==j&&(entry-e.z)*e.dir>=0&&(nextZ-entry)*e.dir>=0){
             const t=localTurn66(e,j);
             if(turnEntry55(e,t,near,p)){e.turn=t;e.z=entry;e.x=t.from;e.mesh.position.set(roadCenterX(entry)+e.x,0,entry);e.speed=Math.min(e.speed,3.5);e.wantTurn=undefined;continue;}
@@ -485,7 +486,7 @@ export class Traffic {
         // Do not allow a normal vehicle to overshoot a red stop line during a single physics step.
         if(mustStop&&dist>=0&&(nextZ-stop)*e.dir>=-.5){nextZ=stop-e.dir*.5;e.speed=0;}
         if(e.bridgeIntent155){e.wantTurn=true;if(e.bridgeWait155>0)e.bridgeWait155+=dt;}
-        if(e.wantTurn===undefined)e.wantTurn=e.kind!=='bus'&&e.kind!=='truck'&&Math.random()<.42;
+        if(e.wantTurn===undefined||(e.turnChoice232!==undefined&&e.turnChoice232!==cross&&!e.bridgeIntent155)){e.wantTurn=e.kind!=='bus'&&e.kind!=='truck'&&Math.random()<(cross232?.j===cross ? .76 : .42);e.turnChoice232=cross;}
         const alley=shortcutZ(e.z),four=junctionAt(cross).four;
         const useAlley=!e.bridgeIntent155&&e.x<8&&e.dir<0&&!['bus','truck','ambulance','police'].includes(e.kind)&&Math.random()<.65&&e.lastTurn!==alley&&(alley-e.dir*2.4-e.z)*e.dir>=0&&(nextZ-(alley-e.dir*2.4))*e.dir>=0;
         const candidate=nextPortal136(e.z,e.dir);const pilotEntry=this.flyoverEnabled130&&!useAlley&&candidate&&Math.abs(e.x)<=9.1&&cross===flyoverPortal130(e.dir,candidate)&&['car','cng','rickshaw','erickshaw','bike','bicycle'].includes(e.kind);

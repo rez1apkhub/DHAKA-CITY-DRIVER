@@ -1,3 +1,4 @@
+import {shortcutCenters} from '../src/core/urban46.js';
 import {BYPASS_X} from '../src/core/roadDimensions161.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -33,7 +34,7 @@ test('main road to left and right connectors: both approaches, both travel direc
  }
 });
 test('shortcut mouths and bypass exits support curved entry and backing out',()=>{
- for(const j of [-435,-75,285])for(const direction of [-1,1]){
+ for(const j of shortcutCenters(-1250,1250))for(const direction of [-1,1]){
   const path=arc(j,-4.5,-1,direction,10.1,7.5);drivePath(path);drivePath(path,true);
  }
  for(const j of [-480,-120,240])for(const direction of [-1,1]){

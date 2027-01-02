@@ -6,7 +6,7 @@ import {activeAprons77,JUNCTION_FLARE77,SHORTCUT_FLARE77} from './corners77.js';
 // Pavement is the union of roadside margins, minus every intersecting road.
 import {junctionAt} from './junctions.js';
 import {localX65,localHalf65,localJunction65} from './roadplay.js';
-import {shortcutZ} from './urban46.js';
+import {shortcutZ,shortcutCenters} from './urban46.js';
 import {ROUND_X,ROUND_R,roundZ} from './roundabout.js';
 const E=1e-7;
 export function mergeIntervals76(intervals){
@@ -36,9 +36,10 @@ export function sidewalkCuts76(lo,hi){
  for(let j=junctionAt(lo).z-180;j<=hi+180;j+=180){
   for(const d of [55,57,74.28,135.72,153,155])add(j+d);
   for(const d of [-JUNCTION_HALF-JUNCTION_FLARE77,-JUNCTION_HALF-2,-JUNCTION_HALF,JUNCTION_HALF,JUNCTION_HALF+2,JUNCTION_HALF+JUNCTION_FLARE77])add(j+d);
-  for(const d of [-SHORTCUT_HALF-SHORTCUT_FLARE77,-SHORTCUT_HALF-2,-SHORTCUT_HALF,SHORTCUT_HALF,SHORTCUT_HALF+2,SHORTCUT_HALF+SHORTCUT_FLARE77])add(j+45+d);
+
   for(const r of [ROUND_R,ROUND_R+2])for(const h of [0,4,6]){const dz=Math.sqrt(r*r-h*h);add(j+90-dz);add(j+90+dz);}
  }
+ for(const j of shortcutCenters(lo-12,hi+12))for(const d of [-SHORTCUT_HALF-SHORTCUT_FLARE77,-SHORTCUT_HALF-2,-SHORTCUT_HALF,SHORTCUT_HALF,SHORTCUT_HALF+2,SHORTCUT_HALF+SHORTCUT_FLARE77])add(j+d);
  return [...new Set(cuts.map(x=>Math.round(x*1e8)/1e8))].sort((a,b)=>a-b);
 }
 

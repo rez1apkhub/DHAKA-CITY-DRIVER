@@ -1,3 +1,4 @@
+import {lifeKey232} from '../core/crossFrontage232.js';
 import {ROAD_SPAN222} from '../core/stability222.js';
 import {facadeEmission220,cityFill220} from '../core/lighting220.js';
 import {WEST_FRONTAGE} from '../core/roadDimensions161.js';
@@ -170,7 +171,7 @@ export class World {
     const bump=this.mobile96?null:roadBump();bump?.repeat.set(4,4);
     this.roadMat = new THREE.MeshStandardMaterial({ map: rt,bumpMap:bump,bumpScale:.018,roughness:0.9,metalness:.02,emissive:0x5e6669,emissiveIntensity:.19 });this.roadMat.userData.asphalt94=true;
     this.road = curvedStrip(MAIN_HALF*2, this.roadMat, 0, ROAD_SPAN222, 0.018); scene.add(this.road);this.road.receiveShadow=true;
-    this.ground = new THREE.Mesh(new THREE.PlaneGeometry(660, 900), new THREE.MeshStandardMaterial({ color: 0x777773, roughness: 1 }));
+    this.ground = new THREE.Mesh(new THREE.PlaneGeometry(760, 900), new THREE.MeshStandardMaterial({ color: 0x777773, roughness: 1 }));
     this.ground.rotation.x = -Math.PI / 2; this.ground.position.y = -0.02; scene.add(this.ground);
     this.sidewalk76=new Sidewalk76(scene,this.mobile96&&this.quality!=='ultra');
     this.diagonal79=new THREE.Mesh(new THREE.BufferGeometry(),this.roadMat);this.diagonal79.receiveShadow=true;scene.add(this.diagonal79);
@@ -474,7 +475,7 @@ export class World {
     // No implicit rain cycle even when a scene caller omits weather.
     this.atmosphere52.update(this,pz,dt,weather||{name:'Clear',rain:0,visibility:240});
     this.sideLights76.update(pz,playerX,this.streetLight76);
-    const walkKey125=[this.urbanBackdrop196?.key,this.stripSnap,this.sideLights76.snap,this.street46.parliamentZ,this.streetscape52.snap,range124,nearestRoad169(pz,playerX),budget169.shops,...this.chunks.map(c=>c.z),...this.street46.chunks.map(c=>c.z),...this.street46.bridges.map(b=>b.visible?b.position.z:'hidden')].join('|');
+    const walkKey125=[this.urbanBackdrop196?.key,this.stripSnap,this.sideLights76.snap,this.street46.parliamentZ,this.streetscape52.snap,range124,nearestRoad169(pz,playerX),lifeKey232(pz,playerX),budget169.shops,...this.chunks.map(c=>c.z),...this.street46.chunks.map(c=>c.z),...this.street46.bridges.map(b=>b.visible?b.position.z:'hidden')].join('|');
     if(!this.walkStatic136||this.walkKey125!==walkKey125||this.walkLayout125!==this.shyamoli.layout){this.walkKey125=walkKey125;this.walkLayout125=this.shyamoli.layout;const grid=new Map(),add=(wx,z,hx,hz,top,bottom=0,root=null)=>{const o=addObstacle136(grid,wx,z,hx,hz);if(o&&Number.isFinite(top)){o.cameraTop193=top;o.cameraBottom193=bottom;o.cameraRoot218=root;}};const overhead=this.cameraOverhead218??=[];overhead.length=0;
       const cache=this.staticBounds176??=new StaticBounds176(),box=new THREE.Box3(),bounds=(root,immutable=false)=>{if(!root?.visible)return;if(!immutable)root.updateWorldMatrix(true,true);const result=immutable?cache.get(root):box.setFromObject(root);if(result.isEmpty())return;
        const a=result.min,b=result.max;if(b.y<.18)return;

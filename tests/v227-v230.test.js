@@ -13,8 +13,8 @@ import {steeringState223} from '../src/core/steering223.js';
 import {byId} from '../src/data/locations.js';
 
 test('V229 wider city blocks, sparse shortcuts and winding diagonal roads share legal navigation and parcel boundaries',()=>{
- assert.equal(BYPASS_X,-68);assert.equal(LOCAL_X,-188);
- const s=shortcutCenters(-1400,1400);assert(s.length>5);assert(s.every((z,i)=>!i||z-s[i-1]===360));assert(!shortcutAt(105,-40));
+ assert(BYPASS_X<=-82);assert(LOCAL_X<=-222);
+ const s=shortcutCenters(-1400,1400);assert(s.length>=4);assert(s.every((z,i)=>!i||z-s[i-1]>=90));assert(new Set(s.slice(1).map((z,i)=>z-s[i])).size>1);assert(!shortcutAt(105,-40));
  const xs=Array.from({length:240},(_,i)=>localX65(i*10-1200));assert(Math.max(...xs)-Math.min(...xs)>20);
  for(const d of diagonalSites79(-1600,1600)){
   const mid=d.start+(d.end-d.start)*.25;

@@ -2,7 +2,7 @@ import {BYPASS_X} from './roadDimensions161.js';
 import {BYPASS_HALF,JUNCTION_HALF,SHORTCUT_HALF,ROUND_RADIUS,ROUND_LANE} from './roadDimensions161.js';
 import {center,localX65,localHalf65,localJunction65} from './roadplay.js';
 import {junctionAt} from './junctions.js';
-import {shortcutZ} from './urban46.js';
+import {shortcutZ,shortcutCenters} from './urban46.js';
 import {roundZ} from './roundabout.js';
 import {onSidewalk76,roadBands76} from './sidewalk76.js';
 const clamp=x=>Math.max(0,Math.min(1,x));
@@ -25,8 +25,9 @@ export function sideLampSites76(snap,span=600){
   const xs=[-19,-12];if(localJunction65(j))xs.push(-43,-38);
   if(junctionAt(j).four)xs.push(16,25);
   for(const x of xs)for(const side of [-1,1])add(j+side*(JUNCTION_HALF+1),x,j+side*(JUNCTION_HALF-1.3),x);
-  for(const x of [-44,-38,-19,-13])for(const side of [-1,1])add(j+45+side*(SHORTCUT_HALF+1),x,j+45+side*(SHORTCUT_HALF-1.1),x);
+
  }
+ for(const j of shortcutCenters(lo-8,hi+8))for(const x of [-154,-128,-100,-44,-19])for(const side of [-1,1])add(j+side*(SHORTCUT_HALF+1),x,j+side*(SHORTCUT_HALF-1.1),x);
  for(let j=roundZ(lo);j<=hi+10;j+=180)for(const side of [-1,1])add(j,BYPASS_X+side*(ROUND_RADIUS+1),j,BYPASS_X+side*ROUND_LANE);
  return sites;
 }

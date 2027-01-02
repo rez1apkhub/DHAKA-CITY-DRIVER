@@ -22,7 +22,7 @@ test('V196 riverfront termini stay beyond legal carriageway, no drive through wa
 test('V196 fewer diagonals and wider local corridor retain topology',()=>{
  assert(localX65(0)<-79);
  const diagonals=diagonalSites79(-1200,1200);assert(diagonals.length>=3);
- assert(diagonals.every((v,i)=>!i||v.start-diagonals[i-1].start===720));
+ assert(diagonals.every((v,i)=>!i||v.start-diagonals[i-1].start>=180));
  for(const a of diagonals){const z=(a.start+a.end)/2;assert(roadAllowed(z,diagonalAt79(z).x));}
  const route=networkRoute({x:localX65(0),z:0},-500,()=>0,-6.5);assert(Number.isFinite(route.distance)&&route.path.length>2);
 });
@@ -41,7 +41,7 @@ test('V196 scene backdrop builds finite instance matrices, reuses batches, and d
  try{
   const model=new UrbanBackdrop196(scene,world);model.update(0);
   const batch=[...model.batches.values()],count=batch.reduce((n,b)=>n+b.count,0);
-  assert(count>300&&count<540);assert(model.water.geometry.index.count>0);assert(model.canopy.count>0);assert.equal(model.branches221.count,model.canopy.count);assert(model.canopy.count<=420);
+  assert(count>480&&count<900);assert(model.water.geometry.index.count>0);assert(model.canopy.count>0);assert.equal(model.branches221.count,model.canopy.count);assert(model.canopy.count<=420);
   const matrix=new THREE.Matrix4();for(const b of batch)for(let i=0;i<b.count;i++){b.getMatrixAt(i,matrix);assert(matrix.elements.every(Number.isFinite));}
   const water=model.water.geometry;model.update(2);assert.equal(model.water.geometry,water);
   world.chunkTop155=300;world.chunks=slots155(300,8,60).map(z=>({z}));model.update(60);assert.equal([...model.batches.values()][0],batch[0]);

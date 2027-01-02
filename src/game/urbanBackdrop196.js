@@ -1,3 +1,4 @@
+import {urbanBlocks232} from '../core/urbanBlocks232.js';
 import {adoptGeometry176} from './streaming176.js';
 import {canopyGeometry221,branchGeometry221,foliageTexture221} from './vegetation221.js';
 import {WEST_FRONTAGE} from '../core/roadDimensions161.js';
@@ -20,7 +21,7 @@ export class UrbanBackdrop196{
   this.geo=new THREE.BoxGeometry(1,1,1);this.dummy=new THREE.Object3D();
   this.batches=new Map();for(const i of [0,1,2,3,4,5,6,7,8,9])this.batches.set(i,this.batch(world.bmats[i],480));
   this.roofMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.9});this.roofColor208=new THREE.Color();
-  this.roofs=this.batch(this.roofMat,1500);
+  this.roofs=this.batch(this.roofMat,2300);
   this.canopyGeo=canopyGeometry221();this.canopyLowGeo216=canopyGeometry221(true);
   this.canopyMat221=new THREE.MeshStandardMaterial({map:foliageTexture221(),vertexColors:true,color:0xffffff,roughness:.94,emissive:0x253922,emissiveIntensity:.14});
   this.canopy=new THREE.InstancedMesh(this.canopyGeo,this.canopyMat221,420);this.canopy.count=0;this.canopy.instanceMatrix.setUsage(THREE.DynamicDrawUsage);this.root.add(this.canopy);
@@ -51,7 +52,7 @@ export class UrbanBackdrop196{
   const w=this.world,low=w.mobile96&&(w.performance173||(w.renderScale81??1)<.82);const targetGeo=low?this.canopyLowGeo216:this.canopyGeo;if(this.canopy.geometry!==targetGeo){this.canopy.geometry=targetGeo;this.canopy.computeBoundingSphere();}const anchor=Math.floor(pz/60),key=anchor+'|'+w.chunkTop155+'|'+w.street46?.parliamentZ;
   if(key===this.key&&this.layout===w.shyamoli?.layout)return;this.key=key;this.layout=w.shyamoli?.layout;const live=new Set(w.chunks.map(c=>c.z));
   for(const m of [...this.batches.values(),this.roofs,this.banks,this.rails,this.canopy,this.branches221])m.count=0;
-  const parcels=this.parcels212=infillPlan198(pz),signPos=[],signUV=[],signIx=[];
+  const original=infillPlan198(pz),parcels=this.parcels212=[...original,...urbanBlocks232(pz)],signPos=[],signUV=[],signIx=[];
   for(const b of [...blockPlan196(pz),...parcels]){
    const civic=b.kind&&b.kind!=='residential',field=b.kind==='field';
    if(field){
@@ -73,6 +74,12 @@ export class UrbanBackdrop196{
     if(b.kind==='university'||b.kind==='hospital'){for(const f of [-.37,.37])this.box(this.roofs,face+.23,b.height*.58,b.z+b.width*f,.46,b.height*.67,.43,0xd2c9b6);this.box(this.roofs,face+.50,.11,b.z,1.0,.20,b.width*.66,0x979489);}
     if(b.kind==='market'){for(const f of [-.32,0,.32])this.box(this.roofs,face+.65,2.85,b.z+b.width*f,1.25,.12,b.width*.30,f===0?0x9e7250:0x557568);}
    }
+   if(b.frontSide){
+    const face=b.z-b.frontSide*(b.width/2+.10),shop=b.shop232;
+    this.box(this.roofs,b.x,1.35,face,b.depth*(shop?.76:.23),2.55,.18,shop?0x375f61:0x485452);
+    this.box(this.roofs,b.x,2.86,face-b.frontSide*.32,b.depth*.86,.18,.84,shop?0x977451:0xc2b9a3);
+    if(shop){this.box(this.roofs,b.x,3.15,face,b.depth*.80,.38,.19,0x2c665a);for(const dx of [-.25,0,.25])this.box(this.roofs,b.x+dx*b.depth,1.43,face-b.frontSide*.10,.09,2.55,.12,0xd1c9b6);}
+   }
    if(b.roof){
     this.box(this.roofs,b.x,b.height+.22,b.z,b.depth+.28,.44,b.width+.28,0x92948b);
     if(b.roofStyle==='crown')this.box(this.roofs,b.x,b.height+1.0,b.z,b.depth*.54,1.55,b.width*.52,0x5b747b);
@@ -86,7 +93,7 @@ export class UrbanBackdrop196{
     const bot=1-(index+1)/6+.007,top=1-index/6-.007;signUV.push(.01,bot,.99,bot,.99,top,.01,top);signIx.push(base,base+1,base+2,base,base+2,base+3);
    }
   }
-  this.trees212=treePlan212(pz,parcels);
+  this.trees212=treePlan212(pz,original).filter(t=>!parcels.some(b=>Math.abs(b.z-t.z)<b.width/2+.8&&Math.abs(b.x-t.x)<b.depth/2+.8));
   for(const t of this.trees212){
    this.box(this.branches221,t.x,0,t.z,t.r,t.h,t.r);
    // Broad rain-tree, taller mango, and compact roadside crowns. All

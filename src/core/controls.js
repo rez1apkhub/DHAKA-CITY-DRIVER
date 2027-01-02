@@ -1,3 +1,5 @@
+import {InputTimeline232} from './input232.js';
+export const inputTimeline232=new InputTimeline232();
 // Multiple keys/fingers may hold the same action; releasing one must not release the other.
 export const input={left:0,right:0,gas:0,brake:0,rev:0,horn:0,turbo:0};
 const held=Object.fromEntries(Object.keys(input).map(k=>[k,new Set()]));
@@ -11,6 +13,7 @@ export function setControl(k,id,active,cancelled=false){
  const steering=k==='left'||k==='right',was=held[k].size>0;
  if(active)held[k].add(id);else held[k].delete(id);
  const has=held[k].size>0;input[k]=Number(has);
+ if(steering){if(cancelled)inputTimeline232.clear(globalThis.performance?.now?.()??Date.now());inputTimeline232.change(input.left-input.right,globalThis.performance?.now?.()??Date.now());}
  if(steering&&active&&!was&&has){unseen223[k]=true;tap223=0;if(input.left&&input.right)unseen223.left=unseen223.right=false;}
  if(steering&&!active&&was&&!has){if(cancelled){tap223=0;}else if(unseen223[k]&&!input.left&&!input.right)tap223=k==='left'?1:-1;unseen223[k]=false;}
 }
@@ -59,7 +62,7 @@ export function bindKeyboard(onPause,canControl=()=>true,canDrive=canControl){
  addEventListener('pagehide',releaseAll);
  globalThis.document?.addEventListener?.('visibilitychange',()=>{if(document.hidden)releaseAll();});
 }
-export function releaseAll(){for(const reset of touchResets224)reset();resetWheel82?.();wheelAngle82=0;tap223=0;unseen223.left=unseen223.right=false;for(const k in input){held[k].clear();input[k]=0;}globalThis.document?.querySelectorAll('[data-ctl].on').forEach(b=>b.classList.remove('on'));}
+export function releaseAll(){inputTimeline232.clear(globalThis.performance?.now?.()??Date.now());for(const reset of touchResets224)reset();resetWheel82?.();wheelAngle82=0;tap223=0;unseen223.left=unseen223.right=false;for(const k in input){held[k].clear();input[k]=0;}globalThis.document?.querySelectorAll('[data-ctl].on').forEach(b=>b.classList.remove('on'));}
 export function bindTouch(root,canDrive=()=>true){
  // Delegate haptics for dynamically inserted HUD buttons. First attempt on
  // press, then fall back on pointerup when Android grants activation only then.

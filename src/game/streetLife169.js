@@ -1,3 +1,4 @@
+import {crossWalk232,lifeKey232,crossContext232} from '../core/crossFrontage232.js';
 import {personProfile213,initActivity213,activityStep213,blockedActivity213} from '../core/activity213.js';
 import {shopIndex207,streetActivity207} from '../core/activity207.js';
 import {canvasTex} from './textures.js';
@@ -39,7 +40,7 @@ export class StreetLife169{
  }
  setNight170(n){for(const mesh of this.signs.values())mesh.material.emissiveIntensity=n*.67;}
  sync(pz,px,scale){
-  const b=lifeBudget169(this.mobile,scale),key=Math.floor(pz/12)+':'+nearestRoad169(pz,px)+':'+b.people;
+  const b=lifeBudget169(this.mobile,scale),key=Math.floor(pz/12)+':'+nearestRoad169(pz,px)+':'+lifeKey232(pz,px)+':'+b.people;
   if(key===this.key)return;this.key=key;
   const candidates=crowdCandidates169(pz,px,this.mobile,scale),wanted=new Map(candidates.slice(0,b.people).map(c=>[c.key,c]));
   // Preserve close actors as their spawn cells leave the rolling window.
@@ -65,17 +66,17 @@ export class StreetLife169{
     a.activityClock203=(a.activityClock203+step)%27;
     // Short, staggered shopping/phone/conversation breaks. Remain on the
     // same reserved sidewalk position rather than despawning or crossing props.
-    const visiting=streetActivity207(a,step,this.shopIndex207);const role=activityStep213(a,step,visiting),pause=!!role;const priorDir=a.dir99;
+    const visiting=a.cross?0:streetActivity207(a,step,this.shopIndex207);const role=a.cross?0:activityStep213(a,step,visiting),pause=!!role;const priorDir=a.dir99;
     const stationary=pause&&a.visible&&Number.isFinite(a.x99)&&!!flow.get(a);
-    a.activity203=stationary?role:0;
+    if(!a.cross)a.activity203=stationary?role:0;
     const desired=z=>curb169(a.road,a.side,z,a.lane);
     // Existing walkers and dynamic vehicles share the same collision grid.
-    a.visible=crowdWalk124(a,stationary?0:step,a.pace,desired,grid,cache,player,flow)&&Number.isFinite(a.x99);
+    a.visible=(a.cross?crossWalk232(a,step,grid,cache,player,flow):crowdWalk124(a,stationary?0:step,a.pace,desired,grid,cache,player,flow))&&Number.isFinite(a.x99);
     if(a.visible){
-     blockedActivity213(a,priorDir);
+     if(!a.cross)blockedActivity213(a,priorDir);
      a.poseVersion170=(a.poseVersion170??0)+1;
      const dx=Number.isFinite(oldX)?center(a.walkZ)+a.x99-center(oldZ)-oldX:0;
-     const gait=walkerMotion136(a,step,dx,a.walkZ-oldZ);a.gait=stationary?0:gait.gait;a.heading=stationary?((visiting||role===1)?-a.side*Math.PI/2:gait.heading??a.heading??0):(gait.heading??(a.dir99>0?Math.PI:0));
+     const gait=walkerMotion136(a,step,dx,a.walkZ-oldZ);a.gait=stationary?0:gait.gait;a.heading=a.cross&&a.activity203?(a.side>0?0:Math.PI):stationary?((visiting||role===1)?-a.side*Math.PI/2:gait.heading??a.heading??0):(gait.heading??(a.dir99>0?Math.PI:0));
     }
    }
    if(!a.visible||n>=CROWD_CAP169)continue;
@@ -126,24 +127,29 @@ export class StreetLife169{
   }
   this.shops=out;this.shopIndex207=shopIndex207(out);const m=this.stalls,counts=new Map();let fruits=0,frames=0,wheels=0;
   for(const [i,s] of out.entries()){
-   const {wx:x,z,side,type,hx,hz}=s,trim=SHOPS[type][2],front=x-side*(hx-.12),depth=hx*2,length=hz*2,hawker203=["fruit","vegetables","tea"].includes(type)&&hash169(s.seed,28)<.72,open=!['pharmacy','bakery'].includes(type),roofY=hawker203?1.75:2.35;
-   put(m.wall,i,x+side*depth*.10,open?.42:1.14,z,depth*.78,open?.74:2.18,length*.96,0,0,hawker203?0x75513e:0xd2bd9e);
-   put(m.roof,i*2,x,hawker203?1.75:2.35,z,depth,.18,length,0,0,trim);
-   put(m.roof,i*2+1,x-side*(hx-.045),roofY-.13,z,.08,.13,length*.98,0,0,type==='fruit'||type==='vegetables'?0xe6d09b:trim);
-   put(m.front,i,front+side*.055,open?.46:1.25,z,.035,open?.6:1.42,length*.88,0,0,0x303d37);
-   put(m.counter,i,x-side*(hx-.165),.64,z,.32,.54,length*.89,0,0,0xa67e50);
-   if(open){for(const sign of [-1,1])for(const d of [-1,1])put(m.frame,frames++,x+sign*(hx-.10),roofY*.52,z+d*(hz-.11),.055,roofY*.91,.055,0,0,0x47534b);}
-   if(hawker203){for(const sign of [-1,1])put(m.wheels,wheels++,x+sign*(hx-.13),.20,z,.10,.40,.40,0,0,0x2b302f);}
+   const {wx:x,z,type}=s,side=s.cross?1:s.side,hx=s.cross?s.hz:s.hx,hz=s.cross?s.hx:s.hz,trim=SHOPS[type][2],front=x-side*(hx-.12),depth=hx*2,length=hz*2,hawker203=["fruit","vegetables","tea"].includes(type)&&hash169(s.seed,28)<.72,open=!['pharmacy','bakery'].includes(type),roofY=hawker203?1.75:2.35;
+   const stallPut=(mesh,i,xx,yy,zz,sx,sy,sz,angle=0,pitch=0,c=null)=>{
+    if(!s.cross)return put(mesh,i,xx,yy,zz,sx,sy,sz,angle,pitch,c);
+    const rot=-s.side*Math.PI/2,dx=xx-x,dz=zz-z;
+    return put(mesh,i,x+Math.sin(rot)*dz,yy,z-Math.sin(rot)*dx,sx,sy,sz,angle+rot,pitch,c);
+   };
+   stallPut(m.wall,i,x+side*depth*.10,open?.42:1.14,z,depth*.78,open?.74:2.18,length*.96,0,0,hawker203?0x75513e:0xd2bd9e);
+   stallPut(m.roof,i*2,x,hawker203?1.75:2.35,z,depth,.18,length,0,0,trim);
+   stallPut(m.roof,i*2+1,x-side*(hx-.045),roofY-.13,z,.08,.13,length*.98,0,0,type==='fruit'||type==='vegetables'?0xe6d09b:trim);
+   stallPut(m.front,i,front+side*.055,open?.46:1.25,z,.035,open?.6:1.42,length*.88,0,0,0x303d37);
+   stallPut(m.counter,i,x-side*(hx-.165),.64,z,.32,.54,length*.89,0,0,0xa67e50);
+   if(open){for(const sign of [-1,1])for(const d of [-1,1])stallPut(m.frame,frames++,x+sign*(hx-.10),roofY*.52,z+d*(hz-.11),.055,roofY*.91,.055,0,0,0x47534b);}
+   if(hawker203){for(const sign of [-1,1])stallPut(m.wheels,wheels++,x+sign*(hx-.13),.20,z,.10,.40,.40,0,0,0x2b302f);}
 
    for(let j=0;j<3;j++){
     const fresh=type==='fruit'||type==='vegetables',zz=z+(.26*(j-1))*length,c=marketGoods170[type][(j+Math.abs(s.seed))%3];
-    put(m.goods,i*3+j,x-side*(hx-.17),fresh?.94:1.0,zz,.25,fresh?.10:.24,length*.19,0,0,fresh?0x9a7448:c);
+    stallPut(m.goods,i*3+j,x-side*(hx-.17),fresh?.94:1.0,zz,.25,fresh?.10:.24,length*.19,0,0,fresh?0x9a7448:c);
     if(fresh&&Math.abs(z-pz)<(scale<.32?22:42))for(let k=0;k<3;k++){
      const v=.11+hash169(s.seed,j*3+k)*.035;
-     put(m.produce,fruits++,x-side*(hx-.17)+(k===1?.05:-.035),1.04+(k===1?.04:0),zz+(k-1)*.14,v,v,v,0,0,c);
+     stallPut(m.produce,fruits++,x-side*(hx-.17)+(k===1?.05:-.035),1.04+(k===1?.04:0),zz+(k-1)*.14,v,v,v,0,0,c);
     }
    }
-   const k=counts.get(type)??0;counts.set(type,k+1);put(this.signs.get(type),k,x-side*(hx-.10),roofY-.16,z,length*.96,hawker203?.30:.39,1,-side*Math.PI/2);
+   const k=counts.get(type)??0;counts.set(type,k+1);stallPut(this.signs.get(type),k,x-side*(hx-.10),roofY-.16,z,length*.96,hawker203?.30:.39,1,-side*Math.PI/2);
   }
   for(const k of ['wall','front','counter'])done(m[k],out.length);done(m.roof,out.length*2);done(m.goods,out.length*3);done(m.produce,fruits);done(m.frame,frames);done(m.wheels,wheels);
   for(const [type,meshes] of this.signs)done(meshes,counts.get(type)??0);

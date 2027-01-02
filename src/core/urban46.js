@@ -4,9 +4,14 @@ import {groundLanes138,flyoverApproach136,flyoverRange130} from './flyover130.js
 import {localX65,localHalf65} from './roadplay.js';
 // All coordinates are synthetic game coordinates, not real geography.
 export const SHORTCUT_PERIOD227=360;
-export const shortcutZ=z=>Math.round((z+75)/SHORTCUT_PERIOD227)*SHORTCUT_PERIOD227-75;
+// Each 360m planning block has its own optional alley. The nearest
+// signal crossings are preserved, but redundant close parallel links
+// are removed and remaining alleys are staggered instead of H repeats.
+const offsets232=[45,229,null,131,null,310];
+export function shortcutSite232(n){const a=offsets232[((n%offsets232.length)+offsets232.length)%offsets232.length];return a===null?null:n*360-120+a;}
+export function shortcutZ(z){const k=Math.floor((z+120)/360);let best=Infinity,d=Infinity;for(let n=k-2;n<=k+2;n++){const s=shortcutSite232(n);if(s!==null&&Math.abs(s-z)<d){d=Math.abs(s-z);best=s;}}return best;}
 export const shortcutAt=(z,x,margin=0)=>x<-MAIN_LIMIT&&x>=localX65(z)-localHalf65&&Math.abs(z-shortcutZ(z))<=SHORTCUT_HALF+margin;
-export const shortcutCenters=(lo,hi)=>{const a=[];for(let z=Math.ceil((lo+75)/SHORTCUT_PERIOD227)*SHORTCUT_PERIOD227-75;z<=hi;z+=SHORTCUT_PERIOD227)a.push(z);return a;};
+export function shortcutCenters(lo,hi){const out=[];for(let n=Math.floor((lo+120)/360)-1;n<=Math.ceil((hi+120)/360)+1;n++){const z=shortcutSite232(n);if(z!==null&&z>=lo&&z<=hi)out.push(z);}return out;}
 export const isShortcutConnector=z=>Math.abs(z-shortcutZ(z))<=SHORTCUT_HALF;
 export const shortcutRoughness=(p,t)=>!p.flyover130&&shortcutAt(p.z,p.x)&&Math.abs(p.x-BYPASS_X)>BYPASS_HALF&&Math.abs(p.x-localX65(p.z))>localHalf65? .035+.015*Math.sin(t*12):0;
 export function sirenLevel(distance){return Math.max(0,Math.min(.36,.36*(1-Math.max(0,distance-5)/85)**2))*(distance<90?1:0);}

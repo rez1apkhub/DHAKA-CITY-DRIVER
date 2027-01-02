@@ -1,3 +1,4 @@
+import {shortcutCenters} from '../src/core/urban46.js';
 import test from 'node:test';import assert from 'node:assert/strict';
 import {collisionCost78,poleCost78} from '../src/core/economy78.js';
 import {VEHICLES} from '../src/core/career41.js';
@@ -23,14 +24,14 @@ test('V78 station spacing and single turbo music',()=>{
  const s=stationsNear(0,1000);assert.equal(STATION_SPACING,240);assert.ok(s.every((v,i)=>!i||v-s[i-1]===240));assert.equal(MUSIC_TRACKS.length,1);
 });
 test('V78 shortcut extends across the bypass to the local road and can be physically driven',()=>{
- for(const z of [-75,-435,285]){
+ for(const z of shortcutCenters(-1250,1250)){
   const dest=localX65(z);for(let x=dest;x<=-6;x+=.25){assert.ok(roadAllowed(z,x));assert.equal(onSidewalk76(z,x),false);}
   let p={x:-6.5,z,yaw:Math.PI/2-yaw(z),speed:5};
   const steps=Math.ceil(Math.abs(dest-p.x)/.5)+4;
   for(let i=0;i<steps;i++){const q=advanceRoad(p,.1);assert.equal(q.hit,false);p={...p,...q};if(p.x<=dest+.5)break;}
   assert.ok(Math.abs(p.x-dest)<.6);
  }
- const r=networkRoute({x:localX65(-75),z:-75},-435,()=>0,-6.5);
+ const r=networkRoute({x:localX65(-75),z:-75},-170,()=>0,-6.5);
  assert.ok(r.path.length>=3&&Number.isFinite(r.cost));
  for(const q of routeWorld(r.path))assert.ok(roadAllowed(q.z,q.x-center(q.z)));
 });

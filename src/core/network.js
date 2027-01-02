@@ -5,7 +5,7 @@ import {flyoverCorridor130,FLYOVERS136,flyoverHeight130,flyoverAt136} from './fl
 import {diagonalAt79,diagonalAllowed79,diagonalSites79,diagonalPathX227} from './diagonal79.js';
 import {apronAllows77} from './corners77.js';
 import {junctionAt} from './junctions.js';
-import {shortcutAt,shortcutCenters, isShortcutConnector} from './urban46.js';
+import {shortcutAt,shortcutCenters,shortcutZ, isShortcutConnector} from './urban46.js';
 import {roundDistance,roundRoad,ROUND_R,ISLAND_R,bypassLane,roundZ} from './roundabout.js';
 import {center,localX65,localHalf65,localJunction65,localConnector65} from './roadplay.js';
 export const bypassOffset=BYPASS_X;
@@ -14,7 +14,7 @@ const bypass65=z=>{const d=Math.abs(z-roundZ(z));return BYPASS_X-(d<15?8.1*Math.
 export function networkRoute(p,target,cost=()=>0,endX=-6.5){
  const start={x:p.x,z:p.z,...(p.flyover130?{flyover130:true}:{})}, end={x:endX,z:target};
  const lo=Math.floor((Math.min(p.z,target)+120)/180)-1, hi=Math.ceil((Math.max(p.z,target)+120)/180)+1;
- const branch=(x,z)=>roundRoad(z,x)?null:x>MAIN_LIMIT?junctionAt(z).z:x<BYPASS_LEFT&&Math.abs(x-localX65(z))>localHalf65&&(localConnector65(z,x)||shortcutAt(z,x))?(isShortcutConnector(z)?shortcutCenters(z-4,z+4)[0]??z:Math.round((z+120)/360)*360-120):x<-MAIN_LIMIT&&x>BYPASS_RIGHT?(isShortcutConnector(z)?shortcutCenters(z-4,z+4)[0]??null:junctionAt(z).z):null;
+ const branch=(x,z)=>roundRoad(z,x)?null:x>MAIN_LIMIT?junctionAt(z).z:x<BYPASS_LEFT&&Math.abs(x-localX65(z))>localHalf65&&(localConnector65(z,x)||shortcutAt(z,x))?(isShortcutConnector(z)?shortcutZ(z):Math.round((z+120)/360)*360-120):x<-MAIN_LIMIT&&x>BYPASS_RIGHT?(isShortcutConnector(z)?shortcutZ(z):junctionAt(z).z):null;
  const onDiag=a=>a.x<BYPASS_LEFT&&Math.abs(a.x-localX65(a.z))>localHalf65&&diagonalAllowed79(a.z,a.x);
  const startDiag=onDiag(start)?diagonalAt79(start.z):null,endDiag=onDiag(end)?diagonalAt79(end.z):null;
  const startBranch=startDiag?null:branch(p.x,p.z),endBranch=endDiag?null:branch(endX,target);

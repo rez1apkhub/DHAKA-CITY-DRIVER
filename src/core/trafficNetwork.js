@@ -73,6 +73,10 @@ export function turnEntry55(e,t,actors,p){
   if(o===e||elevated130(o)||o.type==='obs'&&!o.solid)return true;
   if(Math.abs(o.z-t.z)>9+(o.l||1)/2)return true;
   if(Math.abs(o.x-e.x)<1.5&&(o.z-e.z)*e.dir<0&&Math.abs(o.z-e.z)>(e.l+(o.l||1))/2)return true;
+  // On a long neighbourhood link a player halfway along the street is
+  // not blocking the entrance. The moving AI still checks its swept path;
+  // keep the mouth and exit clear and serialize conflicting active turns.
+  if(Math.abs(t.to-t.from)>55&&Math.abs(o.x-t.from)>22&&Math.abs(o.x-t.to)>13)return true;
   return Math.abs(o.x-t.from)>Math.abs(t.to-t.from)+5&&!(t.mode==='spur'&&o.x>0&&o.x<28);
  });
 }

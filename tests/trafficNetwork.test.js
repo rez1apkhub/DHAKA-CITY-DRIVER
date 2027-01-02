@@ -1,3 +1,4 @@
+import {shortcutCenters} from '../src/core/urban46.js';
 import {BYPASS_X} from '../src/core/roadDimensions161.js';
 import test from 'node:test';import assert from 'node:assert/strict';import {coordinatedPhase,turnPlan,advanceTurn,trafficCost,nextJunction} from '../src/core/trafficNetwork.js';import {networkRoute,roadAllowed} from '../src/core/network.js';
 test('conflicting approaches never green together',()=>{for(let t=0;t<100;t+=.25)assert(!(coordinatedPhase(t,-120)==='green'&&coordinatedPhase(t,-120,'cross')==='green'));});
@@ -50,7 +51,7 @@ test('V55 actual Traffic update completes a right spur and returns to the origin
 
 import {shortcutSurface59} from '../src/game/road50.js';
 test('V59 shortcut mesh is flush, textured and follows the drivable corridor',()=>{
- for(const j of [-75,-435,285]){const g=shortcutSurface59(j),p=g.attributes.position;assert.ok(p.count>34);assert.equal(g.attributes.uv.count,p.count);for(let i=0;i<34;i++){const z=j+p.getZ(i),x=p.getX(i)+center(j)-center(z);assert.ok(Math.abs(x-(i%2?-8:localX65(z)-localHalf65))<.0001);assert.ok(p.getY(i)<.04);}g.dispose();}
+ for(const j of shortcutCenters(-1250,1250)){const g=shortcutSurface59(j),p=g.attributes.position;assert.ok(p.count>34);assert.equal(g.attributes.uv.count,p.count);for(let i=0;i<34;i++){const z=j+p.getZ(i),x=p.getX(i)+center(j)-center(z);assert.ok(Math.abs(x-(i%2?-8:localX65(z)-localHalf65))<.0001);assert.ok(p.getY(i)<.04);}g.dispose();}
 });
 
 import {localX65,localHalf65} from '../src/core/roadplay.js';

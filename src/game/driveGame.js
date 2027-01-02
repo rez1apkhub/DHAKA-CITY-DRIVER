@@ -1,3 +1,4 @@
+import {step232,rate232,wheel232,envelope232} from '../core/steering232.js';
 import {steeringState223,resetSteering223,steeringStep223,steeringRate223,steeringMove223,steeringEnvelope223,wheelAngle223,CNG_CONTACT_LENGTH223,CNG_CONTACT_WIDTH223} from '../core/steering223.js';
 import {chaseBack218,chaseElevation218,chaseOccluders218,chaseHeading225} from '../core/chase218.js';
 import {buildCabin218,fitCabin218,disposeCabin218} from './cabin218.js';
@@ -92,7 +93,7 @@ import * as THREE from 'three';
 import { World, ROAD_HALF, WALK_EDGE, roadCenterX, roadYaw } from './world.js';
 import { buildRickshaw,poseDriver72 } from './rickshawModel.js';
 import { Traffic } from './traffic.js';
-import { input, bindTouch, releaseAll, bindWheel82, steeringDemand223, normalizeSteering82 } from '../core/controls.js';
+import { input, bindTouch, releaseAll, bindWheel82, steeringDemand223, inputTimeline232, normalizeSteering82 } from '../core/controls.js';
 import { audio } from '../core/audio.js';
 import { vehicleStats } from '../data/vehicleData.js';
 import { DIFFICULTIES } from '../data/missions.js';
@@ -219,7 +220,8 @@ export class DriveGame {
     const {total,n,dt}=simulationSteps175(seconds,!!this.cfg.mobile96,this.quality167,this.performance173??this.cfg.performance173??0);
     if(total<=0)return;
     const startSpeed=this.p.speed;
-    for(let i=0;i<n&&!this.done&&!this.disposed;i++)this.update(dt,false);
+    inputTimeline232.frame(total,globalThis.performance?.now?.()??Date.now());this.timeline232=true;
+    try{for(let i=0;i<n&&!this.done&&!this.disposed;i++)this.update(dt,false);}finally{this.timeline232=false;}
     if(!this.done&&!this.disposed){this.previousSpeed50=startSpeed;this.updateVisual(total);}
   }
   update(dt,visual=true) {
@@ -234,14 +236,15 @@ export class DriveGame {
       if(this.phase==="charging")this.tickCharge(dt);if(this.phase==="resting58")this.tickRest58(dt);if(this.phase==="repair80")this.tickRepair80(dt);
       const hp=handling80(this.tier.id);const live = this.phase === 'drive';
       const on = (k) => (live && !this.dialogOpen ? (this.policeStop201?k==='brake':input[k]) : 0);
-      const small136=this.tier.id==='rickshaw'||this.tier.id==='premium',steerActive171=live&&!this.dialogOpen&&!this.policeStop201;const demand223=steeringDemand223(dt);this.steer=steerActive171?steeringStep223(this.steering171,demand223,dt,p.speed,this.tier.id):resetSteering223(this.steering171);
+      const small136=this.tier.id==='rickshaw'||this.tier.id==='premium',steerActive171=live&&!this.dialogOpen&&!this.policeStop201;const segments232=this.timeline232?inputTimeline232.take(dt):[{value:steeringDemand223(dt),dt}];let demand223=0,effort232=0;
+      if(steerActive171){for(const t of segments232){demand223+=t.value*t.dt;effort232+=step232(this.steering171,t.value,t.dt,p.speed,this.tier.id)*t.dt;}this.steer=effort232/Math.max(dt,1e-6);demand223/=Math.max(dt,1e-6);}else this.steer=resetSteering223(this.steering171);
       const previousSpeed=p.speed;this.previousSpeed50=previousSpeed; const load=rideLoad(this.model.passenger.visible||this.cfg.cargo142,this.passengerRoute?.trait??this.cfg.trait);
       const rough=shortcutRoughness(p,this.elapsed);if(rough){this.shake=Math.max(this.shake,rough);}
       const boost=driveBoost({requested:!!on('turbo')&&this.condition>=15,battery:this.battery,live:live&&!this.dialogOpen,rough:!!rough,speed:p.speed,brake:!!on('brake'),reverse:!!on('rev'),turboRatio:this.tier.id==='rickshaw'?35/30:undefined,normalMax:st.maxSpeed*(this.tier.id==='rickshaw'?Math.max(.85,conditionFactor(this.condition)):conditionFactor(this.condition))*staminaFactor58(this.driverEnergy),normalAccel:st.accel*hp.accel*(small136?1.08:1)*(this.tier.id==='rickshaw'?1.12*Math.max(.85,conditionFactor(this.condition)):conditionFactor(this.condition))*load.accel*staminaFactor58(this.driverEnergy)});
-      this.turboActive=boost.active;audio.setTurboMusic(boost.active);const throttle=(!!on('gas')||boost.active)&&!on('brake');const base223=driveEnvelope214(p,this.tier.id,this.steer,boost.max,this.condition),envelope214=steerActive171&&!on("brake")?steeringEnvelope223(p,this.steering171,demand223,this.tier.id,this.weather.grip,st.steer/1.18,base223,this.traffic.list):base223,maxS=envelope214.cap;
+      this.turboActive=boost.active;audio.setTurboMusic(boost.active);const throttle=(!!on('gas')||boost.active)&&!on('brake');const base223=driveEnvelope214(p,this.tier.id,0,boost.max,this.condition),envelope214=steerActive171&&!on("brake")?envelope232(p,this.steering171,demand223,this.tier.id,this.weather.grip,st.steer/1.18,base223,this.traffic.list,dt):base223,maxS=envelope214.cap;
       const response=driveResponse({speed:p.speed,gas:throttle,brake:!!on('brake'),reverse:!!on('rev'),accel:boost.accel,brakeRate:st.brake*hp.brake*(small136?1.12:1)*this.weather.grip*load.brake,maxSpeed:maxS,battery:this.battery,dt,previousTorque:this.torque50||0,overCapDecel:envelope214.decel});p.speed=response.speed;this.torque50=response.torque;
       const before={...p};
-      const rate223=steerActive171?steeringRate223(p,this.steer,demand223,dt,this.tier.id,this.weather.grip,st.steer/1.18):0;
+      const rate223=steerActive171?rate232(p,this.steer,demand223,dt,this.tier.id,this.weather.grip,st.steer/1.18):0;
       const next=steeringMove223(p,rate223,dt,advanceRoad);
       p.yaw=next.yaw;p.x=next.x;p.z=next.z;p.flyover130=!!next.flyover130;
       if(this.turning)this.tickUTurn(dt);
@@ -393,7 +396,7 @@ export class DriveGame {
     passenger.position.copy(this.passengerSeat63);
     if(g.userData.trafficLights)signalTraffic45(g,!!input.brake,this.signal===1?-1:this.signal===2?1:0,this.elapsed);
     const visualSteer223=this.steering171.effort;
-    if(g.userData.wheels && ["car","cng"].includes(this.tier.id))for(const w of g.userData.wheels)if(w.axle.position.z<0){w.axle.rotation.order="YXZ";w.axle.rotation.y=wheelAngle223(p.speed,visualSteer223,this.tier.id);}
+    if(g.userData.wheels && ["car","cng"].includes(this.tier.id))for(const w of g.userData.wheels)if(w.axle.position.z<0){w.axle.rotation.order="YXZ";w.axle.rotation.y=wheel232(p.speed,visualSteer223,this.tier.id);}
     if(this.phase==='dropoff'){
       if(!this.exitWalker){this.exitWalker=makePerson(this.rideIdentity?.shirt??0xb23a5a,true,{identity:this.rideIdentity});this.exitWalker.scale.setScalar(1.3);this.scene.add(this.exitWalker);}
       passenger.visible=false;this.exitWalker.visible=true;
@@ -406,7 +409,7 @@ export class DriveGame {
     const strength=this.reactionPose?remaining/this.reactionPose.duration:0;
     passenger.rotation.x=passenger.visible?strength*(this.reactionPose?.kind==='accident'?.75:.25):0;
     passenger.rotation.z=passenger.visible?(-this.steer*Math.min(Math.abs(p.speed)/10,1)*.15+strength*.16):0;
-    this.model.pivot.rotation.y = wheelAngle223(p.speed,visualSteer223,this.tier.id);
+    this.model.pivot.rotation.y = wheel232(p.speed,visualSteer223,this.tier.id);
     poseDriver72(this.model);
     if (this.cockpit.visible && this.cockpit.userData.handlebar) animateCockpit51(this.cockpit,visualSteer223,!!input.brake,!!input.gas||!!this.turboActive,this.elapsed,Math.abs(p.speed));
     this.updateCamera(dt);
@@ -718,6 +721,12 @@ export class DriveGame {
     const frame=navigationFrame(p,target,targetX,this.routeCache?.world,this.localMap68),project=frame.project;
     const span=85/frame.scale,step=Math.max(2,span/(this.cfg.mobile96&&this.world.renderScale81<.84?65:110));
     g.clearRect(0,0,150,150);g.fillStyle=mapInk140.background;g.fillRect(0,0,150,150);
+    g.fillStyle='rgba(108,125,119,.30)';
+    for(const b of this.world.urbanBackdrop196?.parcels212??[]){
+     if(Math.abs(b.z-p.z)>span+22||Math.abs(b.x-(roadCenterX(p.z)+p.x))>span+22||b.height<=0)continue;
+     const a=project(b.x-b.depth/2,b.z-b.width/2),c=project(b.x+b.depth/2,b.z+b.width/2);
+     g.fillRect(Math.min(a.x,c.x),Math.min(a.y,c.y),Math.abs(c.x-a.x),Math.abs(c.y-a.y));
+    }
     // Offline map uses actual simulated geometry, not GPS tiles or fake routes.
     const stroke=(points,width,color)=>{if(!points.length)return;g.beginPath();points.forEach((v,i)=>{const q=project(v.x,v.z);i?g.lineTo(q.x,q.y):g.moveTo(q.x,q.y);});g.lineCap='round';g.lineJoin='round';g.strokeStyle=color;g.lineWidth=width;g.stroke();};
     const road=(points,width)=>{stroke(points,width+1.5,mapInk140.roadBorder);stroke(points,width,mapInk140.road);};

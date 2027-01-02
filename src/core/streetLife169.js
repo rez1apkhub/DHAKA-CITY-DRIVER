@@ -1,3 +1,4 @@
+import {crossCrowd232,crossShop232,crossContext232} from './crossFrontage232.js';
 import {center,localX65} from './roadplay.js';
 import {MAIN_HALF,BYPASS_X,BYPASS_HALF,LOCAL_HALF} from './roadDimensions161.js';
 import {roadBands76,onSidewalk76} from './sidewalk76.js';
@@ -26,6 +27,7 @@ export function crowdCandidates169(pz,px,mobile,scale){
   if(dist>b.range+7||!onSidewalk76(z,x,.30))continue;
   out.push({key:r+':'+c+':'+side+':'+i,road:r,side,lane,z,x,seed,score:dist+(r===road?0:28)+Math.abs(x-px)*.12});
  }
+ out.push(...crossCrowd232(pz,px,b.range));
  out.sort((a,b)=>a.score-b.score||a.key.localeCompare(b.key));
  return out;
 }
@@ -52,12 +54,20 @@ export function shopCandidates169(pz,px,mobile,scale){
   const x=roadCenter169(road,z)+side*(roadHalf169(road)+(road==='main'?3:2)+.80);
   out.push({key:road+':'+c+':'+side,road,side,seed,z,x,wx:center(z)+x,hx:.60,hz:1.48,type:shopType169(z,seed),score:dist+(road===r0?0:20)+Math.abs(x-px)*.08});
  }
+ out.push(...crossShop232(pz,px,b.range).map(s=>({...s,type:shopType169(s.z,s.seed)})));
  return out.sort((a,b)=>a.score-b.score||a.key.localeCompare(b.key));
 }
 
 // Allow narrow tea carts in tight roadside strips, or further setback on a
 // bend. Prefer normal permanent kiosks whenever the complete footprint fits.
 export function fitShop169(site,grid){
+ if(site.cross){
+  for(const [hx,hz,offset] of [[1.48,.60,0],[1.18,.46,.35],[1.05,.40,.85],[.94,.36,1.5]]){
+   const z=site.z+site.side*offset,wx=site.wx;
+   if(shopClear169(wx,z,hx,hz,grid))return {...site,hx,hz,wx,z,x:wx-center(z)};
+  }
+  return null;
+ }
  const offsets=[[.60,1.48,0],[.46,1.18,.25],[.46,1.05,.65],[.60,1.48,1.1],[.38,.94,1.65],[.30,.85,-.25],[.30,.85,.12],[.42,1.12,2.2]];
  for(const [hx,hz,offset] of offsets){
   const wx=site.wx+site.side*offset;

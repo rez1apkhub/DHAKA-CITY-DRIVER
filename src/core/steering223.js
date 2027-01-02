@@ -20,7 +20,7 @@ const PROFILES=Object.freeze({
 });
 export const steeringProfile223=tier=>PROFILES[tier]??PROFILES.rickshaw;
 export const steeringState223=()=>({effort:0});
-export function resetSteering223(s){s.effort=0;return 0;}
+export function resetSteering223(s){s.effort=0;s.risk232=null;s.riskClock232=0;s.riskSign232=0;s.cap232=Infinity;return 0;}
 export const CNG_CONTACT_LENGTH223=2.35;
 export const CNG_CONTACT_WIDTH223=1.35;
 
@@ -116,7 +116,7 @@ function validRoad(p,z,x){
 // Advisory arc, not automatic steering or collision immunity. Only probe
 // near vehicles, only while the driver is actively turning at road speed.
 // Keep normal cornering and throttle unchanged on a clear trajectory.
-export function steeringRisk223(p,state,demand,tier,grip,upgrade,actors=[]){
+export function steeringRisk223(p,state,demand,tier,grip,upgrade,actors=[],model={step:steeringStep223,rate:steeringRate223}){
  const v=p.speed;if(v<7||Math.max(Math.abs(demand),Math.abs(state.effort))<.045)return null;
  let q={...p},s={effort:state.effort};
  const maxDist=v*.72+8,near=[],playerRadius=Math.hypot(p.width??1.3,p.length??2.6)/2;
@@ -129,7 +129,7 @@ export function steeringRisk223(p,state,demand,tier,grip,upgrade,actors=[]){
  }
  const step=.18;
  for(let i=1;i<=4;i++){
-  const u=steeringStep223(s,demand,step,v,tier),rate=steeringRate223(q,u,demand,step,tier,grip,upgrade);
+  const u=model.step(s,demand,step,v,tier),rate=model.rate(q,u,demand,step,tier,grip,upgrade);
   const angle=yaw(q.z)+q.yaw+rate*step*.5;
   const z=q.z-Math.cos(angle)*v*step,x=center(q.z)+q.x-Math.sin(angle)*v*step-center(z);
   const layer=validRoad(q,z,x);

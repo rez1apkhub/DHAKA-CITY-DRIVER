@@ -6,7 +6,7 @@ import {hash169} from './streetLife169.js';
 // Absolute blocks. A 30m cadastral cell is stable everywhere and at every
 // quality setting; a parcel never overlaps a road, sidewalk, or connector.
 const cache198=new Map();
-export const blockRows212=Object.freeze([-32,-48,-103,-129,-155]);
+export const blockRows212=Object.freeze([-32,-53,-65,-111,-138,-165,-192]);
 export const CIVIC212=Object.freeze(['hospital','university','mall','office','market','field']);
 export function clearParcel212(z,wx,hx,hz,pad=1.6){
  // Sample at <=1m, including both ends; cover curve motion within the interval.

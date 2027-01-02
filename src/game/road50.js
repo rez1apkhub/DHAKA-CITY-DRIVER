@@ -40,10 +40,11 @@ export function paintGeometry(snap,kind='white',span=360,flyover=false){
   for(const site of diagonalSites79(lo,hi))for(let z=site.start+7;z<site.end-7;z+=5){const a=diagonalAt79(z),b=diagonalAt79(z+2);if(a&&b)quad(a.x-.055,a.x+.055,z,z+2,b.x-a.x,.06);}
   for(const j of shortcutCenters(lo,hi))for(const [a,b] of [[localX65(j)+localHalf65+3,BYPASS_LEFT-2],[BYPASS_RIGHT+2,-12]]){
     for(const d of [-SHORTCUT_HALF+.3,SHORTCUT_HALF-.3])if(b>a)quad(a,b,j+d-.045,j+d+.045,0,.055);
+    for(let x=a+1;x+1.6<b;x+=4.4)quad(x,x+1.6,j-.045,j+.045,0,.055);
   }
   for(let j=junctionAt(lo).z;j<=hi+10;j+=180){
    // Cross-road edge lines, broken center lane and yield lines.
-   for(const [a,b] of [[BYPASS_RIGHT,-MAIN_HALF-.2],...(junctionAt(j).four?[[MAIN_HALF+.2,29]]:[])]){
+   for(const [a,b] of [[BYPASS_RIGHT,-MAIN_HALF-.2],...(localJunction65(j)?[[localX65(j)+localHalf65+2,BYPASS_LEFT-2]]:[]),...(junctionAt(j).four?[[MAIN_HALF+.2,29]]:[])]){
      for(const k of [-JUNCTION_HALF+.35,JUNCTION_HALF-.35])quad(a,b,j+k-.055,j+k+.055,0,.058);
      for(let x=a+.4;x+1.6<b;x+=3.2)quad(x,x+1.6,j-.055,j+.055,0,.058);
      const stop=a<0?-MAIN_HALF-.7:MAIN_HALF+.7;quad(stop-.15,stop+.15,j+(a<0?-5.3:.3),j+(a<0?-.3:5.3),0,.058);

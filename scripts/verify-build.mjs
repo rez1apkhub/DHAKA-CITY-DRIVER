@@ -16,7 +16,7 @@ if(manifest.name!=='DHAKA CITY RIDER'||manifest.id!=='./')throw Error('DCR manif
 for(const p of [...manifest.icons.map(i=>i.src),'icons/logo-384.png','icons/apple-touch-icon.png','icons/favicon-32.png','favicon.ico']){
  if(!existsSync(resolve(root,p))||!precache.includes('./'+p))throw Error('DCR icon not in offline build: '+p);
 }
-if(!html.includes('DHAKA CITY RIDER — V231'))throw Error('DCR title missing');
+if(!html.includes('DHAKA CITY RIDER — V232'))throw Error('DCR title missing');
 console.log('DCR branding and offline icons verified');
 for(const p of ['audio/night-drive.mp3','audio/dhoom-01.mp3']){
  if(!precache.includes('./'+p))throw Error('Music missing from offline cache: '+p);

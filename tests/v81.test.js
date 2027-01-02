@@ -1,3 +1,4 @@
+import {shortcutCenters} from '../src/core/urban46.js';
 import test from 'node:test';import assert from 'node:assert/strict';
 import {diagonalSites79,diagonalAt79} from '../src/core/diagonal79.js';
 import {roadAllowed,networkRoute,routeWorld} from '../src/core/network.js';
@@ -21,7 +22,7 @@ test('V79 diagonal branches actually shorten routes, and both directions stay on
  const g=diagonalGeometry79(0);assert.ok(g.index.count>100);assert.ok([...g.attributes.position.array].every(Number.isFinite));g.dispose();
 });
 test('V79 AI can enter and exit narrow connector between bypass and local road',()=>{
- for(const j of [-435,-75,285])for(const dir of [-1,1])for(const local65 of [false,true]){
+ for(const j of shortcutCenters(-1250,1250))for(const dir of [-1,1])for(const local65 of [false,true]){
   const t=localTurn66({dir,local65},j);assert.ok(t&&t.length>0);assert.equal(t.localExit,!local65);
   for(const p of t.points)assert.ok(roadAllowed(p.z,p.x));
  }

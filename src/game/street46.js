@@ -25,7 +25,7 @@ import {districtOccupies} from '../core/shyamoliDistrict.js';
 import {batchStaticChildren} from './batching50.js';
 import {shortcutSurface59} from './road50.js';
 import {roadTex} from './textures.js';
-import {shortcutZ,SHORTCUT_PERIOD227} from '../core/urban46.js';
+import {shortcutZ,shortcutCenters} from '../core/urban46.js';
 const geo=share125(new THREE.BoxGeometry(1,1,1)), mats=new Map();
 function mat(c){if(!mats.has(c))mats.set(c,share125(new THREE.MeshStandardMaterial({color:c,roughness:.76})));return mats.get(c);}
 function box(g,x,y,z,w,h,d,c){const m=new THREE.Mesh(geo,typeof c==='number'?mat(c):c);m.position.set(x,y,z);m.scale.set(w,h,d);g.add(m);return m;}
@@ -69,7 +69,8 @@ export class UrbanStreet46{
  const sh=shortcutZ(pz);
  if(this.linkAnchor155!==sh){
   this.linkAnchor155=sh;
-  for(const [g,z] of stableSlots155(this.links,slots155(sh+720,this.links.length,SHORTCUT_PERIOD227),g=>g.userData.z59))if(g.userData.z59!==z){
+  const sites=shortcutCenters(sh-2200,sh+2200).sort((a,b)=>Math.abs(a-sh)-Math.abs(b-sh)).slice(0,this.links.length);
+  for(const [g,z] of stableSlots155(this.links,sites,g=>g.userData.z59))if(g.userData.z59!==z){
    g.userData.z59=z;g.position.set(center(z),0,z);const road=g.children[0];adoptGeometry176(road,asphaltUV94(shortcutSurface59(z),center(z),z));
   }
  }
