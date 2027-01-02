@@ -22,7 +22,7 @@ test('V231 portrait header projects visibly below the screen edge at mobile FOV 
    assert.equal(root.children[2].geometry,(a<1?tall:wide)[1]);
    assert(hit(.22,.87),'headliner missing');
    assert(!hit(.20,.18),'center road obscured');
-   if(a<1){assert(hit(.20,.62),'portrait header not visible low enough');assert(hit(.84,.30),'pillar missing');}
+   if(a<1){assert(hit(.20,.62),'portrait header not visible low enough');assert(hit(.92,.30),'pillar missing');assert(!hit(.78,.30),'widened side visibility blocked');}
   }
   let disposed=0;for(const g of [...wide,...tall])g.addEventListener('dispose',()=>disposed++);
   disposeCabin218(root);assert.equal(disposed,6);assert.equal(root.parent,null);

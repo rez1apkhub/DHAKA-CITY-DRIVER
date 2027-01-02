@@ -109,9 +109,9 @@ export function buildRickshaw() {
   const passenger = makePerson(0xb23a5a, false); passenger.position.set(0, 0.35, 0.55); passenger.scale.setScalar(0.95); passenger.visible = false; root.add(passenger);
   // side mirror, tail lights
   for(const side of [-1,1]){
-    tube(root,[side*.51,1.17,-.87],[side*.68,1.36,-.87],.015,m.black);
-    add(root,part(roundedBody45(.13,.10,.055,.025),m.black),side*.68,1.36,-.87);
-    add(root,part(roundedBody45(.11,.08,.015,.007),m.chrome),side*.68,1.36,-.833);
+    tube(root,[side*.51,1.17,-.87],[side*.78,1.40,-.87],.021,m.black).name="mirror arm249";
+    add(root,part(roundedBody45(.17,.13,.055,.029),m.black),side*.78,1.40,-.87).name="side mirror";
+    add(root,part(roundedBody45(.145,.105,.015,.010),m.chrome),side*.78,1.40,-.833).name="mirror glass";
   }
   const tailMat147=std(0xc61f26,{emissive:0xff1c14,emissiveIntensity:.28,roughness:.22});
   for(const s of [-1,1]){

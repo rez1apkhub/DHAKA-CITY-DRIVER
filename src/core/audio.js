@@ -96,7 +96,7 @@ export class AudioSys {
   applyBuses() {
     if (!this.ctx) return;
     if(this.musicTrack){if(this.musicOn&&(this.musicEnabled)&&this.enabled){if(this.musicTrack.paused)this.musicTrack.play().catch(()=>{});}else this.musicTrack.pause();}
-    if(this.musicBus)this.musicBus.gain.setTargetAtTime(musicGain(this.musicVolume,{enabled:this.enabled&&(this.musicEnabled),on:this.musicOn,call:this.callActive,siren:this.ctx.currentTime<(this.musicDuckUntil||0)}),this.ctx.currentTime,.08);
+    if(this.musicBus)this.musicBus.gain.setTargetAtTime(musicGain(this.musicVolume,{enabled:this.enabled&&(this.musicEnabled),on:this.musicOn,mode:this.musicMode,call:this.callActive,siren:this.ctx.currentTime<(this.musicDuckUntil||0)}),this.ctx.currentTime,.08);
     if (this.cityBus) this.cityBus.gain.setTargetAtTime(this.ambOn ? this.cityVolume : 0, this.ctx.currentTime, 0.2);
     if (this.engGain && !this.engineOn) this.engGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.12);
   }

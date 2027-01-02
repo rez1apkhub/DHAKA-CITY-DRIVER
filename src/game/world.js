@@ -510,8 +510,7 @@ export class World {
       this.walkGrid98.add({wx:q.x,z:q.z,hx,hz});
     }
     // Bay reservations are static to pedestrian routing, not traffic or camera collision.
-    const bays246=this.serviceRegistry246.active.map(s=>s.bay246);
-    for(const b of bays246){if(Math.abs(b.z-pz)>range124+12)continue;for(let dz=-BAY_REACH246;dz<=BAY_REACH246;dz+=1){const z=b.z+dz,d=depth246(b,z);if(d>.12)this.walkGrid98.add({wx:roadCenterX(z)+edge246(b,z)+b.side*d/2,z,hx:d/2+.06,hz:.5});}}
+    for(const {z,samples} of this.bayWalk249??[]){if(Math.abs(z-pz)>range124+12)continue;for(const sample of samples)this.walkGrid98.add(sample);}
     if(player?.parked243){const angle=(player.yaw||0)+roadYaw(player.z),c=Math.abs(Math.cos(angle)),s=Math.abs(Math.sin(angle)),w=player.width||1.35,l=player.length||2.6;this.walkGrid98.add({wx:roadCenterX(player.z)+player.x,z:player.z,hx:c*w/2+s*l/2,hz:s*w/2+c*l/2});}
     this.street46.update(pz,dt,this.shyamoli.layout,this.walkGrid98,this.walkCache99,player,crowd124);
     this.streetscape52.tickActors98(pz,dt,crowd124,this.walkGrid98);
@@ -642,7 +641,7 @@ export class World {
     const sites=this.serviceRegistry246.update(raw,pz,this.walkStatic136);
     const parked=player?.parked243?.site;if(parked?.key246&&!sites.some(s=>s.key246===parked.key246)){const saved=this.serviceRegistry246.fixed.get(parked.key246);if(saved)sites.push(saved);}
     const bays=sites.map(s=>s.bay246),sig=bays.map(b=>b.key246).sort().join('|');
-    if(this.serviceBaySignature246!==sig){this.serviceBaySignature246=sig;this.sidewalk76.setBays246(bays);this.paving52?.setBays246(bays);this.walkCache99?.setBays246(bays);this.bayRender246.update(sites);}
+    if(this.serviceBaySignature246!==sig){this.serviceBaySignature246=sig;this.bayWalk249=bays.map(b=>{const samples=[];for(let dz=-BAY_REACH246;dz<=BAY_REACH246;dz+=1){const z=b.z+dz,d=depth246(b,z);if(d>.12)samples.push({wx:roadCenterX(z)+edge246(b,z)+b.side*d/2,z,hx:d/2+.06,hz:.5});}return {z:b.z,samples};});this.sidewalk76.setBays246(bays);this.paving52?.setBays246(bays);this.walkCache99?.setBays246(bays);this.bayRender246.update(sites);}
     // Waiting passengers use the diverted pavement, not the parking surface.
     for(const c of this.chunks)for(const w of c.waiters){if(w.used)continue;const z=c.z+w.mesh.position.z,x=c.group.position.x+w.mesh.position.x-roadCenterX(z),b=bays.find(b=>inBay246(b,x,z));if(b){w.mesh.position.x=roadCenterX(z)+edge246(b,z)+b.side*(depth246(b,z)+.8)-c.group.position.x;w.mesh.updateMatrix();}}
   }

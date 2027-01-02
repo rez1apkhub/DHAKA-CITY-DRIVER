@@ -17,7 +17,12 @@ test('DriveGame scene construction, charging, mirrors, U-turn and two-camera cyc
  try{
  const {DriveGame}=await import('../src/game/driveGame.js');const {store}=await import('../src/core/state.js');store.reset();store.data.settings.cam='driver';store.data.settings.quality='low';store.data.battery=50;
  let cash=200,save=50,paid=0,payments=0;const game=new DriveGame(store.data,{kind:'free',tod:.5,diff:0},{onFarePaid:(n,d,s,c,v,id,km,p)=>{paid+=n;payments++;assert.equal(p.tip,30);return {gross:n,net:n-25};},onRestPurchase:(id,kind,energy)=>store.buyRest58(id,kind,energy),onDriverEnergy:v=>{store.data.driverEnergy=v;},onCharge:n=>{cash-=n;return true;},onEnergy:n=>{save=n;},onChargeRefund:n=>{cash+=n;},toast(){},onPedestrianHit:()=>({name:'Minor',paid:0,debt:0,fine:50}),onFail:()=>{throw Error('unexpected failure');}},el());
- assert.equal(game.cockpit.visible,true);game.traffic.clear();game.p.x=-7.85;game.p.z=-30;game.startCharge(75);assert.equal(game.phase,'charging');assert.equal(cash,175);
+ assert.equal(game.cockpit.visible,true);
+ const cameraAspect249=game.camera.aspect,speed249=game.p.speed;
+ const {driverFov249}=await import('../src/core/driverView249.js');
+ for(const aspect of [.56,1.78]){game.camera.aspect=aspect;game.camera.updateProjectionMatrix();game.p.speed=0;game.updateCamera(.016,true);assert.equal(game.camera.fov,driverFov249(aspect));game.p.speed=14;game.updateCamera(.016,false);assert.equal(game.camera.fov,driverFov249(aspect));assert.equal(game.cabin218.userData.mirrors243.length,2);}
+ game.camera.aspect=cameraAspect249;game.p.speed=speed249;game.updateCamera(.016,true);
+ game.traffic.clear();game.p.x=-7.85;game.p.z=-30;game.startCharge(75);assert.equal(game.phase,'charging');assert.equal(cash,175);
  // A phone call during refuelling keeps the active service and player
  // snapshots intact; GPU refresh does not recreate the game.
  const pos237={...game.p},elapsed237=game.elapsed,service237=game.charge,battery237=game.battery;

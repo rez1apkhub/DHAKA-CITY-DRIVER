@@ -41,6 +41,7 @@ import {driveCredit160,activeCar160,hiredCars160,business160} from '../core/busi
 import {wheelTravel147,brakeGlow147} from '../core/vehicle147.js';
 import {mapInk140} from '../core/performance140.js';
 import {drivingFov134} from '../core/performance134.js';
+import {driverFov249} from '../core/driverView249.js';
 import {rickshawYaw136,turnPace136} from '../core/driving136.js';
 import {surfaceHeight130,flyoverHeight130,flyoverGrade130,flyoverCorridor130,FLYOVER130,FLYOVERS136,flyoverExit130,flyoverPortal130,flyoverAt136,nextPortal136} from '../core/flyover130.js';
 import {createSignalAtlas127,createSignalDisplay127,updateSignalDisplay127} from './signalCountdown127.js';
@@ -50,7 +51,6 @@ import {disposeTrees125} from './optimization125.js';
 import {cockpitPose120} from '../core/clarity120.js';
 import {pickMap114} from '../core/map114.js';
 import {hudInterval112} from '../core/performance112.js';
-import {cockpitFit101} from '../core/mobile101.js';
 import {roundLimit97,pedestrianContact97,contactStillNear97} from '../core/roadContact97.js';
 import {disposeFountain96} from './fountain96.js';
 import {icon92} from '../ui/controlIcons92.js';
@@ -609,7 +609,7 @@ export class DriveGame {
     // behind the windscreen. Hide the driver mesh in this mode so the head/body
     // can never intersect the camera or obscure the road on narrow mobile screens.
     this.cockpit.visible = mode === 'driver';this.cabin218.visible=this.cockpit.visible;
-    if(mode!==this.lastCameraMode57){this.lastCameraMode57=mode;this.mirrorState57=null;const hide=mode==='driver'&&!this.cfg.mobile96;this.refs.speed.parentElement.hidden=hide;this.$('h-instruments').hidden=hide;this.hudEl.classList.toggle('driver101',mode==='driver');this.hudEl.classList.toggle('external48',mode!=='driver');if(mode==='driver')drawDashboard41(this.cockpit,Math.round(Math.abs(p.speed)*3.6),this.battery,this.signal,false);}
+    if(mode!==this.lastCameraMode57){this.lastCameraMode57=mode;this.mirrorState57=null;const hide=mode==='driver'&&!this.cfg.mobile96;this.refs.speed.parentElement.hidden=hide;this.$('h-instruments').hidden=hide;this.hudEl.classList.toggle('driver101',mode==='driver');this.hudEl.classList.toggle('external48',mode!=='driver');if(mode==='driver'){for(const m of this.cabin218.userData.mirrors243??[])m.lastKey=null;drawDashboard41(this.cockpit,Math.round(Math.abs(p.speed)*3.6),this.battery,this.signal,false);}}
 
     if (mode === 'driver') {
       this.camRatio193=1;
@@ -634,9 +634,9 @@ export class DriveGame {
       this.camPos.copy(eye);
       this.camera.position.copy(this.camPos);
       this.camera.lookAt(target);
-      const fov=drivingFov134(80+clamp(Math.abs(p.speed),0,16)*.14,this.camera.aspect,this.cfg.mobile96,this.quality167,true);if(Math.abs(this.camera.fov-fov)>.04){this.camera.fov=fov;this.camera.updateProjectionMatrix();}
-      if(this.cfg.mobile96){const fit=cockpitPose120(this.camera.aspect,fov,this.tier.id);this.cockpit.scale.setScalar(fit.scale);this.cockpit.position.set(0,fit.y,fit.z);}else{const fit=cockpitFit101(this.camera.aspect,false);this.cockpit.scale.set(fit.x,fit.y,fit.z);this.cockpit.position.set(0,fit.offset,0);}
-      fitCabin218(this.cabin218,this.camera.aspect,fov);updateMirrors243(this.cabin218,p,this.traffic.list,this.elapsed,this.camera.aspect,this.world.night);
+      const fov=driverFov249(this.camera.aspect);if(Math.abs(this.camera.fov-fov)>.04){this.camera.fov=fov;this.camera.updateProjectionMatrix();}
+      {const fit=cockpitPose120(this.camera.aspect,fov,this.tier.id);this.cockpit.scale.setScalar(fit.scale);this.cockpit.position.set(0,fit.y,fit.z);}
+      fitCabin218(this.cabin218,this.camera.aspect,fov);updateMirrors243(this.cabin218,p,this.traffic.list,this.elapsed,this.camera.aspect,this.world.night,{mobile:!!this.cfg.mobile96,scale:this.world.renderScale81??1,quality:this.quality167,pressure:this.performance173??this.cfg.performance173??0});
       this.shake = Math.max(0, this.shake - dt * 3);
       if (this.shake > 0) this.camera.position.y += Math.sin(this.elapsed*22)*this.shake*.016;
       return;

@@ -177,9 +177,9 @@ export function traditionalCng210(g,m,compact=false){
    block(g,m.black,s*.640,.585,.205,.023,.03,.76,'door lower rubber strip215');
    beam(g,m.black,[s*.553,1.665,-.65],[s*.638,1.555,.68],.027,'canvas side welt215');
    block(g,m.silver,s*.626,.67,.22,.018,.014,.68,'factory side pinstripe215');
-   beam(g,m.darkMetal,[s*.47,1.39,-.94],[s*.65,1.48,-.84],.034,'mirror arm210');
-   rounded(g,m.black,s*.692,1.49,-.83,.125,.19,.105,.047,'side mirror');
-   rounded(g,m.silver,s*.692,1.49,-.769,.102,.156,.020,.010,'mirror glass');
+   beam(g,m.darkMetal,[s*.47,1.39,-.94],[s*.79,1.49,-.84],.034,'mirror arm210');
+   rounded(g,m.black,s*.80,1.50,-.83,.17,.19,.105,.047,'side mirror');
+   rounded(g,m.silver,s*.80,1.50,-.769,.145,.156,.020,.010,'mirror glass');
   }
  }
  windscreen210(g,m,compact);

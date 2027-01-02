@@ -53,7 +53,7 @@ export function mobileResolution120({width=1,height=1,dpr=1,quality='medium',pix
 // Fit the entire cockpit in camera space. Scaling Z as well as X/Y preserves
 // proportions; translation pins the handlebar and instruments to the lower view.
 export function cockpitPose120(aspect,fov=72,tier='rickshaw'){
- const a=clamp(aspect,.2,4),s=clamp(a*.82,.22,.90),tan=Math.tan(fov*Math.PI/360);
+ const a=clamp(aspect,.2,4),tan=Math.tan(fov*Math.PI/360),s=clamp(a*.82,.22,.90)*Math.max(1,Math.min(1.55,tan/Math.tan(80*Math.PI/360)));
  const z=-1.16*(1-s);
  const anchor=tier==='car'?.43:.46;
  const screenAnchor=a<1?.49:.67; // portrait: above the stacked touch controls
