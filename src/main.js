@@ -132,7 +132,7 @@ function resize() {
   const displayKey=calibrationKey168();if(displayKey!==currentDisplay168){currentDisplay168=displayKey;governor.configure(profile167,calibration168());lastCalibration168=performance.now();}
   sizeRenderer75();
   const a = engine.active; if (!a) return;
-  if (a.fit) a.fit(innerWidth / innerHeight,app.screen); else { a.camera.aspect = innerWidth / innerHeight; a.camera.updateProjectionMatrix(); a.updateCamera?.(0,true); }
+  if (a.fit) a.fit(innerWidth / innerHeight,app.screen); else { const aspect=innerWidth/Math.max(1,innerHeight);if(Math.abs(a.camera.aspect-aspect)>1e-5){a.camera.aspect=aspect;a.camera.updateProjectionMatrix();a.updateCamera?.(0,true);} }
 }
 const engine = { active: null, idle: false };
 let updateAt=performance.now(), wasInactive=true, wasPaused=false;
@@ -290,7 +290,7 @@ const app = {
     this.clearGame(); const c = this.lastCfg;
     if(c.quick142){
       data.battery=Math.max(0,Math.min(100,r.battery));data.stats.collisions+=r.collisions;
-      if(c.event144){if(r.allOk&&r.payout>0){const e=eventComplete200(data,c.id,r.payout);r.event200=e;if(e.bonus){store.earn(e.bonus,'City Event completion bonus');r.eventBonus200=e.bonus;}}else eventAbort200(data);store.save();}
+      if(c.event144){if(r.allOk&&r.payout>0){const e=eventComplete200(data,c.id,r.payout);r.event200=e;if(e.bonus){const bonusReceipt=store.earn(e.bonus,'City Event completion bonus');r.eventBonus200=e.bonus;r.eventBonusNet231=bonusReceipt?.net??e.bonus;}}else eventAbort200(data);store.save();}
       if(r.allOk&&r.payout>0){data.stats.km+=c.km;const q=c.dispatch150?store.finishDispatch150(r.payout,c.title,c.passenger150,r.sat):store.finishContract142(r.payout,c.title);r.deliveryNet=q.net;r.dailyBonus=q.goal;r.dispatchBonus=q.dispatchBonus??0;if(c.passenger150&&!data.stats.places.includes(c.dest.id))data.stats.places.push(c.dest.id);audio.coin();}
       store.save();this.newAch=store.checkAchievements();this.result=r;this.mode='menu';this.go('result');return;
     }
@@ -426,7 +426,7 @@ let dragX = null;
 canvas.addEventListener('pointerdown', (e) => { if (engine.active === app.garage) dragX = e.clientX; });
 addEventListener('pointermove', (e) => { if (dragX !== null && engine.active === app.garage) { app.garage.drag(e.clientX - dragX); dragX = e.clientX; } });
 addEventListener('pointerup', () => (dragX = null));
-bindKeyboard(() => app.pause(),()=>!landscapeBlocked129);
+bindKeyboard(() => app.pause(),()=>!landscapeBlocked129&&!contextLost100&&!document.hidden&&!!app.game&&!app.game.done&&(app.screen==='pause'||app.screen==='game'),()=>app.screen==='game'&&!app.game.paused&&!app.game.dialogOpen&&app.game.phase==='drive'&&!app.game.policeStop201);
 audio.setEnabled(data.settings.sound); audio.setVolume(data.settings.volume); audio.setCityVolume(data.settings.cityVolume ?? 0.72); audio.setMotorVolume(data.settings.motorVolume ?? 0.22);
 
 applyControls();

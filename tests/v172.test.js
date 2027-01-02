@@ -1,4 +1,4 @@
-import {reward200} from '../src/core/event200.js';
+import {reward200,eventPackage231} from '../src/core/event200.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Store} from '../src/core/state.js';
@@ -51,8 +51,8 @@ test('V172 job cards, launch configs, challenge list and challenge brief show th
   assert.equal(cards.length,jobs.length);
   for(const [index,j] of jobs.entries()){
    const cfg=contractConfig142(j.id,d);
-   assert(cfg);assert(cards[index].includes('<strong>'+fmtMoney(cfg.reward)+'</strong>'),j.id);
-   assert.equal(cfg.reward,reward200(j,d));
+   assert(cfg);assert(cards[index].includes('<strong>'+fmtMoney(tab==='events'?eventPackage231(j,d).total:cfg.reward)+'</strong>'),j.id);
+   assert.equal(cfg.reward,reward200(j,d));if(tab==='events')assert(cards[index].includes('Ride 1: <b>'+fmtMoney(cfg.reward)+'</b>'));
    assert.equal(cfg.fare,0);
   }
  }

@@ -832,3 +832,35 @@ input[type=checkbox]{width:24px;height:24px}
 .trip-history-row205>div{display:grid;gap:3px;min-width:0}
 .trip-history-row205>div:last-child{text-align:right;flex-shrink:0}
 .trip-history-row205 small{font-size:.78rem;color:#bbd3df;line-height:1.4}
+
+/* V228: portrait-first touch targets. Width is divided into two non-overlapping
+   columns, with slightly raised safe-area placement and legible tinted glass. */
+@media(orientation:portrait){
+ #hud.mobile101[data-size]{--key92:clamp(58px,16.8vw,86px);--utility92:clamp(38px,10.6vw,51px);--gap92:5px}
+ #hud.mobile101[data-size=compact]{--key92:clamp(52px,15.5vw,76px)}
+ #hud.mobile101[data-size=large]{--key92:clamp(62px,17.6vw,92px)}
+ #hud.mobile101[data-steering=arrows] .ctl-left{--steer116:calc((100% - var(--gap92))/2);width:calc(41vw - 12px);max-width:220px}
+ #hud.mobile101[data-steering=arrows] .ctl-left .ctl[data-ctl=left],#hud.mobile101[data-steering=arrows] .ctl-left .ctl[data-ctl=right]{width:var(--steer116);height:calc(var(--key92) * 1.09);min-width:0}
+ #hud.mobile101[data-size] .ctl-right{width:calc(59vw - 16px);max-width:min(330px,calc(59vw - 16px))}
+ #hud.mobile101 .ctl-right,#hud.mobile101 .ctl-left{bottom:calc(26px + env(safe-area-inset-bottom))}
+ #hud.mobile101 .ctl-left .ctl[data-ctl=left],#hud.mobile101 .ctl-left .ctl[data-ctl=right],#hud.mobile101 .utility92 .hud-btn,#hud.mobile101 .indicator-row button{background:linear-gradient(165deg,#67849cba,#142a3ddd 72%);border-color:#a0b9cbc9}
+ #hud.mobile101 .ctl-right .ctl[data-ctl=rev]{background:linear-gradient(155deg,#ffe791c9,#c99b28dd)}
+ #hud.mobile101 .ctl-right .ctl[data-ctl=brake]{background:linear-gradient(155deg,#f97875d9,#ad2943dd)}
+ #hud.mobile101 .ctl-right .ctl[data-ctl=gas]{background:linear-gradient(155deg,#61dca8d9,#16754edd)}
+ #hud.mobile101 .ctl-left .ctl[data-ctl=horn]{background:linear-gradient(155deg,#ffc178da,#f08022de)}
+ #hud.mobile101 .ctl-right>.ctl[data-ctl] .control-icon92{width:clamp(25px,7vw,36px);height:clamp(25px,7vw,36px)}
+ #hud.mobile101 .ctl-right>.ctl[data-ctl] span{font-size:clamp(10px,2.9vw,15px)}
+ #hud.mobile101 .service-controls{bottom:calc(var(--key92) + var(--utility92) + 48px + env(safe-area-inset-bottom))}
+ #hud.mobile101 .driver-break58{width:min(92vw,475px);bottom:auto;top:50%;transform:translate(-50%,-50%)}
+ #hud.mobile101 .driver-break58 .ride-dialog-card{padding:18px;max-height:65vh;background:#10232af5}
+ #hud.mobile101 .driver-break58 .ride-dialog-title{font-size:20px;text-align:center}
+ #hud.mobile101 .driver-break58 .rest-item58{min-height:60px;font-size:16px}
+}
+
+/* V231: premium package total and each payable leg, readable on portrait. */
+.contract-art142>.contract-value231{flex:0 0 auto;min-width:0;align-items:flex-end;text-align:right;gap:2px}
+.contract-value231 small{font-size:9px;font-weight:800;color:#b9c9bc;letter-spacing:.05em}
+.package-breakdown231{display:flex;flex-wrap:wrap;gap:6px 12px;padding:8px 9px;margin-top:10px;border-radius:9px;background:#12393495;font-size:12px;color:#c4e1d5}
+.package-breakdown231 b{color:#e9dfae;font-size:13px}
+.event-limit231{border-color:#4b9885;background:#0d3938ad;margin:8px 0}
+@media(max-width:380px){.contract-art142 strong{font-size:20px}.contract-art142>span{font-size:24px}.contract-value231 small{font-size:8px}}

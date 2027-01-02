@@ -13,9 +13,13 @@ export function worldPose(p,actor=false,out={},heading=p.heading){
 // separation, without allocating vectors, temporary arrays or object pairs.
 export function overlap(a,b){
  if((a.y??0)+(a.h??2.6)<=(b.y??0)||(b.y??0)+(b.h??2.6)<=(a.y??0))return false;
+ const dx=a.x-b.x,dz=a.z-b.z,aw=a.w/2,al=a.l/2,bw=b.w/2,bl=b.l/2;
+ // L1 rectangle radii conservatively bound any rotated footprint.
+ // Avoid trigonometry for distant actors before exact SAT.
+ const extent=aw+al+bw+bl;
+ if(Math.abs(dx)>=extent||Math.abs(dz)>=extent)return false;
  const ac=Math.cos(a.yaw),as=Math.sin(a.yaw),bc=Math.cos(b.yaw),bs=Math.sin(b.yaw);
- const dx=a.x-b.x,dz=a.z-b.z,c=Math.abs(ac*bc+as*bs),q=Math.abs(ac*bs-as*bc);
- const aw=a.w/2,al=a.l/2,bw=b.w/2,bl=b.l/2;
+ const c=Math.abs(ac*bc+as*bs),q=Math.abs(ac*bs-as*bc);
  if(Math.abs(dx*ac-dz*as)>=Math.abs(ac*ac+as*as)*aw+c*bw+q*bl)return false;
  if(Math.abs(dx*as+dz*ac)>=Math.abs(ac*ac+as*as)*al+q*bw+c*bl)return false;
  if(Math.abs(dx*bc-dz*bs)>=c*aw+q*al+Math.abs(bc*bc+bs*bs)*bw)return false;

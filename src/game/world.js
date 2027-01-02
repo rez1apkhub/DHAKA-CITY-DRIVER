@@ -170,7 +170,7 @@ export class World {
     const bump=this.mobile96?null:roadBump();bump?.repeat.set(4,4);
     this.roadMat = new THREE.MeshStandardMaterial({ map: rt,bumpMap:bump,bumpScale:.018,roughness:0.9,metalness:.02,emissive:0x5e6669,emissiveIntensity:.19 });this.roadMat.userData.asphalt94=true;
     this.road = curvedStrip(MAIN_HALF*2, this.roadMat, 0, ROAD_SPAN222, 0.018); scene.add(this.road);this.road.receiveShadow=true;
-    this.ground = new THREE.Mesh(new THREE.PlaneGeometry(580, 900), new THREE.MeshStandardMaterial({ color: 0x777773, roughness: 1 }));
+    this.ground = new THREE.Mesh(new THREE.PlaneGeometry(660, 900), new THREE.MeshStandardMaterial({ color: 0x777773, roughness: 1 }));
     this.ground.rotation.x = -Math.PI / 2; this.ground.position.y = -0.02; scene.add(this.ground);
     this.sidewalk76=new Sidewalk76(scene,this.mobile96&&this.quality!=='ultra');
     this.diagonal79=new THREE.Mesh(new THREE.BufferGeometry(),this.roadMat);this.diagonal79.receiveShadow=true;scene.add(this.diagonal79);
@@ -485,7 +485,7 @@ export class World {
       for(const c of this.chunks){const animated=c.cullAnimated134??=new Set((c.staticPeople126??[]).map(v=>v.root));for(const prop of c.props)bounds(prop,!animated.has(prop)&&!prop.userData.walkParts);}
       for(const c of this.street46.chunks)for(const item of c.items)bounds(item.a,true);
       for(const b of this.busStops)bounds(b,true);
-      for(const b of this.street46.bridges)if(b.visible)overhead.push({wx:b.position.x,z:b.position.z,hx:14.5,hz:1.25,cameraBottom193:5.35,cameraTop193:7.8,cameraRoot218:b});
+      for(const b of this.street46.bridges)if(b.visible)overhead.push({wx:b.position.x,z:b.position.z,hx:14.5,hz:1.25,cameraBottom193:5.35,cameraTop193:8.02,cameraRoot218:b});
       for(const l of this.streetscape52.lots)if(l.slot.visible&&Math.abs(l.slot.position.z-pz)<range124+48)add(l.slot.position.x,l.slot.position.z,2.45,4.25,18);
       if(this.flyoverEnabled130)for(let z=Math.floor((pz-range124-24)/12)*12;z<pz+range124+24;z+=12)if(flyoverRange130(z,2)&&!flyoverApproach136(z,4))for(const side of [-1,1])add(roadCenterX(z)+side*13.1,z,.38,.55);
       for(const l of this.sideLights76.sites)add(l.wx,l.z,.25,.25,8);
@@ -635,7 +635,7 @@ export class World {
     for(const c of this.street46.chunks)for(const ped of c.people)add(ped.a);
     for(const b of this.street46.branchWalks55)if(b.g.visible)for(const ped of b.people)add(ped.a);
     for(const a of this.streetscape52?.actors98?.pool??[])add(a.a);
-    add(this.street46.risk);add(signalOfficer);
+    add(this.street46.risk);for(const officer of Array.isArray(signalOfficer)?signalOfficer:[signalOfficer])add(officer);
     if(this.streetLife169)out.push(...this.streetLife169.peopleNear(p));
     return out;
   }
@@ -681,7 +681,7 @@ export class World {
     const ring=new THREE.Mesh(new THREE.PlaneGeometry(DROPOFF_ZONE.right-DROPOFF_ZONE.left,DROPOFF_ZONE.halfLength*2),new THREE.MeshBasicMaterial({color:0xff4040,transparent:true,opacity:.9,side:THREE.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.set((DROPOFF_ZONE.left+DROPOFF_ZONE.right)/2,.08,0);g.add(ring);
     const pole=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,3.4,12),new THREE.MeshBasicMaterial({color:0xff4545,transparent:true,opacity:.8}));pole.position.set(-12.2,1.7,0);g.add(pole);
     const beacon=new THREE.Mesh(new THREE.OctahedronGeometry(.58,1),new THREE.MeshStandardMaterial({color:0xffcaca,emissive:0xff3030,emissiveIntensity:2.2,roughness:.2}));beacon.position.set(-11,3.8,0);g.add(beacon);
-    const board=roadsideBoard('BRAKE • DROP OFF',name);board.scale.setScalar(.72);board.position.set(-13,0,0);g.add(board);
+    const board=roadsideBoard('TOUCH • DROP OFF',name);board.scale.setScalar(.72);board.position.set(-13,0,0);g.add(board);
     if(target&&(target.type!=='main'||target.direction===1)){
       // Keep the painted bay and its sign together on the actual branch road.
       if(target.type==='side'){ring.geometry.dispose();ring.geometry=new THREE.PlaneGeometry(3,8);}ring.position.set(0,.08,0);pole.position.set(3.7,1.7,0);beacon.position.set(3.7,3.8,0);board.position.set(4.3,0,0);

@@ -1,10 +1,10 @@
 // Original fictional commercial contracts on the existing playable Dhaka routes.
 // Terminal-transfer names are destinations in the game's scaled city, not real navigation.
 export const DISPATCH150=Object.freeze([
- {id:'dispatch-wholesale',title:'Wholesale Express',bn:'পাইকারি পণ্য ডেলিভারি',icon:'🚚',from:'karwan-bazar',to:'farmgate',meters:620,reward:850,diff:1,tod:.39,weather:0,passenger:false,xp:0,rep:0,tiers:[]},
- {id:'dispatch-rail',title:'Railway Transfer',bn:'রেলস্টেশন সংযোগ যাত্রা',icon:'🚆',from:'shahbag',to:'motijheel',meters:540,reward:780,diff:1,tod:.53,weather:0,passenger:true,xp:90,rep:20,tiers:[]},
- {id:'dispatch-vip',title:'VIP Business Ride',bn:'ভিআইপি যাত্রী পরিবহন',icon:'💼',from:'banani',to:'gulshan-1',meters:720,reward:1050,diff:2,tod:.46,weather:0,passenger:true,xp:250,rep:55,tiers:['premium','cng','car']},
- {id:'dispatch-airport',title:'Airport Transfer',bn:'বিমানবন্দর সংযোগ যাত্রা',icon:'✈️',from:'mohakhali',to:'uttara',meters:940,reward:1200,diff:2,tod:.66,weather:0,passenger:true,xp:500,rep:40,tiers:['premium','cng','car']}
+ {id:'dispatch-wholesale',title:'Wholesale Express',bn:'পাইকারি পণ্য ডেলিভারি',icon:'🚚',from:'karwan-bazar',to:'farmgate',meters:620,reward:1050,diff:1,tod:.39,weather:0,passenger:false,xp:0,rep:0,tiers:[]},
+ {id:'dispatch-rail',title:'Railway Transfer',bn:'রেলস্টেশন সংযোগ যাত্রা',icon:'🚆',from:'shahbag',to:'motijheel',meters:540,reward:1200,diff:1,tod:.53,weather:0,passenger:true,xp:90,rep:20,tiers:[]},
+ {id:'dispatch-vip',title:'VIP Business Ride',bn:'ভিআইপি যাত্রী পরিবহন',icon:'💼',from:'banani',to:'gulshan-1',meters:720,reward:1650,diff:2,tod:.46,weather:0,passenger:true,xp:250,rep:55,tiers:['premium','cng','car']},
+ {id:'dispatch-airport',title:'Airport Transfer',bn:'বিমানবন্দর সংযোগ যাত্রা',icon:'✈️',from:'mohakhali',to:'uttara',meters:940,reward:2000,diff:2,tod:.66,weather:0,passenger:true,xp:500,rep:40,tiers:['premium','cng','car']}
 ]);
 export const DISPATCH_MILESTONES150=Object.freeze([{count:3,bonus:250},{count:8,bonus:650},{count:15,bonus:1300}]);
 export function dispatchLock150(q,d){

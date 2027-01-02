@@ -50,9 +50,9 @@ test('V218 chase keeps camera radius independent of parking and temporarily hide
 test('V218 cabin trim remains at the windshield edges across aspect ratios, without mirror render targets',()=>{
  const group=buildCabin218('cng');
  for(const a of [.45,.56,1,1.78,2.2]){
-  fitCabin218(group,a,62);assert.equal(group.children.length,3);
+  fitCabin218(group,a,62);assert.equal(group.children.length,4);assert(group.children[0].material.transparent);
   assert(Math.abs(group.scale.x/group.scale.y-a)<1e-10);
-  const geo=group.children[0].geometry;geo.computeBoundingBox();assert(geo.boundingBox.max.y>1);assert(geo.boundingBox.min.x<-1);
+  const geo=group.children[1].geometry;geo.computeBoundingBox();assert(geo.boundingBox.max.y>1);assert(geo.boundingBox.min.x<-1);
  }
  disposeCabin218(group);
 });

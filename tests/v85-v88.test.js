@@ -116,10 +116,10 @@ test('V97 DCD name and PWA identity stay compatible with existing installs',()=>
  assert.equal(manifest.name,'DHAKA CITY RIDER');
  assert.equal(manifest.short_name,'DHAKA CITY RIDER');
  for(const k of ['id','scope','start_url'])assert.equal(manifest[k],'./');
- assert.match(read('index.html'),/<title>DHAKA CITY RIDER — V222<\/title>/);
+ assert.match(read('index.html'),/<title>DHAKA CITY RIDER — V231<\/title>/);
  assert.match(read('src/ui/screens.js'),/DHAKA CITY RIDER/);
  assert.match(read('src/core/state.js'),/dhaka-traffic-save-v1/);
- assert.match(read('public/sw.js'),/prefix\+'v222'/);
+ assert.match(read('public/sw.js'),/prefix\+'v231'/);
  assert.match(read('public/sw.js'),/dhaka-traffic:/);
 });
 test('V97 approved squircle artwork and web icon dimensions',async()=>{
@@ -136,7 +136,7 @@ test('V97 approved squircle artwork and web icon dimensions',async()=>{
 });
 test('V97 Android label and resource references retain original package and local web origin',()=>{
  assert.match(read('android/app/build.gradle'),/applicationId 'com\.dhakatraffic\.game'/);
- assert.match(read('android/app/build.gradle'),/versionCode 222/);
+ assert.match(read('android/app/build.gradle'),/versionCode 231/);
  assert.match(read('android/app/src/main/AndroidManifest.xml'),/android:label="DHAKA CITY RIDER"/);
  assert.match(read('android/app/src/main/AndroidManifest.xml'),/android:icon="@drawable\/dcd_squircle"/);
  assert.match(read('android/app/src/main/res/drawable-v26/dcd_launcher.xml'),/@drawable\/dcd_foreground/);

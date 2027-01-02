@@ -6,7 +6,7 @@ import {hash169} from './streetLife169.js';
 // Absolute blocks. A 30m cadastral cell is stable everywhere and at every
 // quality setting; a parcel never overlaps a road, sidewalk, or connector.
 const cache198=new Map();
-export const blockRows212=Object.freeze([-32,-85,-110,-135]);
+export const blockRows212=Object.freeze([-32,-48,-103,-129,-155]);
 export const CIVIC212=Object.freeze(['hospital','university','mall','office','market','field']);
 export function clearParcel212(z,wx,hx,hz,pad=1.6){
  // Sample at <=1m, including both ends; cover curve motion within the interval.
@@ -26,7 +26,7 @@ export function infillPlan198(pz){
   if(!cache198.has(cell)){
    const sites=[],z=cell*30+15,profile=districtAt163(z).profile;
    for(let row=0;row<blockRows212.length;row++){
-    const key=cell*4+row,x=blockRows212[row],wx=center(z)+x,seed=hash169(key,198);
+    const key=cell*blockRows212.length+row,x=blockRows212[row],wx=center(z)+x,seed=hash169(key,198);
     const civic=hash169(key,214)<.38,options=kinds[profile]??CIVIC212;
     const kind=civic?options[Math.floor(hash169(key,215)*options.length)]:'residential';
     const depth=row===0?13.5:15.5,width=kind==='residential'?20:23;

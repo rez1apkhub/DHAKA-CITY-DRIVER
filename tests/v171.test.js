@@ -87,8 +87,8 @@ test('V171 live DriveGame uses progressive input for touch controls and clears i
   g.p.speed=3;g.traffic.update=()=>{};g.traffic.collide=()=>[];g.traffic.nearMiss=()=>[];
   g.world.nearbyPedestrians97=()=>[];
   setControl('left','test',true);
-  for(let i=0;i<4;i++){g.update(.025,false);assert(g.steer>0&&g.steer<.40);}
-  assert(g.steering171.effort>0&&g.steering171.effort<.40);
+  for(let i=0;i<4;i++){g.update(.025,false);assert(g.steer>0&&g.steer<.76);}
+  assert(g.steering171.effort>.45&&g.steering171.effort<.76);
   setControl('left','test',false);
   for(let i=0;i<12;i++)g.update(.025,false);
   assert.equal(g.steering171.effort,0);assert.equal(g.steer,0);

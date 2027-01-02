@@ -21,7 +21,8 @@ export function destination54(place,z,mode,direction=-1){
 }
 export function arrival54(p,previous,target,braking){
  if(p.flyover130)return false;
- if(!(Math.abs(p.speed)<=.7||braking&&Math.abs(p.speed)<=12))return false;
+ // Passenger service zones capture the vehicle on swept contact at any speed.
+ if(previous?.flyover130)return false;
  const side=target.type==='side';
  const w=(side?p.length:p.width)||1.3,l=(side?p.width:p.length)||2.6;
  return markerContact(p,previous,target.x,target.z,(side?4:1.65)+w/2,(side?1.5:6)+l/2);

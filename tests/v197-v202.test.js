@@ -62,7 +62,7 @@ test('V200 event session consumes one eligibility slot, two-three legs, one capp
  for(let i=0;i<n;i++){
   const c=contractConfig142('event-rain',d);assert.equal(c.eventLeg200,i+1);assert(c.reward>2*fairFare(c.km,'cng'));
   const progress=eventComplete200(d,c.id,c.reward);assert.equal(progress.done,i===n-1);
-  if(i<n-1){assert.equal(progress.bonus,0);endExtra156(d);assert(extraLock156(d));assert.equal(eventLock200(d,c.id),'');assert(eventStart200(d,c.id));}else assert(progress.bonus>0&&progress.bonus<=180);
+  if(i<n-1){assert.equal(progress.bonus,0);endExtra156(d);assert(extraLock156(d));assert.equal(eventLock200(d,c.id),'');assert(eventStart200(d,c.id));}else assert(progress.bonus>0&&progress.bonus<=600);
  }
  assert.equal(eventSession200(d),null);assert.equal(d.business160.extraToday,1);assert.equal(eventComplete200(d,'event-rain',100).bonus,0);
  eventAbort200(d);

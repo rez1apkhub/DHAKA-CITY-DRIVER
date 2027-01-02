@@ -2,7 +2,7 @@ import {BYPASS_X} from './roadDimensions161.js';
 import {laneX211} from './lanes211.js';
 import {MAIN_LIMIT,BYPASS_LEFT,BYPASS_RIGHT,BYPASS_HALF,JUNCTION_HALF} from './roadDimensions161.js';
 import {flyoverCorridor130,FLYOVERS136,flyoverHeight130,flyoverAt136} from './flyover130.js';
-import {diagonalAt79,diagonalAllowed79,diagonalSites79} from './diagonal79.js';
+import {diagonalAt79,diagonalAllowed79,diagonalSites79,diagonalPathX227} from './diagonal79.js';
 import {apronAllows77} from './corners77.js';
 import {junctionAt} from './junctions.js';
 import {shortcutAt,shortcutCenters, isShortcutConnector} from './urban46.js';
@@ -69,6 +69,6 @@ export function routeWorld(path){return path.flatMap((a,i)=>{
  }
  return Array.from({length:n},(_,k)=>{const t=(k+1)/n,z=b.z+(a.z-b.z)*t;
  const sameLane=a.lane211&&a.lane211===b.lane211&&a.dir211===b.dir211;
- const x=sameLane?laneX211(a.lane211,z,a.dir211):local?localX65(z):parallel?bypass65(z):b.x+(a.x-b.x)*t;
+ const x=sameLane?laneX211(a.lane211,z,a.dir211):local?localX65(z):parallel?bypass65(z):(diagonalPathX227(b,a,z)??b.x+(a.x-b.x)*t);
  return {x:center(z)+x,z};});
 });}

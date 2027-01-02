@@ -5,7 +5,7 @@ import {MAIN_LIMIT,BYPASS_LEFT,BYPASS_RIGHT} from './roadDimensions161.js';
 import {center,localX65,localHalf65,localJunction65} from './roadplay.js';
 import {junctionAt} from './junctions.js';
 import {shortcutCenters,shortcutAt,shortcutZ} from './urban46.js';
-import {diagonalAt79,diagonalSites79} from './diagonal79.js';
+import {diagonalAt79,diagonalSites79,diagonalPathX227} from './diagonal79.js';
 import {routeWorld,worldDistance65} from './network.js';
 import {FLYOVERS136,flyoverAt136,flyoverLane130,flyoverHeight130,portal130,flyoverRange130} from './flyover130.js';
 const roads=['main','parallel','local'],dirs=[-1,1],epsilon=1e-5;
@@ -19,7 +19,7 @@ function edgeLength211(a,b){
  const count=Math.max(1,Math.ceil(Math.abs(dz)/9)),same=a.lane211&&a.lane211===b.lane211&&a.dir211===b.dir211,deck=a.flyover130&&b.flyover130;
  let z=a.z,x=center(z)+a.x,y=deck?flyoverHeight130(z):0,meters=0;
  for(let i=1;i<=count;i++){
-  const t=i/count,nextZ=a.z+dz*t,nextX=center(nextZ)+(same?laneX211(a.lane211,nextZ,a.dir211):a.x+dx*t),nextY=deck?flyoverHeight130(nextZ):0;
+  const t=i/count,nextZ=a.z+dz*t,nextX=center(nextZ)+(same?laneX211(a.lane211,nextZ,a.dir211):(diagonalPathX227(a,b,nextZ)??a.x+dx*t)),nextY=deck?flyoverHeight130(nextZ):0;
   meters+=Math.hypot(nextX-x,nextZ-z,nextY-y);z=nextZ;x=nextX;y=nextY;
  }return meters;
 }

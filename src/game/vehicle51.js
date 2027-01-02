@@ -51,6 +51,8 @@ export function vehicleFinish51(g,kind){
   }
   b(g,black,0,.55,-2.15,.96,.115,.035,'lower air intake');
   b(g,chrome,0,.61,-2.18,.91,.018,.025);
+  for(const s of [-1,1]){b(g,black,s*.47,.56,-2.19,.10,.105,.03,'intake vent');b(g,chrome,s*.90,.90,.30,.027,.025,1.72,'window sill trim');}
+  b(g,light,0,.68,2.17,.36,.13,.025,'rear number plate');
   g.userData.premium51='sedan/SUV trim';
  }
  if(kind==='bus'||kind==='truck'||kind==='ambulance'){
@@ -59,6 +61,8 @@ export function vehicleFinish51(g,kind){
    b(g,black,s*(kind==='ambulance'?.78:1.03),.31,z-.26,.30,.34,.045,'mud flap');
    b(g,light,s*(kind==='ambulance'?.63:.93),.52,z,.15,.06,.035,'reflector');
   }
+  b(g,black,0,.48,z,.75,.18,.035,'rear bumper insert');
+  b(g,light,0,.71,z+.025,.38,.14,.035,'registration plate');
   g.userData.premium51='commercial trim';
  }
  if(kind==='rickshaw'||kind==='erickshaw'&&!g.userData.three154){

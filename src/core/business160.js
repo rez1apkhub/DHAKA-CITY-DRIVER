@@ -1,6 +1,6 @@
 // V156–160: one persistent active-game clock, controlled side jobs and fleet business.
 // All prices and earnings are fictional DCD currency.
-export const GAME_DAY_SECONDS=3600, EXTRA_LIMIT=3, LOCAL_REQUIRED=5, EXTRA_COOLDOWN=600, CAR_PRICE=23000;
+export const GAME_DAY_SECONDS=3600, EXTRA_LIMIT=3, EVENT_LIMIT231=1, LOCAL_REQUIRED=5, EXTRA_COOLDOWN=600, CAR_PRICE=23000;
 export const FLEET_LEVELS160=Object.freeze([
  {name:'Beginner Owner',max:1,rides:0,xp:3000,rep:0},
  {name:'Experienced Owner',max:2,rides:40,xp:4500,rep:60},
@@ -12,14 +12,14 @@ const PAINTS=[0xe5e8e9,0x2d4054,0x9da7af,0x861f34,0x28695b,0x315ba8,0x34363a,0xd
 const finite=(v,def=0)=>Number.isFinite(Number(v))?Number(v):def;
 const bounded=(v,lo,hi,def=lo)=>Math.max(lo,Math.min(hi,finite(v,def)));
 const integer=(v,lo=0,hi=1e9)=>Math.floor(bounded(v,lo,hi));
-export const blankBusiness160=()=>({day:1,seconds:0,waitToday:0,localToday:0,localSafe:0,localIncome:0,localTotal:0,extraToday:0,nextExtra:0,bonusClaimed:false,earned:0,cars:[],activeId:null,nextId:1,personal:{condition:100,battery:100},statements:[]});
+export const blankBusiness160=()=>({day:1,seconds:0,waitToday:0,localToday:0,localSafe:0,localIncome:0,localTotal:0,extraToday:0,eventToday231:0,nextExtra:0,bonusClaimed:false,earned:0,cars:[],activeId:null,nextId:1,personal:{condition:100,battery:100},statements:[]});
 const carRecord=(id,condition=100,battery=100)=>({id,paint:PAINTS[(id-1)%PAINTS.length],suv:id%4===0,condition,battery,hired:false,work:0,earned:0});
 export function normalizeBusiness160(d,legacy=false){
  const b={...blankBusiness160(),...(d.business160??{})};
  b.day=integer(b.day,1,1000000);b.seconds=bounded(b.seconds,0,GAME_DAY_SECONDS-.000001);b.waitToday=bounded(b.waitToday,0,180);
  b.localToday=integer(b.localToday);b.localSafe=integer(b.localSafe,0,b.localToday);b.localIncome=integer(b.localIncome);b.localTotal=integer(b.localTotal);
  if(legacy)b.localTotal=Math.max(b.localTotal,integer((d.stats?.rides??0)-(d.dispatch150?.done??0)-Object.keys(d.challengesDone??{}).length));
- b.extraToday=integer(b.extraToday,0,EXTRA_LIMIT);b.nextExtra=bounded(b.nextExtra,0,(b.day+1)*GAME_DAY_SECONDS);
+ b.extraToday=integer(b.extraToday,0,EXTRA_LIMIT);b.eventToday231=integer(b.eventToday231,0,EVENT_LIMIT231);if(d.event200?.day===b.day)b.eventToday231=EVENT_LIMIT231;b.nextExtra=bounded(b.nextExtra,0,(b.day+1)*GAME_DAY_SECONDS);
  b.bonusClaimed=!!b.bonusClaimed;b.earned=integer(b.earned);
  const uniq=new Set();b.cars=(Array.isArray(b.cars)?b.cars:[]).filter(c=>c&&Number.isSafeInteger(c.id)&&c.id>0&&!uniq.has(c.id)&&uniq.add(c.id)).slice(0,10).map(c=>({...carRecord(c.id),condition:bounded(c.condition,0,100,100),battery:bounded(c.battery,0,100,100),hired:!!c.hired,work:bounded(c.work,0,b.seconds),earned:integer(c.earned)}));
  if(d.career?.owned?.includes('car')&&!b.cars.length){b.cars.push(carRecord(1,d.condition??100,d.battery??100));}
@@ -115,7 +115,7 @@ export function settleDay160(d){
  for(let i=0;i<rows.length;i++){const r=rows[i];r.net=i===rows.length-1?remaining:Math.min(remaining,Math.floor(net*r.profit/Math.max(1,potential)));remaining-=r.net;const c=b.cars.find(c=>c.id===r.id);c.earned+=r.net;}
  const statement={day:b.day,localRides:b.localToday,localIncome:b.localIncome,potential,net,limit,rows};
  b.earned+=net;b.statements.unshift(statement);b.statements.length=Math.min(b.statements.length,10);
- b.day++;b.seconds=0;b.waitToday=0;b.localToday=0;b.localSafe=0;b.localIncome=0;b.extraToday=0;b.bonusClaimed=false;
+ b.day++;b.seconds=0;b.waitToday=0;b.localToday=0;b.localSafe=0;b.localIncome=0;b.extraToday=0;b.eventToday231=0;b.bonusClaimed=false;
  return statement;
 }
 export function tickBusiness160(d,credit){

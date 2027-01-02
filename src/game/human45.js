@@ -74,10 +74,23 @@ export function buildPerson45(shirt=0x2a6f4e,standing=true,options={}){
  cub(g,id.shirt,.092,.78,-.112,.057,.051,.009);
  cub(g,seam,0,.902,-.079,.07,.009,.01);}
  if(style==='uniform')cub(g,0xd9c38c,.086,.84,-.12,.052,.027,.009);
+ if(options.trafficPolice227){
+  // High visibility panels, reflective bands and belt; existing shared
+  // person geometries/material batching and articulated arms remain intact.
+  for(const s of [-1,1]){
+   cub(g,0xa1cf37,s*.075,.785,-.123,.080,.245,.022);
+   cub(g,0xdde3db,s*.075,.717,-.138,.082,.032,.012);
+   cub(g,0xa1cf37,s*.074,.785,.123,.080,.245,.021);
+   cub(g,0xdde3db,s*.074,.717,.137,.081,.032,.012);
+  }
+  cub(g,0x24343c,0,.52,0,.255,.047,.135);
+  cub(g,0xabb4ad,0,.52,-.078,.043,.035,.018);
+ }
  for(const s of [-1,1]){
   const a=new THREE.Group();a.position.set(s*.169*build136,.849,0);a.rotation.z=s*.085;g.add(a);arms.push(a);
   oval(a,id.shirt,0,-.038,0,.063,.069,.061);
   add(a,limb(.055,.043,driver72?.22:.16),id.shirt,0,driver72?-.135:-.113,0,1,1,.95);
+  if(standing){const cuff=new THREE.Color(id.shirt).multiplyScalar(.83).getHex();add(a,limb(.047,.046,.024),cuff,0,-.182,0,1,1,.96);}
   const e=new THREE.Group();e.position.y=driver72?-.245:-.19;e.rotation.x=standing?-.12:-.55;a.add(e);elbows.push(e);
   add(e,limb(.044,.028,driver72?.205:.145),long||style==='uniform'?id.shirt:skin,0,driver72?-.106:-.07,0,1,1,.95);
   if(driver72){

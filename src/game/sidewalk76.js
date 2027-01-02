@@ -27,7 +27,13 @@ export function sidewalkGeometry76(snap,span=600,capStart=false){
   const eps=Math.min(1e-6,(b-a)*.01),A=sidewalkBands76(a+eps),B=sidewalkBands76(b-eps),M=sidewalkBands76((a+b)/2);
   // Subdivide topology changes or strongly curved edges (roundabout shoulders).
   if(depth<6&&(A.length!==M.length||B.length!==M.length||A.some((v,i)=>!B[i]||!M[i]||Math.abs((v[0]+B[i][0])/2-M[i][0])>.015||Math.abs((v[1]+B[i][1])/2-M[i][1])>.015))){const mid=(a+b)/2;slice(a,mid,depth+1);slice(mid,b,depth+1);return;}
-  if(A.length!==B.length||A.length!==M.length)return; // sub-centimetre transition, leave it clear
+  if(A.length!==B.length||A.length!==M.length){
+   // A merge/split may hit a tile seam. Preserve common sidewalk bands
+   // conservatively through that tiny interval, rather than dropping all six.
+   for(const [l,r] of A)for(const [u,v] of B)for(const [w,x] of M){
+    const lo=Math.max(l,u,w),hi=Math.min(r,v,x);if(hi-lo>.00001)surface([lo,hi],[lo,hi],a,b);
+   }return;
+  }
   for(let i=0;i<A.length;i++)surface(A[i],B[i],a,b);
  }
  const cuts=sidewalkCuts76(snap-span/2,snap+span/2);

@@ -1,3 +1,4 @@
+import {CNG_CONTACT_LENGTH223,CNG_CONTACT_WIDTH223} from '../core/steering223.js';
 import {corridorQuota222,corridorSpawn222} from '../core/stability222.js';
 import {compactCng217} from './compactCng217.js';
 import {BYPASS_X} from '../core/roadDimensions161.js';
@@ -65,7 +66,7 @@ export const KINDS = {
   erickshaw: {w:1.3,l:2.8,v:[4,7]},
   bike: { w: 0.8, l: 1.9, v: [6, 10] },
   bicycle: {w:.65,l:1.8,v:[2.5,4]},
-  cng: { w: 1.35, l: 2.7, v: [3.5, 6] },
+  cng: { w: CNG_CONTACT_WIDTH223, l: CNG_CONTACT_LENGTH223, v: [3.5, 6] },
 };
 const geoC = {}, matC = {};
 const bx = (w, h, d) => (geoC[`${w},${h},${d}`] ??= share125(new THREE.BoxGeometry(w, h, d)));
@@ -213,7 +214,7 @@ export function makeVehicle(kind,variant=null,personal=false) {
     bindPersonalMaterials194(g,sources);delete g.personalSource194;
   }
   g.userData.components51=[];g.traverse(o=>{if(o!==g&&o.name)g.userData.components51.push(o.name);});
-  g.add(contactShadow(K.w,K.l));
+  g.add(contactShadow(K.w,kind==="cng"?2.7:K.l));
   g.userData = { ...g.userData, w: K.w, l: K.l };
   const lights=g.userData.trafficLights;batchStaticChildren(g,new Set([...(g.userData.beacons||[]),...(g.userData.headlamps210||[]),...(lights?.tail||[]),...(lights?.amber||[]).map(a=>a.m),...g.children.filter(o=>o.name?.endsWith('mudguard210'))]));
   if(kind==='cng')compactCng217(g,g.getObjectByName('seated traffic rider'),g.userData.wheels.map(w=>w.axle));

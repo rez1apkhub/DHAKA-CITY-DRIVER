@@ -34,7 +34,7 @@ export function sidewalkCuts76(lo,hi){
  const cuts=[lo,hi];const add=z=>{if(z>lo&&z<hi)cuts.push(z);};
  for(let k=Math.ceil(lo);k<hi;k++)add(k);
  for(let j=junctionAt(lo).z-180;j<=hi+180;j+=180){
-  for(const d of [110,112,117.94,139.06,145,147])add(j+d);
+  for(const d of [55,57,74.28,135.72,153,155])add(j+d);
   for(const d of [-JUNCTION_HALF-JUNCTION_FLARE77,-JUNCTION_HALF-2,-JUNCTION_HALF,JUNCTION_HALF,JUNCTION_HALF+2,JUNCTION_HALF+JUNCTION_FLARE77])add(j+d);
   for(const d of [-SHORTCUT_HALF-SHORTCUT_FLARE77,-SHORTCUT_HALF-2,-SHORTCUT_HALF,SHORTCUT_HALF,SHORTCUT_HALF+2,SHORTCUT_HALF+SHORTCUT_FLARE77])add(j+45+d);
   for(const r of [ROUND_R,ROUND_R+2])for(const h of [0,4,6]){const dz=Math.sqrt(r*r-h*h);add(j+90-dz);add(j+90+dz);}

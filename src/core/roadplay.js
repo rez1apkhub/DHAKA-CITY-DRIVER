@@ -7,7 +7,7 @@ export const lateBrake = (gap,speed,cruise) => gap < 1.5 ? 0 : gap < 2+speed*.22
 export const urgency = (elapsed,expected) => Math.max(0,Math.ceil(expected-elapsed));
 
 // V65: extra curved local road beyond the west frontage, connected at alternating junctions.
-export const localX65=z=>LOCAL_X+3.2*Math.sin((z+120)*Math.PI/180);
+export const localX65=z=>LOCAL_X+9*Math.sin(z/77)+5*Math.sin((z+95)/153);
 export const localHalf65=LOCAL_HALF;
 export const localJunction65=z=>Math.abs((z+120)/360-Math.round((z+120)/360))<1e-6;
 export const localConnector65=(z,x)=>{const j=Math.round((z+120)/360)*360-120;return Math.abs(z-j)<=JUNCTION_HALF&&x>=localX65(z)-localHalf65&&x<=BYPASS_X;};

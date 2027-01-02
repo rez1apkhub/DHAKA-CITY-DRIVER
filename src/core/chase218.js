@@ -5,6 +5,13 @@ const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 // Camera distance never depends on parking, the throttle, or traffic. Only
 // height changes at an overhead deck; motion stays smoothly damped.
 export const chaseBack218=9.5;
+// Dampen the actual world heading, not the road-relative heading. The
+// latter changes when the road curves even when the vehicle has not turned.
+export function chaseHeading225(previous,worldHeading,seconds,snap=false){
+ const wrap=x=>Math.atan2(Math.sin(x),Math.cos(x));
+ if(snap||!Number.isFinite(previous))return wrap(worldHeading);
+ return wrap(previous+wrap(worldHeading-previous)*(-Math.expm1(-Math.max(0,seconds)*5.5)));
+}
 export function chaseElevation218(x,z,y,tx,tz,onDeck){
  if(onDeck)return 4.4+Math.max(0,flyoverHeight130(tz)-y);
  let h=4.4;

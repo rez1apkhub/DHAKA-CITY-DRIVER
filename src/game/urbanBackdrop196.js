@@ -69,6 +69,9 @@ export class UrbanBackdrop196{
     this.box(this.roofs,face+.14,1.65,b.z,.30,3.3,b.width*.53,0x4c6974);
     this.box(this.roofs,face+.48,3.42,b.z,1.05,.25,b.width*.64,0xd5d4c7);
     for(const dz of [-1,1])this.box(this.roofs,face+.72,1.6,b.z+dz*b.width*.25,.20,3.2,.20,0xc7c8b9);
+    if(b.kind==='mall'||b.kind==='office'){for(const f of [-.32,0,.32])this.box(this.roofs,face+.16,b.height*.64,b.z+b.width*f,.32,b.height*.61,.14,0xb8c6c5);this.box(this.roofs,face+.19,b.height-.45,b.z,.38,.45,b.width*.94,0x778b91);}
+    if(b.kind==='university'||b.kind==='hospital'){for(const f of [-.37,.37])this.box(this.roofs,face+.23,b.height*.58,b.z+b.width*f,.46,b.height*.67,.43,0xd2c9b6);this.box(this.roofs,face+.50,.11,b.z,1.0,.20,b.width*.66,0x979489);}
+    if(b.kind==='market'){for(const f of [-.32,0,.32])this.box(this.roofs,face+.65,2.85,b.z+b.width*f,1.25,.12,b.width*.30,f===0?0x9e7250:0x557568);}
    }
    if(b.roof){
     this.box(this.roofs,b.x,b.height+.22,b.z,b.depth+.28,.44,b.width+.28,0x92948b);

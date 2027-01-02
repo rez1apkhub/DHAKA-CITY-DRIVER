@@ -21,7 +21,7 @@ test('V156 economy gates all extra jobs by 5 local rides, three starts, 10 activ
  assert.equal(extraLock156(d),'');assert(s.startExtra156());assert(!s.startExtra156());
  b.seconds=601;s.endExtra156();assert.match(extraLock156(d),/Cooldown/);b.seconds=1201;assert(s.startExtra156());
  b.seconds=1801;assert(s.startExtra156());b.seconds=2401;assert.match(extraLock156(d),/limit reached/);
- assert.equal(extraReward156(300,'rickshaw'),215);assert(contractConfig142('q-market',d).reward<150);
+ assert.equal(extraReward156(300,'rickshaw'),215);assert(contractConfig142('q-market',d).reward>=325);
  assert(extraReward156(850,'car')<850);assert.equal(vehicleTier('car').cost,23000);
  // Side job or dispatch completion must not unlock new side jobs.
  const local=b.localToday;s.finishContract142(100,'Test');s.finishDispatch150(100,'Test',true);assert.equal(b.localToday,local);

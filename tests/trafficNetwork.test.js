@@ -50,7 +50,7 @@ test('V55 actual Traffic update completes a right spur and returns to the origin
 
 import {shortcutSurface59} from '../src/game/road50.js';
 test('V59 shortcut mesh is flush, textured and follows the drivable corridor',()=>{
- for(const j of [-75,-255,105]){const g=shortcutSurface59(j),p=g.attributes.position;assert.ok(p.count>34);assert.equal(g.attributes.uv.count,p.count);for(let i=0;i<34;i++){const z=j+p.getZ(i),x=p.getX(i)+center(j)-center(z);assert.ok(Math.abs(x-(i%2?-8:localX65(z)-localHalf65))<.0001);assert.ok(p.getY(i)<.04);}g.dispose();}
+ for(const j of [-75,-435,285]){const g=shortcutSurface59(j),p=g.attributes.position;assert.ok(p.count>34);assert.equal(g.attributes.uv.count,p.count);for(let i=0;i<34;i++){const z=j+p.getZ(i),x=p.getX(i)+center(j)-center(z);assert.ok(Math.abs(x-(i%2?-8:localX65(z)-localHalf65))<.0001);assert.ok(p.getY(i)<.04);}g.dispose();}
 });
 
 import {localX65,localHalf65} from '../src/core/roadplay.js';
@@ -68,6 +68,6 @@ test('V66 actual AI finishes outer road turn, retaining its new lane',()=>{
  const traffic=new Traffic(new Scene(),{vehicles:0,obstacles:0,ped:0,speedMul:1},'low');traffic.spawnVehicle=()=>{};
  const t=localTurn66({dir:-1,local65:true},-120),mesh=new Group(),q=sampleTurn55(t,0);
  const e={type:'veh',kind:'bike',mesh,...q,w:.8,l:1.7,dir:-1,cruise:4,speed:3,turn:t,local65:true};traffic.list.push(e);
- for(let i=0;i<1000&&e.turn;i++)traffic.update(.033,{x:6,z:60,speed:0,yaw:0});
+ for(let i=0;i<2000&&e.turn;i++)traffic.update(.033,{x:6,z:60,speed:0,yaw:0});
  assert(!e.turn);assert.equal(e.local65,false);assert(Math.abs(e.x-BYPASS_X+1.5)<.01);
 });

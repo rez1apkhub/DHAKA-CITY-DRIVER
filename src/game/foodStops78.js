@@ -11,6 +11,6 @@ export class FoodStops78{
   this.icon=new THREE.SpriteMaterial({map:t,transparent:true,depthWrite:false});
   this.slots=Array.from({length:3},()=>{const g=new THREE.Group(),pad=new THREE.Mesh(this.geo,this.pad),icon=new THREE.Sprite(this.icon);pad.rotation.x=-Math.PI/2;pad.position.y=.055;icon.position.y=2.25;icon.scale.set(kind==='repair'?.78:1.05,kind==='repair'?.78:1.05,1);g.add(pad,icon);g.visible=false;this.group.add(g);return g;});
  }
- update(p,lots,active){const near=active?nearbyFood78(p,lots):[];this.slots.forEach((g,i)=>{const l=near[i];g.visible=!!l;if(l){g.position.set(center(l.z)+(l.bayX??l.side*7.75),0,l.z);g.rotation.y=yaw(l.z);}});}
+ update(p,lots,active){const near=active?nearbyFood78(p,lots).slice(0,this.slots.length):[];this.activeLots227=near;this.slots.forEach((g,i)=>{const l=near[i];g.visible=!!l;if(l){g.position.set(center(l.z)+(l.bayX??l.side*7.75),0,l.z);g.rotation.y=yaw(l.z);}});}
  dispose(){this.group.removeFromParent();this.geo.dispose();this.pad.dispose();this.icon.dispose();}
 }

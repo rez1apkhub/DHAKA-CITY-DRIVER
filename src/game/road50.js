@@ -93,7 +93,7 @@ function appendAprons77(pts,uv,ix,j,shortcut,y){
    const z0=j+dir*(half+r*i/n),z1=j+dir*(half+r*(i+1)/n);
    const A=cornerAprons77(z0+dir*1e-7,j,shortcut),B=cornerAprons77(z1-dir*1e-7,j,shortcut);
    for(let k=0;k<A.length;k++){
-    const a=A[k],b=B[k]??(i===n-1?(a[1]-a[0]<.02?[a[0],a[0]]:a):a),v=pts.length/3;
+    const a=A[k],b=B[k]??(i===n-1?(k===A.length-1&&(shortcut||localJunction65(j))?[localX65(z1)+localHalf65,localX65(z1)+localHalf65]:[a[0],a[0]]):a),v=pts.length/3;
     const [l0,r0]=a,[l1,r1]=b;
     for(const [x,z] of [[l0,z0],[r0,z0],[l1,z1],[r1,z1]]){pts.push(center(z)-center(j)+x,y,z-j);uv.push(x/8,(z-j)/12);}
     if(dir>0)ix.push(v,v+2,v+1,v+1,v+2,v+3);else ix.push(v,v+1,v+2,v+1,v+3,v+2);
@@ -117,7 +117,7 @@ export function shortcutSurface59(j){
 }
 
 // One streamed mesh, not one draw call per alley.
-export function diagonalGeometry79(snap,span=600){
+export function diagonalGeometry79(snap,span=720){
  const p=[],uv=[],idx=[];
  for(const site of diagonalSites79(snap-span/2,snap+span/2)){
   let previous=-1;

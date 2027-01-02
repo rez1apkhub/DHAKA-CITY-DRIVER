@@ -26,3 +26,11 @@ export function chargerAhead(z,reverse=false){
   if(Math.abs(z-near)<=6)return near;
   return (reverse?Math.ceil((z+30)/STATION_SPACING):Math.floor((z+30)/STATION_SPACING))*STATION_SPACING-30;
 }
+
+// Food pad geometry is 2.1m x 7m. Use the exact swept footprint,
+ // including vehicle dimensions, with no cross-layer activation.
+export function foodMarkerContact227(p,previous,lot){
+ if(!lot||p.flyover130||previous?.flyover130)return false;
+ return markerContact(p,previous,lot.bayX??lot.side*7.75,lot.z,1.05+(p.width??1.3)/2,3.5+(p.length??2.6)/2);
+}
+export const foodMarkerKey227=lot=>lot?lot.kind+':'+lot.z+':'+(lot.bayX??lot.side*7.75):'';

@@ -1,0 +1,10 @@
+# DHAKA CITY RIDER — V221
+Five-stage cumulative patch **over deployed V216**. Extract all files into the existing repository root, keeping folder paths. Commit/upload only once. No files need to be deleted. Version/cache updated to V221. Existing saves and app identity are retained.
+
+- V217: longitudinal CNG body compression (0.82); wheel radii, circular arches, driver anatomy, customized paint and accessories, both detailed/distance models, passenger position, indicators and contact shadow remain coordinated. Conservative collision/traffic bounds intentionally unchanged.
+- V218: steady chase distance and FOV (no curb-stop camera zoom); nearby occlusions are hidden for one render only and restored, with lower camera elevation near elevated decks. Fixed aspect-aware camera-local cabin lining/trim and tinted mirror housings; no costly mirror render pass. Photo mode preserved.
+- V219: Turbo-only high-speed steering attenuation, more authority when counter-steering, brief road-edge prediction and gradual cap when sharp turns or risky projected path occur. Normal steering and straight-line Turbo caps retained.
+- V220: minimum textured facade illumination, soft ambient fill, and bounded per-pixel diffuse treatment of large facades to address dark/black buildings. Day/night lighting remains dynamic.
+- V221: anatomical branching trunks and irregular textured layered crowns; low triangle foliage on performance-mode mobile devices, batched scenery, civic-sign geometry buffer reuse. No new external assets or new per-tree draw submission.
+
+Verification: 590/590 automated tests passed; production Vite build, assets, and offline precache verified. A separate geometric inspection/render of the CNG confirmed complete model length 2.169 versus 2.571 previous model units (15.6% shorter), same width/height. No physical phone or browser GPU gameplay benchmark was available. Mirror glass is static tint, not a live rear-view camera. On-device visual/long-session performance verification remains necessary.
