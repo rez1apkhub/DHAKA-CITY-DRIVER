@@ -1,5 +1,6 @@
-import {step232,rate232,wheel232,envelope232} from '../core/steering232.js';
-import {steeringState223,resetSteering223,steeringStep223,steeringRate223,steeringMove223,steeringEnvelope223,wheelAngle223,CNG_CONTACT_LENGTH223,CNG_CONTACT_WIDTH223} from '../core/steering223.js';
+import {mechanicSite234,poseMechanic234} from './mechanic234.js';
+import {step233,rate233,wheel233,envelope233} from '../core/steering233.js';
+import {steeringState223,resetSteering223,steeringMove223,CNG_CONTACT_LENGTH223,CNG_CONTACT_WIDTH223} from '../core/steering223.js';
 import {chaseBack218,chaseElevation218,chaseOccluders218,chaseHeading225} from '../core/chase218.js';
 import {buildCabin218,fitCabin218,disposeCabin218} from './cabin218.js';
 import {cngZ217} from '../core/refinement217.js';
@@ -214,13 +215,13 @@ export class DriveGame {
   fail(reason) { if (this.done) return; this.done = true; audio.setTurboMusic(false); audio.setHorn(false); audio.engine(false);  audio.stopCall(); this.cb.onFail(reason, this.partial()); }
   partial() { return { title: this.cfg.title, elapsed: this.elapsed, score: this.score, nearMisses: this.nearMisses, collisions: this.collisions, sat: Math.round(this.sat), battUsed: this.energyConsumed||0, paidFines:this.paidFines??0, fines: this.fines, kind: this.cfg.kind }; }
 
-  stepFrame(seconds){
+  stepFrame(seconds,now=globalThis.performance?.now?.()??Date.now()){
     if(this.disposed||this.done)return;
     if(this.paused){if(this.lastCameraMode57!==this.data.settings.cam||this.lastCameraAspect57!==this.camera.aspect)this.updateCamera(0,true);return;}
     const {total,n,dt}=simulationSteps175(seconds,!!this.cfg.mobile96,this.quality167,this.performance173??this.cfg.performance173??0);
     if(total<=0)return;
     const startSpeed=this.p.speed;
-    inputTimeline232.frame(total,globalThis.performance?.now?.()??Date.now());this.timeline232=true;
+    inputTimeline232.frame(total,now);this.timeline232=true;
     try{for(let i=0;i<n&&!this.done&&!this.disposed;i++)this.update(dt,false);}finally{this.timeline232=false;}
     if(!this.done&&!this.disposed){this.previousSpeed50=startSpeed;this.updateVisual(total);}
   }
@@ -236,15 +237,15 @@ export class DriveGame {
       if(this.phase==="charging")this.tickCharge(dt);if(this.phase==="resting58")this.tickRest58(dt);if(this.phase==="repair80")this.tickRepair80(dt);
       const hp=handling80(this.tier.id);const live = this.phase === 'drive';
       const on = (k) => (live && !this.dialogOpen ? (this.policeStop201?k==='brake':input[k]) : 0);
-      const small136=this.tier.id==='rickshaw'||this.tier.id==='premium',steerActive171=live&&!this.dialogOpen&&!this.policeStop201;const segments232=this.timeline232?inputTimeline232.take(dt):[{value:steeringDemand223(dt),dt}];let demand223=0,effort232=0;
-      if(steerActive171){for(const t of segments232){demand223+=t.value*t.dt;effort232+=step232(this.steering171,t.value,t.dt,p.speed,this.tier.id)*t.dt;}this.steer=effort232/Math.max(dt,1e-6);demand223/=Math.max(dt,1e-6);}else this.steer=resetSteering223(this.steering171);
+      const small136=this.tier.id==='rickshaw'||this.tier.id==='premium',steerActive171=live&&!this.dialogOpen&&!this.policeStop201;const segments232=this.timeline232?inputTimeline232.take(dt):[{value:steeringDemand223(dt),dt}];let demand223=0,effort232=0,manual233=0;
+      if(steerActive171){for(const t of segments232){demand223+=t.value*t.dt;if(Math.abs(t.value)>.001)manual233=t.value;effort232+=step233(this.steering171,t.value,t.dt,p.speed,this.tier.id)*t.dt;}this.steer=effort232/Math.max(dt,1e-6);demand223/=Math.max(dt,1e-6);}else this.steer=resetSteering223(this.steering171);
       const previousSpeed=p.speed;this.previousSpeed50=previousSpeed; const load=rideLoad(this.model.passenger.visible||this.cfg.cargo142,this.passengerRoute?.trait??this.cfg.trait);
       const rough=shortcutRoughness(p,this.elapsed);if(rough){this.shake=Math.max(this.shake,rough);}
       const boost=driveBoost({requested:!!on('turbo')&&this.condition>=15,battery:this.battery,live:live&&!this.dialogOpen,rough:!!rough,speed:p.speed,brake:!!on('brake'),reverse:!!on('rev'),turboRatio:this.tier.id==='rickshaw'?35/30:undefined,normalMax:st.maxSpeed*(this.tier.id==='rickshaw'?Math.max(.85,conditionFactor(this.condition)):conditionFactor(this.condition))*staminaFactor58(this.driverEnergy),normalAccel:st.accel*hp.accel*(small136?1.08:1)*(this.tier.id==='rickshaw'?1.12*Math.max(.85,conditionFactor(this.condition)):conditionFactor(this.condition))*load.accel*staminaFactor58(this.driverEnergy)});
-      this.turboActive=boost.active;audio.setTurboMusic(boost.active);const throttle=(!!on('gas')||boost.active)&&!on('brake');const base223=driveEnvelope214(p,this.tier.id,0,boost.max,this.condition),envelope214=steerActive171&&!on("brake")?envelope232(p,this.steering171,demand223,this.tier.id,this.weather.grip,st.steer/1.18,base223,this.traffic.list,dt):base223,maxS=envelope214.cap;
+      this.turboActive=boost.active;audio.setTurboMusic(boost.active);const throttle=(!!on('gas')||boost.active)&&!on('brake');const base223=driveEnvelope214(p,this.tier.id,0,boost.max,this.condition),envelope214=steerActive171&&!on("brake")?envelope233(p,this.steering171,manual233||demand223,this.tier.id,this.weather.grip,st.steer/1.18,base223,this.traffic.list,dt):base223,maxS=envelope214.cap;
       const response=driveResponse({speed:p.speed,gas:throttle,brake:!!on('brake'),reverse:!!on('rev'),accel:boost.accel,brakeRate:st.brake*hp.brake*(small136?1.12:1)*this.weather.grip*load.brake,maxSpeed:maxS,battery:this.battery,dt,previousTorque:this.torque50||0,overCapDecel:envelope214.decel});p.speed=response.speed;this.torque50=response.torque;
       const before={...p};
-      const rate223=steerActive171?rate232(p,this.steer,demand223,dt,this.tier.id,this.weather.grip,st.steer/1.18):0;
+      const rate223=steerActive171?rate233(p,this.steer,manual233||demand223,dt,this.tier.id,this.weather.grip,st.steer/1.18,this.steering171):0;
       const next=steeringMove223(p,rate223,dt,advanceRoad);
       p.yaw=next.yaw;p.x=next.x;p.z=next.z;p.flyover130=!!next.flyover130;
       if(this.turning)this.tickUTurn(dt);
@@ -396,7 +397,7 @@ export class DriveGame {
     passenger.position.copy(this.passengerSeat63);
     if(g.userData.trafficLights)signalTraffic45(g,!!input.brake,this.signal===1?-1:this.signal===2?1:0,this.elapsed);
     const visualSteer223=this.steering171.effort;
-    if(g.userData.wheels && ["car","cng"].includes(this.tier.id))for(const w of g.userData.wheels)if(w.axle.position.z<0){w.axle.rotation.order="YXZ";w.axle.rotation.y=wheel232(p.speed,visualSteer223,this.tier.id);}
+    if(g.userData.wheels && ["car","cng"].includes(this.tier.id))for(const w of g.userData.wheels)if(w.axle.position.z<0){w.axle.rotation.order="YXZ";w.axle.rotation.y=wheel233(p.speed,visualSteer223,this.tier.id);}
     if(this.phase==='dropoff'){
       if(!this.exitWalker){this.exitWalker=makePerson(this.rideIdentity?.shirt??0xb23a5a,true,{identity:this.rideIdentity});this.exitWalker.scale.setScalar(1.3);this.scene.add(this.exitWalker);}
       passenger.visible=false;this.exitWalker.visible=true;
@@ -409,7 +410,7 @@ export class DriveGame {
     const strength=this.reactionPose?remaining/this.reactionPose.duration:0;
     passenger.rotation.x=passenger.visible?strength*(this.reactionPose?.kind==='accident'?.75:.25):0;
     passenger.rotation.z=passenger.visible?(-this.steer*Math.min(Math.abs(p.speed)/10,1)*.15+strength*.16):0;
-    this.model.pivot.rotation.y = wheel232(p.speed,visualSteer223,this.tier.id);
+    this.model.pivot.rotation.y = wheel233(p.speed,visualSteer223,this.tier.id);
     poseDriver72(this.model);
     if (this.cockpit.visible && this.cockpit.userData.handlebar) animateCockpit51(this.cockpit,visualSteer223,!!input.brake,!!input.gas||!!this.turboActive,this.elapsed,Math.abs(p.speed));
     this.updateCamera(dt);
@@ -908,15 +909,15 @@ export class DriveGame {
     const p=this.p,lot=nearbyFood78(p,this.world.streetscape52.workshopLots80())[0];
     if(!this.free||this.passengerRoute||this.dialogOpen||this.paused||this.phase!=='drive'||!restReady58(p,lot)||!this.cb.onRepair80)return false;
     this.flushMileage190();const q=repairQuote80(this.condition,this.data.wallet,gain);if(!q)return false;
-    this.repair80={...q,t:0,parkX:p.x,parkZ:p.z,parkYaw:p.yaw};this.phase='repair80';p.speed=0;releaseAll();this.torque50=0;audio.stopCall();
-    if(!this.mechanic80){this.mechanic80=makePerson(0x32616b,true,{style:'uniform'});this.scene.add(this.mechanic80);}
-    this.mechanic80.position.set(roadCenterX(p.z)+p.x+lot.side*1.15,.08,p.z+.5);this.mechanic80.rotation.y=-lot.side*Math.PI/2;this.mechanic80.visible=true;
+    this.repair80={...q,t:0,parkX:p.x,parkZ:p.z,parkYaw:p.yaw,mechanicSite234:mechanicSite234(p,lot.side,this.tier.id)};this.phase='repair80';p.speed=0;releaseAll();this.torque50=0;audio.stopCall();
+    if(!this.mechanic80){this.mechanic80=makePerson(0x32616b,true,{style:'uniform',accessory:'none'});this.scene.add(this.mechanic80);}
+    poseMechanic234(this.mechanic80,this.repair80.mechanicSite234,0);this.mechanic80.visible=true;
     this.msg('মেরামত চলছে · ৳'+q.cost);return true;
   }
   tickRepair80(dt){
     const r=this.repair80;if(!r)return;
     Object.assign(this.p,{x:r.parkX,z:r.parkZ,yaw:r.parkYaw,speed:0});r.t+=dt;
-    const m=this.mechanic80;if(m){const a=m.userData.walkParts?.arms;if(a){a[0].rotation.x=-.8+Math.sin(r.t*6)*.25;a[1].rotation.x=-.65;}}
+    poseMechanic234(this.mechanic80,r.mechanicSite234,r.t);
     if(r.t<r.seconds)return;
     const q=this.cb.onRepair80(r.gain,r.start);if(q)this.condition=q.target;
     this.cancelRepair80(true);this.msg(q?'মেরামত সম্পন্ন · Condition '+Math.round(q.target)+'% · −৳'+q.cost:'মেরামত বাতিল · টাকা কাটা হয়নি',3000);

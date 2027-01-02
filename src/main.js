@@ -1,3 +1,4 @@
+import {unlockedDifficulty233,difficultyAllowed233,selectDifficulty233} from './core/difficulty233.js';
 import {recordTrip205} from './core/service205.js';
 import {eventSession200,eventLock200,eventStart200,eventComplete200,eventAbort200} from './core/event200.js';
 import {negotiation200} from './core/rating200.js';
@@ -159,7 +160,7 @@ function loop(now) {
   if(pendingResize98){pendingResize98=false;sizeRenderer75();}
   const workStart=performance.now();
   if(a.world){if(a.traffic.renderScale93!==governor.scale){a.traffic.renderScale93=governor.scale;a.traffic.trimPool167();}a.world.renderScale81=governor.scale;a.world.performance173=governor.mode??0;a.performance173=governor.mode??0;const mode=governor.mode?"lite":"normal";if(hudEl.dataset.performance173!==mode)hudEl.dataset.performance173=mode;}
-  if(a.stepFrame)a.stepFrame(dt);else a.update(Math.min(dt,.05));
+  if(a.stepFrame)a.stepFrame(dt,now);else a.update(Math.min(dt,.05));
   // Finish/fail can synchronously dispose the scene and switch to the garage.
   if(engine.active!==a||a.disposed)return;
   const frameMs=now-lastRender;
@@ -196,10 +197,11 @@ function prewarm197(){
  if(typeof requestIdleCallback==='function')requestIdleCallback(run,{timeout:220});else setTimeout(run,35);
 }
 const app = {
-  data, setup: { pickup: 'shyamoli', dest: 'mohammadpur', diff: 0, tod: 0.5, weather170:0, mode: 'ride' }, screen: 'menu', params: {}, game: null, mode: 'menu',
+  data, setup: { pickup: 'shyamoli', dest: 'mohammadpur', diff: unlockedDifficulty233(data), tod: 0.5, weather170:0, mode: 'ride' }, screen: 'menu', params: {}, game: null, mode: 'menu',
   garage: new GarageView(data), neg: null, brief: null, result: null, newAch: [], failReason: '', failInfo: {}, lastCfg: null,
   go(name, params = {}) {
     if (!Object.hasOwn(screens, name)) name = 'menu';
+    if(name==='setup'&&name!==this.screen&&!restoring116)this.setup.diff=unlockedDifficulty233(data);
     if(!restoring116&&name!==this.screen){if(name==='menu')backStack116.length=0;else if(!this.game&&!['game','pause'].includes(this.screen))backStack116.push({name:this.screen,params:this.params});}
     unmountMap(); this.screen = name; this.params = params;
     engine.idle=name==='map'||(!this.game&&!showroomScene134(name));
@@ -329,17 +331,17 @@ const A = {
   resetMusic: () => audio.setMusicMode('original'),
   nextMusic: () => audio.nextMusic(),
   originalMusic: () => audio.setMusicMode('original'),
-  setDiff: (el) => { app.setup.diff = +el.dataset.v; app.render(); },
+  setDiff: (el) => { const v=Number(el.dataset.v);if(difficultyAllowed233(data,v)){app.setup.diff=v;app.render();} },
   setWeather170: el=>{const v=Number(el.dataset.v);if(Number.isInteger(v)&&v>=0&&v<=4){app.setup.weather170=v;app.render();}},
   setTod: (el) => { app.setup.tod = +el.dataset.v; app.render(); },
   openSetup: (el) => { app.setup.mode = el.dataset.v; app.go('setup', { mode: el.dataset.v }); },
   cancelEvent200:()=>{if(eventSession200(data)){eventAbort200(data);store.endExtra156();store.save();app.go('contracts142',{tab:'events'});}},
   startContract142:el=>{const id=el.dataset.v,lock=id.startsWith('event-')?eventLock200(data,id):eventSession200(data)?'Finish the active City Event first':extraLock156(data);if(lock)return app.toast(lock,'bad');const cfg=contractConfig142(el.dataset.v,data);if(cfg)app.launch(cfg);},
   startTour170: el=>{const cfg=launchTour170(el.dataset.v,data.explorer170);if(cfg)app.launch(cfg);},
-  startFree: () => app.launch({ kind: 'free', title: 'Free Ride', pickup: byId[app.setup.pickup], diff: app.setup.diff, tod: app.setup.tod, weather170:app.setup.weather170,obj: [] }),
-  requestPassenger: () => { const s = app.setup; app.launch({kind:'free',title:'Roadside Passenger Career',pickup:byId[s.pickup],diff:s.diff,tod:s.tod,weather170:s.weather170,obj:[]}); },
+  startFree: () => app.launch({ kind: 'free', title: 'Free Ride', pickup: byId[app.setup.pickup], diff: selectDifficulty233(data,app.setup.diff), tod: app.setup.tod, weather170:app.setup.weather170,obj: [] }),
+  requestPassenger: () => { const s = app.setup; app.launch({kind:'free',title:'Roadside Passenger Career',pickup:byId[s.pickup],diff:selectDifficulty233(data,s.diff),tod:s.tod,weather170:s.weather170,obj:[]}); },
   startMission: (el) => {
-    const m = MISSIONS.find((x) => x.id === el.dataset.v); app.setup.diff = m.diff; app.setup.tod = m.tod;
+    const m = MISSIONS.find((x) => x.id === el.dataset.v); app.setup.tod = m.tod;
     app.openNegotiation(app.makeCfg(byId[m.from], byId[m.to], { diff: m.diff, tod: m.tod }), m);
   },
   openChallenge: (el) => {

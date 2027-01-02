@@ -109,6 +109,9 @@ test('DriveGame scene construction, charging, mirrors, U-turn and two-camera cyc
  game.updateHud();assert.equal(game.$('h-repair-25').hidden,false);assert.ok(game.workshopMarkers80.slots.some(v=>v.visible));
  assert.ok(game.startRepair80(25));assert.equal(game.phase,'repair80');assert.ok(game.mechanic80.visible);
  game.tickRepair80(2);assert.equal(store.data.wallet,150);assert.equal(game.condition,50);
+ const site=game.repair80.mechanicSite234,m=game.mechanic80;assert(site);m.updateMatrixWorld(true);
+ const facing=m.getWorldDirection(new THREE.Vector3()).negate(),toward=new THREE.Vector3(site.wx-site.x,0,site.wz-site.z).normalize();assert(facing.dot(toward)>.999);
+ assert(m.userData.walkParts.head.rotation.x<0);assert(m.userData.walkParts.arms.every(a=>a.rotation.x>0));
  assert.ok(game.cancelRepair80());assert.equal(store.data.wallet,150);assert.equal(game.condition,50);
  assert.ok(game.startRepair80(25));game.tickRepair80(10);assert.equal(store.data.wallet,75);assert.equal(game.condition,75);assert.equal(game.phase,'drive');assert.equal(game.mechanic80.visible,false);
  game.dispose();

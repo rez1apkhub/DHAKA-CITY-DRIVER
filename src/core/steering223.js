@@ -20,7 +20,7 @@ const PROFILES=Object.freeze({
 });
 export const steeringProfile223=tier=>PROFILES[tier]??PROFILES.rickshaw;
 export const steeringState223=()=>({effort:0});
-export function resetSteering223(s){s.effort=0;s.risk232=null;s.riskClock232=0;s.riskSign232=0;s.cap232=Infinity;return 0;}
+export function resetSteering223(s){s.effort=0;s.neutral233=1;s.risk232=null;s.riskClock232=0;s.riskSign232=0;s.cap232=Infinity;return 0;}
 export const CNG_CONTACT_LENGTH223=2.35;
 export const CNG_CONTACT_WIDTH223=1.35;
 
@@ -118,7 +118,7 @@ function validRoad(p,z,x){
 // Keep normal cornering and throttle unchanged on a clear trajectory.
 export function steeringRisk223(p,state,demand,tier,grip,upgrade,actors=[],model={step:steeringStep223,rate:steeringRate223}){
  const v=p.speed;if(v<7||Math.max(Math.abs(demand),Math.abs(state.effort))<.045)return null;
- let q={...p},s={effort:state.effort};
+ let q={...p},s={effort:state.effort,neutral233:state.neutral233};
  const maxDist=v*.72+8,near=[],playerRadius=Math.hypot(p.width??1.3,p.length??2.6)/2;
  for(const e of actors){
   if(e.type!=='veh'||Math.abs(e.z-p.z)>maxDist||Math.abs(e.x-p.x)>maxDist+6||Math.abs(surfaceHeight130(e)-surfaceHeight130(p))>2.6)continue;
@@ -129,7 +129,7 @@ export function steeringRisk223(p,state,demand,tier,grip,upgrade,actors=[],model
  }
  const step=.18;
  for(let i=1;i<=4;i++){
-  const u=model.step(s,demand,step,v,tier),rate=model.rate(q,u,demand,step,tier,grip,upgrade);
+  const u=model.step(s,demand,step,v,tier),rate=model.rate(q,u,demand,step,tier,grip,upgrade,s);
   const angle=yaw(q.z)+q.yaw+rate*step*.5;
   const z=q.z-Math.cos(angle)*v*step,x=center(q.z)+q.x-Math.sin(angle)*v*step-center(z);
   const layer=validRoad(q,z,x);

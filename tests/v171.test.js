@@ -88,7 +88,8 @@ test('V171 live DriveGame uses progressive input for touch controls and clears i
   g.world.nearbyPedestrians97=()=>[];
   setControl('left','test',true);
   for(let i=0;i<4;i++){g.update(.025,false);assert(g.steer>0&&g.steer<.76);}
-  assert(g.steering171.effort>.72&&g.steering171.effort<.88);
+  // V233: a 100ms touch should travel only about one third of full lock.
+  assert(g.steering171.effort>.30&&g.steering171.effort<.42);
   setControl('left','test',false);
   for(let i=0;i<12;i++)g.update(.025,false);
   assert.equal(g.steering171.effort,0);assert.equal(g.steer,0);

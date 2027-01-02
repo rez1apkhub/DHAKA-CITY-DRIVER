@@ -1,3 +1,4 @@
+import {unlockedDifficulty233,difficultyAllowed233,selectDifficulty233} from '../core/difficulty233.js';
 import {tripHistory205} from '../core/service205.js';
 import {ratingSummary200} from '../core/rating200.js';
 import {leagueProgress195} from '../core/league195.js';
@@ -28,7 +29,7 @@ const TODS = [['Morning', 0.3], ['Noon', 0.5], ['Evening', 0.72], ['Night', 0.02
 const back = (to = 'menu', p = '') => `<button class="back" data-go="${to}" ${p}>←</button>`;
 const head = (title, d, to) => `<header class="bar-top">${back(to)}<h2>${title}</h2><div class="wallet-chip">${fmtMoney(d.wallet)}</div></header>`;
 const stars = (n) => '★'.repeat(n) + '☆'.repeat(5 - n);
-const diffUnlocked = (d, i) => d.stats.rides >= DIFFICULTIES[i].unlockRides;
+const diffUnlocked = difficultyAllowed233;
 const diffChips = (d, sel) => `<div class="chips">${DIFFICULTIES.map((x) => `<button class="chip-btn ${sel === x.id ? 'sel' : ''}" ${diffUnlocked(d, x.id) ? `data-act="setDiff" data-v="${x.id}"` : 'disabled'}>${x.name}${diffUnlocked(d, x.id) ? '' : ` 🔒<small>${x.unlockRides} rides</small>`}</button>`).join('')}</div>`;
 const todChips = (sel) => `<div class="chips">${TODS.map(([n, v]) => `<button class="chip-btn ${Number(sel) === v ? 'sel' : ''}" data-act="setTod" data-v="${v}">${n}</button>`).join('')}</div>`;
 const objText = (o) => (o.type === 'noCollision' ? 'No collisions' : o.type === 'satisfaction' ? `Passenger satisfaction ≥ ${o.min}%` : o.type === 'time' ? 'Arrive before the time limit' : `Use under ${o.maxUse}% battery`);
@@ -101,7 +102,7 @@ export const screens = {
     }
     return `<section class="screen panel">${head(free ? 'Free Ride' : 'Passenger Mission', d, 'modes')}<div class="scroll">
       <label class="field">Where do you want to start?<select data-change="setPickup">${locOpts(s.pickup)}</select></label>
-      <h4>Difficulty</h4>${diffChips(d, s.diff)}<h4>Time of day</h4>${todChips(s.tod)}<h4>Weather</h4><div class="chips">${['Clear','Cloudy','Monsoon','Fog','Changing'].map((n,i)=>`<button class="chip-btn ${(s.weather170??0)===i?'sel':''}" data-act="setWeather170" data-v="${i}">${n}</button>`).join('')}</div>
+      <h4>Difficulty</h4><p class="note">Recommended: ${DIFFICULTIES[unlockedDifficulty233(d)].name} · based on completed rides. You may select a lower level.</p>${diffChips(d, selectDifficulty233(d,s.diff))}<h4>Time of day</h4>${todChips(s.tod)}<h4>Weather</h4><div class="chips">${['Clear','Cloudy','Monsoon','Fog','Changing'].map((n,i)=>`<button class="chip-btn ${(s.weather170??0)===i?'sel':''}" data-act="setWeather170" data-v="${i}">${n}</button>`).join('')}</div>
       <button class="btn big green" data-act="${free ? 'startFree' : 'requestPassenger'}" >${free ? '🛺 Start Free Ride' : '🛺 Find passengers on the road'}</button>
       </div></section>`;
   },

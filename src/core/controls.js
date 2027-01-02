@@ -8,12 +8,21 @@ const KEYS={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp
 // recognized once. Never latch a held button or replay a stale reversal.
 const unseen223={left:false,right:false};let tap223=0;
 const touchResets224=new Set();
-export function setControl(k,id,active,cancelled=false){
+const clock233=()=>globalThis.performance?.now?.()??Date.now();
+// DOM event timestamps preserve real finger-hold duration even if a busy
+// frame delays delivery. Normalize older epoch-based event timestamps.
+export function eventTime233(event,now=clock233(),origin=globalThis.performance?.timeOrigin??Date.now()-now){
+ const raw=Number(event?.timeStamp);
+ if(!Number.isFinite(raw)||raw<=0)return now;
+ const t=raw>1e12?raw-origin:raw;
+ return t<0||now-t>5000?now:Math.min(now,t);
+}
+export function setControl(k,id,active,cancelled=false,at=clock233()){
  if(!held[k])return;
  const steering=k==='left'||k==='right',was=held[k].size>0;
  if(active)held[k].add(id);else held[k].delete(id);
  const has=held[k].size>0;input[k]=Number(has);
- if(steering){if(cancelled)inputTimeline232.clear(globalThis.performance?.now?.()??Date.now());inputTimeline232.change(input.left-input.right,globalThis.performance?.now?.()??Date.now());}
+ if(steering){const time=Math.max(inputTimeline232.last??-Infinity,at);if(cancelled)inputTimeline232.clear(time);inputTimeline232.change(input.left-input.right,time);}
  if(steering&&active&&!was&&has){unseen223[k]=true;tap223=0;if(input.left&&input.right)unseen223.left=unseen223.right=false;}
  if(steering&&!active&&was&&!has){if(cancelled){tap223=0;}else if(unseen223[k]&&!input.left&&!input.right)tap223=k==='left'?1:-1;unseen223[k]=false;}
 }
@@ -55,9 +64,9 @@ export function bindKeyboard(onPause,canControl=()=>true,canDrive=canControl){
   if(!canControl())return;
   if(e.code==='Escape'||e.code==='KeyP'){if(!e.repeat)onPause?.();return;}
   const k=KEYS[e.code];if(k==='cam'){if(!e.repeat)document.getElementById('h-cam')?.click();return;}
-  if(k&&canDrive()){if(!e.repeat)setControl(k,'key:'+e.code,true);if(e.code.startsWith('Arrow')||e.code==='Space')e.preventDefault();}
+  if(k&&canDrive()){if(!e.repeat)setControl(k,'key:'+e.code,true,false,eventTime233(e));if(e.code.startsWith('Arrow')||e.code==='Space')e.preventDefault();}
  });
- addEventListener('keyup',e=>setControl(KEYS[e.code],'key:'+e.code,false));
+ addEventListener('keyup',e=>setControl(KEYS[e.code],'key:'+e.code,false,false,eventTime233(e)));
  addEventListener('blur',releaseAll);
  addEventListener('pagehide',releaseAll);
  globalThis.document?.addEventListener?.('visibilitychange',()=>{if(document.hidden)releaseAll();});
@@ -82,9 +91,9 @@ export function bindTouch(root,canDrive=()=>true){
  const active=new Map(),listeners=[];
  const steer=b=>b?.dataset?.ctl==='left'||b?.dataset?.ctl==='right';
  const sync=btn=>btn.classList.toggle('on',[...active.values()].some(v=>v.btn===btn));
- const finish=(id,cancel=false)=>{
+ const finish=(id,cancel=false,at=clock233())=>{
   const v=active.get(id);if(!v)return;
-  active.delete(id);setControl(v.btn.dataset.ctl,'pointer:'+id,false,cancel);sync(v.btn);
+  active.delete(id);setControl(v.btn.dataset.ctl,'pointer:'+id,false,cancel,at);sync(v.btn);
   try{if(cancel&&v.capture.hasPointerCapture?.(id))v.capture.releasePointerCapture(id);}catch(_){}
  };
  const reset=()=>{for(const id of [...active.keys()])finish(id,true);root.__clearHaptic224?.();};
@@ -94,27 +103,27 @@ export function bindTouch(root,canDrive=()=>true){
    if(!canDrive()||btn.disabled||(e.button!==undefined&&e.button!==0)||active.has(e.pointerId))return;
    e.preventDefault();const k=btn.dataset.ctl;
    if(e.pointerType==='mouse')haptic117(root,['brake','horn','turbo'].includes(k)?28:18);
-   active.set(e.pointerId,{btn,capture:btn});setControl(k,'pointer:'+e.pointerId,true);sync(btn);
+   active.set(e.pointerId,{btn,capture:btn});setControl(k,'pointer:'+e.pointerId,true,false,eventTime233(e));sync(btn);
    try{btn.setPointerCapture(e.pointerId);}catch(_){}
   };
   const move=e=>{
    const v=active.get(e.pointerId);if(!v||v.capture!==btn)return;
-   if(!canDrive()){finish(e.pointerId,true);return;}
+   if(!canDrive()){finish(e.pointerId,true,eventTime233(e));return;}
    if(!steer(v.btn)||e.pointerType==='mouse')return;
    const next=globalThis.document?.elementFromPoint?.(e.clientX,e.clientY)?.closest?.('[data-ctl]');
    if(!steer(next)||next===v.btn||!buttons.includes(next)||next.disabled)return;
-   e.preventDefault();const old=v.btn;setControl(old.dataset.ctl,'pointer:'+e.pointerId,false,true);
-   v.btn=next;setControl(next.dataset.ctl,'pointer:'+e.pointerId,true);sync(old);sync(next);
+   e.preventDefault();const old=v.btn;setControl(old.dataset.ctl,'pointer:'+e.pointerId,false,true,eventTime233(e));
+   v.btn=next;setControl(next.dataset.ctl,'pointer:'+e.pointerId,true,false,eventTime233(e));sync(old);sync(next);
   };
   listen(btn,'pointerdown',down);listen(btn,'pointermove',move);
-  listen(btn,'pointerup',e=>{if(active.has(e.pointerId)){e.preventDefault();finish(e.pointerId);}});
-  for(const type of ['pointercancel','lostpointercapture'])listen(btn,type,e=>finish(e.pointerId,true));
+  listen(btn,'pointerup',e=>{if(active.has(e.pointerId)){e.preventDefault();finish(e.pointerId,false,eventTime233(e));}});
+  for(const type of ['pointercancel','lostpointercapture'])listen(btn,type,e=>finish(e.pointerId,true,eventTime233(e)));
   listen(btn,'contextmenu',e=>e.preventDefault());
  }
  if(buttons.length){
   // Capture failure and pointer-up outside the HUD must never latch a pedal.
-  listen(globalThis.document,'pointerup',e=>finish(e.pointerId),true);
-  listen(globalThis.document,'pointercancel',e=>finish(e.pointerId,true),true);
+  listen(globalThis.document,'pointerup',e=>finish(e.pointerId,false,eventTime233(e)),true);
+  listen(globalThis.document,'pointercancel',e=>finish(e.pointerId,true,eventTime233(e)),true);
   touchResets224.add(reset);
  }
  return ()=>{reset();touchResets224.delete(reset);for(const [t,type,fn,capture] of listeners)t?.removeEventListener?.(type,fn,capture);};

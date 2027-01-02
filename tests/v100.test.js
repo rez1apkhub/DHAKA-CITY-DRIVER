@@ -37,5 +37,5 @@ test('V100 child proportions are separate from adults, WebGL lost state stops fr
  const adult=buildPerson45(0x345679,true,{seed:3}),child=buildPerson45(0x345679,true,{seed:3,child100:true});
  assert.ok(child.userData.walkParts.head.scale.x>adult.userData.walkParts.head.scale.x);
  const main=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
- assert.match(main,/webglcontextlost/);assert.match(main,/webglcontextrestored/);assert.ok(main.indexOf('if(contextLost100)')<main.indexOf('a.stepFrame(dt)'));
+ assert.match(main,/webglcontextlost/);assert.match(main,/webglcontextrestored/);assert.ok(main.indexOf('if(contextLost100)')<main.indexOf('a.stepFrame(dt,now)'));
 });
