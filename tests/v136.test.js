@@ -1,3 +1,4 @@
+import {wheelAnchors245,deckHeight245} from '../src/game/surfacePose245.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
@@ -49,7 +50,7 @@ test('V136 both new flyovers carry actual traffic AI through entry/exit',()=>{
   traffic.spawnVehicle=()=>{};traffic.spawnObstacle=()=>{};traffic.spawnPed=()=>{};
   const t=makeTurn55({x:dir*5.25,dir},flyoverPortal130(dir,f),'flyover-entry',flyoverLane130(dir,f)),q=sampleTurn55(t,0),mesh=new THREE.Group(),e={...q,type:'veh',kind:'cng',dir,l:2.7,w:1.35,mesh,cruise:6,speed:3,turn:t};traffic.list.push(e);
   let climbed=false,exited=false;const p={z:(f.lo+f.hi)/2,x:7,speed:0,yaw:0,width:1.3,length:2.6};
-  for(let i=0;i<4300;i++){traffic.update(.04,p);if(e.flyover130){assert(flyoverCorridor130(e.z,e.x));close(mesh.position.y,flyoverHeight130(e.z));climbed||=mesh.position.y>6.9;}else if(climbed&&!e.turn){exited=true;break;}}
+  for(let i=0;i<4300;i++){traffic.update(.04,p);if(e.flyover130){assert(flyoverCorridor130(e.z,e.x));for(const a of wheelAnchors245(mesh)){const q=a.clone().applyQuaternion(mesh.quaternion).add(mesh.position);close(q.y,deckHeight245(q.z),.025);}climbed||=mesh.position.y>6.9;}else if(climbed&&!e.turn){exited=true;break;}}
   assert(climbed&&exited,`${f.id} dir ${dir} at ${e.z}`);traffic.clear();
  }
 });

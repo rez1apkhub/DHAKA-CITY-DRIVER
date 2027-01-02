@@ -1,3 +1,5 @@
+import {carShell245,openWheel245,bakeTwoWheel245} from './vehicleShape245.js';
+import {bikeBody245,bicycleBody245,riderProxy245} from './vehicle49.js';
 import {compactCng217} from './compactCng217.js';
 import {rickshawRoof154} from './vehicle49.js';
 import {threeDesign154,THREE_WHEELS154} from '../core/threeFleet154.js';
@@ -41,7 +43,12 @@ export function simpleVehicle50(g,kind,compact=false){
   }
   part(simple,seat,0,.76,.57,.99,.16,.53);part(simple,dark,0,1.22,-.35,.32,.72,.27);
   part(simple,pale,0,.91,-1.067,.36,.16,.07);applyThreeArt154(simple,d);
- }else if(bike){part(simple,c,0,.7,0,.32,.45,l*.64);part(simple,dark,0,1.22,.12,.34,.70,.28);part(simple,metal,0,.55,-l*.31,.10,.65,.10);if(g.userData.bikeVariant==='delivery')part(simple,c,0,1.07,.69,.49,.45,.45);if(g.userData.bikeVariant==='scooter')part(simple,c,0,.49,.25,.38,.25,.88);if(g.userData.bikeVariant==='sport')part(simple,c,0,.73,-.47,.46,.38,.42);}
+ }else if(bike){
+  const wheel=(root,x,y,z,r,width)=>openWheel245(root,x,y,z,r,width,true);
+  if(kind==='bicycle')bicycleBody245(simple,wheel,true);
+  else bikeBody245(simple,wheel,Math.max(0,['sport','scooter','commuter','delivery'].indexOf(g.userData.bikeVariant)),true);
+  const rider=riderProxy245(simple,g.getObjectByName('seated traffic rider'),kind==='bicycle');batchStaticChildren(rider);
+ }
  else if(rick){part(simple,c,0,.54,.25,1.04,.18,1.83);part(simple,g.userData.realistic49==='pedal-rickshaw'?rickshawRoof154():c,0,1.89,.35,1.19,.18,1.52);part(simple,c,0,1.28,1.05,1.12,1.04,.15);part(simple,dark,0,1.10,-.42,.37,.85,.35);for(const x of [-.47,.47])for(const z of [-.25,.96])part(simple,metal,x,1.22,z,.055,1.34,.055);}
  else if(cng){part(simple,c,0,.85,0,w,.95,l*.89);part(simple,glass,0,1.42,-l*.43,w*.85,.55,.06);part(simple,dark,0,1.82,0,w,.14,l*.69);for(const x of [-w*.47,w*.47])part(simple,dark,x,1.38,.14,.065,.68,l*.57);}
  else if(kind==='truck'){
@@ -57,8 +64,21 @@ export function simpleVehicle50(g,kind,compact=false){
   if(g.userData.fleetDesign153){applyBusPaint153(simple,g.userData.busStyle,true);const d=busDesign153(g.userData.busStyle);part(simple,paint(d.roof),0,2.98,0,w*.94,.16,l*.98);}
   if(g.userData.busStyle?.[0]==='BRTC DOUBLE DECKER'){part(simple,c,0,3.65,0,w,1.25,l*.98);part(simple,glass,0,3.79,0,w*1.008,.63,l*.92);}
  }
- else {part(simple,c,0,.77,0,w,.69,l);part(simple,glass,0,g.userData.suv62?1.35:1.23,-l*.02,w*.80,g.userData.suv62?.62:.43,l*.49);part(simple,c,0,g.userData.suv62?1.70:1.47,-l*.025,w*.78,.09,l*.43);part(simple,dark,0,.48,0,w*.92,.13,l*1.01);}
- if(!bike&&!rick&&!g.userData.three154){for(const side of [-1,1]){part(simple,pale,side*w*.34,.79,-l*.502,w*.19,.11,.035);part(simple,red,side*w*.34,.79,l*.502,w*.19,.11,.035);}}
+ else if(car){
+  const suv=!!g.userData.suv62,shell=carShell245(1.8,suv,false),cabin=carShell245(1.55,suv,true);
+  const nearBody=g.children.find(o=>o.geometry===shell),nearCabin=g.children.find(o=>o.geometry===cabin);
+  const body=part(simple,nearBody?.material??c,0,0,0,1,1,1,shell);body.name='matching-car-shell245';
+  const glazing=part(simple,nearCabin?.material??glass,0,0,0,1,1,1,cabin);glazing.name='matching-car-cabin245';
+  part(simple,nearBody?.material??c,0,suv?1.77:1.52,.25,1.45,.075,1.05);
+  for(const side of [-1,1]){
+   part(simple,nearBody?.material??c,side*.79,suv?1.35:1.24,.05,.045,suv?.76:.53,.065);
+   part(simple,nearBody?.material??c,side*.98,1.12,-.75,.17,.12,.21);
+   part(simple,pale,side*.60,.70,-2.10,.30,.12,.05);part(simple,red,side*.60,.70,2.10,.30,.12,.05);
+  }
+  part(simple,dark,0,.42,-2.08,1.65,.12,.12);part(simple,dark,0,.64,2.09,1.42,.11,.045);
+  part(simple,pale,0,.68,2.17,.36,.13,.025);
+ }else {part(simple,c,0,.77,0,w,.69,l);part(simple,glass,0,1.23,-l*.02,w*.80,.43,l*.49);part(simple,c,0,1.47,-l*.025,w*.78,.09,l*.43);part(simple,dark,0,.48,0,w*.92,.13,l*1.01);}
+ if(!car&&!bike&&!rick&&!g.userData.three154){for(const side of [-1,1]){part(simple,pale,side*w*.34,.79,-l*.502,w*.19,.11,.035);part(simple,red,side*w*.34,.79,l*.502,w*.19,.11,.035);}}
  if(car&&g.userData.fleetCar160)part(simple,paint(0x14a66e),0,.58,l*.514,.46,.15,.045);
  const label=labels122.get(g);
  if(label&&(kind==='bus'||kind==='truck')){
@@ -70,9 +90,15 @@ export function simpleVehicle50(g,kind,compact=false){
  const radius=big?.43:.30;
  const cngWheels217=[];
  if(THREE_WHEELS154[kind]){for(const [x,y,z,r,wheelWidth] of THREE_WHEELS154[kind]){const q=part(simple,rubber,x,y,z,r*2,wheelWidth,r*2,tyre);q.rotation.z=Math.PI/2;q.name='three-wheeler tyre154';if(cng)cngWheels217.push(q);}}
- else for(const z of [-l*.32,l*.31])for(const x of (bike?[0]:[-w*.45,w*.45])){const q=part(simple,rubber,x,radius,z,radius*2,.18,radius*2,tyre);q.rotation.z=Math.PI/2;}
+ else if(!bike){
+  const wheels=g.userData.wheels?.length?g.userData.wheels.map(({axle,r,width})=>[axle.position.x,axle.position.y,axle.position.z,r,width??.22]):[-l*.32,l*.31].flatMap(z=>[-w*.45,w*.45].map(x=>[x,radius,z,radius,.18]));
+  for(const [x,y,z,r,ww] of wheels){
+   const q=part(simple,rubber,x,y,z,r*2,ww,r*2,tyre);q.rotation.z=Math.PI/2;q.name='matched-tyre245';
+   if(car){const rim=part(simple,metal,x+Math.sign(x)*(ww*.5+.007),y,z,r*1.2,.015,r*1.2,tyre);rim.rotation.z=Math.PI/2;}
+  }
+ }
  // Preserve first painted body for existing color metadata/tests; batch other repeated pieces.
- if(compact)mergeProxyPaint129(simple,m=>paintMats129.has(m));
+ if(bike)bakeTwoWheel245(simple);else if(compact)mergeProxyPaint129(simple,m=>paintMats129.has(m));
  batchStaticChildren(simple,new Set([simple.children[0],...(simple.userData.headlamps210??[]),...cngWheels217,...simple.children.filter(o=>o.name?.endsWith('mudguard210'))]));if(cng&&g.userData.three154)compactCng217(simple,null,cngWheels217);freezeStatic100(simple);
  return simple;
 }

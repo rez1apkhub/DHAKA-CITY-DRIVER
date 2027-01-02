@@ -12,7 +12,8 @@ function builder(){
  return {quad(points){const i=positions.length/3;for(const p of points)positions.push(...p);indices.push(i,i+1,i+2,i,i+2,i+3);},
  finish(){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));g.setIndex(indices);g.computeVertexNormals();g.computeBoundingBox();g.computeBoundingSphere();return g;}};
 }
-const baseY=.035;
+import {DECK_BASE245} from './surfacePose245.js';
+const baseY=DECK_BASE245;
 const vertex=(x,z,h=0)=>[center(z)+x,baseY+flyoverHeight130(z)+h,z];
 function top(b,z0,z1,l,r,h=0){
  b.quad([vertex(l,z0,h),vertex(l,z1,h),vertex(r,z1,h),vertex(r,z0,h)]);

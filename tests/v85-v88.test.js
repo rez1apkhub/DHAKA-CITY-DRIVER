@@ -116,10 +116,10 @@ test('V97 DCD name and PWA identity stay compatible with existing installs',()=>
  assert.equal(manifest.name,'DHAKA CITY RIDER');
  assert.equal(manifest.short_name,'DHAKA CITY RIDER');
  for(const k of ['id','scope','start_url'])assert.equal(manifest[k],'./');
- assert.match(read('index.html'),/<title>DHAKA CITY RIDER — V244<\/title>/);
+ assert.match(read('index.html'),/<title>DHAKA CITY RIDER — V245<\/title>/);
  assert.match(read('src/ui/screens.js'),/DHAKA CITY RIDER/);
  assert.match(read('src/core/state.js'),/dhaka-traffic-save-v1/);
- assert.match(read('public/sw.js'),/prefix\+'v244'/);
+ assert.match(read('public/sw.js'),/prefix\+'v245'/);
  assert.match(read('public/sw.js'),/dhaka-traffic:/);
 });
 test('V97 approved squircle artwork and web icon dimensions',async()=>{
@@ -136,14 +136,14 @@ test('V97 approved squircle artwork and web icon dimensions',async()=>{
 });
 test('V97 Android label and resource references retain original package and local web origin',()=>{
  assert.match(read('android/app/build.gradle'),/applicationId 'com\.dhakatraffic\.game'/);
- assert.match(read('android/app/build.gradle'),/versionCode 244/);
+ assert.match(read('android/app/build.gradle'),/versionCode 245/);
  assert.match(read('android/app/src/main/AndroidManifest.xml'),/android:label="DHAKA CITY RIDER"/);
  assert.match(read('android/app/src/main/AndroidManifest.xml'),/android:icon="@drawable\/dcd_squircle"/);
  assert.match(read('android/app/src/main/res/drawable-v26/dcd_launcher.xml'),/@drawable\/dcd_foreground/);
  assert.match(read('android/app/src/main/java/com/dhakatraffic/game/MainActivity.java'),/https:\/\/appassets\.androidplatform\.net\/assets\/index\.html/);
 });
 
-test('V244 single uploaded Turbo track; original background variations',async()=>{
+test('V245 single uploaded Turbo track; original background variations',async()=>{
  const {MUSIC_TRACKS,ORIGINAL_TRACK,NORMAL_TRACKS236}=await import('../src/core/music47.js');
  const {createHash}=await import('node:crypto');
  const hash=p=>createHash('sha256').update(readFileSync(new URL('../public/'+p,import.meta.url))).digest('hex');

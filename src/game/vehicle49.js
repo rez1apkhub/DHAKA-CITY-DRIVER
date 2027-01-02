@@ -38,12 +38,12 @@ export function ambulance49(g,wheel){
  b(g,black,0,2.43,-.85,1.65,.07,.40);
  g.userData.realistic49='ambulance';
 }
-export function bike49(g,wheel,person,variant){
+export function bikeBody245(g,wheel,variant,low=false){
  const colors=[0xc42932,0x286589,0x353b42,0xe6b537],paint=mat(colors[variant],.28,.35);g.userData.paint62=colors[variant];
  wheel(g,0,.34,-.70,.34,.115);wheel(g,0,.34,.70,.34,.135);
  tube(g,chrome,[-.10,.33,-.7],[-.10,1.00,-.46],.045);tube(g,chrome,[.10,.33,-.7],[.10,1,-.46],.045);
  tube(g,black,[0,.47,.55],[0,.84,-.28],.065);
- round(g,rubber,0,.53,.05,.29,.33,.45,.09);for(let j=0;j<3;j++)b(g,chrome,0,.47+j*.055,.025,.30,.018,.38);
+ round(g,rubber,0,.53,.05,.29,.33,.45,.09);if(!low)for(let j=0;j<3;j++)b(g,chrome,0,.47+j*.055,.025,.30,.018,.38);
  mesh(g,sphere,paint,0,.83,-.18,.25,.22,.40);
  round(g,black,0,.88,.37,.25,.12,.56,.06);
  mesh(g,sphere,paint,0,.56,-.7,.18,.07,.33);mesh(g,sphere,paint,0,.59,.70,.17,.08,.32);
@@ -51,14 +51,48 @@ export function bike49(g,wheel,person,variant){
  b(g,black,0,1.02,-.48,.63,.045,.075);
  for(const s of [-1,1]){tube(g,chrome,[s*.22,1.01,-.48],[s*.32,1.19,-.51],.018);b(g,black,s*.34,1.19,-.51,.15,.085,.06);}
  round(g,white,0,.94,-.66,.29,.19,.10,.06);b(g,red,0,.79,.90,.26,.10,.06);
- if(variant===0){round(g,paint,0,.73,-.47,.46,.38,.42,.10);b(g,glass(),0,1.14,-.59,.30,.19,.04);}
+ if(variant===0){round(g,paint,0,.73,-.47,.46,.38,.42,.10);b(g,low?mat(0xc0d5e5,.26,.18):glass(),0,1.14,-.59,.30,.19,.04);}
  if(variant===1){round(g,paint,0,.65,-.4,.41,.63,.36,.14);round(g,paint,0,.49,.25,.38,.25,.88,.12);}
  if(variant===3)round(g,paint,0,1.07,.69,.49,.45,.45,.08);
+ g.userData.bikeVariant=['sport','scooter','commuter','delivery'][variant];
+ g.userData.realistic49='motorcycle';
+}
+export function bike49(g,wheel,person,variant){
+ bikeBody245(g,wheel,variant);
  const rider=seatTrafficRider94(person(variant===3?0x315c52:0x42536b,false,{driver72:true}),.16);rider.scale.setScalar(.8);rider.position.set(0,.58,.13);g.add(rider);
  // Helmet with tinted visor; model is an original, non-branded interpretation.
  const helmet=rider.userData.walkParts.head;const shell=mesh(helmet,sphere,mat(0x26313a,.35),0,.082,.016,.116,.090,.111);shell.name='rider helmet shell';
  g.userData.bikeVariant=['sport','scooter','commuter','delivery'][variant];
  g.userData.realistic49='motorcycle';
+}
+// Both LODs share the same diagonal diamond frame, narrow rims, fork,
+ // saddle and handlebars. No painted rectangular engine on a bicycle.
+export function bicycleBody245(g,wheel,low=false){
+ const frame=mat(0x1986a3,.42,.25);g.userData.paint62=0x1986a3;
+ wheel(g,0,.34,-.70,.34,.055);wheel(g,0,.34,.70,.34,.055);
+ const A=[0,.35,.13],B=[0,.82,.28],C=[0,.78,-.46],D=[0,.34,.70],E=[0,.34,-.70];
+ for(const [a,c] of [[A,B],[B,C],[C,A],[D,A],[D,B]])tube(g,frame,a,c,.029);
+ for(const s of [-1,1])tube(g,chrome,[s*.045,.34,-.70],[s*.045,.9,-.47],.018);
+ tube(g,chrome,C,[0,.98,-.48],.022);
+ b(g,black,0,.98,-.48,.48,.045,.07);b(g,black,0,.85,.27,.19,.065,.23);
+ b(g,black,0,.35,.13,.27,.065,.065);
+ if(!low){for(const s of [-1,1])b(g,black,s*.14,.35,.13,.09,.038,.13);}
+}
+export function riderProxy245(g,source,bicycle=false){
+ const rider=new THREE.Group(),id=source?.userData.identity??{},shirt=mat(id.shirt??(bicycle?0x587b42:0x42536b)),skin=mat(id.skin??0x98603b),pants=mat(id.pants??0x29323f);
+ rider.position.copy(source?.position??new THREE.Vector3(0,bicycle?.52:.58,bicycle?.1:.13));
+ rider.rotation.copy(source?.rotation??new THREE.Euler(-.15,0,0));rider.scale.copy(source?.scale??new THREE.Vector3(.8,.8,.8));
+ mesh(rider,sphere,shirt,0,.71,0,.18,.26,.115);
+ mesh(rider,sphere,bicycle?skin:mat(0x26313a,.35),0,1.12,0,.114,.145,.12);
+ if(bicycle)mesh(rider,sphere,mat(id.hair??0x302a26),0,1.205,.02,.109,.062,.111);
+ else b(rider,black,0,1.135,-.108,.18,.07,.025);
+ for(const s of [-1,1]){
+  tube(rider,shirt,[s*.13,.86,0],[s*.20,.71,-.19],.052);
+  tube(rider,skin,[s*.20,.71,-.19],[s*.23,.68,-.48],.041);
+  tube(rider,pants,[s*.09,.46,0],[s*.14,.34,-.25],.064);
+  tube(rider,pants,[s*.14,.34,-.25],[s*.14,.12,.02],.055);
+ }
+ rider.name='seated rider proxy245';g.add(rider);return rider;
 }
 export function rickshaw49(g,wheel,person,electric=false){
  const color=[0x0d8158,0x2578ad,0xad233c,0xd5a331][Math.floor(Math.random()*4)];g.userData.paint62=color;const paint=mat(color,.42,.3);

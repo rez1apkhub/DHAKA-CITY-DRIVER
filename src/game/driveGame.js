@@ -1,3 +1,4 @@
+import {fitFlyover245,wheelAnchors245} from './surfacePose245.js';
 import {contact244,siteKey244,servicePolicy244,MARKER_LENGTH244} from '../core/marker244.js';
 import {ribbon244} from './marker244.js';
 import {canvasTex} from './textures.js';
@@ -396,7 +397,10 @@ export class DriveGame {
     const night = this.manualLights ?? (this.world.night > 0.45); this.headBeam.visible = night; this.world.headlight183=night; if (night !== this.nightOn) { this.nightOn = night; this.model.setLights(night); }
     for(const {m,side} of this.signalLamps) m.visible=(this.signal===3 || this.signal===(side<0?1:2)) && Math.floor(this.elapsed*3)%2===0;
     const g = this.model.group;const bob=this.rideBob80=surfaceRide80(p.z,p.speed,shortcutRoughness(p,this.elapsed),dt,this.rideBob80||0,st.bump*handling80(this.tier.id).bump);
-    g.position.set(roadCenterX(p.z) + p.x, surfaceHeight130(p)+(p.parkHeight243||0)+bob, p.z); g.rotation.y = p.yaw + roadYaw(p.z); this.suspension50=suspensionStep(this.suspension50||{},p.speed,this.previousSpeed50??p.speed,this.steer,dt,st.bump*handling80(this.tier.id).bump);g.rotation.z=this.suspension50.roll;g.rotation.x=this.suspension50.pitch+(p.flyover130?Math.atan(-flyoverGrade130(p.z)*Math.cos(p.yaw+roadYaw(p.z))):0);
+    g.position.set(roadCenterX(p.z)+p.x,surfaceHeight130(p)+(p.parkHeight243||0)+bob,p.z);
+    const bodyYaw245=p.yaw+roadYaw(p.z);this.suspension50=suspensionStep(this.suspension50||{},p.speed,this.previousSpeed50??p.speed,this.steer,dt,st.bump*handling80(this.tier.id).bump);
+    if(p.flyover130){fitFlyover245(g,p.z,bodyYaw245,wheelAnchors245(g,this.model.wheels,p.length,p.width));}
+    else {g.rotation.set(this.suspension50.pitch,bodyYaw245,this.suspension50.roll,'YXZ');g.userData.onDeck245=false;}
     const sp = (this.parking243?this.parkingWheelSpeed243||0:p.speed) * dt; if(g.userData.wheels){for(const w of g.userData.wheels)w.axle.rotation.x-=sp/w.r;}else{const w=wheelTravel147(p.speed,this.steer,dt);this.model.wheels.front.rotation.x-=w.front/.3;this.model.wheels.rl.rotation.x-=w.left/.3;this.model.wheels.rr.rotation.x-=w.right/.3;if(this.model.tailMat147)this.model.tailMat147.emissiveIntensity=brakeGlow147(this.previousSpeed50??p.speed,p.speed,!!input.brake,dt);}
     const passenger=this.model.passenger;
     const exit=this.phase==='dropoff'?exitProgress(this.phaseT):0;

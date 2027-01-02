@@ -1,3 +1,5 @@
+import {fitTrafficDeck245,fitFlyover245,wheelAnchors245} from './surfacePose245.js';
+import {carShell245,openWheel245} from './vehicleShape245.js';
 import {crossContext232} from '../core/crossFrontage232.js';
 import {CNG_CONTACT_LENGTH223,CNG_CONTACT_WIDTH223} from '../core/steering223.js';
 import {corridorQuota222,corridorSpawn222} from '../core/stability222.js';
@@ -33,7 +35,7 @@ import {onSidewalk76} from '../core/sidewalk76.js';
 import {roadAllowed} from '../core/network.js';
 import {batchStaticChildren} from './batching50.js';
 import {worldPose,sweptImpact,relativeImpact,overlap,sweepZMayOverlap61} from '../core/physics50.js';
-import {ambulance49,bike49,rickshaw49} from './vehicle49.js';
+import {ambulance49,bike49,bicycleBody245,rickshaw49} from './vehicle49.js';
 import {hornAhead,hornLane,pedestrianPath,spawnTraffic86,crossingEntry86,trafficCull86} from '../core/traffic49.js';
 import {emergencyPlan,emergencyYield,shortcutZ} from '../core/urban46.js';
 import {policeDetails46} from './street46.js';
@@ -93,19 +95,15 @@ function wheel(g,x,y,z,r=.34,w=.22) {
   }
   // Batch each wheel locally; the axle still rotates as one independently animated part.
   batchStaticChildren(axle);
-  (g.userData.wheels??=[]).push({axle,r});
+  (g.userData.wheels??=[]).push({axle,r,width:w});
 }
 function rollWheels(e,dt){if(e.mesh.userData.far50)return;for(const w of e.mesh.userData.wheels||[])w.axle.rotation.x-=e.speed*dt/w.r;}
 
 function put(g, mesh, x, y, z) { mesh.position.set(x, y, z); g.add(mesh); return mesh; }
 
-// Bevelled vehicle silhouette with curved bonnet, boot and sloped cabin.
-function carShell(width,suv=false,cabin=false){
- const key='shell44-'+width+'-'+suv+'-'+cabin;if(geoC[key])return geoC[key];
- const p=new THREE.Shape();
- if(cabin){p.moveTo(-1.2,.83);p.lineTo(-.62,suv?1.72:1.48);p.quadraticCurveTo(-.45,suv?1.8:1.55,-.2,suv?1.8:1.55);p.lineTo(.82,suv?1.8:1.55);p.quadraticCurveTo(1.16,suv?1.75:1.44,1.54,.86);p.closePath();}
- else {p.moveTo(-2.04,.4);p.quadraticCurveTo(-2.13,.54,-2.08,.71);p.lineTo(-1.68,.93);p.lineTo(1.48,.96);p.quadraticCurveTo(2.05,.92,2.08,.67);p.lineTo(2.04,.42);p.closePath();}
- const g=new THREE.ExtrudeGeometry(p,{depth:width-.13,bevelEnabled:true,bevelSize:.065,bevelThickness:.065,bevelSegments:2,steps:1,curveSegments:6});g.translate(0,0,-(width-.13)/2);g.rotateY(-Math.PI/2);geoC[key]=share125(g);return g;
+// Shared motorbike/bicycle wheels use real open rims in close and distant detail.
+function twoWheel245(g,x,y,z,r=.34,w=.115){
+ const axle=openWheel245(g,x,y,z,r,w,false);(g.userData.wheels??=[]).push({axle,r,width:w});
 }
 export function makeVehicle(kind,variant=null,personal=false) {
   const g = new THREE.Group(), K = KINDS[kind];
@@ -118,8 +116,8 @@ export function makeVehicle(kind,variant=null,personal=false) {
   } else if (kind === 'car') {
     const owned=variant&&typeof variant==='object'&&Number.isInteger(variant.id)?variant:null;const c=owned?owned.paint:pick(CAR_COLS);g.userData.paint62=c;if(owned)g.userData.fleetCar160=owned.id; const suv=owned?owned.suv:Math.random()<.35;g.userData.suv62=suv;
     const paint=mat(c,{metalness:.35,roughness:.29});if(personal)g.personalSource194={body:paint};
-    put(g,new THREE.Mesh(carShell(1.8,suv,false),paint),0,0,0);
-    put(g,new THREE.Mesh(carShell(1.55,suv,true),reflectiveGlass()),0,0,0);
+    put(g,new THREE.Mesh(carShell245(1.8,suv,false),paint),0,0,0);
+    put(g,new THREE.Mesh(carShell245(1.55,suv,true),reflectiveGlass()),0,0,0);
     const cap=put(g,new THREE.Mesh(bx(1.45,.075,1.05),paint),0,suv?1.77:1.52,.25);
     for(const side of [-1,1]){
       put(g,new THREE.Mesh(bx(.045,suv?.76:.53,.065),paint),side*.79,suv?1.35:1.24,.05);
@@ -159,9 +157,9 @@ export function makeVehicle(kind,variant=null,personal=false) {
   } else if (kind === 'cng'||kind==='erickshaw') {
     buildThree154(g,wheel,makePerson,threeDesign154(kind,variant),personal);
   } else if(kind==="bicycle"){
-    g.userData.paint62=0x1986a3;wheel(g,0,.34,-.7,.34,.055);wheel(g,0,.34,.7,.34,.055);const frame=put(g,new THREE.Mesh(bx(.055,.055,1.25),mat(0x1986a3)),0,.55,0);frame.rotation.x=.2;put(g,new THREE.Mesh(bx(.08,.48,.08),mat(0x303030)),0,.58,.25);put(g,new THREE.Mesh(bx(.22,.06,.26),dark),0,.83,.25);put(g,new THREE.Mesh(bx(.48,.05,.08),dark),0,.94,-.53);const rider=seatTrafficRider94(makePerson(0x587b42,false,{driver72:true}),.14);rider.position.set(0,.52,.1);rider.scale.setScalar(.82);g.add(rider);
+    bicycleBody245(g,twoWheel245,false);const rider=seatTrafficRider94(makePerson(0x587b42,false,{driver72:true}),.14);rider.position.set(0,.52,.1);rider.scale.setScalar(.82);g.add(rider);
   } else { // original four motorcycle silhouettes
-    bike49(g,wheel,makePerson,Math.floor(Math.random()*4));
+    bike49(g,twoWheel245,makePerson,Math.floor(Math.random()*4));
   }
   if (kind === 'bus' || kind === 'truck' || kind === 'car') {
     const front = kind === 'bus' ? -5.04 : kind === 'truck' ? -3.74 : -2.12;
@@ -219,7 +217,7 @@ export function makeVehicle(kind,variant=null,personal=false) {
   g.userData = { ...g.userData, w: K.w, l: K.l };
   const lights=g.userData.trafficLights;batchStaticChildren(g,new Set([...(g.userData.beacons||[]),...(g.userData.headlamps210||[]),...(lights?.tail||[]),...(lights?.amber||[]).map(a=>a.m),...g.children.filter(o=>o.name?.endsWith('mudguard210'))]));
   if(kind==='cng')compactCng217(g,g.getObjectByName('seated traffic rider'),g.userData.wheels.map(w=>w.axle));
-  return g;
+  wheelAnchors245(g,null,K.l,K.w);return g;
 }
 
 export const OBS = {
@@ -256,7 +254,7 @@ export class Traffic {
     const K=KINDS[kind],x=flyoverLane130(dir,f);
     if(this.list.some(e=>e.type==='veh'&&e.flyover130&&Math.abs(e.z-z)<12&&Math.abs(e.x-x)<2))return false;
     const mesh=this.bridgeMesh155(kind);mesh.visible=true;
-    mesh.userData.kind61=kind;mesh.position.set(roadCenterX(z)+x,flyoverHeight130(z),z);mesh.rotation.set(Math.atan(flyoverGrade130(z)*dir),roadYaw(z)+(dir>0?Math.PI:0),0);
+    mesh.userData.kind61=kind;mesh.position.set(roadCenterX(z)+x,flyoverHeight130(z),z);mesh.rotation.set(0,roadYaw(z)+(dir>0?Math.PI:0),0,'YXZ');fitFlyover245(mesh,z,mesh.rotation.y,wheelAnchors245(mesh,null,K.l,K.w));
     updateTrafficLOD50(mesh,kind,Math.abs(z-(this.playerZ141??0)),this.quality,this.mobile96&&this.quality!=='ultra',this.renderScale93??1);this.scene.add(mesh);
     const cruise=Math.min(7,rand(K.v[0],K.v[1])*this.diff.speedMul);
     this.list.push({type:'veh',kind,mesh,x,z,w:K.w,l:K.l,dir,cruise,speed:Math.min(4,cruise),flyover130:true,flyoverEnabled130:true,bridgeLast155:f.id});
@@ -270,7 +268,7 @@ export class Traffic {
   }
   spawnBridgeFeed155(q){
     const kind=this.bridgeFleet155.next(),K=KINDS[kind],mesh=this.bridgeMesh155(kind);
-    mesh.userData.kind61=kind;mesh.visible=true;mesh.position.set(roadCenterX(q.z)+q.x,0,q.z);mesh.rotation.set(0,roadYaw(q.z)+(q.dir>0?Math.PI:0),0);
+    mesh.userData.kind61=kind;mesh.visible=true;mesh.position.set(roadCenterX(q.z)+q.x,0,q.z);mesh.rotation.set(0,roadYaw(q.z)+(q.dir>0?Math.PI:0),0,'YXZ');mesh.userData.onDeck245=false;
     updateTrafficLOD50(mesh,kind,q.distance,this.quality,this.mobile96&&this.quality!=='ultra',this.renderScale93??1);this.scene.add(mesh);
     const cruise=rand(K.v[0],K.v[1])*this.diff.speedMul;
     this.list.push({type:'veh',kind,mesh,x:q.x,z:q.z,w:K.w,l:K.l,dir:q.dir,cruise,speed:Math.min(4,cruise),flyover130:false,flyoverEnabled130:true,bridgeIntent155:q.f.id,wantTurn:true});return true;
@@ -308,7 +306,7 @@ export class Traffic {
     }
     const variant=owned??(kind==='bus'?routeBus153(this.routeArea153,Math.random,bucket):kind==='truck'?routeTruck153(this.routeArea153):null);
     const idx=kind==='car'?(bucket?.findIndex(m=>owned?m.userData.fleetCar160===owned.id:!m.userData.fleetCar160)??-1):-1;
-    const mesh=(kind==='car'?(idx>=0?bucket.splice(idx,1)[0]:null):takeFleetMesh153(bucket,kind,variant))||makeVehicle(kind,variant);mesh.userData.kind61=kind;mesh.visible=true;updateTrafficLOD50(mesh,kind,Math.abs(z-pz),this.quality,this.mobile96&&this.quality!=='ultra',this.renderScale93??1);mesh.rotation.set(0,0,0);mesh.rotation.y = roadYaw(z) + (onc ? Math.PI : 0);
+    const mesh=(kind==='car'?(idx>=0?bucket.splice(idx,1)[0]:null):takeFleetMesh153(bucket,kind,variant))||makeVehicle(kind,variant);mesh.userData.kind61=kind;mesh.visible=true;updateTrafficLOD50(mesh,kind,Math.abs(z-pz),this.quality,this.mobile96&&this.quality!=='ultra',this.renderScale93??1);mesh.rotation.set(0,0,0,'YXZ');mesh.userData.onDeck245=false;mesh.rotation.y = roadYaw(z) + (onc ? Math.PI : 0);
     if(turn){const n=sampleTurn55(turn,turn.distance+.25);mesh.rotation.y=Math.atan2(-(roadCenterX(n.z)+n.x-roadCenterX(z)-x),-(n.z-z));}
     mesh.position.set(roadCenterX(z) + x, 0, z); this.scene.add(mesh);
     const cruise = rand(K.v[0], K.v[1]) * this.diff.speedMul;
@@ -401,7 +399,7 @@ export class Traffic {
           e.speed+=clamp(desired-e.speed,-10*dt,3*dt);
           e.z+=e.dir*Math.min(dist,e.speed*dt);
           if(dist<=Math.max(.001,e.speed*dt)){e.z=entry;if(t){e.flyover130=false;e.turn=t;e.exitPlans155=null;e.exitPlanKey155=null;e.bridgeLast155=bridge.id;e.bridgeIntent155=null;e.speed=Math.min(Math.max(e.speed,.6),2.5);e.mesh.rotation.x=0;}else e.speed=0;}
-          e.x=flyoverLane130(e.dir,bridge);e.mesh.position.set(roadCenterX(e.z)+e.x,surfaceHeight130(e),e.z);e.mesh.rotation.y=roadYaw(e.z)+(e.dir>0?Math.PI:0);e.mesh.rotation.x=e.flyover130?Math.atan(flyoverGrade130(e.z)*e.dir):0;
+          e.x=flyoverLane130(e.dir,bridge);e.mesh.position.set(roadCenterX(e.z)+e.x,surfaceHeight130(e),e.z);e.mesh.rotation.y=roadYaw(e.z)+(e.dir>0?Math.PI:0);e.mesh.rotation.x=0;e.mesh.rotation.z=0;
           if(e.mesh.visible)signalTraffic45(e.mesh,desired<e.speed+.1,0,this.signalClock);if(e.mesh.visible&&Math.abs(e.z-p.z)<145)rollWheels(e,dt);if(Math.abs(e.z-p.z)>300)this.remove(i);continue;
         }
         if(e.kind==='ambulance'){
@@ -542,6 +540,7 @@ export class Traffic {
       if(blocked){e.x=saved.x;e.z=saved.z;e.flyover130=saved.flyover130;e.local65=saved.local65;e.lastTurn=saved.lastTurn;e.turn=saved.turn;e.bridgeIntent155=saved.bridgeIntent155;e.bridgeLast155=saved.bridgeLast155;e.bridgeWait155=saved.bridgeWait155;e.wantTurn=saved.wantTurn;e.roundYaw=saved.roundYaw;e.exitPlans155=saved.exitPlans155;e.exitPlanKey155=saved.exitPlanKey155;
        if(e.turn)e.turn.distance=saved.turnDistance;e.speed=0;e.mesh.position.set(roadCenterX(e.z)+e.x,surfaceHeight130(e),e.z);e.mesh.rotation.x=saved.rx;e.mesh.rotation.y=saved.ry;}
     }
+    for(const e of this.list)if(e.type==='veh')fitTrafficDeck245(e);
   }
   pedClear136(e,z,x){
     const world=this.worldWalk136,wx=roadCenterX(z)+x;

@@ -1,3 +1,4 @@
+import {wheelAnchors245,deckHeight245} from '../src/game/surfacePose245.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
@@ -75,7 +76,7 @@ test('V132 actual AI completes both directions, follows slope and merges onto gr
   const e={...q,type:'veh',kind:'cng',dir,l:2.7,w:1.35,mesh,cruise:6,speed:3,turn:t};traffic.list.push(e);
   let climbed=false,exited=false;const p={z:-200,x:7,speed:0,yaw:0,width:1.3,length:2.6};
   for(let i=0;i<4200;i++){
-   traffic.update(.04,p);if(e.flyover130){assert(flyoverCorridor130(e.z,e.x));close(mesh.position.y,h(e.z),.01);climbed||=h(e.z)>6.9;}
+   traffic.update(.04,p);if(e.flyover130){assert(flyoverCorridor130(e.z,e.x));for(const a of wheelAnchors245(mesh)){const q=a.clone().applyQuaternion(mesh.quaternion).add(mesh.position);close(q.y,deckHeight245(q.z),.025);}climbed||=h(e.z)>6.9;}
    else if(climbed&&!e.turn){exited=true;close(mesh.position.y,0);break;}
   }
   assert(climbed&&exited,`AI stalled dir=${dir} at ${e.z}, turn ${e.turn?.mode}, clock ${traffic.signalClock}`);
