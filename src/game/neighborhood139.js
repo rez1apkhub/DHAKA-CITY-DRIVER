@@ -11,7 +11,7 @@ export const NEIGHBORHOODS139=[
  {kind:'produce',bn:'ফল ও সবজি বাজার',en:'FRUIT · VEGETABLES',wall:0xb8a68b,trim:0x517c38,height:3.3,market139:true}
 ];
 const mod=(n,m)=>(n%m+m)%m;
-export function lotVariant139(n,s,local,types,profile=null){
+function baseLotVariant243(n,s,local,types,profile=null){
  const idx=k=>types.findIndex(t=>t.kind===k);
  const workshop=local?mod(n,12)===10:s<0&&mod(n,24)===20;
  if(workshop)return idx('workshop');
@@ -54,3 +54,6 @@ export function drawResidence139(c,w,h,t){
   }
  }
 }
+
+// Add workshops in ordinary commercial sites without removing food, homes or civic landmarks.
+export function lotVariant139(n,s,local,types,profile=null){const i=baseLotVariant243(n,s,local,types,profile);const kind=types[i]?.kind;if(['retail','office','bank','fashion','electronics','sweets','supermarket'].includes(kind)&&(s>0?mod(n+2,3)!==1:mod(n,3)===0))return types.findIndex(t=>t.kind==='workshop');return i;}

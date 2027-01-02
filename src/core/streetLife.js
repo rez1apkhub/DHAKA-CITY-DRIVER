@@ -13,7 +13,7 @@ export const REST_MENU58=Object.freeze([
  {id:'meal',name:'ভাত, মাছ/মাংস ও সবজি',cost:85,gain:75,seconds:16,kinds:['hotel','restaurant']}
 ]);
 export const stamina58=v=>typeof v==='number'&&Number.isFinite(v)?Math.max(0,Math.min(100,v)):100;
-export const fatigue58=(energy,seconds,speed,trip=false)=>stamina58(stamina58(energy)-(trip?12:Math.max(0,Number.isFinite(seconds)?seconds:0)*(Math.abs(speed)>.5?.035:0)));
+export const fatigue58=(energy,seconds,speed,trip=false)=>stamina58(stamina58(energy)-(trip?5:Math.max(0,Number.isFinite(seconds)?seconds:0)*(Math.abs(speed)>.5?.020:0)));
 export const staminaFactor58=energy=>.62+.38*Math.min(1,stamina58(energy)/25);
 export function restQuote58(id,energy,wallet,kind){
  const item=REST_MENU58.find(x=>x.id===id&&x.kinds.includes(kind));if(!item||!Number.isFinite(wallet)||wallet<item.cost)return null;

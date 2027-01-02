@@ -32,6 +32,6 @@ public class MainActivity extends Activity {
  }
  @Override protected void onActivityResult(int r,int c,Intent d){super.onActivityResult(r,c,d);if(r==42&&chooser!=null){chooser.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(c,d));chooser=null;}}
  @Override protected void onPause(){super.onPause();web.evaluateJavascript("document.dispatchEvent(new Event('nativepause'))",null);web.onPause();}
- @Override protected void onResume(){super.onResume();if(web!=null)web.onResume();}
+ @Override protected void onResume(){super.onResume();if(web!=null){web.onResume();web.post(()->web.evaluateJavascript("document.dispatchEvent(new Event('nativeresume'))",null));}}
  @Override protected void onDestroy(){if(chooser!=null)chooser.onReceiveValue(null);web.destroy();super.onDestroy();}
 }

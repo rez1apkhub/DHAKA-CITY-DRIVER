@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import {canvasTex} from './textures.js';
 export function brickFootpathTexture(){
  const canvas=document.createElement('canvas');canvas.width=512;canvas.height=512;
- const c=canvas.getContext('2d');c.fillStyle='#71675c';c.fillRect(0,0,512,512);
+ const c=canvas.getContext('2d',{willReadFrequently:true});c.fillStyle='#71675c';c.fillRect(0,0,512,512);
  const colors=['#a45e49','#995a48','#b4775a','#b78468','#b8aaa0','#9f8e82','#8f6c5b'];
  for(let y=0;y<8;y++)for(let x=-1;x<4;x++){
   const px=x*128+(y%2)*64,py=y*64,n=((x+7)*53+y*19)%7;

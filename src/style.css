@@ -982,3 +982,16 @@ input[type=checkbox]{width:24px;height:24px}
 .home197 .virtual-balance236{font-size:clamp(8px,2.45vw,11px);font-weight:600;line-height:1.28;color:#d5e5e9;text-align:center;max-width:126px;overflow-wrap:anywhere}
 .home197 .home-head197 .dcd-title{min-width:0;overflow-wrap:normal}
 @media(max-width:350px){.home197 .home-wallet236{flex-basis:95px}.home197 .home-head197 .dcd-title{font-size:12px}.home197 .home-head197{gap:5px;padding-inline:8px}}
+
+/* V243: four equal map finders; compact pause overlay fully above inactive controls. */
+#hud .finder110 #h-service243[aria-pressed=true]{background:#0e7186;color:white}
+#hud.mobile101 .finder110{grid-template-columns:repeat(4,minmax(0,1fr))}
+#hud.mobile101 .finder110 button span,#hud.mobile101 .finder110 #h-charge-nav87 span{font-size:clamp(6px,1.7vw,9px)}
+#hud.paused243 .ctl-left,#hud.paused243 .ctl-right,#hud.paused243 .service-controls,#hud.paused243 .hud-actions83,#hud.paused243 .ride-dialog{visibility:hidden!important;pointer-events:none!important}
+.pause243{z-index:100;position:fixed;inset:0;display:grid;place-items:center;padding:max(8px,env(safe-area-inset-top)) 12px max(8px,env(safe-area-inset-bottom));overflow:hidden}
+.pause243 .dialog{width:min(94vw,390px);max-height:100%;overflow-y:auto;box-sizing:border-box;padding:13px;gap:6px;border-radius:20px}
+.pause243 .dialog h2{margin:0 0 6px;font-size:1.28rem}
+.pause243 .dialog .btn{min-height:37px;padding:8px 12px;font-size:.91rem;margin:0;line-height:1.15}
+.pause243 .dialog .field{margin:3px 0;padding:5px 7px}
+@media(orientation:landscape) and (max-height:550px){.pause243 .dialog{width:min(84vw,580px);display:grid;grid-template-columns:1fr 1fr;gap:6px 9px}.pause243 h2,.pause243 #resume-status237{grid-column:1/-1}.pause243 .dialog .btn{min-height:35px}.pause243 .dialog .field{min-width:0}}
+@media(orientation:landscape) and (max-height:480px){#hud.mobile101 .finder110{width:96px}#hud.mobile101 .finder110 button span,#hud.mobile101 .finder110 #h-charge-nav87 span{font-size:6px}}

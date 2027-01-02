@@ -21,7 +21,7 @@ export class Shyamoli3D {
   const m=new THREE.Mesh(this.boxGeo,this.mat(color,metal,rough));m.position.set(x,y,z);m.scale.set(w,h,d);g.add(m);return m;
  }
  label(g,p,x,y,z,w,h,rotation){
-  const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=256;const c=canvas.getContext('2d');
+  const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=256;const c=canvas.getContext('2d',{willReadFrequently:true});
   const grad=c.createLinearGradient(0,0,0,256);grad.addColorStop(0,p.color);grad.addColorStop(1,'#15191e');c.fillStyle=grad;c.fillRect(0,0,1024,256);c.fillStyle=p.color;c.fillRect(0,0,1024,18);c.strokeStyle='#e5d8bd';c.lineWidth=4;c.strokeRect(10,10,1004,236);c.fillStyle='#ffffff19';c.fillRect(14,14,994,32);
   c.fillStyle='#12212b66';c.fillRect(18,52,988,178);c.fillStyle='#fff';c.textAlign='center';c.textBaseline='middle';
   const line=(text,yy,sz)=>{do{c.font=`700 ${sz}px "Noto Sans Bengali", "Nirmala UI", Arial, sans-serif`;sz-=2;}while(c.measureText(text).width>950&&sz>16);c.fillText(text,512,yy);};

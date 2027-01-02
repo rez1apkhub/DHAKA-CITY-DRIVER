@@ -14,7 +14,7 @@ export function mobileResolution134({width=1,height=1,dpr=1,quality='medium',pix
 // Bound it without changing steering, world positions or portrait camera.
 export function drivingFov134(base,aspect,mobile,quality,driver=false){
  if(!mobile||quality==='ultra'||aspect<=1)return base;
- const cap=driver?100:91,min=driver?49:42;
+ const cap=driver?110:91,min=driver?49:42;
  const narrowed=2*Math.atan(Math.tan(cap*Math.PI/360)/aspect)*180/Math.PI;
  return Math.min(base,Math.max(min,narrowed));
 }

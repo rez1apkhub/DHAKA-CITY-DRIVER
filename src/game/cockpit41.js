@@ -10,7 +10,7 @@ export function buildCockpit41(mobile=false){
  add(g,new THREE.PlaneGeometry(.98,.345),new THREE.MeshBasicMaterial({map:tx,toneMapped:false,transparent:true,depthTest:false,depthWrite:false}),0,-.48,-1.02,1010);
  const bezel=add(g,roundedBody45(1.015,.36,.095,.048),black,0,-.48,-1.074,1009);bezel.name='dashboard physical housing';
  const bar=new THREE.Group();bar.position.set(0,-.46,-1.13);g.add(bar);g.userData.handlebar=bar;
- const wrap=document.createElement('canvas');wrap.width=512;wrap.height=128;const c=wrap.getContext('2d');c.fillStyle='#1b742e';c.fillRect(0,0,512,128);
+ const wrap=document.createElement('canvas');wrap.width=512;wrap.height=128;const c=wrap.getContext('2d',{willReadFrequently:true});c.fillStyle='#1b742e';c.fillRect(0,0,512,128);
  for(let x=0;x<512;x+=64){c.fillStyle='#b72429';c.fillRect(x,0,28,128);for(let y=20;y<128;y+=36){c.fillStyle='#f7d24c';c.beginPath();c.arc(x+30,y,11,0,Math.PI*2);c.fill();c.fillStyle='#ffe4b7';c.beginPath();c.arc(x+30,y,4,0,Math.PI*2);c.fill();}}
  const wt=new THREE.CanvasTexture(wrap);wt.colorSpace=THREE.SRGBColorSpace;
  const stem=add(bar,new THREE.CylinderGeometry(.045,.065,.94,16),chrome,0,-.49,.015);stem.name="handlebar stem";
@@ -48,7 +48,7 @@ export function buildCockpit41(mobile=false){
 }
 export function drawDashboard41(g,speed,batt,signal,blink,mode='D'){
  const d=g.userData.dash,key=[speed,Math.round(batt),signal,blink,mode].join();if(d.last===key)return;d.last=key;
- const c=d.cv.getContext('2d');c.setTransform(d.cv.width/1024,0,0,d.cv.height/360,0,0);c.clearRect(0,0,1024,360);
+ const c=d.cv.getContext('2d',{willReadFrequently:true});c.setTransform(d.cv.width/1024,0,0,d.cv.height/360,0,0);c.clearRect(0,0,1024,360);
  const shape=()=>{c.beginPath();c.moveTo(32,330);c.quadraticCurveTo(0,310,20,190);c.quadraticCurveTo(38,15,160,16);c.lineTo(864,16);c.quadraticCurveTo(984,15,1004,190);c.quadraticCurveTo(1024,310,992,330);c.closePath();};
  shape();let v=c.createLinearGradient(0,0,0,360);v.addColorStop(0,'#636969');v.addColorStop(.15,'#24292b');v.addColorStop(.85,'#101416');v.addColorStop(1,'#424849');c.fillStyle=v;c.fill();c.strokeStyle='#101212';c.lineWidth=12;c.stroke();
  const display=c.createLinearGradient(0,75,0,280);display.addColorStop(0,'#13242e');display.addColorStop(1,'#050d11');c.fillStyle=display;c.fillRect(105,75,814,205);c.strokeStyle='#56636a';c.lineWidth=6;c.strokeRect(105,75,814,205);

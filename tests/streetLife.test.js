@@ -5,7 +5,7 @@ test('vehicle horns differ and attenuate',()=>{assert.notEqual(hornProfile('bus'
 
 test('V58 driver energy falls per moving second and trip; no loss while stopped; fatigue does not strand',()=>{
  assert.equal(stamina58(undefined),100);assert.equal(stamina58(145),100);assert.equal(stamina58(-4),0);
- assert.equal(fatigue58(100,0,0,true),88);assert.equal(fatigue58(100,100,6),96.5);assert.equal(fatigue58(10,100,0),10);
+ assert.equal(fatigue58(100,0,0,true),95);assert.equal(fatigue58(100,100,6),98);assert.equal(fatigue58(10,100,0),10);
  assert.equal(staminaFactor58(25),1);assert.ok(staminaFactor58(0)>.5&&staminaFactor58(0)<1);
 });
 test('V58 rest pricing, wallet and shop type gates, capacity and safe stop',()=>{

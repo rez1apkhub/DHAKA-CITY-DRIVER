@@ -1,3 +1,4 @@
+import {ResumeGate237,refreshGraphics237} from './core/resume237.js';
 import {fuelLabels236} from './core/charging41.js';
 import {unlockedDifficulty233,difficultyAllowed233,selectDifficulty233} from './core/difficulty233.js';
 import {recordTrip205} from './core/service205.js';
@@ -132,6 +133,7 @@ function resize() {
   if(mobileLandscape129&&viewportWide134!==wide){viewportWide134=wide;releaseAll();if(app.game&&app.screen==='game')app.pause();}
   if(syncLandscape129())return;
   const displayKey=calibrationKey168();if(displayKey!==currentDisplay168){currentDisplay168=displayKey;governor.configure(profile167,calibration168());lastCalibration168=performance.now();}
+  if(document.hidden||contextLost100||resumeGate237.pending||resumeGate237.blocked()){pendingResize98=true;return;}
   sizeRenderer75();
   const a = engine.active; if (!a) return;
   if (a.fit) a.fit(innerWidth / innerHeight,app.screen); else { const aspect=innerWidth/Math.max(1,innerHeight);if(Math.abs(a.camera.aspect-aspect)>1e-5){a.camera.aspect=aspect;a.camera.updateProjectionMatrix();a.updateCamera?.(0,true);} }
@@ -139,16 +141,75 @@ function resize() {
 const engine = { active: null, idle: false };
 let updateAt=performance.now(), wasInactive=true, wasPaused=false;
 let pendingResize98=false,contextLost100=false;
-canvas.addEventListener("webglcontextlost",e=>{e.preventDefault();contextLost100=true;wasInactive=true;fpsBadge.hidden=false;fpsBadge.textContent="Graphics paused · restoring…";});
-canvas.addEventListener("webglcontextrestored",()=>{contextLost100=false;wasInactive=true;limits168=framebufferLimits168();const world193=engine.active?.world;if(world193?.lite175){world193.lite175.dispose();world193.lite175=null;}governor.configure(profile167,calibration168());currentRatio=0;pendingResize98=true;fpsBadge.hidden=true;});
+const resumeGate237=new ResumeGate237();
+let dragX=null;
+function syncRecovery237(message=''){
+ const status=$('resume-status237');if(status){status.textContent=message;status.hidden=!message;}
+ fpsBadge.hidden=!message; if(message)fpsBadge.textContent=message;
+}
+function pauseForInterruption237(){
+ releaseAll();dragX=null;wasInactive=true;
+ if(app.game&&!app.game.done){
+  app.game.flushMileage190?.();data.battery=app.game.battery;data.condition=app.game.condition;data.driverEnergy=app.game.driverEnergy;
+  if(app.screen==='photo195')app.closePhoto195();
+  else if(app.screen==='game')app.pause();
+ }
+ audio.music(false);audio.setHorn(false);audio.ambience(false);audio.engine(false);store.save();
+}
+function suspend237(reason){if(resumeGate237.suspend(reason,!desktop75))pauseForInterruption237();}
+function wake237(reason){
+ resumeGate237.wake(reason);if(!document.hidden&&!resumeGate237.blocked()){wasInactive=true;if(resumeGate237.pending)syncRecovery237('Restoring graphics…');}
+}
+function confirmForeground237(){if(!document.hidden)for(const reason of ['focus','visibility','native','page'])resumeGate237.wake(reason);}
+function lost237(e){e.preventDefault();contextLost100=true;resumeGate237.contextLost();pauseForInterruption237();syncRecovery237('Graphics paused · restoring…');}
+function restored237(){contextLost100=false;resumeGate237.contextRestored();wasInactive=true;}
+function dragStart237(e){if(engine.active===app.garage)dragX=e.clientX;}
+function bindCanvas237(c){c.addEventListener('webglcontextlost',lost237);c.addEventListener('webglcontextrestored',restored237);c.addEventListener('pointerdown',dragStart237);}
+function unbindCanvas237(c){c.removeEventListener('webglcontextlost',lost237);c.removeEventListener('webglcontextrestored',restored237);c.removeEventListener('pointerdown',dragStart237);}
+function recoverGraphics237(a,now){
+ if(!resumeGate237.ready(now,document.hidden))return false;
+ syncRecovery237('Restoring graphics…');
+ try{
+  const old=renderer,oldCanvas=canvas;
+  const scenes=[...new Set([a,app.garage,app.game].filter(Boolean))];
+  const roots=scenes.map(scene=>scene.scene);
+  const clearLite=()=>{for(const scene of scenes){if(scene.world?.lite175){scene.world.lite175.dispose();scene.world.lite175=null;}}};
+  // New context on a real mobile interruption is intentional: some Android
+  // drivers leave a nominally live context with invalid/black texture storage.
+  if(resumeGate237.fresh||contextLost100||old.getContext().isContextLost()){
+   const fresh=startRenderer135(oldCanvas,THREE.WebGLRenderer,antialias112(desktop75&&profile167.tier!=='compact',quality167()));
+   renderer=fresh.renderer;canvas=fresh.canvas;unbindCanvas237(oldCanvas);bindCanvas237(canvas);
+   clearLite();refreshGraphics237(roots,{releaseMaterials:true});
+   old.dispose();try{old.forceContextLoss();}catch(_){}
+  }else{clearLite();renderer.resetState();renderer.renderLists.dispose();refreshGraphics237(roots);}
+  contextLost100=false;resumeGate237.lost=false;
+  renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.04;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  limits168=framebufferLimits168();
+  currentRatio=0;currentWidth=0;currentHeight=0;sizeRenderer75();
+  if(a.fit)a.fit(innerWidth/Math.max(1,innerHeight),app.screen);else{a.camera.aspect=innerWidth/Math.max(1,innerHeight);a.camera.updateProjectionMatrix();a.updateCamera?.(0,true);}
+  renderer.shadowMap.autoUpdate=false;
+  renderer.shadowMap.enabled=renderShadows167(a.quality167??quality167(),profile167,governor.scale,a===app.garage)&&!!graphicsProfile(a.quality167??quality167()).shadow;
+  renderer.shadowMap.needsUpdate=true;
+  if(a.world?.withMobileRender129)a.world.withMobileRender129(a.p.z,a.camera,a.traffic,()=>renderer.render(a.scene,a.camera));else renderer.render(a.scene,a.camera);
+  if(renderer.getContext().isContextLost())throw Error('Graphics context unavailable');
+  const resume=resumeGate237.complete();wasInactive=true;lastRender=0;shadowT=-Infinity;pendingResize98=true;meter75.reset();governor.resetWindow();
+  syncRecovery237('');audio.init();if(!app.game||resume)audio.music(true);
+  if(resume&&app.screen==='pause')app.resume();
+  return true;
+ }catch(e){
+  console.warn('DCR graphics recovery',e);resumeGate237.failed(now);wasInactive=true;
+  syncRecovery237(resumeGate237.failures>=3?'Graphics recovery needs retry · use Restore Graphics':'Graphics restoring · retrying…');return false;
+ }
+}
 let lastRender = 0, nextRender=0, shadowT=-Infinity, renderActive=null, renderInterval=0;
 function applyControls(){hudEl.dataset.vibration=data.settings.vibration116===false?'off':'on';hudEl.dataset.size=data.settings.controlSize;hudEl.dataset.layout=data.settings.controlLayout;hudEl.dataset.steering='arrows';}
 function loop(now) {
   requestAnimationFrame(loop);
   meter75.tick(now);
   const a=engine.active;
+  if(!a||engine.idle||resumeGate237.blocked(document.hidden)||landscapeBlocked129){wasInactive=true;updateAt=now;return;}
+  if(resumeGate237.pending){recoverGraphics237(a,now);wasInactive=true;updateAt=now;return;}
   if(contextLost100){wasInactive=true;updateAt=now;return;}
-  if(!a||engine.idle||document.hidden||landscapeBlocked129){wasInactive=true;updateAt=now;fpsBadge.hidden=true;return;}
   // Match expensive scene updates to the selected rendering cadence.
   const interval=a.paused?200:1000/(a===app.garage?Math.min(desktop75?60:30,frameRate75(data.settings.frameLimit)):Math.min(governor.fpsCap,frameTarget167(frameRate75(data.settings.frameLimit),profile167,a.quality167??quality167(),data.settings.autoGraphics167!==false)));
   if(wasInactive||wasPaused!==!!a.paused||renderActive!==a){updateAt=now;nextRender=now;wasInactive=false;wasPaused=!!a.paused;meter75.reset();lastRender=0;governor.resetWindow();}
@@ -242,7 +303,7 @@ const app = {
       // First actual GPU draw stays behind the loading screen. Let subsequent
       // frames run normally only after the world is visible and controllable.
       engine.active=nextGame;sizeRenderer75();
-      if(!contextLost100&&!document.hidden&&!landscapeBlocked129){
+      if(resumeGate237.canRun(document.hidden)&&!contextLost100&&!landscapeBlocked129){
         renderer.shadowMap.autoUpdate=false;renderer.shadowMap.enabled=renderShadows167(nextGame.quality167,profile167,governor.scale,false)&&!!graphicsProfile(nextGame.quality167).shadow;
         if(renderer.shadowMap.enabled)renderer.shadowMap.needsUpdate=true;
         nextGame.world.withMobileRender129(nextGame.p.z,nextGame.camera,nextGame.traffic,()=>renderer.render(nextGame.scene,nextGame.camera));
@@ -252,7 +313,7 @@ const app = {
         else store.startExtra156();
         nextGame.extraReserved160=true;
       }
-      data.sessionSerial203=sessionSeed199;store.save();progress(100,"Ready");this.screen = "game"; this.game = nextGame; engine.active = nextGame; engine.idle=false;uiEl.classList.add("hidden");uiEl.innerHTML="";resize(); if(document.hidden||landscapeBlocked129)this.pause();
+      data.sessionSerial203=sessionSeed199;store.save();progress(100,"Ready");this.screen = "game"; this.game = nextGame; engine.active = nextGame; engine.idle=false;uiEl.classList.add("hidden");uiEl.innerHTML="";resize(); if(!resumeGate237.canRun(document.hidden)||landscapeBlocked129)this.pause();
     } catch (error) {
       console.error('[DCR] Game launch failed:', error);
       this.clearGame(); engine.active = this.garage; engine.idle=false;this.mode = 'menu';
@@ -273,7 +334,7 @@ const app = {
   },
   closePhoto195(){if(this.screen!=='photo195')return;this.game?.leavePhoto195();delete hudEl.dataset.photo195;this.screen='pause';this.render();},
   capturePhoto195(){
-    const g=this.game;if(this.screen!=='photo195'||!g?.photo195||contextLost100||landscapeBlocked129)return;
+    const g=this.game;if(this.screen!=='photo195'||!g?.photo195||contextLost100||!resumeGate237.canRun(document.hidden)||landscapeBlocked129)return;
     try{
       g.updateCamera(0,true);
       g.world.withMobileRender129(g.p.z,g.camera,g.traffic,()=>renderer.render(g.scene,g.camera));
@@ -284,7 +345,11 @@ const app = {
       },'image/png');
     }catch(e){console.warn('Photo export',e);this.toast('Photo could not be exported.','bad');}
   },
-  resume() { if (!this.game||landscapeBlocked129) return; releaseAll(); this.game.setPaused(false); this.screen = 'game'; uiEl.innerHTML = ''; uiEl.classList.add('hidden'); },
+  resume() { if(!this.game||landscapeBlocked129||document.hidden)return;
+    confirmForeground237();if(!resumeGate237.canRun(document.hidden)){if(resumeGate237.pending){resumeGate237.requested=true;if(resumeGate237.failures>=3)resumeGate237.request(true);}syncRecovery237('Restoring graphics…');return;}
+    releaseAll();this.game.setPaused(false);this.screen='game';uiEl.innerHTML='';uiEl.classList.add('hidden');audio.init();
+  },
+  restoreGraphics237(){if(this.screen!=='pause'||document.hidden)return;confirmForeground237();resumeGate237.request(true);resumeGate237.requested=false;syncRecovery237('Restoring graphics…');},
   settleTrip(battery, collisions, fines) {
     if (battery !== undefined) data.battery = Math.max(0, Math.min(100,battery));
     if(collisions) {data.medical.streak=0;} data.stats.collisions += collisions; const paid = 0; store.save(); return paid;
@@ -384,6 +449,7 @@ const A = {
   garageMeal84:()=>{if(!app.game&&store.garageMeal84())app.toast('Driver energy restored','good');app.render();},
   quitRecovery84:()=>{if(app.game)app.quit();app.go('garage',{tab:'recovery'});},
   resume: () => app.resume(),
+  restoreGraphics237: () => app.restoreGraphics237(),
   quit: () => app.quit(),
   again: () => { const c = app.lastCfg; if(c.quick142)app.go('contracts142',{tab:c.dispatch150?'dispatch':c.event144?'events':'quick'});else if (c.kind === 'challenge') app.go('missions', { tab: 'challenges' }); else if (c.id) app.go('missions', { tab: 'career' }); else app.go('setup', { mode: 'ride' }); },
   retry: () => { const c = app.lastCfg;if(c.event144)return app.go('contracts142',{tab:'events'}); if (c.kind === 'ride') app.openNegotiation(c, c.id ? MISSIONS.find((m) => m.id === c.id) : null); else app.launch(c); },
@@ -424,20 +490,23 @@ uiEl.addEventListener('click', (e) => {
 uiEl.addEventListener('change', (e) => { const c = e.target.closest('[data-change]'); if (c && C[c.dataset.change]) C[c.dataset.change](c); });
 addEventListener('pointerdown', () => audio.init(), { once: true });
 addEventListener('keydown', () => audio.init(), { once: true });
-// drag to rotate the showroom rickshaw
-let dragX = null;
-canvas.addEventListener('pointerdown', (e) => { if (engine.active === app.garage) dragX = e.clientX; });
-addEventListener('pointermove', (e) => { if (dragX !== null && engine.active === app.garage) { app.garage.drag(e.clientX - dragX); dragX = e.clientX; } });
-addEventListener('pointerup', () => (dragX = null));
-bindKeyboard(() => app.pause(),()=>!landscapeBlocked129&&!contextLost100&&!document.hidden&&!!app.game&&!app.game.done&&(app.screen==='pause'||app.screen==='game'),()=>app.screen==='game'&&!app.game.paused&&!app.game.dialogOpen&&app.game.phase==='drive'&&!app.game.policeStop201);
+// Canvas bindings follow renderer recreation. Window-level handlers are installed once.
+bindCanvas237(canvas);
+addEventListener('pointermove',(e)=>{if(dragX!==null&&engine.active===app.garage){app.garage.drag(e.clientX-dragX);dragX=e.clientX;}});
+addEventListener('pointerup',()=>{dragX=null;});addEventListener('pointercancel',()=>{dragX=null;});
+bindKeyboard(()=>app.pause(),()=>!landscapeBlocked129&&!contextLost100&&resumeGate237.canRun(document.hidden)&&!!app.game&&!app.game.done&&(app.screen==='pause'||app.screen==='game'),()=>resumeGate237.canRun(document.hidden)&&app.screen==='game'&&!app.game.paused&&!app.game.dialogOpen&&app.game.phase==='drive'&&!app.game.policeStop201);
 audio.setEnabled(data.settings.sound); audio.setVolume(data.settings.volume); audio.setCityVolume(data.settings.cityVolume ?? 0.72); audio.setMotorVolume(data.settings.motorVolume ?? 0.22);
 
 applyControls();
-document.addEventListener('nativepause',()=>{if(app.game){app.game.flushMileage190?.();data.battery=app.game.battery;data.condition=app.game.condition;data.driverEnergy=app.game.driverEnergy;}releaseAll();if(app.game && app.screen==='game')app.pause();store.save();});
-document.addEventListener('visibilitychange',()=>{if(document.hidden){if(app.mode==='drive'&&app.game){app.game.flushMileage190?.();data.battery=app.game.battery;data.condition=app.game.condition;data.driverEnergy=app.game.driverEnergy;}audio.music(false);releaseAll();if(app.game && app.screen==='game')app.pause();store.save();}else{resize();audio.music(true);audio.init();}});
-addEventListener('pagehide',()=>{releaseAll();if(app.game){app.game.flushMileage190?.();data.battery=app.game.battery;data.condition=app.game.condition;data.driverEnergy=app.game.driverEnergy;}store.save();});
-canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();releaseAll();if(app.game && app.screen==='game')app.pause();app.toast('Graphics context lost. Reload if the display does not recover.','bad');});
-canvas.addEventListener('webglcontextrestored',()=>resize());
+document.addEventListener('nativepause',()=>suspend237('native'));
+document.addEventListener('nativeresume',()=>{wake237('native');wake237('focus');if(!document.hidden)wake237('visibility');});
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden)suspend237('visibility');else{wake237('visibility');wake237('focus');wake237('native');if(!resumeGate237.pending){resize();audio.init();}}
+});
+addEventListener('pagehide',()=>suspend237('page'));
+addEventListener('pageshow',()=>{wake237('page');wake237('focus');if(!document.hidden)wake237('visibility');});
+addEventListener('blur',()=>{if(!desktop75&&app.game&&!app.game.done)suspend237('focus');});
+addEventListener('focus',()=>{wake237('focus');if(!document.hidden){wake237('visibility');wake237('native');}});
 $('orientation134-use').addEventListener('click',()=>setOrientation134(viewportOrientation134(innerWidth,innerHeight)));
 $('orientation134-auto').addEventListener('click',()=>setOrientation134('auto'));
 app.go('menu'); resize(); lockOrientation134(); requestAnimationFrame(loop);
@@ -466,4 +535,4 @@ window.__dhaka = app; // handy for debugging in the browser console
 
 audio.setMusicEnabled(data.settings.music);audio.setMusicVolume(data.settings.musicVolume);audio.music(true);audio.init();
 
-addEventListener('pagehide',()=>{if(app.mode==='drive'&&app.game){app.game.cancelCharge?.();data.battery=app.game.battery;data.condition=app.game.condition;store.save();}});
+

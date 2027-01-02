@@ -33,7 +33,7 @@ export class City3D {
       for(const x of [-.85,.85]) this.box(g,x,9,0,.09,.1,12,0x353d42);
     }
     // All station faces share one texture, plane and material.
-    const label=document.createElement('canvas');label.width=384;label.height=80;const c=label.getContext('2d');c.fillStyle='#145b50';c.fillRect(0,0,384,80);c.fillStyle='#fff';c.font='bold 27px sans-serif';c.textAlign='center';c.fillText('ঢাকা মেট্রো · STATION',192,50);
+    const label=document.createElement('canvas');label.width=384;label.height=80;const c=label.getContext('2d',{willReadFrequently:true});c.fillStyle='#145b50';c.fillRect(0,0,384,80);c.fillStyle='#fff';c.font='bold 27px sans-serif';c.textAlign='center';c.fillText('ঢাকা মেট্রো · STATION',192,50);
     this.stationTexture121=new THREE.CanvasTexture(label);this.stationTexture121.colorSpace=THREE.SRGBColorSpace;
     this.stationMaterial121=new THREE.MeshBasicMaterial({map:this.stationTexture121,toneMapped:false});this.stationPlane121=new THREE.PlaneGeometry(4.8,.8);
     this.stations=[];

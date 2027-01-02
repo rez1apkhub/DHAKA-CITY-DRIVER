@@ -57,7 +57,7 @@ export function buildCockpit51(tier='rickshaw',mobile=false){
   const rod=bar.children.find(o=>o.material?.map);
   if(rod){rod.material.map=null;rod.material.color.setHex(0x424b48);rod.material.needsUpdate=true;}
   panel(g,screen,.51,-.40,-1.02,.19,.13,.05,'CNG fare meter',1008);
-  const cv=document.createElement('canvas');cv.width=256;cv.height=96;const c=cv.getContext('2d');c.fillStyle='#102521';c.fillRect(0,0,256,96);c.fillStyle='#a0fbba';c.textAlign='center';c.font='bold 27px sans-serif';c.fillText('CNG · METER',128,37);c.font='22px sans-serif';c.fillText('CITY RIDE',128,70);
+  const cv=document.createElement('canvas');cv.width=256;cv.height=96;const c=cv.getContext('2d',{willReadFrequently:true});c.fillStyle='#102521';c.fillRect(0,0,256,96);c.fillStyle='#a0fbba';c.textAlign='center';c.font='bold 27px sans-serif';c.fillText('CNG · METER',128,37);c.font='22px sans-serif';c.fillText('CITY RIDE',128,70);
   const tx=new THREE.CanvasTexture(cv);tx.colorSpace=THREE.SRGBColorSpace;g.userData.resources.push(tx);
   part(g,new THREE.PlaneGeometry(.17,.085),new THREE.MeshBasicMaterial({map:tx}),.51,-.4,-.988,'meter display',1011);
  }

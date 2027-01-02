@@ -22,7 +22,7 @@ function makeMaps(kind = 'concrete', size = 256) {
   }
   const canvasFrom = (pixels, channels = 1) => {
     const c = document.createElement('canvas'); c.width = c.height = size;
-    const ctx = c.getContext('2d'); const im = ctx.createImageData(size, size);
+    const ctx = c.getContext('2d',{willReadFrequently:true}); const im = ctx.createImageData(size, size);
     for (let i = 0; i < size * size; i++) {
       const v = pixels[i], o = i * 4;
       im.data[o] = channels === 3 ? pixels[o] : v;

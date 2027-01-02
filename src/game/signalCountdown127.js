@@ -7,7 +7,7 @@ const COLS=8,ROWS=4,CELL_W=96,CELL_H=64;
 const TONES={red:0xff4b4b,amber:0xffc23d,green:0x42ff85};
 export function createSignalAtlas127(){
  const canvas=document.createElement('canvas');canvas.width=COLS*CELL_W;canvas.height=ROWS*CELL_H;
- const c=canvas.getContext('2d');c.fillStyle='#060a0d';c.fillRect(0,0,canvas.width,canvas.height);
+ const c=canvas.getContext('2d',{willReadFrequently:true});c.fillStyle='#060a0d';c.fillRect(0,0,canvas.width,canvas.height);
  c.font='bold 51px monospace';c.textAlign='center';c.textBaseline='middle';
  for(let n=0;n<=25;n++){
   const x=(n%COLS)*CELL_W,y=Math.floor(n/COLS)*CELL_H;

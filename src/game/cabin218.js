@@ -66,6 +66,7 @@ export function fitCabin218(root,aspect,fov){
  if(v&&v.portrait!==portrait){v.portrait=portrait;const profile=portrait?v.tall:v.wide;for(let i=0;i<3;i++)root.children[i+1].geometry=profile[i];}
 }
 export function disposeCabin218(root){
+ for(const m of root.userData.mirrors243??[])m.texture.dispose();
  const geometries=new Set();root.traverse(o=>{if(o.geometry)geometries.add(o.geometry);o.material?.dispose();});
  const v=root.userData.cabinVariants231;if(v)for(const g of [...v.wide,...v.tall])geometries.add(g);
  for(const g of geometries)g.dispose();root.removeFromParent();

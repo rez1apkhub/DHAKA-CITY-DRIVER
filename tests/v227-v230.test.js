@@ -34,17 +34,18 @@ test('V227 red service pads automatically capture even fast swept contact, but n
   assert(!arrival54({...p,x:p.x+13},null,d,false));assert(!arrival54({...b,flyover130:true},a,d,false));assert(!arrival54(b,{...a,flyover130:true},d,false));
  }
 });
-test('V227 food captures painted pad only, cancels boost, no duplicate open until genuine departure, no payment before selection',async()=>{
+test('Food offers only automatically below 30%, ignores repeat contact, no payment before selection',async()=>{
  const old=globalThis.localStorage;globalThis.localStorage={getItem:()=>null,setItem(){}};
  try{
   const {DriveGame}=await import('../src/game/driveGame.js'),lot={kind:'tea',side:-1,z:50,bayX:-7.85},p={x:-7.85,z:59,width:1.35,length:2.35,speed:22};
   assert(foodMarkerContact227(p,{...p,z:41},lot));
   assert(!foodMarkerContact227({...p,x:7.85},{...p,x:7.85,z:41},lot));
   assert(!foodMarkerContact227(p,{...p,z:41,flyover130:true},lot));
-  let opened=0;const g={p,driverEnergy:55,paused:false,data:{wallet:500},torque50:2,steering171:steeringState223(),turboActive:true,foodStops78:{activeLots227:[lot]},openRest58(l){opened++;this.foodLatch227=l;return true;}};
+  let opened=0,parking=0;const g={p,driverEnergy:55,paused:false,data:{wallet:500},foodStops78:{activeLots227:[lot]},beginParking243(l,kind,action){parking++;action();return true;},openRest58(l){opened++;return true;}};
   const scan=prev=>DriveGame.prototype.scanFood227.call(g,prev);
-  assert(scan({...p,z:41}));assert.equal(p.speed,0);assert.equal(g.turboActive,false);assert.equal(g.data.wallet,500);assert.equal(opened,1);
-  assert(!scan({...p}));p.z=68;assert(!scan({...p}));p.z=59;p.speed=10;assert(scan({...p,z:41}));assert.equal(opened,2);
+  assert(!scan({...p,z:41}));assert.equal(parking,0); // above 30: no interruption
+  g.driverEnergy=29;p.speed=6;assert(scan({...p,z:41}));assert.equal(opened,1);assert.equal(g.data.wallet,500);
+  assert(!scan({...p}));p.z=68;assert(!scan({...p}));p.z=59;p.speed=6;assert(scan({...p,z:41}));assert.equal(opened,2);
   g.driverEnergy=100;g.foodLatch227=null;assert(!scan(p));
  }finally{globalThis.localStorage=old;}
 });

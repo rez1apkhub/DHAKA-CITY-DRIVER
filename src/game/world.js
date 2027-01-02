@@ -1,3 +1,4 @@
+import {onSidewalk76} from '../core/sidewalk76.js';
 import {lifeKey232} from '../core/crossFrontage232.js';
 import {ROAD_SPAN222} from '../core/stability222.js';
 import {facadeEmission220,cityFill220} from '../core/lighting220.js';
@@ -117,7 +118,7 @@ const mix = (a, b, t) => new THREE.Color(a).lerp(new THREE.Color(b), t);
 
 function storefrontSign(label, color) {
   const canvas = document.createElement('canvas'); canvas.width = 768; canvas.height = 160;
-  const ctx = canvas.getContext('2d');
+  const ctx = canvas.getContext('2d',{willReadFrequently:true});
   ctx.fillStyle = '#111923'; ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.fillStyle = color; ctx.fillRect(8, 8, canvas.width - 16, canvas.height - 16);
   ctx.strokeStyle = '#f4e8c8'; ctx.lineWidth = 7; ctx.strokeRect(12, 12, canvas.width - 24, canvas.height - 24);
@@ -132,7 +133,7 @@ function roadsideBoard(label, sub='', textureCache=null) {
   for(const x of [-1.15,1.15]){const pole=new THREE.Mesh(new THREE.CylinderGeometry(.055,.07,3.3,8),poleMat);pole.position.set(x,1.65,0);g.add(pole);}
   const board=new THREE.Mesh(new THREE.BoxGeometry(2.9,1.05,.13),new THREE.MeshStandardMaterial({color:0x075b37,roughness:.65}));board.position.set(0,2.95,0);g.add(board);
   const key=label+'\u0000'+sub;let tex=textureCache?.get(key);if(!tex){
-  const c=document.createElement('canvas');c.width=768;c.height=260;const ctx=c.getContext('2d');ctx.fillStyle='#075b37';ctx.fillRect(0,0,768,260);ctx.strokeStyle='#f5e9b8';ctx.lineWidth=12;ctx.strokeRect(9,9,750,242);
+  const c=document.createElement('canvas');c.width=768;c.height=260;const ctx=c.getContext('2d',{willReadFrequently:true});ctx.fillStyle='#075b37';ctx.fillRect(0,0,768,260);ctx.strokeStyle='#f5e9b8';ctx.lineWidth=12;ctx.strokeRect(9,9,750,242);
   ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 72px Arial';ctx.fillText(label.toUpperCase(),384,sub?105:130,710);if(sub){ctx.font='bold 34px Arial';ctx.fillStyle='#ffe39a';ctx.fillText(sub,384,190,710);}
   tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;if(textureCache)textureCache.set(key,tex);else tex.userData.ownedMarker120=true;}const face=new THREE.Mesh(new THREE.PlaneGeometry(2.8,.95),new THREE.MeshBasicMaterial({map:tex,side:THREE.FrontSide}));face.position.set(0,2.95,.075);g.add(face);const back=face.clone();back.position.z=-.075;back.rotation.y=Math.PI;g.add(back);return g;
 }
@@ -372,8 +373,8 @@ export class World {
     for (const w of (c.waiters || [])) {
       w.used=false;w.lastCall=-Infinity;w.callVoice69=undefined;w.wave70=0;
       const n=Math.round(z/CHUNK),local=w.parallel203?"parallel":!!w.extra67;w.local67=local;w.side=local?(Math.abs(n+this.sessionSeed199)%2===1?-1:1):((Math.abs(n+this.sessionSeed199+(w.extra67?1:0))%2)?1:-1);
-      const varied=waiterSite199(z,w.parallel203?2:w.extra67?1:0,this.sessionSeed199,w.side,local);const zz=varied??z+(w.extra67?-18:-38);w.mesh.position.z=zz-z;w.mesh.position.y=.16;
-      w.bay67=pickupBay67(zz,w.side,local);w.mesh.position.x=waiterOffset67(zz,w.side,local)+roadCenterX(zz)-roadCenterX(z);
+      const varied=waiterSite199(z,w.parallel203?2:w.extra67?1:0,this.sessionSeed199,w.side,local);const zz=varied??z+(w.extra67?-18:-38);w.pickupZ243=zz;const shiftedZ=zz-w.side*3.8,waitZ=onSidewalk76(shiftedZ,waiterOffset67(shiftedZ,w.side,local),.1)?shiftedZ:zz;w.mesh.position.z=waitZ-z;w.mesh.position.y=.16;
+      w.bay67=pickupBay67(zz,w.side,local);w.mesh.position.x=waiterOffset67(waitZ,w.side,local)+roadCenterX(waitZ)-roadCenterX(z);
       w.mesh.visible=varied!==null;
       w.mesh.rotation.y=w.side<0?-Math.PI/2:Math.PI/2;
     }
@@ -503,8 +504,9 @@ export class World {
       const q=worldPose(e,true,{},e.mesh?.rotation.y),c=Math.abs(Math.cos(q.yaw)),s=Math.abs(Math.sin(q.yaw)),hx=c*q.w/2+s*q.l/2,hz=s*q.w/2+c*q.l/2;
       this.walkGrid98.add({wx:q.x,z:q.z,hx,hz});
     }
+    if(player?.parked243){const angle=(player.yaw||0)+roadYaw(player.z),c=Math.abs(Math.cos(angle)),s=Math.abs(Math.sin(angle)),w=player.width||1.35,l=player.length||2.6;this.walkGrid98.add({wx:roadCenterX(player.z)+player.x,z:player.z,hx:c*w/2+s*l/2,hz:s*w/2+c*l/2});}
     this.street46.update(pz,dt,this.shyamoli.layout,this.walkGrid98,this.walkCache99,player,crowd124);
-    this.streetscape52.tickActors98(pz,dt,crowd124,this.walkStatic136);
+    this.streetscape52.tickActors98(pz,dt,crowd124,player?.parked243?this.walkGrid98:this.walkStatic136);
     // Independent absolute world paths: chunk recycling never moves a nearby walker.
     for (const chunk of this.chunks) for (const ped of chunk.pedestrians || []) {
       if(Math.abs(ped.walkZ-pz)>detailedRange169+8){ped.walkAccum126=0;ped.walkDelay126=null;ped.walkZ+=ped.dir*dt*ped.pace;const d=ped.walkZ-pz;if(d>260)ped.walkZ-=520*Math.ceil((d-260)/520);if(d<-260)ped.walkZ+=520*Math.ceil((-260-d)/520);ped.mesh.visible=false;continue;}

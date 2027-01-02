@@ -202,8 +202,10 @@ export const screens = {
     <div class="card"><b>Controls</b><small>Keyboard: ←/→ or A/D steer · ↑/W accelerate · Shift turbo · Space brake · ↓/S reverse · H horn · Esc pause</small><small>Touch: hold arrow buttons to steer; use the separate horn button.</small></div>
     <button class="btn red" data-act="resetAll">Reset all progress</button><p class="credit">DHAKA CITY RIDER · Developed by Md. Rezwanul Islam</p></div></section>`,
 
-  pause: ({ app,d=app.data }) => `<section class="screen overlay"><div class="dialog"><h2>Paused</h2>
+  pause: ({ app,d=app.data }) => `<section class="screen overlay pause243"><div class="dialog"><h2>Paused</h2>
     <button class="btn big green" data-act="resume">▶ Resume</button>
+    <small id="resume-status237" class="note" role="status" hidden></small>
+    <button class="btn alt" data-act="restoreGraphics237">${isBn(d)?'গ্রাফিক্স পুনরুদ্ধার':'Restore Graphics'}</button>
     <button class="btn alt" data-act="openPhoto195">📷 Cinematic Photo Mode</button>
     ${orientationSelect134(d)}
     <label class="field row"><span>Sound</span><input type="checkbox" data-change="setSound" ${app.data.settings.sound ? 'checked' : ''} /></label>

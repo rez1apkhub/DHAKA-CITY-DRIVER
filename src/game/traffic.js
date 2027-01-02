@@ -60,14 +60,14 @@ import { carpetTex } from './textures.js';
 export const KINDS = {
   ambulance: {w:1.9,l:4.8,v:[13,17]},
   police: {w:1.9,l:4.8,v:[6,9]},
-  car: { w: 1.8, l: 4.2, v: [5, 9] },
-  bus: { w: 2.5, l: 10, v: [4, 7] },
-  truck: { w: 2.4, l: 7.5, v: [4, 6.5] },
-  rickshaw: { w: 1.2, l: 2.6, v: [2.5, 4] },
-  erickshaw: {w:1.3,l:2.8,v:[4,7]},
+  car: { w: 1.8, l: 4.2, v: [7.2, 11] },
+  bus: { w: 2.5, l: 10, v: [5.5, 8.2] },
+  truck: { w: 2.4, l: 7.5, v: [5, 7.8] },
+  rickshaw: { w: 1.2, l: 2.6, v: [3.1, 4.5] },
+  erickshaw: {w:1.3,l:2.8,v:[5.4,8.0]},
   bike: { w: 0.8, l: 1.9, v: [6, 10] },
   bicycle: {w:.65,l:1.8,v:[2.5,4]},
-  cng: { w: CNG_CONTACT_WIDTH223, l: CNG_CONTACT_LENGTH223, v: [3.5, 6] },
+  cng: { w: CNG_CONTACT_WIDTH223, l: CNG_CONTACT_LENGTH223, v: [5.5, 8.7] },
 };
 const geoC = {}, matC = {};
 const bx = (w, h, d) => (geoC[`${w},${h},${d}`] ??= share125(new THREE.BoxGeometry(w, h, d)));
@@ -461,7 +461,7 @@ export class Traffic {
         }
         const junctionDistance=Math.abs(nextJunction(e.z,e.dir)-e.z);
         e.laneCooldown=Math.max(0,(e.laneCooldown||0)-dt);
-        if(horn&&e.laneTarget==null&&!e.hornCooldown&&!e.bridgeIntent155){const lane=hornLane(e,near,p,junctionDistance);if(lane!==null){e.laneOrigin=e.x;e.laneTarget=lane;e.hornYield=true;e.hornCooldown=6;this.hornResponse++;}}
+        if((horn||(!p.parked243&&Math.abs(p.speed)>e.speed+1.8&&Math.abs(p.x-e.x)<1.2&&Math.abs(p.z-e.z)<24))&&e.laneTarget==null&&!e.hornCooldown&&!e.bridgeIntent155){const lane=hornLane(e,near,p,junctionDistance);if(lane!==null){e.laneOrigin=e.x;e.laneTarget=lane;e.hornYield=true;e.hornCooldown=5;if(horn)this.hornResponse++;}}
         e.hornCooldown=Math.max(0,(e.hornCooldown||0)-dt);
         if(e.laneTarget==null && !e.laneCooldown && !e.bridgeIntent155 && !(e.kind==='bus' && e.x>-18 && e.stopWait>0)){
           e.laneTarget=(emergencyYield(e,near)?yieldLane(e,x=>laneClear(e,x,near,p)):null)??preferredLane149(e,near,p,junctionDistance,gap)??((e.kind==='bus'&&e.lastStop!==nextBusStop(e.z,e.dir)&&Math.abs(nextBusStop(e.z,e.dir)-e.z)<35)?null:chooseLane(e,near,p,junctionDistance,gap,ls));

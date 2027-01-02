@@ -38,10 +38,10 @@ test('V134 PWA and Android allow optional orientations without changing install 
  assert.match(main,/if\(app\.game&&app\.screen==='game'\)app\.pause\(\)/);
  assert.match(main,/landscapePanel129\.hidden=false;\$\('app'\)\.inert=true/);
  assert.match(main,/\$\('app'\)\.inert=false;landscapePanel129\.hidden=true/);
- assert.match(main,/if\(!a\|\|engine\.idle\|\|document\.hidden\|\|landscapeBlocked129\)/);
- assert.match(main,/resume\(\)\s*\{ if \(!this\.game\|\|landscapeBlocked129\) return/);
- assert.match(main,/bindKeyboard\(\(\) => app\.pause\(\),\(\)=>!landscapeBlocked129&&!contextLost100&&!document\.hidden/);
- assert.match(main,/\(\)=>app\.screen==='game'&&!app\.game\.paused&&!app\.game\.dialogOpen&&app\.game\.phase==='drive'/);
+ assert.match(main,/if\(!a\|\|engine\.idle\|\|resumeGate237\.blocked\(document\.hidden\)\|\|landscapeBlocked129\)/);
+ assert.match(main,/resume\(\)\s*\{ if\(!this\.game\|\|landscapeBlocked129\|\|document\.hidden\)return/);
+ assert.match(main,/bindKeyboard\(\(\)=>app\.pause\(\),\(\)=>!landscapeBlocked129&&!contextLost100&&resumeGate237\.canRun\(document\.hidden\)/);
+ assert.match(main,/\(\)=>resumeGate237\.canRun\(document\.hidden\)&&app\.screen==='game'&&!app\.game\.paused&&!app\.game\.dialogOpen&&app\.game\.phase==='drive'/);
  assert.match(read('src/core/controls.js'),/if\(!canControl\(\)\)return/);
  assert.doesNotMatch(read('src/game/driveGame.js'),/h-rotate101|rotate101/);
 });

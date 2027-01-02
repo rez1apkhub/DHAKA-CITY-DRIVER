@@ -18,7 +18,7 @@ export function setTextureFiltering74(max,desktop=false,mobile=false){hdTextures
 export function canvasTex(key, w, h, draw, opts = {}) {
   if (cache[key]) return cache[key];
   const c = document.createElement('canvas'); const scale=textureMultiplier74(key,w,h);c.width = Math.round(w*scale); c.height = Math.round(h*scale);
-  const ctx=c.getContext('2d');ctx.scale(c.width/w,c.height/h);draw(ctx, w, h);
+  const ctx=c.getContext('2d',{willReadFrequently:true});ctx.scale(c.width/w,c.height/h);draw(ctx, w, h);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = anisotropy74; t.minFilter=THREE.LinearMipmapLinearFilter; t.magFilter=THREE.LinearFilter;
   if (opts.repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; }
