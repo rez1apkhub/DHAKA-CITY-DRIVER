@@ -20,8 +20,8 @@ test('V78 economy: small impacts damage the vehicle only, severe impacts still c
  assert.deepEqual(VEHICLES.map(v=>v.cost),[0,3500,9500,23000]);
  assert.deepEqual(REST_MENU58.map(v=>v.cost),[10,18,30,55,85]);assert.equal(VEHICLES[0].speed,28);
 });
-test('V78 station spacing and single turbo music',()=>{
- const s=stationsNear(0,1000);assert.equal(STATION_SPACING,240);assert.ok(s.every((v,i)=>!i||v-s[i-1]===240));assert.equal(MUSIC_TRACKS.length,1);
+test('V78 station spacing and two original turbo tracks',()=>{
+ const s=stationsNear(0,1000);assert.equal(STATION_SPACING,240);assert.ok(s.every((v,i)=>!i||v-s[i-1]===240));assert.equal(MUSIC_TRACKS.length,2);
 });
 test('V78 shortcut extends across the bypass to the local road and can be physically driven',()=>{
  for(const z of shortcutCenters(-1250,1250)){

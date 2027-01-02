@@ -975,3 +975,10 @@ input[type=checkbox]{width:24px;height:24px}
   left:50%;right:auto;bottom:var(--lift235);width:min(31vw,210px,max(0px,calc(var(--safe-width235) - var(--left235) - var(--right235) - 8px)));
  }
 }
+
+/* V236 virtual balance: unobtrusive, legible in either language. */
+.home197 .home-wallet236{flex:0 1 120px;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0}
+.home197 .home-wallet236 .wallet-chip{white-space:nowrap}
+.home197 .virtual-balance236{font-size:clamp(8px,2.45vw,11px);font-weight:600;line-height:1.28;color:#d5e5e9;text-align:center;max-width:126px;overflow-wrap:anywhere}
+.home197 .home-head197 .dcd-title{min-width:0;overflow-wrap:normal}
+@media(max-width:350px){.home197 .home-wallet236{flex-basis:95px}.home197 .home-head197 .dcd-title{font-size:12px}.home197 .home-head197{gap:5px;padding-inline:8px}}

@@ -28,10 +28,10 @@ export function addObstacle136(grid,wx,z,hx,hz){
  const o={wx,z,hx,hz};for(let k=Math.floor((z-hz-1)/5);k<=Math.floor((z+hz+1)/5);k++){if(!grid.has(k))grid.set(k,[]);grid.get(k).push(o);}return o;
 }
 export function walkerMotion136(actor,dt,dx,dz){
- const dist=Math.hypot(dx,dz),speed=dist/Math.max(.001,dt);
+ const raw=Math.hypot(dx,dz),dist=raw<.002?0:raw,speed=dist/Math.max(.001,dt);
  actor.gait136=(actor.gait136??0)+(Math.min(1,speed/1.05)-(actor.gait136??0))*(1-Math.exp(-dt*11));
  actor.phase136=(actor.phase136??actor.phase??0)+dist*6.3;
- if(dist>.0001){const target=Math.atan2(-dx,-dz),from=actor.heading136??target;
+ if(speed>.20&&(Math.abs(dz)>.002||actor.cross)){const target=Math.atan2(-dx,-dz),from=actor.heading136??target;
   actor.heading136=from+Math.atan2(Math.sin(target-from),Math.cos(target-from))*(1-Math.exp(-dt*10));}
  return {phase:actor.phase136,gait:actor.gait136,heading:actor.heading136,bob:(1-Math.cos(actor.phase136*2))*.012*actor.gait136};
 }

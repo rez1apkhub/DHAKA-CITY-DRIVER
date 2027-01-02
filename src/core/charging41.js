@@ -24,3 +24,12 @@ export function chooseTrip85(offers,battery,factor=1,random=Math.random){
  const options=safe.length?safe:offers.slice().sort((a,b)=>a.distance-b.distance).slice(0,1);
  return options[Math.max(0,Math.min(options.length-1,Math.floor(random()*options.length)))];
 }
+
+// Keep the normalized saved energy value compatible with old saves, but
+// select the physical service and presentation from the active vehicle.
+export const isGas236=tier=>tier==='cng';
+export const fuelLabels236=tier=>isGas236(tier)?{
+ label:'CNG Gas',hud:'GAS',icon:'⛽',nav:'GAS',station:'CNG station',stationBn:'সিএনজি গ্যাস স্টেশন',action:'Refuel',ongoing:'Refuelling',complete:'Refuelling complete',low:'⚠ CNG gas low!',empty:'CNG gas depleted — engine stopped.',service:'Gas refill'
+}:{label:'Battery',hud:'CHARGE',icon:'⚡',nav:'CHG',station:'Charger',stationBn:'চার্জিং স্টেশন',action:'Recharge',ongoing:'Charging',complete:'Charging complete',low:'⚠ Battery low!',empty:'Battery depleted — the motor cut out.',service:'Battery charge'};
+export const consumption236=(tier,moving,dt,motorOn=true)=>isGas236(tier)?moving*.86+(motorOn?Math.max(0,dt)*.006:0):moving;
+export const refillSeconds236=(tier,quote)=>isGas236(tier)?Math.max(2,quote.gain*.17):quote.seconds;

@@ -1,3 +1,4 @@
+import {fuelLabels236} from './core/charging41.js';
 import {unlockedDifficulty233,difficultyAllowed233,selectDifficulty233} from './core/difficulty233.js';
 import {recordTrip205} from './core/service205.js';
 import {eventSession200,eventLock200,eventStart200,eventComplete200,eventAbort200} from './core/event200.js';
@@ -221,7 +222,7 @@ const app = {
   async launch(cfg) {
     if(landscapeBlocked129||this.loading197)return;
     if(cfg.kind==='challenge'){const lock=cfg.event144?eventLock200(data,cfg.id):eventSession200(data)?'Finish the active City Event first':extraLock156(data);if(lock){this.toast(lock,'bad');return;}}
-    if (data.battery <= 10 && cfg.kind!=='free' || data.battery <= 0) { this.toast('Battery too low — recharge in the Garage', 'bad'); return this.go('garage', { tab: 'charge' }); }
+    if (data.battery <= 10 && cfg.kind!=='free' || data.battery <= 0) { this.toast(fuelLabels236(data.career?.active).label+' too low — '+fuelLabels236(data.career?.active).action.toLowerCase()+' in the Garage', 'bad'); return this.go('garage', { tab: 'charge' }); }
     this.clearGame(); releaseAll(); this.lastCfg = cfg; this.mode = 'drive'; this.loading197=true;engine.idle=true;hudEl.inert=true;
     uiEl.classList.remove('hidden');uiEl.innerHTML='<section class="screen launch197" role="status" aria-live="polite"><div class="launch-card197"><img src="icons/logo-384.png" alt="DCR"><h2>Preparing Dhaka</h2><progress id="load197-progress" max="100" value="0"></progress><b id="load197-percent">0%</b><p id="load197-stage">Preparing your vehicle…</p></div></section>';
     const progress=(n,label)=>{const p=$('load197-progress'),t=$('load197-percent'),l=$('load197-stage');if(p)p.value=n;if(t)t.textContent=n+'%';if(l)l.textContent=label;};

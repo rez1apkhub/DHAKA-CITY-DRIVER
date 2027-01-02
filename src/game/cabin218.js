@@ -53,10 +53,11 @@ export function buildCabin218(tier){
  glass.name='transparent windscreen227';glass.renderOrder=990;root.add(glass);
  const styles=[['upper cabin lining218',tier==='car'?0x3f4449:0x343b3b],['windscreen trim and mirror housing218',tier==='cng'?0x20533d:0x303a3c],['mirror glass tint218',0x819ca9]];
  for(const [i,[name,color]] of styles.entries()){
-  const material=new THREE.MeshBasicMaterial({color,depthTest:false,depthWrite:false,fog:false,toneMapped:false});
+  const opacity=tier==='cng'?(i===0?.52:i===1?.44:.92):1;
+  const material=new THREE.MeshBasicMaterial({color,depthTest:false,depthWrite:false,fog:false,toneMapped:false,transparent:opacity<1,opacity});
   const mesh=new THREE.Mesh(wide[i],material);mesh.name=name;mesh.renderOrder=1000;root.add(mesh);
  }
- root.userData.cabinVariants231={wide,tall,portrait:false};root.visible=false;return root;
+ root.userData.cabinVariants231={wide,tall,portrait:false};root.userData.tier236=tier;root.visible=false;return root;
 }
 export function fitCabin218(root,aspect,fov){
  const half=Math.tan(fov*Math.PI/360)*1.20,portrait=aspect<1;

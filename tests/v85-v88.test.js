@@ -116,10 +116,10 @@ test('V97 DCD name and PWA identity stay compatible with existing installs',()=>
  assert.equal(manifest.name,'DHAKA CITY RIDER');
  assert.equal(manifest.short_name,'DHAKA CITY RIDER');
  for(const k of ['id','scope','start_url'])assert.equal(manifest[k],'./');
- assert.match(read('index.html'),/<title>DHAKA CITY RIDER — V235<\/title>/);
+ assert.match(read('index.html'),/<title>DHAKA CITY RIDER — V236<\/title>/);
  assert.match(read('src/ui/screens.js'),/DHAKA CITY RIDER/);
  assert.match(read('src/core/state.js'),/dhaka-traffic-save-v1/);
- assert.match(read('public/sw.js'),/prefix\+'v235'/);
+ assert.match(read('public/sw.js'),/prefix\+'v236'/);
  assert.match(read('public/sw.js'),/dhaka-traffic:/);
 });
 test('V97 approved squircle artwork and web icon dimensions',async()=>{
@@ -136,20 +136,19 @@ test('V97 approved squircle artwork and web icon dimensions',async()=>{
 });
 test('V97 Android label and resource references retain original package and local web origin',()=>{
  assert.match(read('android/app/build.gradle'),/applicationId 'com\.dhakatraffic\.game'/);
- assert.match(read('android/app/build.gradle'),/versionCode 235/);
+ assert.match(read('android/app/build.gradle'),/versionCode 236/);
  assert.match(read('android/app/src/main/AndroidManifest.xml'),/android:label="DHAKA CITY RIDER"/);
  assert.match(read('android/app/src/main/AndroidManifest.xml'),/android:icon="@drawable\/dcd_squircle"/);
  assert.match(read('android/app/src/main/res/drawable-v26/dcd_launcher.xml'),/@drawable\/dcd_foreground/);
  assert.match(read('android/app/src/main/java/com/dhakatraffic/game/MainActivity.java'),/https:\/\/appassets\.androidplatform\.net\/assets\/index\.html/);
 });
 
-test('V91 default Turbo track is new supplied DHOOM 4 BGM; normal track remains unchanged',async()=>{
- const {MUSIC_TRACKS,ORIGINAL_TRACK}=await import('../src/core/music47.js');
+test('V236 original rotating Turbo tracks; existing normal track remains unchanged',async()=>{
+ const {MUSIC_TRACKS,ORIGINAL_TRACK,NORMAL_TRACKS236}=await import('../src/core/music47.js');
  const {createHash}=await import('node:crypto');
  const hash=p=>createHash('sha256').update(readFileSync(new URL('../public/'+p,import.meta.url))).digest('hex');
- assert.equal(MUSIC_TRACKS.length,1);
- assert.equal(MUSIC_TRACKS[0].title,'DHOOM 4 — Turbo BGM');
- assert.equal(MUSIC_TRACKS[0].file,'audio/dhoom-01.mp3');
- assert.equal(hash(MUSIC_TRACKS[0].file),'25687f91880299feaf7bbc1b12ea6c99e5f2fda251ed6fea19faba921b7bbe81');
+ assert.equal(MUSIC_TRACKS.length,2);
+ assert.equal(NORMAL_TRACKS236.length,2);
+ for(const t of [...MUSIC_TRACKS,...NORMAL_TRACKS236]){assert.ok(t.title.includes('Original'));assert.equal(hash(t.file).length,64);assert.ok(!t.file.includes('dhoom'));}
  assert.equal(hash(ORIGINAL_TRACK.file),'81e94e36310f07315e68ce6f43f3a999ecc6c93ffd4467cbc3ffd67835a6d8e4');
 });

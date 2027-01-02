@@ -335,7 +335,7 @@ export class Traffic {
   }
   /** Advance AI. player = {x,z,speed,yaw}. */
   update(dt, p, horn=false) {
-    this.hornResponse=0;this.playerHeading86=p.yaw??0;this.playerZ141=p.z;this.playerX203=p.x;const cross232=crossContext232(p.z,p.x);
+    this.hornResponse=0;this.hornPulse236=horn?.65:Math.max(0,(this.hornPulse236||0)-dt);horn=this.hornPulse236>0;this.playerHeading86=p.yaw??0;this.playerZ141=p.z;this.playerX203=p.x;const cross232=crossContext232(p.z,p.x);
     this.signalClock=(this.signalClock||0)+dt;
     this.serviceT=(this.serviceT||0)+dt;
     if(this.serviceT>20&&this.target>0){this.serviceT=0;if(!this.list.some(e=>e.kind==='police'))this.spawnVehicle(p.z,false,true,'police');}
@@ -461,7 +461,7 @@ export class Traffic {
         }
         const junctionDistance=Math.abs(nextJunction(e.z,e.dir)-e.z);
         e.laneCooldown=Math.max(0,(e.laneCooldown||0)-dt);
-        if(horn&&e.laneTarget==null&&!e.hornCooldown&&!e.bridgeIntent155){const lane=hornLane(e,near,p,junctionDistance);if(lane!==null){e.laneOrigin=e.x;e.laneTarget=lane;e.hornYield=true;e.hornCooldown=4;this.hornResponse++;}}
+        if(horn&&e.laneTarget==null&&!e.hornCooldown&&!e.bridgeIntent155){const lane=hornLane(e,near,p,junctionDistance);if(lane!==null){e.laneOrigin=e.x;e.laneTarget=lane;e.hornYield=true;e.hornCooldown=6;this.hornResponse++;}}
         e.hornCooldown=Math.max(0,(e.hornCooldown||0)-dt);
         if(e.laneTarget==null && !e.laneCooldown && !e.bridgeIntent155 && !(e.kind==='bus' && e.x>-18 && e.stopWait>0)){
           e.laneTarget=(emergencyYield(e,near)?yieldLane(e,x=>laneClear(e,x,near,p)):null)??preferredLane149(e,near,p,junctionDistance,gap)??((e.kind==='bus'&&e.lastStop!==nextBusStop(e.z,e.dir)&&Math.abs(nextBusStop(e.z,e.dir)-e.z)<35)?null:chooseLane(e,near,p,junctionDistance,gap,ls));
@@ -469,8 +469,8 @@ export class Traffic {
         }
         if(e.laneTarget!=null){
           if(laneClear(e,e.laneTarget,near,p)){
-            e.x=laneStep(e.x,e.laneTarget,dt*(e.hornYield?1.8:1));
-            if(Math.abs(e.x-e.laneTarget)<.001){e.laneTarget=null;e.laneCooldown=5;e.hornYield=false;}
+            e.x=laneStep(e.x,e.laneTarget,dt*(e.hornYield?2.0:1));
+            if(Math.abs(e.x-e.laneTarget)<.001){e.laneTarget=null;e.laneCooldown=e.hornYield?8:5;e.hornYield=false;}
           }else if(laneClear(e,e.laneOrigin,near,p)){e.laneTarget=e.laneOrigin;}
         }
         let target = Math.min(e.cruise*rhythmPace188(this.rhythm188,e.kind),busTarget149(e,dt));if(e.incident202>0){e.incident202=Math.max(0,e.incident202-dt);target=Math.min(target,.45);} if(e.x<-18&&bypassNear(e.z))target=Math.min(target,3.5);
@@ -509,8 +509,9 @@ export class Traffic {
       } else if (e.type === 'ped') {
         if(e.crossed86){
           const dz=e.walkDir86*dt*1.2;
-          if(onSidewalk76(e.z+dz,e.x,.32)&&this.pedClear136(e,e.z+dz,e.x)){e.z+=dz;e.t+=dt*5;e.mesh.rotation.y=roadYaw(e.z)+(e.walkDir86>0?Math.PI:0);e.mesh.position.set(roadCenterX(e.z)+e.x,.08,e.z);if(Math.abs(e.z-p.z)<50)poseWalk(e.mesh,e.t,.8);}
-          else poseWalk(e.mesh,e.t,0);
+          if((e.pause236??0)>0){e.pause236=Math.max(0,e.pause236-dt);poseWalk(e.mesh,e.t,0);continue;}
+          if(onSidewalk76(e.z+dz,e.x,.32)&&this.pedClear136(e,e.z+dz,e.x)){e.block236=0;e.z+=dz;e.t+=dt*5;e.mesh.rotation.y=roadYaw(e.z)+(e.walkDir86>0?Math.PI:0);e.mesh.position.set(roadCenterX(e.z)+e.x,.08,e.z);if(Math.abs(e.z-p.z)<50)poseWalk(e.mesh,e.t,.8);}
+          else {poseWalk(e.mesh,e.t,0);e.block236=(e.block236??0)+dt;if(e.block236>2.4){e.walkDir86*=-1;e.block236=0;e.pause236=2.0;}}
           if(Math.abs(e.z-p.z)>105)this.remove(i);
           continue;
         }

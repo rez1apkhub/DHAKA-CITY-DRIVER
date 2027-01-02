@@ -37,22 +37,23 @@ export class CrowdFlow124 {
 export function crowdWalk124(actor,dt,pace,desired,grid,cache,player,flow){
  if(!flow)return walkStep99(actor,dt,pace,desired,grid,cache,player);
  const z=actor.walkZ,x=actor.x99,dir=actor.dir99??1,old=flow.get(actor);
+ if(dt<=0&&old&&Number.isFinite(x))return true;
  const valid=walkStep99(actor,dt,pace,desired,grid,cache,player);
  if(!valid){flow.release(actor);return false;}
  const nx=actor.x99,nz=actor.walkZ;
  const at=q=>grid?.get(Math.floor(q/5))??[];
- if(flow.move(actor,center(nz)+nx,nz)){actor.crowdWait124=0;return true;}
+ if(flow.move(actor,center(nz)+nx,nz)){if(Math.abs(nz-z)>.001)actor.crowdWait124=0;return true;}
  if(old&&Number.isFinite(x)&&clearWalk99(z,x,at(z),cache)){
   actor.walkZ=z;actor.x99=x;actor.dir99=dir;
-  const side=dir<0?-1:1;
+  const side=actor.crowdSide236??(dir<0?-1:1);
   for(const s of [side,-side]){
    const sx=x+s*Math.min(.12,dt*.9);
    if(clearWalk99(z,sx,at(z),cache)&&clearSegment136(grid,z,x,z,sx)&&walkerMayMove100(player,z,x,z,sx)&&flow.move(actor,center(z)+sx,z)){
-    actor.x99=sx;actor.crowdWait124=0;actor.wait99=0;return true;
+    actor.x99=sx;actor.crowdSide236=s;actor.crowdWait124=(actor.crowdWait124??0)+dt;actor.wait99=0;return true;
    }
   }
   actor.crowdWait124=(actor.crowdWait124??0)+dt;
-  if(actor.crowdWait124>1.5){actor.dir99=-dir;actor.wait99=.3;actor.crowdWait124=0;}
+  if(actor.crowdWait124>2.0&&(actor.reverseLock236??0)<=0){actor.dir99=-dir;actor.wait99=.85;actor.reverseLock236=5;actor.crowdWait124=0;actor.crowdSide236=null;}
   return true;
  }
  // Unreserved new entrant: use another valid part of the pavement before

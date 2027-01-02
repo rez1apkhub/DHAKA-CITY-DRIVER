@@ -9,9 +9,9 @@ export function hornAhead(p,e,range=28){
  return forward>-.5&&forward<range&&Math.abs(sideways)<2.2+forward*.10;
 }
 export function hornLane(e,actors,p,junctionDistance){
- if(e.type!=='veh'||e.kind==='ambulance'||e.turn||e.speed>5||junctionDistance<13||!hornAhead(p,e)||e.dir!==(-Math.cos(p.yaw||0)<0?-1:1))return null;
+ if(e.type!=='veh'||e.kind==='ambulance'||e.kind==='police'||e.turn||e.flyover130||p.flyover130||e.local65||junctionDistance<9||!hornAhead(p,e,36)||e.dir!==(-Math.cos(p.yaw||0)<0?-1:1))return null;
  const lanes=e.x<-18?(e.dir<0?[BYPASS_X-1.5]:[BYPASS_X+1.5]):e.flyoverEnabled130?groundLanes138(e.dir):e.dir<0?[-7.5,-4.5,-1.5]:[1.5,4.5,7.5];
- return lanes.filter(x=>Math.abs(x-e.x)>1&&Math.abs(x-e.x)<=3.2&&Math.abs(x-p.x)>2).sort((a,b)=>Math.abs(b-p.x)-Math.abs(a-p.x)).find(x=>laneClear(e,x,actors,p))??null;
+ return lanes.filter(x=>Math.abs(x-e.x)>1&&Math.abs(x-e.x)<=4.15&&Math.abs(x-p.x)>(e.w+(p.width||1.3))/2+.42).sort((a,b)=>Math.abs(b-p.x)-Math.abs(a-p.x)).find(x=>laneClear(e,x,actors,p))??null;
 }
 export function pedestrianPath(e,actors,p,dt,horn=false){
  const direction=Math.sign(e.vx)||1;

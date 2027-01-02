@@ -34,6 +34,7 @@ export function chooseWalk99(z,desired,obstacles,cache){
 // and stop briefly before reversing instead of flipping direction every frame.
 export function walkStep99(actor,dt,pace,desired,grid,cache,player=null){
  const z=actor.walkZ,dir=actor.dir99??1;
+ actor.reverseLock236=Math.max(0,(actor.reverseLock236??0)-dt);
  const at=q=>grid?.get(Math.floor(q/5))??[];
  let x=actor.x99;
  if(!Number.isFinite(x)||!clearWalk99(z,x,at(z),cache)){
@@ -42,6 +43,7 @@ export function walkStep99(actor,dt,pace,desired,grid,cache,player=null){
   if(!walkerMayMove100(player,z,x,z,x)){actor.x99=null;actor.walkZ+=dir*pace*dt;return false;}
   actor.x99=x;
  }
+ if(dt<=0)return true;
  if((actor.wait99??0)>0){actor.wait99=Math.max(0,actor.wait99-dt);return true;}
  const next=z+dir*pace*dt,look=z+dir*Math.max(.55,pace*.8);
  // Maintain lateral continuity, preferring current lane when it remains clear.
@@ -50,10 +52,12 @@ export function walkStep99(actor,dt,pace,desired,grid,cache,player=null){
  const dx=goal===null?0:Math.max(-dt*.75,Math.min(dt*.75,goal-x)),nx=x+dx;
  if(clearWalk99(next,nx,at(next),cache)&&clearWalk99((next+z)/2,(nx+x)/2,at((next+z)/2),cache)&&clearSegment136(grid,z,x,next,nx)){
   if(!walkerMayMove100(player,z,x,next,nx)){actor.wait99=.35;return true;}
-  actor.walkZ=next;actor.x99=nx;return true;
+  actor.walkZ=next;actor.x99=nx;actor.blocked236=0;return true;
  }
  // If the forward lane is obstructed, make room laterally before advancing.
  const side=chooseWalk99(z,desired(z),at(z),cache);
  if(side!==null&&side!==x){const sx=x+Math.max(-dt*.75,Math.min(dt*.75,side-x));if(clearWalk99(z,sx,at(z),cache)&&clearSegment136(grid,z,x,z,sx)&&walkerMayMove100(player,z,x,z,sx)){actor.x99=sx;return true;}}
- actor.dir99=-dir;actor.wait99=.45;return true;
+ actor.blocked236=(actor.blocked236??0)+dt;
+ if(actor.blocked236>=1.6&&actor.reverseLock236<=0){actor.dir99=-dir;actor.wait99=.85;actor.reverseLock236=5;actor.blocked236=0;}
+ return true;
 }

@@ -56,7 +56,7 @@ export function drawDashboard41(g,speed,batt,signal,blink,mode='D'){
  const dialMax={car:115,cng:95}[g.userData.tier]??35;
  for(let i=0;i<20;i++){c.fillStyle=i<Math.ceil(Math.min(dialMax,speed)/dialMax*20)?(i<14?'#39e1ac':i<17?'#e9c848':'#ff7556'):'#1b303a';c.fillRect(344+i*16.8,90,13,8);}
  c.textAlign='center';c.fillStyle='#53dfff';c.font='bold 118px monospace';c.fillText(String(speed).padStart(2,'0'),512,220);c.font='bold 43px sans-serif';c.fillText('km/h',512,263);
- c.strokeStyle=batt<=10?'#ff6250':'#70ef62';c.lineWidth=7;c.strokeRect(156,111,107,51);c.fillStyle=c.strokeStyle;c.fillRect(266,126,10,21);c.fillRect(164,119,91*Math.max(0,batt)/100,35);c.font='bold 54px sans-serif';c.fillText(Math.round(batt)+'%',213,218);
+ c.strokeStyle=batt<=10?'#ff6250':'#70ef62';c.lineWidth=7;c.fillStyle=c.strokeStyle;if(g.userData.tier==='cng'){c.font='bold 27px sans-serif';c.fillText('GAS',210,104);c.strokeRect(155,116,110,39);c.fillRect(162,123,96*Math.max(0,batt)/100,25);c.font='bold 18px sans-serif';c.fillText('E',155,176);c.fillText('F',264,176);}else{c.strokeRect(156,111,107,51);c.fillRect(266,126,10,21);c.fillRect(164,119,91*Math.max(0,batt)/100,35);}c.font='bold 54px sans-serif';c.fillText(Math.round(batt)+'%',213,218);
  c.fillStyle='#56dcff';c.font='bold 60px sans-serif';c.fillText(mode,816,180);
  c.fillStyle=blink&&(signal===1||signal===3)?'#79ff65':'#294a36';c.font='bold 42px sans-serif';c.fillText('◀',765,245);c.fillStyle=blink&&(signal===2||signal===3)?'#79ff65':'#294a36';c.fillText('▶',867,245);
  d.tx.needsUpdate=true;

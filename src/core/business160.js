@@ -12,7 +12,7 @@ const PAINTS=[0xe5e8e9,0x2d4054,0x9da7af,0x861f34,0x28695b,0x315ba8,0x34363a,0xd
 const finite=(v,def=0)=>Number.isFinite(Number(v))?Number(v):def;
 const bounded=(v,lo,hi,def=lo)=>Math.max(lo,Math.min(hi,finite(v,def)));
 const integer=(v,lo=0,hi=1e9)=>Math.floor(bounded(v,lo,hi));
-export const blankBusiness160=()=>({day:1,seconds:0,waitToday:0,localToday:0,localSafe:0,localIncome:0,localTotal:0,extraToday:0,eventToday231:0,nextExtra:0,bonusClaimed:false,earned:0,cars:[],activeId:null,nextId:1,personal:{condition:100,battery:100},statements:[]});
+export const blankBusiness160=()=>({day:1,seconds:0,waitToday:0,localToday:0,localSafe:0,localIncome:0,localTotal:0,extraToday:0,eventToday231:0,nextExtra:0,bonusClaimed:false,earned:0,cars:[],activeId:null,nextId:1,personal:{condition:100,battery:100,gas236:100},statements:[]});
 const carRecord=(id,condition=100,battery=100)=>({id,paint:PAINTS[(id-1)%PAINTS.length],suv:id%4===0,condition,battery,hired:false,work:0,earned:0});
 export function normalizeBusiness160(d,legacy=false){
  const b={...blankBusiness160(),...(d.business160??{})};
@@ -26,8 +26,8 @@ export function normalizeBusiness160(d,legacy=false){
  b.nextId=Math.max(1,integer(b.nextId,1),...b.cars.map(c=>c.id+1));
  if(!b.cars.some(c=>c.id===b.activeId))b.activeId=b.cars[0]?.id??null;
  const sel=b.cars.find(c=>c.id===b.activeId);if(sel)sel.hired=false;
- b.personal={condition:bounded(b.personal?.condition,0,100,100),battery:bounded(b.personal?.battery,0,100,100)};
- if(legacy){b.personal={condition:d.condition??100,battery:d.battery??100};}
+ b.personal={condition:bounded(b.personal?.condition,0,100,100),battery:bounded(b.personal?.battery,0,100,100),gas236:bounded(b.personal?.gas236,0,100,d.career?.active==='cng'?d.battery??100:100)};
+ if(legacy){b.personal={condition:d.condition??100,battery:d.battery??100,gas236:d.career?.active==='cng'?d.battery??100:100};}
  b.statements=Array.isArray(b.statements)?b.statements.filter(s=>s&&Number.isFinite(s.day)&&Number.isFinite(s.net)&&Array.isArray(s.rows)).slice(0,10):[];
  d.business160=b;return b;
 }
@@ -50,14 +50,14 @@ export function purchaseLock160(d){
 }
 export function syncPersonal160(d){
  const b=business160(d),car=d.career.active==='car'?activeCar160(d):null,target=car??b.personal;
- target.condition=bounded(d.condition,0,100,100);target.battery=bounded(d.battery,0,100,100);
+ target.condition=bounded(d.condition,0,100,100);if(!car&&d.career.active==='cng')target.gas236=bounded(d.battery,0,100,100);else target.battery=bounded(d.battery,0,100,100);
 }
 export function selectCar160(d,id){
  const b=business160(d),c=b.cars.find(c=>c.id===id);if(!c)return false;
  syncPersonal160(d);b.activeId=c.id;c.hired=false;d.career.active='car';
  d.condition=c.condition;d.battery=c.battery;return true;
 }
-export function leaveCar160(d,id){if(d.career.active==='car'){syncPersonal160(d);d.condition=business160(d).personal.condition;d.battery=business160(d).personal.battery;}d.career.active=id;}
+export function leaveCar160(d,id){const before=d.career.active;syncPersonal160(d);const personal=business160(d).personal;if(before==='car')d.condition=personal.condition;if(before!==id)d.battery=bounded(id==='cng'?personal.gas236:personal.battery,0,100,100);d.career.active=id;}
 export function buyCar160(d){
  if(purchaseLock160(d))return false;
  const b=business160(d),c=carRecord(b.nextId++);d.wallet-=CAR_PRICE;b.cars.push(c);

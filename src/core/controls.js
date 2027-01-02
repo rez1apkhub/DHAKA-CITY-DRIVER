@@ -72,7 +72,7 @@ export function bindKeyboard(onPause,canControl=()=>true,canDrive=canControl){
  globalThis.document?.addEventListener?.('visibilitychange',()=>{if(document.hidden)releaseAll();});
 }
 export function releaseAll(){inputTimeline232.clear(globalThis.performance?.now?.()??Date.now());for(const reset of touchResets224)reset();resetWheel82?.();wheelAngle82=0;tap223=0;unseen223.left=unseen223.right=false;for(const k in input){held[k].clear();input[k]=0;}globalThis.document?.querySelectorAll('[data-ctl].on').forEach(b=>b.classList.remove('on'));}
-export function bindTouch(root,canDrive=()=>true){
+export function bindTouch(root,canDrive=()=>true,steerGuardMs=0){
  // Delegate haptics for dynamically inserted HUD buttons. First attempt on
  // press, then fall back on pointerup when Android grants activation only then.
  if(root.addEventListener&&!root.__haptic119){
@@ -90,10 +90,13 @@ export function bindTouch(root,canDrive=()=>true){
  const buttons=Array.from(root.querySelectorAll('[data-ctl]'));
  const active=new Map(),listeners=[];
  const steer=b=>b?.dataset?.ctl==='left'||b?.dataset?.ctl==='right';
- const sync=btn=>btn.classList.toggle('on',[...active.values()].some(v=>v.btn===btn));
+ const sync=btn=>btn.classList.toggle('on',[...active.values()].some(v=>v.btn===btn&&v.started));
+ const arm=(id,v,at)=>{if(active.get(id)!==v||v.started||!canDrive())return;v.started=true;setControl(v.btn.dataset.ctl,'pointer:'+id,true,false,at);sync(v.btn);};
  const finish=(id,cancel=false,at=clock233())=>{
   const v=active.get(id);if(!v)return;
-  active.delete(id);setControl(v.btn.dataset.ctl,'pointer:'+id,false,cancel,at);sync(v.btn);
+  if(v.timer)clearTimeout(v.timer);
+  if(!v.started&&!cancel&&at-v.downAt>=v.guard)arm(id,v,v.downAt+v.guard);
+  active.delete(id);if(v.started)setControl(v.btn.dataset.ctl,'pointer:'+id,false,cancel,at);sync(v.btn);
   try{if(cancel&&v.capture.hasPointerCapture?.(id))v.capture.releasePointerCapture(id);}catch(_){}
  };
  const reset=()=>{for(const id of [...active.keys()])finish(id,true);root.__clearHaptic224?.();};
@@ -103,7 +106,9 @@ export function bindTouch(root,canDrive=()=>true){
    if(!canDrive()||btn.disabled||(e.button!==undefined&&e.button!==0)||active.has(e.pointerId))return;
    e.preventDefault();const k=btn.dataset.ctl;
    if(e.pointerType==='mouse')haptic117(root,['brake','horn','turbo'].includes(k)?28:18);
-   active.set(e.pointerId,{btn,capture:btn});setControl(k,'pointer:'+e.pointerId,true,false,eventTime233(e));sync(btn);
+   const downAt=eventTime233(e),guard=steer(btn)&&e.pointerType!=='mouse'?steerGuardMs:0;
+   const v={btn,capture:btn,downAt,guard,started:false,timer:null};active.set(e.pointerId,v);
+   if(guard>0)v.timer=setTimeout(()=>arm(e.pointerId,v,downAt+guard),Math.max(0,downAt+guard-clock233()));else arm(e.pointerId,v,downAt);
    try{btn.setPointerCapture(e.pointerId);}catch(_){}
   };
   const move=e=>{
@@ -111,7 +116,10 @@ export function bindTouch(root,canDrive=()=>true){
    if(!canDrive()){finish(e.pointerId,true,eventTime233(e));return;}
    if(!steer(v.btn)||e.pointerType==='mouse')return;
    const next=globalThis.document?.elementFromPoint?.(e.clientX,e.clientY)?.closest?.('[data-ctl]');
+   if(steerGuardMs&&!v.started&&next!==v.btn){finish(e.pointerId,true,eventTime233(e));return;}
+   if(steerGuardMs&&v.started&&!steer(next)){finish(e.pointerId,true,eventTime233(e));return;}
    if(!steer(next)||next===v.btn||!buttons.includes(next)||next.disabled)return;
+   if(steerGuardMs&&next.getBoundingClientRect){const r=next.getBoundingClientRect(),inset=Math.min(6,r.width*.12);if(e.clientX<r.left+inset||e.clientX>r.right-inset||e.clientY<r.top+inset||e.clientY>r.bottom-inset)return;}
    e.preventDefault();const old=v.btn;setControl(old.dataset.ctl,'pointer:'+e.pointerId,false,true,eventTime233(e));
    v.btn=next;setControl(next.dataset.ctl,'pointer:'+e.pointerId,true,false,eventTime233(e));sync(old);sync(next);
   };

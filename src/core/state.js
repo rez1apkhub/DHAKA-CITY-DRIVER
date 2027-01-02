@@ -20,7 +20,7 @@ import {medicalCharge,debtPayment,safeTrip} from './medical.js';
 // Persistent player state (localStorage) with safe fallbacks when storage is unavailable.
 import { ACHIEVEMENTS } from '../data/missions.js';
 
-import {chargeQuote} from './charging41.js';
+import {chargeQuote,isGas236,fuelLabels236} from './charging41.js';
 const KEY = 'dhaka-traffic-save-v1';
 const RECOVERY84=Object.freeze({
  battery:{field:'battery',critical:10,target:35,credit:25,label:'Emergency charging',bn:'জরুরি চার্জ',seconds:25},
@@ -49,7 +49,7 @@ export function recoveryQuote84(d,kind){
  if(start>cfg.critical)return null;
  const cost=kind==='battery'?Math.ceil((cfg.target-start)*.6-1e-8):kind==='repair'?Math.ceil((cfg.target-start)*3-1e-8):25;
  const mode=d.wallet>=cost?'cash':(recoveryDebt84(d)+serviceDebt89(d))>0?'work':'credit';
- return {...cfg,kind,start,cost:mode==='cash'?cost:mode==='credit'?cfg.credit:0,mode};
+ return {...cfg,...(kind==='battery'&&isGas236(d.career?.active)?{label:'Emergency gas refill',bn:'জরুরি গ্যাস ভরানো'}:{}),kind,start,cost:mode==='cash'?cost:mode==='credit'?cfg.credit:0,mode};
 }
 export const recoveryNeeded84=d=>Object.keys(RECOVERY84).some(k=>!!recoveryQuote84(d,k));
 
@@ -184,7 +184,7 @@ export class Store {
   rechargeGarage84(maxGain=100){
     if(this.data.chargeCredit63||!Number.isFinite(maxGain)||maxGain<=0)return false;
     const q=garageCharge84(this.data,maxGain);if(!q)return false;
-    this.data.wallet-=q.cost;this.data.battery=q.target;this.logTx(-q.cost,'Garage battery charge');this.save();return q;
+    this.data.wallet-=q.cost;this.data.battery=q.target;this.logTx(-q.cost,'Garage '+fuelLabels236(this.data.career?.active).service);this.save();return q;
   }
   emergency84(kind){
     const q=recoveryQuote84(this.data,kind);
@@ -233,7 +233,7 @@ export class Store {
     const paid=Math.min(this.data.wallet,cost),borrowed=cost-paid;
     if(borrowed&&(borrowed>creditRoom89(this.data,start)||start+cost>36))return false;
     this.data.wallet-=paid;this.data.serviceDebt89+=borrowed;this.data.battery=start;this.data.chargeCredit63={cost,start,...(borrowed?{borrowed}: {})};
-    this.logTx(-paid,'Roadside charging'+(borrowed?' · credit ৳'+borrowed:''));this.save();return true;
+    this.logTx(-paid,'Roadside '+fuelLabels236(this.data.career?.active).service+(borrowed?' · credit ৳'+borrowed:''));this.save();return true;
   }
   finishCharge63(battery) {
     const credit=this.data.chargeCredit63;if(!credit)return 0;
@@ -242,7 +242,7 @@ export class Store {
     const refund=valid?chargeRefund(credit,end):0;
     this.data.chargeCredit63=null;this.data.battery=end;
     const cancelled=Math.min(refund,Math.max(0,Number(credit.borrowed)||0),serviceDebt89(this.data));this.data.serviceDebt89-=cancelled;const cashRefund=refund-cancelled;
-    if(cashRefund){this.data.wallet+=cashRefund;this.logTx(cashRefund,'Unused charging cash refund');}
+    if(cashRefund){this.data.wallet+=cashRefund;this.logTx(cashRefund,'Unused '+fuelLabels236(this.data.career?.active).service+' cash refund');}
     this.save();return cashRefund;
   }
   repair80(gain,start){
