@@ -7,11 +7,11 @@ const shapes=[
  [-.36,.37,.33,.43,.43,.45],[-.67,.13,-.30,.35,.38,.34],[.38,.29,.42,.38,.34,.40]
 ];
 // Organic, asymmetric connected canopy clusters, not a single angular ball.
-export function canopyGeometry221(low=false){
+export function canopyGeometry221(low=false,distant=false){
  const pieces=[];
  for(const [i,[x,y,z,sx,sy,sz]] of shapes.entries()){
-  if(low&&i>=4)break;
-  const geo=new THREE.SphereGeometry(1,low?6:10,low?4:7),p=geo.attributes.position,colors=new Float32Array(p.count*3);
+  if(low&&i>=(distant===2?2:distant?3:4))break;
+  const geo=new THREE.SphereGeometry(1,distant===2?5:low?6:10,distant?3:low?4:7),p=geo.attributes.position,colors=new Float32Array(p.count*3);
   for(let j=0;j<p.count;j++){
    const a=p.getX(j),b=p.getY(j),c=p.getZ(j),seed=Math.sin(a*7.71+b*11.82+c*13.19+i*1.8),r=1+seed*.10+Math.sin(a*19+b*7-c*11+i)*.035;
    p.setXYZ(j,x+a*sx*r,y+b*sy*r,z+c*sz*r);
