@@ -438,8 +438,11 @@ export class Traffic {
           const probe=sampleTurn55(t,Math.min(t.length,desired+1.1)),now=sampleTurn55(t);
           const heading=Math.atan2(-(roadCenterX(probe.z)+probe.x-roadCenterX(now.z)-now.x),-(probe.z-now.z));
           const future=worldPose({...e,x:probe.x,z:probe.z,heading},true),step=sampleTurn55(t,desired),stepPose=worldPose({...e,x:step.x,z:step.z,heading},true);
-          const blocked=[...near,p].some(o=>o!==e&&!(o.type==='obs'&&!o.solid)&&Math.abs(o.z-probe.z)<12&&Math.abs(o.x-probe.x)<12&&[future,stepPose].some(a=>overlap({...a,w:e.w+.35,l:e.l+.7},o===p?worldPose(p):worldPose(o,true,{},o.mesh.rotation.y))));
-          const target=blocked||desired<=t.distance?0:Math.min(limit,e.cruise);
+          const obstacles=[...near,p].filter(o=>o!==e&&!(o.type==='obs'&&!o.solid)&&Math.abs(o.z-probe.z)<12&&Math.abs(o.x-probe.x)<12);
+          const poseOf=o=>o===p?worldPose(p):worldPose(o,true,{},o.mesh.rotation.y);
+          const blocked=obstacles.some(o=>overlap(stepPose,poseOf(o)));
+          const caution=obstacles.some(o=>overlap({...future,w:e.w+.35,l:e.l+.7},poseOf(o)));
+          const target=blocked||desired<=t.distance?0:Math.min(limit,e.cruise,caution?1.0:Infinity);
           e.speed+=clamp(target-e.speed,-10*dt,3*dt);
           if(!blocked)t.distance=nextTurnDistance55(t,e.speed*dt,this.signalClock);
           const q=sampleTurn55(t),dx=roadCenterX(q.z)+q.x-roadCenterX(e.z)-e.x,dz=q.z-e.z;
@@ -471,7 +474,7 @@ export class Traffic {
           if(laneClear(e,e.laneTarget,near,p)){
             e.x=laneStep(e.x,e.laneTarget,dt*(e.hornYield?2.0:1));
             if(Math.abs(e.x-e.laneTarget)<.001){e.laneTarget=null;e.laneCooldown=e.hornYield?8:5;e.hornYield=false;}
-          }else if(laneClear(e,e.laneOrigin,near,p)){e.laneTarget=e.laneOrigin;}
+          }else if(Number.isFinite(e.laneOrigin)&&Math.abs(e.x-e.laneOrigin)>.05&&laneClear(e,e.laneOrigin,near,p)){e.laneTarget=e.laneOrigin;}else{e.laneTarget=null;e.laneCooldown=2.5;e.hornYield=false;}
         }
         let target = Math.min(e.cruise*rhythmPace188(this.rhythm188,e.kind),busTarget149(e,dt));if(e.incident202>0){e.incident202=Math.max(0,e.incident202-dt);target=Math.min(target,.45);} if(e.x<-18&&bypassNear(e.z))target=Math.min(target,3.5);
         if (gap < 5 + e.speed * 2.6) target=Math.min(target,queuePace206(gap,ls,e.cruise,e.speed,e.kind==='bus'||e.kind==='truck'));
@@ -479,7 +482,8 @@ export class Traffic {
         const j={z:nextJunction(e.z,e.dir)}, stop=j.z-e.dir*(this.flyoverEnabled130?portalStop141(j.z):9), dist=(stop-e.z)*e.dir;
         const mustStop=coordinatedPhase(this.signalClock,j.z)!=='green'||turnConflict55(e,near,j.z);
         if(dist>=0&&dist<25&&mustStop) target=Math.min(target,Math.sqrt(2*5*Math.max(0,dist-.5)));
-        if(e.laneTarget!=null&&!laneClear(e,e.laneTarget,near,p))target=0;
+        // Denied lateral manoeuvres are cancelled above. Forward gap, signal,
+        // and final swept collision checks still decide whether to move.
         const emergency=emergencyYield(e,near);if(emergency&&e.dir!==emergency.dir)target=Math.min(target,1.0);
         e.speed += clamp(target - e.speed, -9 * dt, queueAcceleration206(e.kind,gap,e.speed)*dt);
         const advance206=queueAdvance206(gap,e.speed,dt);let nextZ=e.z+e.dir*advance206;if(advance206+1e-7<e.speed*dt)e.speed=0;const cross=nextJunction(e.z,e.dir);

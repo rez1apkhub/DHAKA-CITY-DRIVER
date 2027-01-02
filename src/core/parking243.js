@@ -10,7 +10,7 @@ export const ease243=t=>{t=bound(t,0,1);return t*t*(3-2*t);};
 export function curbSite243(z,x,side){
  const local=x<-150,parallel=!local&&x<-40,mid=local?localX65(z):parallel?BYPASS_X:0;
  const s=side||Math.sign(x-mid)||-1,half=local?LOCAL_HALF:parallel?BYPASS_HALF:MAIN_HALF;
- return {z,side:s,road:local?'local':parallel?'parallel':'main',bayX:mid+s*(half-1.05),parkX:mid+s*(half+1.42),laneX:mid+s*(half-(local||parallel?2.55:1.95)),yaw:s<0?0:Math.PI,mid,half};
+ return {z,side:s,road:local?'local':parallel?'parallel':'main',bayX:mid+s*(half-1.45),parkX:mid+s*(half+1.42),laneX:mid+s*(half-(local||parallel?2.55:1.95)),yaw:s<0?0:Math.PI,mid,half};
 }
 export function serviceSite243(lot){return {...lot,...curbSite243(lot.z,lot.bayX??lot.side*7.75,lot.side)};}
 export function arrivalReady243(p,site,speed=1.5){
@@ -26,7 +26,7 @@ export function bayClear243(p,site,grid){
  return true;
 }
 export function findBay243(p,site,grid){
- for(const offset of [0,site.side*2.5,site.side*5,site.side*7,-site.side*2.5,-site.side*5,-site.side*7]){
+ for(const offset of [0,site.side*2.5,site.side*5,site.side*7,site.side*10,site.side*12,-site.side*2.5,-site.side*5,-site.side*7]){
   const z=site.z+offset,trial={...site,...curbSite243(z,site.bayX,site.side),serviceZ:site.z};
   if((trial.z-p.z)*site.side>=1.5&&Math.abs(trial.z-p.z)<=13&&bayClear243(p,trial,grid))return trial;
  }

@@ -64,7 +64,7 @@ export function nextTurnDistance55(t,step,seconds){
 }
 export function turnConflict55(e,actors,j){
  return actors.some(o=>o!==e&&o.type==='veh'&&o.turn&&Math.abs(o.turn.z-j)<1&&
-   ((e.x<-18&&o.x<-18)||(e.x>=-18&&o.x>-18&&o.x<11)));
+   ((e.x<-18&&o.x<-18)||(e.x>=-18&&o.x>-18&&o.x<11))&&Math.abs(o.x-e.x)<15);
 }
 export function turnEntry55(e,t,actors,p){
  if(actors.some(o=>o!==e&&o.turn&&Math.abs(o.turn.z-t.z)<7))return false;

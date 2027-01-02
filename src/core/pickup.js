@@ -7,7 +7,7 @@ export const BUS_STYLES=[['বিআরটিসি',0xc52d35,0x247b48],['সা
 
 import {pickupContact} from './release53.js';
 import {localX65} from './roadplay.js';
-export function pickupBay67(z,side=-1,local=false){return local==="parallel"?BYPASS_X+side*(5.2-1.05):local?localX65(z)+side*(LOCAL_HALF-1.05):side*(MAIN_HALF-1.05);}
+export function pickupBay67(z,side=-1,local=false){return local==="parallel"?BYPASS_X+side*(5.2-1.45):local?localX65(z)+side*(LOCAL_HALF-1.45):side*(MAIN_HALF-1.45);}
 export function waiterOffset67(z,side=-1,local=false){return local==="parallel"?BYPASS_X+side*6.1:local?localX65(z)+side*(LOCAL_HALF+1):side*(MAIN_HALF+.7);}
 
 

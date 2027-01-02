@@ -34,20 +34,16 @@ test('V227 red service pads automatically capture even fast swept contact, but n
   assert(!arrival54({...p,x:p.x+13},null,d,false));assert(!arrival54({...b,flyover130:true},a,d,false));assert(!arrival54(b,{...a,flyover130:true},d,false));
  }
 });
-test('Food offers only automatically below 30%, ignores repeat contact, no payment before selection',async()=>{
- const old=globalThis.localStorage;globalThis.localStorage={getItem:()=>null,setItem(){}};
- try{
-  const {DriveGame}=await import('../src/game/driveGame.js'),lot={kind:'tea',side:-1,z:50,bayX:-7.85},p={x:-7.85,z:59,width:1.35,length:2.35,speed:22};
-  assert(foodMarkerContact227(p,{...p,z:41},lot));
-  assert(!foodMarkerContact227({...p,x:7.85},{...p,x:7.85,z:41},lot));
-  assert(!foodMarkerContact227(p,{...p,z:41,flyover130:true},lot));
-  let opened=0,parking=0;const g={p,driverEnergy:55,paused:false,data:{wallet:500},foodStops78:{activeLots227:[lot]},beginParking243(l,kind,action){parking++;action();return true;},openRest58(l){opened++;return true;}};
-  const scan=prev=>DriveGame.prototype.scanFood227.call(g,prev);
-  assert(!scan({...p,z:41}));assert.equal(parking,0); // above 30: no interruption
-  g.driverEnergy=29;p.speed=6;assert(scan({...p,z:41}));assert.equal(opened,1);assert.equal(g.data.wallet,500);
-  assert(!scan({...p}));p.z=68;assert(!scan({...p}));p.z=59;p.speed=6;assert(scan({...p,z:41}));assert.equal(opened,2);
-  g.driverEnergy=100;g.foodLatch227=null;assert(!scan(p));
- }finally{globalThis.localStorage=old;}
+test('V244 all service thresholds are strictly below 30, touch is swept and no parking before confirmation',async()=>{
+ const {curbSite243}=await import('../src/core/parking243.js');
+ const {contact244,servicePolicy244}=await import('../src/core/marker244.js');
+ const site=curbSite243(50,-9,-1),p={x:site.bayX,z:59,width:1.35,length:2.35,speed:22};
+ for(const kind of ['food','repair','charge','passenger']){
+   assert(contact244(p,{...p,z:41},site,kind));
+   assert(!contact244({...p,x:7.85},{...p,x:7.85,z:41},site,kind));
+   assert(!contact244(p,{...p,z:41,flyover130:true},site,kind));
+ }
+ assert.equal(servicePolicy244(29.999),'auto');assert.equal(servicePolicy244(30),'offer');assert.equal(servicePolicy244(55),'offer');assert.equal(servicePolicy244(100),'none');
 });
 test('V227 real passenger settlement automatically stops, completes exit and pays exactly once',async()=>{
  const {DriveGame}=await import('../src/game/driveGame.js');

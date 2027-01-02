@@ -88,32 +88,17 @@ test('DriveGame scene construction, charging, mirrors, U-turn and two-camera cyc
  assert(game.remaining68>0);assert.equal(game.passengerRoute.target.z,dest);
  game.battery=25;game.updateHud();assert.equal(game.charger68,null);assert.equal(game.routeCache.target,dest);
  game.$('h-charge-nav87').onclick();assert.equal(game.chargeNav87,true);assert.equal(game.routeCache.target,game.charger68.z);game.$('h-charge-nav87').onclick();assert.equal(game.chargeNav87,false);assert.equal(game.routeCache.target,dest);
- // V243: a real streamed passenger can be picked up from a safe curb bay.
+ // V244: touching an actual streamed passenger mark opens the fare
+ // dialogue on the same scan, even at high speed; no service bay.
  const {curbSite243,findBay243,manoeuvreClear243}=await import('../src/core/parking243.js');
  game.phase='drive';game.passengerRoute=null;game.boarder=null;game.model.passenger.visible=false;game.traffic.clear();
- const choices243=game.world.chunks.flatMap(c=>c.waiters.map(w=>({c,w}))).filter(({w})=>!w.used&&w.mesh.visible);
- let candidate,bay243;
- for(const {c,w} of choices243){
-   const site=curbSite243(w.pickupZ243,w.bay67,w.side);
-   Object.assign(game.p,{x:site.bayX,z:site.z-site.side*2,yaw:site.yaw,speed:0,flyover130:false});
-   const bay=findBay243(game.p,site,game.world.walkStatic136);
-   const people=game.world.nearbyPedestrians97(game.p,game.signalOfficers227);
-   if(bay&&manoeuvreClear243(game.p,{x:bay.parkX,z:bay.z},[],people,false,w.mesh)){candidate={c,w,site};bay243=bay;break;}
- }
- assert(candidate,'no accessible streamed passenger bays');const {w}=candidate;
- game.reverseHeading=w.side>0;game.scanPassengers(.016);assert.equal(game.phase,'parking243');assert(!game.dialogOpen);
- for(let i=0;i<120&&game.parking243;i++)game.tickParking243(.05);
- assert(game.dialogOpen);assert.ok(game.dialog.distance>0);assert.ok(game.dialog.target);assert.equal(game.waiter.ref,w);assert.equal(game.pickupGlow.visible,false);
- assert.equal(game.p.x,bay243.parkX);assert(game.p.parked243);game.closePassengerDialog(true);assert(w.used);assert(!game.dialogOpen);
- // Parked physics does not clamp the vehicle back onto the driving lane.
- game.update(.05,false);assert.equal(game.p.x,bay243.parkX);
- // Traffic must clear before automatic merge. After merge the original steering resumes.
- const prevPeople=game.world.nearbyPedestrians97;game.world.nearbyPedestrians97=()=>[];
- game.traffic.list.push({type:'veh',x:bay243.laneX,z:game.p.z+bay243.side*4,dir:bay243.side,speed:1,w:2,l:4});
- input.gas=1;game.tickParking243(.05);assert(!game.parking243);game.traffic.list.length=0;
- input.gas=1;game.tickParking243(.05);assert(game.parking243);for(let i=0;i<100&&game.parking243;i++)game.tickParking243(.05);
- assert(!game.p.parked243);assert.equal(game.phase,'drive');assert.equal(game.p.x,bay243.laneX);
- game.world.nearbyPedestrians97=prevPeople;releaseAll();
+ const choices244=game.world.chunks.flatMap(c=>c.waiters.map(w=>({c,w}))).filter(({w})=>!w.used&&w.mesh.visible);
+ const {w}=choices244[0],site244=curbSite243(w.pickupZ243,w.bay67,w.side);
+ Object.assign(game.p,{x:site244.bayX,z:site244.z,yaw:site244.yaw,speed:11,flyover130:false});
+ game.reverseHeading=w.side>0;game.scanPassengers(.016);
+ assert(game.dialogOpen);assert.equal(game.phase,'drive');assert(!game.parking243);assert(!game.p.parked243);assert.equal(game.p.speed,0);
+ assert.ok(game.dialog.distance>0);assert.ok(game.dialog.target);assert.equal(game.waiter.ref,w);assert.equal(game.pickupGlow.visible,false);
+ game.closePassengerDialog(true);assert(w.used);assert(!game.dialogOpen);
  // V72 gameplay applies the same grip pose during steering.
  game.steer=.84;game.updateVisual(.016);
  for(let i=0;i<2;i++){
@@ -132,7 +117,7 @@ test('DriveGame scene construction, charging, mirrors, U-turn and two-camera cyc
  game.p.x=workshop.bayX;game.p.z=workshop.z;game.p.speed=0;game.phase='drive';game.passengerRoute=null;game.dialogOpen=false;
  game.condition=store.data.condition=50;store.data.wallet=150;
  game.cb.onRepair80=(gain,start)=>store.repair80(gain,start);
- game.updateHud();assert.equal(game.$('h-repair-25').hidden,false);assert.ok(game.workshopMarkers80.slots.some(v=>v.visible));
+ game.updateHud();assert.equal(game.$('h-repair-25').hidden,true);assert.ok(game.workshopMarkers80.slots.some(v=>v.visible));
  assert.ok(game.startRepair80(25));assert.equal(game.phase,'repair80');assert.ok(game.mechanic80.visible);
  game.tickRepair80(2);assert.equal(store.data.wallet,150);assert.equal(game.condition,50);
  const site=game.repair80.mechanicSite234,m=game.mechanic80;assert(site);m.updateMatrixWorld(true);
@@ -146,13 +131,11 @@ test('DriveGame scene construction, charging, mirrors, U-turn and two-camera cyc
  const merge243=()=>{input.gas=1;game.tickParking243(.05);assert(game.parking243);parkTicks();assert(!game.p.parked243);releaseAll();};
  const approach243=sites=>{for(const l of sites){Object.assign(game.p,{x:l.bayX,z:l.z-l.side*2,yaw:l.yaw,speed:0,flyover130:false});if(findBay243(game.p,l,game.world.walkStatic136))return l;}return null;};
  const food243=approach243(game.restLots78());assert(food243,'no food parking bay');game.driverEnergy=62;store.data.wallet=500;
- assert(game.requestRest243());assert.equal(game.phase,'parking243');parkTicks();assert.equal(game.phase,'restmenu58');assert(game.p.parked243);
- const item243=({tea:'tea',restaurant:'tea',paan:'paan',hotel:'rice'})[game.restLot58.kind];
- assert(game.startRest58(item243));game.tickRest58(99);assert.equal(game.phase,'drive');assert(game.driverEnergy>62);merge243();
- const fix243=approach243(game.workshopLots243());assert(fix243,'no workshop parking bay');game.condition=store.data.condition=50;store.data.wallet=500;
- assert(game.requestRepair243(25));assert.equal(game.phase,'parking243');parkTicks();assert.equal(game.phase,'repair80');assert(game.mechanic80.visible);game.tickRepair80(20);assert.equal(game.condition,75);assert(game.p.parked243);merge243();
- const fuel243=approach243(stationsNear(0,450).map(z=>curbSite243(z,-9,-1)));assert(fuel243,'no fuel parking bay');game.battery=50;
- assert(game.requestCharge243(75));assert.equal(game.phase,'parking243');parkTicks();assert.equal(game.phase,'charging');assert(game.chargeCable.visible);game.tickCharge(20);assert.equal(game.battery,75);assert(game.p.parked243);merge243();
+ game.foodStops78.activeLots227=[food243];game.p.speed=8;game.scanServices244({...game.p,z:game.p.z-food243.side*7});assert.equal(game.phase,'drive');assert(!game.$('h-service-offer244').hidden);assert(game.chooseService244());assert.equal(game.phase,'servicemenu244');assert(!game.parking243);
+ const item243=({tea:'tea',restaurant:'tea',paan:'paan',hotel:'rice'})[food243.kind];
+ assert(game.acceptService244(item243));assert.equal(game.phase,'parking243');parkTicks();assert.equal(game.phase,'resting58');assert(game.p.parked243);game.tickRest58(99);assert.equal(game.phase,'drive');assert(game.driverEnergy>62);merge243();
+ const fix243=approach243(game.workshopLots243());assert(fix243,'no workshop parking bay');game.condition=store.data.condition=29;store.data.wallet=500;game.workshopMarkers80.activeLots227=[fix243];game.foodStops78.activeLots227=[];game.p.speed=11;assert(game.scanServices244({...game.p,z:game.p.z-fix243.side*7}));assert.equal(game.phase,'servicemenu244');assert(!game.parking243);assert(game.acceptService244(25));assert.equal(game.phase,'parking243');parkTicks();assert.equal(game.phase,'repair80');assert(game.mechanic80.visible);game.tickRepair80(20);assert.equal(game.condition,54);assert(game.p.parked243);merge243();
+ const fuel243=approach243(stationsNear(0,450).map(z=>curbSite243(z,-9,-1)));assert(fuel243,'no fuel parking bay');game.battery=29;game.stationSnap57=fuel243.z;game.workshopMarkers80.activeLots227=[];game.p.speed=11;assert(game.scanServices244({...game.p,z:game.p.z-fuel243.side*7}));assert.equal(game.phase,'servicemenu244');assert(!game.parking243);assert(game.acceptService244(54));assert.equal(game.phase,'parking243');parkTicks();assert.equal(game.phase,'charging');assert(game.chargeCable.visible);game.tickCharge(20);assert.equal(game.battery,54);assert(game.p.parked243);merge243();
  // Cancelling the parking entry returns to the approach rather than teleporting.
  Object.assign(game.p,{x:fuel243.bayX,z:fuel243.z-fuel243.side*2,yaw:fuel243.yaw,speed:0});const start243={...game.p};
  assert(game.beginParking243(fuel243,'charge',()=>assert.fail('cancelled service opened')));game.tickParking243(.2);assert(game.cancelParking243());parkTicks();assert.equal(game.p.x,start243.x);assert.equal(game.p.z,start243.z);assert(!game.p.parked243);

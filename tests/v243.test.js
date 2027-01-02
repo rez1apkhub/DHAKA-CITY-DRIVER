@@ -69,6 +69,6 @@ test('V243 one supplied Turbo file only, five original normal tracks, fixed map 
  assert.deepEqual(MUSIC_TRACKS.map(t=>t.file),['audio/dhoom-01.mp3']);assert.equal(NORMAL_TRACKS236.length,5);
  assert(NORMAL_TRACKS236.every(t=>t.title.endsWith('Original')));
  const drive=read('src/game/driveGame.js'),css=read('src/style.css'),ui=read('src/ui/screens.js');
- assert(drive.includes('h-service243'));assert(drive.includes('this.driverEnergy>=30'));assert(css.includes('repeat(4,minmax(0,1fr))'));
+ assert(drive.includes('h-service243'));assert(drive.includes('servicePolicy244'));assert(css.includes('repeat(4,minmax(0,1fr))'));
  assert(css.includes('#hud.paused243 .ctl-left'));assert(ui.includes('class="screen overlay pause243"'));
 });
