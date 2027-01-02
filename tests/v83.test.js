@@ -15,9 +15,9 @@ test('V83 widened road has matching legal shoulder and sidewalk',()=>{
  assert.equal(ROAD_LIMIT,10.05);assert.ok(roadAllowed(0,9.8));assert.ok(!roadAllowed(0,11.2));
  assert.ok(sidewalkBands76(0).some(([a,b])=>a===11&&b===14));
 });
-test('V83 traffic spawns only local road potholes, HUD sound and energy are grouped',()=>{
+test('V83 traffic no longer creates random road hazards, HUD sound and energy are grouped',()=>{
  const traffic=readFileSync(new URL('../src/game/traffic.js',import.meta.url),'utf8');
- assert.match(traffic,/const kind = 'pothole'/);assert.match(traffic,/const x=localX65\(z\)/);
+ assert.doesNotMatch(traffic,/const kind = 'pothole'/);assert.match(traffic,/spawnObstacle\(\)\{return false;\}/);
  const hud=readFileSync(new URL('../src/game/driveGame.js',import.meta.url),'utf8');
  assert.match(hud,/hud-column83[\s\S]*id="h-driver-energy"[\s\S]*class="hud-mid"/);
  assert.match(hud,/h-sound'\)\.onclick/);

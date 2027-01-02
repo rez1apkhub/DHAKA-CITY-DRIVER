@@ -161,7 +161,7 @@ export class DriveGame {
     this.model.group.add(this.headBeam, this.headBeam.target); this.headBeam.visible = false;
     this.traffic = new Traffic(this.scene, this.diff, this.quality167);this.traffic.routeArea153=this.origin.id;this.traffic.fleetCars160=()=>hiredCars160(data);this.traffic.mobile96=!!cfg.mobile96;this.traffic.renderScale93=cfg.scale167??1;this.traffic.flyoverEnabled130=true;this.traffic.worldWalk136=this.world;this.world.mobile96=!!cfg.mobile96;this.world.streetscape52.mobile96=!!cfg.mobile96;
     this.p = { flyoverEnabled130:true,flyover130:false,x:this.spawn163.x,z:this.startZ163,yaw:this.spawn163.yaw,speed:0, width:this.tier.id==="car"?1.8:this.tier.id==="cng"?CNG_CONTACT_WIDTH223:1.3,length:this.tier.id==="car"?4.2:this.tier.id==="cng"?CNG_CONTACT_LENGTH223:2.6 }; this.steering171=steeringState223();this.steer = 0; this.battery = data.battery; this.battStart = data.battery; this.driverEnergy=stamina58(data.driverEnergy);
-    this.condition = data.condition ?? 100; this.weather = clearWeather92();if(cfg.event144&&WEATHER[cfg.weather])this.weather=WEATHER[cfg.weather];else if(this.free&&Number.isInteger(cfg.weather170)&&WEATHER[cfg.weather170])this.weather=WEATHER[cfg.weather170]; this.elapsed = 0; this.score = 0; this.nearMisses = 0; this.sat = cfg.startSat ?? 100; this.collisions = 0; this.fines = 0; this.hitCd = 0; this.potCd = 0; this.shake = 0;
+    this.condition = data.condition ?? 100; this.weather = clearWeather92();if(cfg.event144&&WEATHER[cfg.weather])this.weather=WEATHER[cfg.weather];else if(this.free&&Number.isInteger(cfg.weather170)&&WEATHER[cfg.weather170])this.weather=WEATHER[cfg.weather170]; this.elapsed = 0; this.score = 0; this.nearMisses = 0; this.sat = cfg.startSat ?? 100; this.collisions = 0; this.fines = 0; this.hitCd = 0; this.shake = 0;
     this.phase = this.free||cfg.cargo142||cfg.passenger150 ? 'drive' : 'boarding'; this.phaseT = 0; this.stopT = 0;
     this.waiter = null; this.waiterScan = 0; this.passengerRoute = null; this.dialog = null; this.dialogOpen = false; this.freeTrips = 0; this.paused = false; this.done = false; this.hudT = 0; this.wrongSide = false;this.police201=policeState201();
     this.limit = timeLimitFor(cfg); this.expected = this.free ? 0 : cfg.meters / 8 + 20; this.tod = cfg.tod ?? 0.5; this.msgT = 0;
@@ -239,7 +239,7 @@ export class DriveGame {
     const p = this.p, st = this.stats;
     if (!this.paused && !this.done) {
       this.elapsed += dt;if(this.free&&this.cfg.weather170===4){const slot=Math.floor(this.elapsed*4);if(slot!==this.weatherTick195){this.weatherTick195=slot;this.weather=liveWeather195(this.elapsed);}}  this.msgT -= dt; if (this.msgT < 0) this.refs.msg.classList.remove('show');
-      this.hitCd -= dt; this.potCd -= dt;
+      this.hitCd -= dt;
       if (this.phase === 'boarding') { this.phaseT += dt; if (this.boarder) { const t=Math.min(1,this.phaseT/1.4); const w=this.boarder; const fromX=w.mesh.position.x,fromZ=w.mesh.position.z; w.mesh.position.x=THREE.MathUtils.lerp(w.startX,roadCenterX(p.z)+p.x-w.chunk.group.position.x,t); w.mesh.position.z=THREE.MathUtils.lerp(w.startZ,p.z-w.chunk.group.position.z+.55,t); w.mesh.position.y=.16+Math.sin(t*Math.PI)*.14; w.mesh.rotation.y=faceToward(fromX,fromZ,w.mesh.position.x,w.mesh.position.z); poseWalk(w.mesh,this.phaseT*9,Math.sin(t*Math.PI)*.9); } if (this.phaseT > 1.4) { if(this.boarder){this.boarder.mesh.visible=false;this.boarder=null;this.model.passenger.visible=true;} releaseAll();this.torque50=0;this.phase = 'drive'; this.msg('Go! Drive safely 🛺'); } }
       if(this.dialogOpen || this.phase!=='drive') p.speed=0;
       if(this.phase==="charging")this.tickCharge(dt);if(this.phase==="resting58")this.tickRest58(dt);if(this.phase==="repair80")this.tickRepair80(dt);
@@ -576,9 +576,6 @@ export class DriveGame {
   }
   hit(rel, kind) {
     const st = this.stats, tm = this.cfg.trait === 'gentle' ? 1.6 : 1;
-    if (kind === 'pothole') {
-      if (this.potCd > 0) return; this.potCd = 0.6; this.condition = wear(this.condition, 0.6 * st.bump); this.cb.onDamage?.(this.condition); this.p.speed *= 0.7; this.shake = 0.5 * st.bump; this.sat -= 3 * st.bump * tm; audio.tone(80, 0.15, 'sine', 0.25); this.msg('Pothole!'); return;
-    }
     if (kind === 'ped') { if(rel<1.2){this.p.speed=0;this.msg('Pedestrian nearby — slow down');return;}  if(this.hitCd>0)return; this.hitCd = 1; this.reactPassenger(impactReaction(rel,kind)); this.condition = wear(this.condition, 3); this.cb.onDamage?.(this.condition); this.collisions++; this.sat -= 25 * tm; const a=this.cb.onPedestrianHit(rel); this.p.speed = 0; this.shake = 0.8; audio.crash(); this.cb.toast(`${a.name} accident! Medical −৳${a.paid} · Debt ৳${a.debt}`, 'bad'); this.msg(`Pedestrian accident • compensation ৳${a.fine}`, 4500); return; }
     if (this.hitCd > 0 || rel < .8 || (parkedAtCurb(this.p)&&kind==="crash")) return;
     if(rel<2.5){this.hitCd=.65;this.condition=wear(this.condition,collisionCost78(rel,kind).damage);this.cb.onDamage?.(this.condition);this.p.speed*=.7;return;}

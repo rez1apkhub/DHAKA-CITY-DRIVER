@@ -1,10 +1,10 @@
 // Mission, challenge, achievement, difficulty definitions.
 // Every objective type below is actually checked by evaluateObjectives() in game/driveGame.js.
 export const DIFFICULTIES = [
-  { id: 0, name: 'Beginner', vehicles: 9, obstacles: 4, ped: 0.05, speedMul: 0.8, unlockRides: 0 },
-  { id: 1, name: 'Intermediate', vehicles: 15, obstacles: 7, ped: 0.09, speedMul: 0.9, unlockRides: 3 },
-  { id: 2, name: 'Advanced', vehicles: 22, obstacles: 10, ped: 0.14, speedMul: 1.0, unlockRides: 10 },
-  { id: 3, name: 'Expert', vehicles: 30, obstacles: 14, ped: 0.2, speedMul: 1.05, unlockRides: 25 },
+  { id: 0, name: 'Beginner', vehicles: 9, obstacles: 0, ped: 0.05, speedMul: 0.8, unlockRides: 0 },
+  { id: 1, name: 'Intermediate', vehicles: 15, obstacles: 0, ped: 0.09, speedMul: 0.9, unlockRides: 3 },
+  { id: 2, name: 'Advanced', vehicles: 22, obstacles: 0, ped: 0.14, speedMul: 1.0, unlockRides: 10 },
+  { id: 3, name: 'Expert', vehicles: 30, obstacles: 0, ped: 0.2, speedMul: 1.05, unlockRides: 25 },
 ];
 
 // objective types: noCollision, satisfaction {min}, time {avg: min average m/s}, battery {maxUse: %}

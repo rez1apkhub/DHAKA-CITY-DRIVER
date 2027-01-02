@@ -80,5 +80,5 @@ test('V168 display-aware system remains wired into active renderer, display chan
  assert.match(main,/MAX_RENDERBUFFER_SIZE/);assert.match(main,/devicePixelRatio\|\|1/);
  assert.match(main,/writeCalibration168\(storage168,calibrationKey168\(\),governor\)/);
  assert.match(main,/displayKey!==currentDisplay168/);assert.match(main,/governor\.configure\(profile167,calibration168\(\)\)/);
- assert.match(read('index.html'),/V246/);assert.match(read('public/sw.js'),/v246/);
+ assert.match(read('index.html'),/V247/);assert.match(read('public/sw.js'),/v247/);
 });

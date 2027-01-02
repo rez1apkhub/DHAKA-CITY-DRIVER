@@ -49,18 +49,27 @@ export function yaw233(speed,effort,tier,grip=1,upgrade=1){
 const tangent=(z,road)=>road==='local'?Math.atan(center(z+.5)+localX65(z+.5)-center(z-.5)-localX65(z-.5)):yaw(z);
 export function rate233(p,u,demand,dt,tier,grip=1,upgrade=1,state=null){
  const manual=yaw233(p.speed,u,tier,grip,upgrade);
- // While a button is pressed or just released, never fight its heading
- // change. Neutral assistance returns gradually, with no lane-centre snap.
- if(!(dt>0)||p.speed<2.2||Math.abs(demand)>.001)return manual;
- const settle=smooth(((state?.neutral233??1)-.14)/.38);
+ // A deliberate button press keeps the original V233 response.
+ // Neutral road-following does not target any lane centre, route or GPS point.
+ // Hold the driver's chosen road-relative offset by damping only heading
+ // error. Full curvature feed-forward avoids the old drift on winding roads.
+ if(!(dt>0)||Math.abs(p.speed)<.12||Math.abs(demand)>.001)return manual;
+ const settle=smooth(((state?.neutral233??1)-.10)/.20);
  if(settle<=0)return manual;
  const lane=p.flyover130?{road:'main'}:corridor211(p.z,p.x);
- if(!lane||(!p.flyover130&&turnZone211(p.z,p.x)))return manual;
+ if(!lane)return manual;
  const h=tangent(p.z,lane.road),world=yaw(p.z)+p.yaw,error=wrapHeading65(world-h-(Math.cos(world-h)<0?Math.PI:0));
- const velocity=smooth((p.speed-2.2)/4),aligned=1-smooth((Math.abs(error)-.16)/.38),neutral=1-smooth(Math.abs(u)/.35);
+ // A vehicle in a genuine turning manoeuvre stays under manual control,
+ // including at cross streets and roundabouts. On a longitudinal through
+ // route, continue the same neutral curve correction across intersections.
+ const aligned=1-smooth((Math.abs(error)-.18)/.26);
+ if(aligned<=0||(!p.flyover130&&turnZone211(p.z,p.x)&&Math.abs(error)>.18))return manual;
+ const neutral=1-smooth(Math.abs(u)/.20);
  const z2=p.z-Math.cos(world)*p.speed*dt,feed=wrapHeading65(tangent(z2,lane.road)-h)/dt;
- const headingError=Math.sign(error)*Math.max(0,Math.abs(error)-.065);
- return manual+clamp(feed*.84-headingError*.65,-.22,.22)*velocity*aligned*neutral*settle;
+ // Damping is speed-aware, cannot rotate a stationary vehicle and never
+ // adds a lateral position jump. No dead band that preserves constant drift.
+ const damp=Math.min(2.8,Math.abs(p.speed)*.8);
+ return manual+clamp(feed-error*damp,-.42,.42)*aligned*neutral*settle;
 }
 export function wheel233(speed,effort,tier){return profile233(tier).lock*clamp(effort,-1,1)/(1+(Math.abs(speed)/9)**1.5);}
 export function envelope233(p,state,demand,tier,grip,upgrade,base,actors,dt){

@@ -20,7 +20,7 @@ import {preferredLane149,busTarget149} from '../core/traffic149.js';
 import {portalStop141,exitClear141} from '../core/flyover141.js';
 import {TrafficGrid137,trafficBudget137} from '../core/traffic137.js';
 import {clearSegment136} from '../core/walk136.js';
-import {groundLanes138,surfaceHeight130,flyoverCorridor130,nextFlyoverLayer130,flyoverLane130,flyoverHeight130,flyoverGrade130,flyoverPortal130,flyoverExit130,elevated130,FLYOVERS136,flyoverAt136,nextPortal136,flyoverApproach136,flyoverGroundBlocked136} from '../core/flyover130.js';
+import {groundLanes138,surfaceHeight130,flyoverCorridor130,flyoverLane130,flyoverHeight130,flyoverGrade130,flyoverPortal130,flyoverExit130,elevated130,FLYOVERS136,flyoverAt136,nextPortal136,flyoverApproach136,flyoverGroundBlocked136} from '../core/flyover130.js';
 import {compactCrowd126} from '../core/performance126.js';
 import {share125,disposeTrees125} from './optimization125.js';
 import {trafficDraw96} from '../core/performance96.js';
@@ -223,15 +223,7 @@ export function makeVehicle(kind,variant=null,personal=false) {
 export const OBS = {
   cone: { w: 0.6, l: 0.6, solid: true },
   cart: { w: 1.2, l: 2.0, solid: true },
-  pothole: { w: 1.6, l: 1.6, solid: false },
 };
-function makeObstacle(kind) {
-  const g = new THREE.Group();
-  if (kind === 'cone') { put(g, new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.7, 10), mat(0xff6a00)), 0, 0.35, 0); put(g, new THREE.Mesh(bx(0.5, 0.05, 0.5), mat(0x222222)), 0, 0.03, 0); }
-  else if (kind === 'cart') { put(g, new THREE.Mesh(bx(1.1, 0.25, 1.9), mat(0x6b4a2b)), 0, 0.55, 0); put(g, new THREE.Mesh(bx(0.9, 0.7, 1.4), mat(pick([0xd9822b, 0x4fa36b, 0xcf4b4b]))), 0, 1.0, 0); wheel(g, -0.6, 0.3, 0.5, 0.3, 0.08); wheel(g, 0.6, 0.3, 0.5, 0.3, 0.08); }
-  else { const m = new THREE.Mesh((geoC.pothole120??=share125(new THREE.CircleGeometry(0.8, 14))), mat(0x15161a, { roughness: 1 })); m.rotation.x = -Math.PI / 2; m.position.y = 0.04; g.add(m); }
-  return g;
-}
 
 export class Traffic {
   constructor(scene, diff, quality) {
@@ -249,7 +241,7 @@ export class Traffic {
 
      }
     }
-    const initial=this.mobile96?Math.min(this.target,(this.renderScale93??1)<.60?9:15):Math.min(this.target,(this.renderScale93??1)<.60?20:Infinity);for (let i = 0; i < initial * 4; i++) if (this.list.length < initial) this.spawnVehicle(pz, i%5===4, true); for (let i = 0; i < 2; i++) this.spawnObstacle(pz, -4.5); }
+    const initial=this.mobile96?Math.min(this.target,(this.renderScale93??1)<.60?9:15):Math.min(this.target,(this.renderScale93??1)<.60?20:Infinity);for (let i = 0; i < initial * 4; i++) if (this.list.length < initial) this.spawnVehicle(pz, i%5===4, true); }
   spawnBridge141(f,dir,z,kind=this.bridgeFleet155.next()){
     const K=KINDS[kind],x=flyoverLane130(dir,f);
     if(this.list.some(e=>e.type==='veh'&&e.flyover130&&Math.abs(e.z-z)<12&&Math.abs(e.x-x)<2))return false;
@@ -313,16 +305,8 @@ export class Traffic {
     this.list.push({ type: 'veh', kind, mesh, x, z, w: K.w, l: K.l, dir, cruise, speed: turn?Math.min(cruise,3):local65?Math.min(cruise,5):cruise, turn,local65,flyoverEnabled130:!!this.flyoverEnabled130, impatient: Math.random() < .35 });
     return true;
   }
-  spawnObstacle(pz, playerX = -4.5) {
-    const kind = 'pothole', O = OBS[kind];
-    const z=pz+(Math.cos(this.playerHeading86??0)>=0?-1:1)*rand(120,240);
-    if(Math.abs(z-junctionAt(z).z)<18||Math.abs(z-shortcutZ(z))<12)return;
-    const x=localX65(z)+pick([-1.55,1.55]);
-    if(!roadAllowed(z,x))return;
-    if (this.list.some((e) => Math.abs(e.x - x) < 2.5 && Math.abs(e.z - z) < 14)) return;
-    const mesh = makeObstacle(kind); mesh.position.set(roadCenterX(z) + x, 0, z); mesh.rotation.y = roadYaw(z); this.scene.add(mesh);
-    this.list.push({ type: 'obs', kind, mesh, x, z, w: O.w, l: O.l, solid: O.solid, speed: 0, dir: 0 });
-  }
+  // Retired: no randomly spawned road hazards. Keep compatibility for callers.
+  spawnObstacle(){return false;}
   spawnPed(pz,heading=0) {
     const left = Math.random() < 0.5,dir=Math.cos(heading)>=0?-1:1,j=nextJunction(pz+dir*25,dir),z=j-dir*6.7;
     if(this.flyoverEnabled130&&flyoverApproach136(z,2))return;
@@ -333,6 +317,7 @@ export class Traffic {
   }
   /** Advance AI. player = {x,z,speed,yaw}. */
   update(dt, p, horn=false) {
+    for(let i=this.list.length-1;i>=0;i--)if(this.list[i].type==='obs'&&!this.list[i].solid)this.remove(i);
     this.hornResponse=0;this.hornPulse236=horn?.65:Math.max(0,(this.hornPulse236||0)-dt);horn=this.hornPulse236>0;this.playerHeading86=p.yaw??0;this.playerZ141=p.z;this.playerX203=p.x;const cross232=crossContext232(p.z,p.x);
     this.signalClock=(this.signalClock||0)+dt;
     this.serviceT=(this.serviceT||0)+dt;
@@ -341,7 +326,7 @@ export class Traffic {
       const spawned=this.spawnVehicle(p.z,false,true,'ambulance')===true;
       this.ambulanceNext92=ambulanceNext92(this.signalClock,spawned);
     }
-    let n=0,o=0,ped=0,crossing=0;for(const e of this.list){if(e.type==='veh')n++;else if(e.type==='obs')o++;else if(e.type==='ped'){ped++;if(!e.crossed86)crossing++;}}
+    let n=0,ped=0,crossing=0;for(const e of this.list){if(e.type==='veh')n++;else if(e.type==='ped'){ped++;if(!e.crossed86)crossing++;}}
     this.bridgeClock141=(this.bridgeClock141??0)+dt;
     if(this.flyoverEnabled130&&this.bridgeClock141>=11&&this.target>0&&n<this.target){this.bridgeClock141=0;const q=bridgeFeed155(FLYOVERS136,this.list,p);if(q&&this.spawnBridgeFeed155(q))n++;}
     if((this.rebalance203=(this.rebalance203??0)+dt)>1.4){
@@ -359,7 +344,6 @@ export class Traffic {
       if(this.spawnVehicle(p.z,this.priority222?false:Math.random()<.55,false,null,p.yaw??0,!!this.priority222))n++;
       this.spawnCooldown146=this.mobile96?.28:.12;
     }
-    if (o < Math.min(2,Math.round(this.diff.obstacles * this.qm)) && Math.random() < .30 * dt) this.spawnObstacle(p.z, p.x);
     this.rearTimer = (this.rearTimer || 0) + dt;
     if (this.rearTimer > 7) { this.rearTimer = 0; if (this.target>0&&n<this.target) this.spawnVehicle(p.z, true); }
     this.pedTimer += dt; if (this.pedTimer > 1 / Math.max(0.01, this.diff.ped * this.qm * 3.0)) { this.pedTimer = 0; if(crossing<Math.round(5+4*this.qm)&&ped<Math.round(10+8*this.qm))this.spawnPed(p.z,p.yaw); }
@@ -587,11 +571,11 @@ export class Traffic {
     let first=null;
     for(let i=this.list.length-1;i>=0;i--){
       const e=this.list[i];
+      if(e.type==='obs'&&!e.solid){this.remove(i);continue;}
       if(!sweepZMayOverlap61(a0,a1,e.previous50?.z??e.z,e.z,e.w,e.l)){if(e.type==='ped')e.contact97=false;continue;}
       const b1=worldPose(e,true,{},e.mesh.rotation.y),b0=e.previous50||b1;
       const h=sweptImpact(a0,a1,b0,b1);if(!h){if(e.type==='ped'&&Math.hypot(a1.x-b1.x,a1.z-b1.z)>3)e.contact97=false;continue;}
-      if(e.type==='ped'&&h.initial&&Math.hypot(a1.x-b1.x,a1.z-b1.z)>Math.hypot(a0.x-b0.x,a0.z-b0.z)+.00001)continue;
-      if(e.type==='obs'&&!e.solid){hits.push({e,kind:'pothole',rel:Math.abs(p.speed)});this.remove(i);continue;}
+      if(h.initial&&Math.hypot(a1.x-b1.x,a1.z-b1.z)>Math.hypot(a0.x-b1.x,a0.z-b1.z)+.00001)continue;
       if(!first||h.t<first.h.t)first={e,h,b1};
     }
     if(first){
@@ -600,11 +584,14 @@ export class Traffic {
       if(!h.initial){if(moved>0.001){const z=from.z+(p.z-from.z)*h.safe;const x=a0.x+(a1.x-a0.x)*h.safe-roadCenterX(z);const layer=h.safe<.5?!!from.flyover130:!!p.flyover130;if(roadAllowed(z,x,layer)&&(!p.flyoverEnabled130||layer||!flyoverGroundBlocked136(z,x,(p.width||1.3)/2+.1))){p.x=x;p.z=z;if(p.flyoverEnabled130)p.flyover130=layer;}}
         p.yaw=(from.yaw||0)+Math.atan2(Math.sin(p.yaw-(from.yaw||0)),Math.cos(p.yaw-(from.yaw||0)))*h.safe;
       }
-      // For a stopped vehicle touched by moving AI, resolve the overlap without teleporting.
-      if(overlap(worldPose(p),b1)){
-        const c=worldPose(p),dx=c.x-b1.x,dz=c.z-b1.z;
-        const sign=Math.abs(dx)>.2?Math.sign(dx):0,zz=Math.sign(dz)||1;
-        for(let k=0;k<8&&overlap(worldPose(p),b1);k++){const x=p.x+(sign&&Math.abs(dx)>Math.abs(dz)?sign*.15:0),z=p.z+(sign&&Math.abs(dx)>Math.abs(dz)?0:zz*.15);const layer=nextFlyoverLayer130(p,z,x,!!p.flyoverEnabled130);if(layer===null||!roadAllowed(z,x,layer)||(p.flyoverEnabled130&&!layer&&flyoverGroundBlocked136(z,x,(p.width||1.3)/2+.1)))break;p.x=x;p.z=z;if(p.flyoverEnabled130)p.flyover130=layer;}
+      // Never push the player laterally to resolve overlap. The old 8-step
+      // depenetration displaced the player up to 1.2 m in a single tick.
+      // For an existing overlap, keep the previous player pose and allow
+      // a deliberate movement away on the next tick. AI has its own
+      // swept safety check and must not move through the player's body.
+      if(h.initial&&overlap(worldPose(p),b1)){
+        p.x=from.x;p.z=from.z;p.yaw=from.yaw;
+        p.flyover130=from.flyover130;p.speed=0;
       }
       if(ped){const moving=Math.abs(p.speed)>=.5;p.speed=0;if(moving&&!e.contact97){hits.push({e,kind:'ped',rel});if(rel>=1.2)e.contact97=true;}return hits;}
       if(!h.initial||moved>.06||this.contact193!==e)hits.push({e,kind:'crash',rel});this.contact193=e;
